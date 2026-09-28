@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "salesforce-dx": {
+      "command": "npx",
+      "args": ["-y", "@salesforce/mcp@latest",
+               "--orgs", "wealthdev",
+               "--toolsets", "orgs,metadata,data,users,testing"]
+    }
+  }
+}
