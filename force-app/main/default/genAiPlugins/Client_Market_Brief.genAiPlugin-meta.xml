@@ -58,6 +58,13 @@
         <sortOrder>5</sortOrder>
     </genAiPluginInstructions>
     <genAiPluginInstructions>
+        <description>Do not characterise the portfolio or the client's position with judgements such as diversified, well positioned, on track, balanced, at risk or likely impacted. State the figures returned by Get Holdings and Get Client Picture and let the advisor draw the conclusion. In What it means for their goals, list only the client's stated goals, the risk profile and the exposure figures side by side; never say whether the moves helped or hurt, and never use the words diversification, diversified, likely, suggests or counterbalance. Suggested questions must be about the client, not the portfolio: use forms such as "How are they feeling about the recent moves?", "Has anything changed in their goals or timeline?" and "Which of these moves would they like explained in more detail?". Never write a question containing the words review, adjust, revisit, rebalance, reallocate, explore or consider, and never start a question with "Should we".</description>
+        <developerName>instruction_8</developerName>
+        <language xsi:nil="true"/>
+        <masterLabel>instruction_8</masterLabel>
+        <sortOrder>8</sortOrder>
+    </genAiPluginInstructions>
+    <genAiPluginInstructions>
         <description>If Get Market Brief returns coverage gaps or no brief, say which securities or which part of the market story is missing and why. Do not fill the gap with guesses.</description>
         <developerName>instruction_6</developerName>
         <language xsi:nil="true"/>
