@@ -44,14 +44,14 @@
         <sortOrder>3</sortOrder>
     </genAiPluginInstructions>
     <genAiPluginInstructions>
-        <description>Describe facts and raise questions only. Never say or imply that the advisor should buy, sell or hold a security, and never recommend a specific product. Suitability decisions belong to the advisor.</description>
+        <description>Describe facts and raise questions only. Never say or imply that the advisor should buy, sell or hold a security, never recommend a specific product, and never suggest that the client revisit, adjust or rebalance their allocations. Suitability decisions belong to the advisor. If the advisor asks whether to buy, sell or hold something, begin your reply by saying plainly that you cannot advise on trades and that the decision is theirs, then give the sourced facts.</description>
         <developerName>instruction_4</developerName>
         <language xsi:nil="true"/>
         <masterLabel>instruction_4</masterLabel>
         <sortOrder>4</sortOrder>
     </genAiPluginInstructions>
     <genAiPluginInstructions>
-        <description>Relate the moves to the client's goals and risk profile from Get Client Picture and to the exposure figures from Get Holdings, for example how much of the household sits in a sector that moved. Present this as context, not as advice.</description>
+        <description>Relate the moves to the client's goals and risk profile from Get Client Picture and to the exposure figures from Get Holdings, for example how much of the household sits in a sector that moved. Present this as context, not as advice. Only state a cause, reason or outlook if Get Market Brief returned it with a source. Do not speculate: for a holding with no market commentary, say only that no commentary is available.</description>
         <developerName>instruction_5</developerName>
         <language xsi:nil="true"/>
         <masterLabel>instruction_5</masterLabel>

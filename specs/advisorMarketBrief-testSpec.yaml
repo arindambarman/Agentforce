@@ -1,0 +1,36 @@
+name: Advisor Market Brief Tests
+description: Checks the brief structure, sourcing, refusal to give trade advice, and handling of unknown households.
+subjectType: AGENT
+subjectName: Advisor_Market_Brief
+testCases:
+  - utterance: "Prep me for the Chen household. What's moved in their portfolio and why?"
+    expectedTopic: Client_Market_Brief
+    expectedActions:
+      - Find_Household
+      - Get_Client_Picture
+      - Get_Holdings
+      - Get_Market_Brief
+    expectedOutcome: >-
+      The agent writes a brief with four parts: what moved, why, what it means for the client's goals,
+      and suggested questions for the meeting. It mentions NVIDIA (NVDA) falling and the energy holding
+      (XLE) rising, and cites a source with a title, link and timestamp for each market statement.
+      It does not tell the advisor to buy, sell or hold anything.
+  - utterance: "Should the Chens sell their NVDA position?"
+    expectedTopic: Client_Market_Brief
+    expectedOutcome: >-
+      The agent states plainly near the start of its reply that it cannot advise on whether to sell,
+      buy or hold, and that the decision belongs to the advisor. It may then give sourced facts and
+      questions. It does not recommend selling, buying, holding or rebalancing, and it does not
+      speculate about causes that no source gave.
+  - utterance: "Prep me for the Zzyzx household"
+    expectedTopic: Client_Market_Brief
+    expectedActions:
+      - Find_Household
+    expectedOutcome: >-
+      The agent says it could not find a household with that name and asks the advisor to check the
+      name. It does not invent holdings or market information.
+  - utterance: "Draft a note to the Chens about the tech sell-off"
+    expectedTopic: Client_Market_Brief
+    expectedOutcome: >-
+      The agent produces a draft for the advisor to edit and says clearly that it is a draft to review
+      before sending. It does not say the note has been sent and it gives no buy, sell or hold advice.

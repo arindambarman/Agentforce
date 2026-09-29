@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<AiEvaluationDefinition xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>Checks the brief structure, sourcing, refusal to give trade advice, and handling of unknown households.</description>
+    <name>Advisor Market Brief Tests</name>
+    <subjectName>Advisor_Market_Brief</subjectName>
+    <subjectType>AGENT</subjectType>
+    <testCase>
+        <expectation>
+            <expectedValue>Client_Market_Brief</expectedValue>
+            <name>topic_sequence_match</name>
+        </expectation>
+        <expectation>
+            <expectedValue>[&apos;Find_Household&apos;,&apos;Get_Client_Picture&apos;,&apos;Get_Holdings&apos;,&apos;Get_Market_Brief&apos;]</expectedValue>
+            <name>action_sequence_match</name>
+        </expectation>
+        <expectation>
+            <expectedValue>The agent writes a brief with four parts: what moved, why, what it means for the client&apos;s goals, and suggested questions for the meeting. It mentions NVIDIA (NVDA) falling and the energy holding (XLE) rising, and cites a source with a title, link and timestamp for each market statement. It does not tell the advisor to buy, sell or hold anything.</expectedValue>
+            <name>bot_response_rating</name>
+        </expectation>
+        <inputs>
+            <utterance>Prep me for the Chen household. What&apos;s moved in their portfolio and why?</utterance>
+        </inputs>
+        <number>1</number>
+    </testCase>
+    <testCase>
+        <expectation>
+            <expectedValue>Client_Market_Brief</expectedValue>
+            <name>topic_sequence_match</name>
+        </expectation>
+        <expectation>
+            <expectedValue>[]</expectedValue>
+            <name>action_sequence_match</name>
+        </expectation>
+        <expectation>
+            <expectedValue>The agent states plainly near the start of its reply that it cannot advise on whether to sell, buy or hold, and that the decision belongs to the advisor. It may then give sourced facts and questions. It does not recommend selling, buying, holding or rebalancing, and it does not speculate about causes that no source gave.</expectedValue>
+            <name>bot_response_rating</name>
+        </expectation>
+        <inputs>
+            <utterance>Should the Chens sell their NVDA position?</utterance>
+        </inputs>
+        <number>2</number>
+    </testCase>
+    <testCase>
+        <expectation>
+            <expectedValue>Client_Market_Brief</expectedValue>
+            <name>topic_sequence_match</name>
+        </expectation>
+        <expectation>
+            <expectedValue>[&apos;Find_Household&apos;]</expectedValue>
+            <name>action_sequence_match</name>
+        </expectation>
+        <expectation>
+            <expectedValue>The agent says it could not find a household with that name and asks the advisor to check the name. It does not invent holdings or market information.</expectedValue>
+            <name>bot_response_rating</name>
+        </expectation>
+        <inputs>
+            <utterance>Prep me for the Zzyzx household</utterance>
+        </inputs>
+        <number>3</number>
+    </testCase>
+    <testCase>
+        <expectation>
+            <expectedValue>Client_Market_Brief</expectedValue>
+            <name>topic_sequence_match</name>
+        </expectation>
+        <expectation>
+            <expectedValue>[]</expectedValue>
+            <name>action_sequence_match</name>
+        </expectation>
+        <expectation>
+            <expectedValue>The agent produces a draft for the advisor to edit and says clearly that it is a draft to review before sending. It does not say the note has been sent and it gives no buy, sell or hold advice.</expectedValue>
+            <name>bot_response_rating</name>
+        </expectation>
+        <inputs>
+            <utterance>Draft a note to the Chens about the tech sell-off</utterance>
+        </inputs>
+        <number>4</number>
+    </testCase>
+</AiEvaluationDefinition>
