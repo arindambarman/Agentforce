@@ -34,6 +34,30 @@ npm run build
 
 Registered in the repo's `.mcp.json` as `market-research-agent`, so Claude Code starts it from `market-research-agent/dist/index.js`. Build first.
 
+## Serving it to Salesforce from a laptop (Cloudflare Tunnel)
+
+Salesforce can only call public HTTPS, so the agent also runs as an HTTP endpoint and a tunnel exposes it.
+
+```
+# 1. one-time: create the shared secret (gitignored)
+node -e "process.stdout.write(require('crypto').randomBytes(32).toString('hex'))" > .secrets/agent-secret
+
+# 2. run the agent (loopback only)
+MARKET_AGENT_SECRET_FILE=../.secrets/agent-secret npm run serve      # from market-research-agent/
+
+# 3. expose it; note the https://<random>.trycloudflare.com URL it prints
+cloudflared tunnel --url http://127.0.0.1:8080
+
+# 4. point the Salesforce Named Credential at that URL (secret is read from .secrets, never from git)
+node scripts/tunnel/deploy-named-credential.mjs https://<random>.trycloudflare.com wealthdev
+```
+
+- `POST /brief` needs HTTP Basic auth; the password is the shared secret. Wrong or missing credentials get 401 before anything is parsed.
+- The body is validated strictly: any field beyond `request_id`, `skill`, `as_of`, `window_days`, `positions` (ticker and weight only) and `max_items` is rejected with 400, and error messages never echo submitted values.
+- `GET /health` needs no credentials and reveals nothing.
+- A quick tunnel URL changes every time `cloudflared` restarts, so repeat step 4 after a restart. The laptop, the agent and the tunnel must all be running when Salesforce calls; otherwise `Get Market Brief` reports the agent as unavailable and the advisor's agent says so.
+- Logs (stderr) hold request IDs and counts only, never positions.
+
 ## Data
 
 `src/feed.ts` holds a `MockFeed` with illustrative fixtures (AGG has no coverage on purpose). To use real data, implement the `FeedAdapter` interface against licensed feeds and the firm's house-view notes, then swap it in `src/index.ts`. Feed licences must cover AI use and display to advisors.

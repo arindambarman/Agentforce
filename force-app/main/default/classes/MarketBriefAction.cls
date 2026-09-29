@@ -1,6 +1,9 @@
 public with sharing class MarketBriefAction {
-    @TestVisible static final String ENDPOINT = 'callout:Market_Research_Agent/market-brief.json';
-    @TestVisible static final Integer TIMEOUT_MS = 10000;
+    @TestVisible static final String ENDPOINT = 'callout:Market_Research_Tunnel/brief';
+    // The research agent itself stops waiting after 10 seconds and returns a partial result.
+    @TestVisible static final Integer TIMEOUT_MS = 12000;
+    @TestVisible static final Integer WINDOW_DAYS = 30;
+    @TestVisible static final Integer MAX_ITEMS = 5;
 
     public class Request {
         @InvocableVariable(label='Household ID' required=true)
@@ -23,7 +26,7 @@ public with sharing class MarketBriefAction {
 
     @InvocableMethod(
         label='Get Market Brief'
-        description='Looks up market moves, reasons and upcoming events for the securities a household holds. Only tickers and weights are used; no client identifiers leave Salesforce.'
+        description='Asks the Market Research Agent what moved in the securities a household holds and why. Only tickers and weights are sent; no client identifiers leave Salesforce.'
     )
     public static List<Response> getMarketBrief(List<Request> requests) {
         Set<Id> householdIds = new Set<Id>();
@@ -35,19 +38,20 @@ public with sharing class MarketBriefAction {
 
         Map<Id, List<Position>> positionsByHousehold = buildAnonymousPositions(householdIds);
 
-        Map<String, Object> feed;
-        if (!positionsByHousehold.isEmpty()) {
+        // One callout per household: each household has its own positions to send.
+        Map<Id, Map<String, Object>> briefsByHousehold = new Map<Id, Map<String, Object>>();
+        for (Id householdId : positionsByHousehold.keySet()) {
             try {
-                feed = fetchFeed();
+                briefsByHousehold.put(householdId, fetchBrief(positionsByHousehold.get(householdId)));
             } catch (Exception e) {
-                feed = null;
+                briefsByHousehold.put(householdId, null);
             }
         }
 
         List<Response> responses = new List<Response>();
         for (Request req : requests) {
-            List<Position> positions = req == null ? null : positionsByHousehold.get(req.householdId);
-            responses.add(buildResponse(positions, feed));
+            Id householdId = req == null ? null : req.householdId;
+            responses.add(buildResponse(positionsByHousehold.get(householdId), briefsByHousehold.get(householdId)));
         }
         return responses;
     }
@@ -75,11 +79,24 @@ public with sharing class MarketBriefAction {
         return positionsByHousehold;
     }
 
-    static Map<String, Object> fetchFeed() {
+    // Sends tickers and weights only. Returns null if the agent does not answer with a usable brief.
+    static Map<String, Object> fetchBrief(List<Position> positions) {
+        Map<String, Object> payload = new Map<String, Object>{
+            'request_id' => 'AMB-SF-' + EncodingUtil.convertToHex(Crypto.generateAesKey(128)).substring(0, 12).toUpperCase(),
+            'skill' => 'portfolio_market_brief',
+            'as_of' => String.valueOf(Date.today()),
+            'window_days' => WINDOW_DAYS,
+            'positions' => positions,
+            'max_items' => MAX_ITEMS
+        };
+
         HttpRequest req = new HttpRequest();
         req.setEndpoint(ENDPOINT);
-        req.setMethod('GET');
+        req.setMethod('POST');
+        req.setHeader('Content-Type', 'application/json');
         req.setTimeout(TIMEOUT_MS);
+        req.setBody(JSON.serialize(payload));
+
         HttpResponse res = new Http().send(req);
         if (res.getStatusCode() != 200) {
             return null;
@@ -94,7 +111,7 @@ public with sharing class MarketBriefAction {
             return res;
         }
         if (feed == null) {
-            res.coverageGaps = 'Market research feed unavailable; no market commentary provided.';
+            res.coverageGaps = 'Market research agent unavailable; no market commentary provided.';
             return res;
         }
 
@@ -103,6 +120,7 @@ public with sharing class MarketBriefAction {
             weights.put(p.ticker, p.weight);
         }
 
+        // Defence in depth: keep only held tickers and sourced highlights even though the agent already does.
         List<Object> highlights = filterByTicker(feed.get('highlights'), weights, true);
         List<Object> upcoming = filterByTicker(feed.get('upcoming'), weights, false);
 
@@ -117,8 +135,9 @@ public with sharing class MarketBriefAction {
         }
 
         res.briefJson = JSON.serialize(new Map<String, Object>{
-            'as_of' => feed.get('as_of'),
-            'window_days' => feed.get('window_days'),
+            'as_of' => String.valueOf(Date.today()),
+            'window_days' => WINDOW_DAYS,
+            'partial' => feed.get('partial') == true,
             'highlights' => highlights,
             'upcoming' => upcoming
         });
