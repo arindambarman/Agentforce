@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<GenAiFunction xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>Returns a household's name, client goals, risk profile and most recent interactions.</description>
+    <developerName>Get_Client_Picture</developerName>
+    <invocationTarget>ClientPictureAction</invocationTarget>
+    <invocationTargetType>apex</invocationTargetType>
+    <isConfirmationRequired>false</isConfirmationRequired>
+    <isIncludeInProgressIndicator>false</isIncludeInProgressIndicator>
+    <localDeveloperName>Get_Client_Picture</localDeveloperName>
+    <masterLabel>Get Client Picture</masterLabel>
+</GenAiFunction>

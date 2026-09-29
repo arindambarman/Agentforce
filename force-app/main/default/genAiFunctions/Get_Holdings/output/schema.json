@@ -1,0 +1,29 @@
+{
+  "properties" : {
+    "topHoldings" : {
+      "title" : "topHoldings",
+      "description" : "Up to 15 holdings by weight, one per line, with ticker, security name, weight and 30-day change.",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isDisplayable" : true,
+      "copilotAction:isUsedByPlanner" : true
+    },
+    "sectorExposure" : {
+      "title" : "sectorExposure",
+      "description" : "Portfolio weight by sector, largest first.",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isDisplayable" : true,
+      "copilotAction:isUsedByPlanner" : true
+    },
+    "assetClassExposure" : {
+      "title" : "assetClassExposure",
+      "description" : "Portfolio weight by asset class, largest first.",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isDisplayable" : true,
+      "copilotAction:isUsedByPlanner" : true
+    }
+  },
+  "lightning:type" : "lightning__objectType"
+}

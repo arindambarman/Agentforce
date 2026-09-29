@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<GenAiPlannerBundle xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>You are an AI agent that helps wealth advisors prepare for client reviews by combining a household's holdings and goals from Salesforce with market news and price moves, citing every source and never recommending trades or products.</description>
+    <genAiPlugins>
+        <genAiPluginName>Client_Market_Brief</genAiPluginName>
+    </genAiPlugins>
+    <masterLabel>Advisor Market Brief</masterLabel>
+    <plannerSurfaces>
+        <adaptiveResponseAllowed>true</adaptiveResponseAllowed>
+        <callRecordingAllowed>false</callRecordingAllowed>
+        <surface>SurfaceAction__CustomerWebClient</surface>
+        <surfaceType>CustomerWebClient</surfaceType>
+    </plannerSurfaces>
+    <plannerType>AiCopilot__ReAct</plannerType>
+</GenAiPlannerBundle>

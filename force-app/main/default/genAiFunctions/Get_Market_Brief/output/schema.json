@@ -1,0 +1,21 @@
+{
+  "properties" : {
+    "briefJson" : {
+      "title" : "briefJson",
+      "description" : "JSON with highlights (ticker, 30-day move, reason, sources with title, URL and timestamp) and upcoming events. Empty when no market commentary is available.",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isDisplayable" : false,
+      "copilotAction:isUsedByPlanner" : true
+    },
+    "coverageGaps" : {
+      "title" : "coverageGaps",
+      "description" : "Securities or situations with no market coverage, for example a feed outage. Report these to the advisor instead of guessing.",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isDisplayable" : true,
+      "copilotAction:isUsedByPlanner" : true
+    }
+  },
+  "lightning:type" : "lightning__objectType"
+}

@@ -1,0 +1,37 @@
+{
+  "properties" : {
+    "householdName" : {
+      "title" : "householdName",
+      "description" : "The household name.",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : true,
+      "copilotAction:isDisplayable" : true,
+      "copilotAction:isUsedByPlanner" : true
+    },
+    "goals" : {
+      "title" : "goals",
+      "description" : "The household's stated goals.",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : true,
+      "copilotAction:isDisplayable" : true,
+      "copilotAction:isUsedByPlanner" : true
+    },
+    "riskProfile" : {
+      "title" : "riskProfile",
+      "description" : "The household's risk profile: Conservative, Moderate, Growth or Aggressive.",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isDisplayable" : true,
+      "copilotAction:isUsedByPlanner" : true
+    },
+    "recentInteractions" : {
+      "title" : "recentInteractions",
+      "description" : "Subjects of the most recent interactions, separated by semicolons.",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isDisplayable" : true,
+      "copilotAction:isUsedByPlanner" : true
+    }
+  },
+  "lightning:type" : "lightning__objectType"
+}

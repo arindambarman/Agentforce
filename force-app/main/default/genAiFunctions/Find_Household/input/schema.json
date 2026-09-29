@@ -1,0 +1,13 @@
+{
+  "required" : [ "householdName" ],
+  "properties" : {
+    "householdName" : {
+      "title" : "householdName",
+      "description" : "The household name, or part of it, that the advisor mentioned, for example Chen.",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isUserInput" : true
+    }
+  },
+  "lightning:type" : "lightning__objectType"
+}

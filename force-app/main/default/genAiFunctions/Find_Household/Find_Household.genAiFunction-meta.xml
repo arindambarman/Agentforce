@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<GenAiFunction xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>Finds households the advisor covers by name. Returns the household ID when exactly one household matches, otherwise the number of matches and their names.</description>
+    <developerName>Find_Household</developerName>
+    <invocationTarget>HouseholdLookupAction</invocationTarget>
+    <invocationTargetType>apex</invocationTargetType>
+    <isConfirmationRequired>false</isConfirmationRequired>
+    <isIncludeInProgressIndicator>false</isIncludeInProgressIndicator>
+    <localDeveloperName>Find_Household</localDeveloperName>
+    <masterLabel>Find Household</masterLabel>
+</GenAiFunction>

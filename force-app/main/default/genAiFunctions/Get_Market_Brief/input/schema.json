@@ -1,0 +1,13 @@
+{
+  "required" : [ "householdId" ],
+  "properties" : {
+    "householdId" : {
+      "title" : "householdId",
+      "description" : "The household ID returned by Find Household.",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isUserInput" : false
+    }
+  },
+  "lightning:type" : "lightning__objectType"
+}

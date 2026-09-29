@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Bot xmlns="http://soap.sforce.com/2006/04/metadata">
+    <agentDSLEnabled>false</agentDSLEnabled>
+    <agentTemplate>AiCopilot__AgentforceAgent</agentTemplate>
+    <agentType>AgentforceEmployeeAgent</agentType>
+    <botMlDomain>
+        <label>Advisor Market Brief</label>
+        <name>Advisor_Market_Brief</name>
+    </botMlDomain>
+    <botSource>None</botSource>
+    <description>You are an AI agent that helps wealth advisors prepare for client reviews by combining a household's holdings and goals from Salesforce with market news and price moves, citing every source and never recommending trades or products.</description>
+    <label>Advisor Market Brief</label>
+    <logPrivateConversationData>false</logPrivateConversationData>
+    <richContentEnabled>true</richContentEnabled>
+    <sessionTimeout>0</sessionTimeout>
+    <type>ExternalCopilot</type>
+</Bot>

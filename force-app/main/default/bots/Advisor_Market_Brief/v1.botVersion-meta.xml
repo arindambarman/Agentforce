@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<BotVersion xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>v1</fullName>
+    <articleAnswersGPTEnabled>false</articleAnswersGPTEnabled>
+    <botDialogs>
+        <botSteps>
+            <botMessages>
+                <message>Hi, I'm the Advisor Market Brief assistant. Tell me which client you are preparing for and I'll summarise what moved in their portfolio and why.</message>
+                <messageIdentifier>2f0d3c4e-1b6a-4c55-9a1e-6d7b1a0c8e01</messageIdentifier>
+            </botMessages>
+            <stepIdentifier>3a9e5c12-7d44-4f6b-8b2a-0c1d9e5f7a02</stepIdentifier>
+            <type>Message</type>
+        </botSteps>
+        <botSteps>
+            <stepIdentifier>4b8f6d23-8e55-4a7c-9c3b-1d2e0f6a8b03</stepIdentifier>
+            <type>Wait</type>
+        </botSteps>
+        <developerName>Welcome</developerName>
+        <isPlaceholderDialog>false</isPlaceholderDialog>
+        <label>Welcome</label>
+        <showInFooterMenu>false</showInFooterMenu>
+    </botDialogs>
+    <botDialogs>
+        <botSteps>
+            <botMessages>
+                <message>Sorry, it looks like something has gone wrong.</message>
+                <messageIdentifier>5c9a7e34-9f66-4b8d-8d4c-2e3f1a7b9c04</messageIdentifier>
+            </botMessages>
+            <stepIdentifier>6dab8f45-a077-4c9e-9e5d-3f402b8cad05</stepIdentifier>
+            <type>Message</type>
+        </botSteps>
+        <botSteps>
+            <stepIdentifier>7ebc9056-b188-4daf-8f6e-40513c9dbe06</stepIdentifier>
+            <type>Wait</type>
+        </botSteps>
+        <developerName>Error_Handling</developerName>
+        <isPlaceholderDialog>false</isPlaceholderDialog>
+        <label>Error Handling</label>
+        <showInFooterMenu>false</showInFooterMenu>
+    </botDialogs>
+    <citationsEnabled>false</citationsEnabled>
+    <company>Wealth demo firm (fictional)</company>
+    <conversationDefinitionPlanners>
+        <genAiPlannerName>Advisor_Market_Brief</genAiPlannerName>
+    </conversationDefinitionPlanners>
+    <entryDialog>Welcome</entryDialog>
+    <intentDisambiguationEnabled>false</intentDisambiguationEnabled>
+    <intentV3Enabled>false</intentV3Enabled>
+    <knowledgeActionEnabled>false</knowledgeActionEnabled>
+    <knowledgeFallbackEnabled>false</knowledgeFallbackEnabled>
+    <role>Prepare wealth advisors for client reviews with a sourced market briefing on the client's holdings. Surface facts and talking points only; never recommend trades or products.</role>
+    <smallTalkEnabled>false</smallTalkEnabled>
+    <staticPromptsEnabled>false</staticPromptsEnabled>
+    <stopRecPrompts>false</stopRecPrompts>
+    <stopWelcomePrompts>false</stopWelcomePrompts>
+    <surfacesEnabled>false</surfacesEnabled>
+    <toneType>Formal</toneType>
+</BotVersion>

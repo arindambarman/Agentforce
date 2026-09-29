@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<GenAiFunction xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>Returns price moves, the reasons behind them, upcoming events and sources for the securities a household holds. Uses only tickers and weights; no client identifiers are used.</description>
+    <developerName>Get_Market_Brief</developerName>
+    <invocationTarget>MarketBriefAction</invocationTarget>
+    <invocationTargetType>apex</invocationTargetType>
+    <isConfirmationRequired>false</isConfirmationRequired>
+    <isIncludeInProgressIndicator>true</isIncludeInProgressIndicator>
+    <localDeveloperName>Get_Market_Brief</localDeveloperName>
+    <masterLabel>Get Market Brief</masterLabel>
+</GenAiFunction>

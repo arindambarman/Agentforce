@@ -1,0 +1,29 @@
+{
+  "properties" : {
+    "matchCount" : {
+      "title" : "matchCount",
+      "description" : "How many accessible households match the name.",
+      "lightning:type" : "lightning__integerType",
+      "lightning:isPII" : false,
+      "copilotAction:isDisplayable" : false,
+      "copilotAction:isUsedByPlanner" : true
+    },
+    "householdId" : {
+      "title" : "householdId",
+      "description" : "The household ID. Only set when exactly one household matches.",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isDisplayable" : false,
+      "copilotAction:isUsedByPlanner" : true
+    },
+    "matches" : {
+      "title" : "matches",
+      "description" : "Names of the matching households, separated by semicolons.",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isDisplayable" : true,
+      "copilotAction:isUsedByPlanner" : true
+    }
+  },
+  "lightning:type" : "lightning__objectType"
+}
