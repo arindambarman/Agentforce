@@ -1,0 +1,35 @@
+{
+  "as_of": "2026-09-24",
+  "window_days": 30,
+  "highlights": [
+    {
+      "ticker": "NVDA",
+      "move_30d": -0.112,
+      "why": "Sector sell-off after export rule update",
+      "sources": [
+        { "title": "Newswire item (illustrative)", "url": "https://feed.example/n/123", "ts": "2026-09-19T14:05Z" }
+      ]
+    },
+    {
+      "ticker": "XLE",
+      "move_30d": 0.064,
+      "why": "Crude up on supply cuts",
+      "sources": [
+        { "title": "House view note 09/22 (illustrative)", "url": "https://research.example/hv/0922", "ts": "2026-09-22T09:00Z" }
+      ]
+    },
+    {
+      "ticker": "AAPL",
+      "move_30d": -0.021,
+      "why": "Shares eased alongside the broader technology sector",
+      "sources": [
+        { "title": "Newswire item (illustrative)", "url": "https://feed.example/n/456", "ts": "2026-09-21T16:30Z" }
+      ]
+    }
+  ],
+  "upcoming": [
+    { "ticker": "MSFT", "event": "Earnings", "date": "2026-10-22" },
+    { "ticker": "JPM", "event": "Earnings", "date": "2026-10-14" }
+  ],
+  "coverage_gaps": ["AGG"]
+}
