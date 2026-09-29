@@ -1,0 +1,24 @@
+{
+  "name": "market-research-agent",
+  "version": "0.1.0",
+  "description": "Market Research Agent for Advisor Market Brief: an MCP server that explains what moved in a list of securities, with sources. Receives tickers and weights only.",
+  "private": true,
+  "type": "module",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "test": "npm run build && node --test \"dist/**/*.test.js\""
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.31.0",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
