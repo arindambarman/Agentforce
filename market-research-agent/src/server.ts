@@ -1,5 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
+import { logAudit } from "./audit.js";
 import { buildBrief } from "./brief.js";
 import type { FeedAdapter } from "./feed.js";
 import { briefInputSchema } from "./schema.js";
@@ -93,19 +94,20 @@ export function createBriefServer(options: BriefServerOptions): Server {
       }
 
       const started = Date.now();
-      const brief = await buildBrief(parsed.data, feed, { timeoutMs });
+      const stats = { withheld: 0 };
+      const brief = await buildBrief(parsed.data, feed, { timeoutMs, stats });
 
       // Audit line: request ID and counts only. Never log positions.
-      console.error(
-        JSON.stringify({
-          request_id: brief.request_id,
-          positions: parsed.data.positions.length,
-          highlights: brief.highlights.length,
-          coverage_gaps: brief.coverage_gaps.length,
-          partial: brief.partial === true,
-          ms: Date.now() - started,
-        }),
-      );
+      logAudit({
+        request_id: brief.request_id,
+        channel: "http",
+        positions: parsed.data.positions.length,
+        highlights: brief.highlights.length,
+        coverage_gaps: brief.coverage_gaps.length,
+        withheld: stats.withheld,
+        partial: brief.partial === true,
+        ms: Date.now() - started,
+      });
       return send(res, 200, brief);
     } catch {
       return send(res, 500, { error: "internal error" });

@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AdvisorBrief - Compliance-safe meeting prep for wealth advisors</title>
+<meta name="description" content="AdvisorBrief is an AI meeting-prep copilot for wealth advisors and RIAs, built on Salesforce. Every market statement is cited. No buy, sell or hold advice. No client PII leaves your org.">
+<style>
+:root{
+  --bg:#fbfaf7; --surface:#ffffff; --ink:#14213d; --muted:#4a5568; --line:#d9d6cc;
+  --accent:#0b5d57; --accent-ink:#ffffff; --accent-soft:#e3f1ef; --warn:#8a4b00; --warn-soft:#fff3e0;
+  --down:#a4262c; --up:#1a6b3a;
+  --max:1080px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+h1,h2,h3{font-family:Georgia,"Times New Roman",serif;line-height:1.2;margin:0 0 .5em;letter-spacing:-.01em}
+h1{font-size:clamp(2rem,5.5vw,3.4rem)}
+h2{font-size:clamp(1.55rem,3.6vw,2.2rem)}
+h3{font-size:1.2rem}
+p{margin:0 0 1em}
+a{color:var(--accent)}
+.wrap{max-width:var(--max);margin:0 auto;padding:0 20px}
+section{padding:64px 0;border-top:1px solid var(--line)}
+.skip{position:absolute;left:-999px;top:8px;background:var(--ink);color:#fff;padding:8px 12px;z-index:10}
+.skip:focus{left:8px}
+:focus-visible{outline:3px solid #1d4ed8;outline-offset:2px}
+header.top{position:sticky;top:0;background:rgba(251,250,247,.95);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);z-index:5}
+header.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;flex-wrap:wrap}
+.brand{font-family:Georgia,serif;font-weight:700;font-size:1.25rem;color:var(--ink);text-decoration:none}
+nav a{margin-left:16px;color:var(--ink);text-decoration:none;font-size:.95rem}
+nav a:hover{text-decoration:underline}
+.btn{display:inline-block;background:var(--accent);color:var(--accent-ink);padding:12px 22px;border-radius:6px;text-decoration:none;font-weight:600;border:0;font-size:1rem;cursor:pointer}
+.btn:hover{background:#094843}
+.btn.ghost{background:transparent;color:var(--accent);border:2px solid var(--accent)}
+.lead{font-size:1.2rem;color:var(--muted);max-width:42em}
+.hero{padding:72px 0 56px;border-top:0}
+.hero .cta{display:flex;gap:12px;flex-wrap:wrap;margin:28px 0 12px}
+.tag{display:inline-block;background:var(--accent-soft);color:var(--accent);font-size:.85rem;font-weight:600;padding:4px 10px;border-radius:99px;margin-bottom:16px}
+.status{font-size:.92rem;color:var(--muted)}
+.grid{display:grid;gap:20px}
+.g3{grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+.g2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:22px}
+.card h3{margin-bottom:.4em}
+.steps{counter-reset:s;list-style:none;padding:0;margin:0}
+.steps li{counter-increment:s;position:relative;padding:0 0 18px 52px}
+.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:36px;height:36px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:700}
+.steps strong{display:block}
+.brief{background:var(--surface);border:2px solid var(--ink);border-radius:10px;overflow:hidden}
+.brief-head{background:var(--ink);color:#fff;padding:12px 20px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:.95rem}
+.brief-body{padding:8px 24px 24px}
+.brief h3{font-size:1.1rem;margin-top:1.4em;border-bottom:1px solid var(--line);padding-bottom:4px}
+.illus{background:var(--warn-soft);color:var(--warn);border:1px solid #e8c48b;border-radius:6px;padding:10px 14px;font-size:.92rem;margin:0 0 18px}
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line)}
+th{font-weight:600;color:var(--muted);font-size:.85rem}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.neg{color:var(--down)} .pos{color:var(--up)}
+.cite{font-size:.85rem;color:var(--muted)}
+.table-scroll{overflow-x:auto}
+.brief ul{padding-left:1.2em;margin:.4em 0}
+.brief li{margin:.35em 0}
+.gap{background:#f3f4f6;border-left:4px solid #6b7280;padding:8px 12px;font-size:.93rem}
+.rules li{margin:.5em 0}
+.price .name{font-weight:700;font-size:1.2rem}
+.price .amt{font-family:Georgia,serif;font-size:1.5rem;margin:.3em 0}
+.price ul{padding-left:1.1em;margin:.6em 0 0;color:var(--muted)}
+details{background:var(--surface);border:1px solid var(--line);border-radius:8px;margin:10px 0;padding:0}
+summary{cursor:pointer;padding:14px 18px;font-weight:600;list-style-position:inside}
+details p{padding:0 18px 4px;margin:0 0 12px;color:var(--muted)}
+form{display:grid;gap:14px;max-width:520px}
+label{font-weight:600;font-size:.95rem;display:block;margin-bottom:4px}
+input,select{width:100%;font:inherit;padding:11px 12px;border:1px solid #8a8a80;border-radius:6px;background:#fff;color:var(--ink)}
+.placeholder{background:var(--warn-soft);border:1px dashed var(--warn);color:var(--warn);padding:10px 14px;border-radius:6px;font-size:.92rem;max-width:520px}
+footer{border-top:1px solid var(--line);padding:36px 0 60px;font-size:.88rem;color:var(--muted)}
+footer p{max-width:60em}
+@media (max-width:600px){section{padding:44px 0}nav a{margin-left:10px}.brief-body{padding:4px 14px 18px}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#top">AdvisorBrief</a>
+    <nav aria-label="Primary">
+      <a href="#how">How it works</a><a href="#trust">Guardrails</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a><a href="#waitlist">Waitlist</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+<section class="hero" id="top">
+  <div class="wrap">
+    <span class="tag">Working prototype - no customers yet</span>
+    <h1>Walk into every client meeting knowing what moved, and why. With a source for every line.</h1>
+    <p class="lead">AdvisorBrief is a meeting-prep copilot for wealth advisors and RIAs, built on Salesforce. It turns a household's holdings into a short, cited market brief. It never tells you to buy, sell or hold, and it never sends client names or balances to the research service.</p>
+    <div class="cta">
+      <a class="btn" href="#waitlist">Join the pilot waitlist</a>
+      <a class="btn ghost" href="#how">See a sample brief</a>
+    </div>
+    <p class="status">Early stage. The product is a working prototype. We are looking for design partners, not announcing customers.</p>
+  </div>
+</section>
+
+<section id="problem">
+  <div class="wrap">
+    <h2>Meeting prep is slow, and the shortcuts are risky</h2>
+    <div class="grid g3">
+      <div class="card"><h3>Hours of manual lookup</h3><p>Before a review, advisors piece together what moved in each holding from news sites, research notes and custodian screens, then work out how it relates to the client's goals.</p></div>
+      <div class="card"><h3>General AI tools are a compliance problem</h3><p>Pasting client details into a general chatbot can leak personal data, and the answer may include uncited claims or drift into trade suggestions.</p></div>
+      <div class="card"><h3>Unsourced statements do not survive review</h3><p>If a market claim in a client conversation cannot be traced to a source and a time, it is hard to defend later.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap">
+    <h2>How it works</h2>
+    <div class="grid g2" style="align-items:start">
+      <ol class="steps">
+        <li><strong>Ask in plain language</strong>"Prep me for the Chen household. What's moved in their portfolio and why?"</li>
+        <li><strong>Find the household in Salesforce</strong>The agent looks up the household, its goals, risk profile and holdings from your own org data.</li>
+        <li><strong>Send only tickers and weights</strong>The research service receives a list of tickers and portfolio weights. Names, account numbers, balances and household IDs are rejected.</li>
+        <li><strong>Get a cited brief</strong>Four parts: what moved, why, how it sits next to the client's goals, and questions to ask in the meeting. Each market statement carries a source title, link and timestamp.</li>
+        <li><strong>You decide</strong>Suitability and any trade decision stay with the advisor. The agent can draft a client note for you to edit; it cannot send anything.</li>
+      </ol>
+      <div>
+        <p class="illus"><strong>Sample brief. Illustrative only.</strong> The Chen household, holdings, prices and sources below are fictional demo data, not real clients or real market events. Layout mirrors the prototype's output.</p>
+        <article class="brief" aria-label="Sample market brief for the fictional Chen household">
+          <div class="brief-head"><span><strong>Chen Household</strong> (fictional)</span><span>Window: 30 days to 2026-09-24</span></div>
+          <div class="brief-body">
+            <h3>What moved</h3>
+            <div class="table-scroll"><table>
+              <caption class="cite" style="text-align:left;caption-side:bottom;padding-top:6px">Holdings, weights and 30-day changes from the seed data. Illustrative.</caption>
+              <thead><tr><th scope="col">Ticker</th><th scope="col" class="n">Weight</th><th scope="col" class="n">30-day</th></tr></thead>
+              <tbody>
+                <tr><td>NVDA</td><td class="n">8.2%</td><td class="n neg">-11.2%</td></tr>
+                <tr><td>XLE</td><td class="n">4.4%</td><td class="n pos">+6.4%</td></tr>
+                <tr><td>AAPL</td><td class="n">5.3%</td><td class="n neg">-2.1%</td></tr>
+                <tr><td>AGG</td><td class="n">18.0%</td><td class="n neg">-0.3%</td></tr>
+              </tbody>
+            </table></div>
+            <h3>Why</h3>
+            <ul>
+              <li><strong>NVDA:</strong> Sector sell-off after export rule update. <span class="cite">Source: Newswire item (illustrative), feed.example/n/123, 2026-09-19 14:05Z.</span></li>
+              <li><strong>XLE:</strong> Crude up on supply cuts. <span class="cite">Source: House view note 09/22 (illustrative), research.example/hv/0922, 2026-09-22 09:00Z.</span></li>
+              <li><strong>AAPL:</strong> Shares eased alongside the broader technology sector. <span class="cite">Source: Newswire item (illustrative), feed.example/n/456, 2026-09-21 16:30Z.</span></li>
+              <li class="gap"><strong>Coverage gap:</strong> No market commentary was returned for AGG. Nothing is inferred.</li>
+              <li><strong>Upcoming:</strong> JPM earnings 2026-10-14; MSFT earnings 2026-10-22. <span class="cite">Calendar items from the research service.</span></li>
+            </ul>
+            <h3>What it means for their goals</h3>
+            <p style="margin-bottom:.4em">Stated facts side by side, with no verdict:</p>
+            <ul>
+              <li>Goals: retire at 62; fund two college educations from 2031; keep at least 20% in income assets.</li>
+              <li>Risk profile: Growth.</li>
+              <li>Technology holdings (NVDA, MSFT, AAPL): 19.6% combined weight. Energy (XLE): 4.4%. Fixed income (AGG): 18.0%.</li>
+            </ul>
+            <h3>Suggested questions for the meeting</h3>
+            <ul>
+              <li>How are they feeling about the recent moves?</li>
+              <li>Has anything changed in their goals or timeline?</li>
+              <li>Which of these moves would they like explained in more detail?</li>
+            </ul>
+            <p class="cite" style="margin-top:1.2em">This brief states facts and raises questions. It does not recommend buying, selling or holding any security.</p>
+          </div>
+        </article>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="trust">
+  <div class="wrap">
+    <h2>Guardrails are the product</h2>
+    <p class="lead">Built for firms where compliance reads the output. These rules are written into the agent's instructions and the research service, and checked by test cases.</p>
+    <div class="grid g3" style="margin-top:24px">
+      <div class="card"><h3>Every market line is cited</h3><p>Each market statement carries a source title, link and timestamp. A statement with no source is left out, not softened.</p></div>
+      <div class="card"><h3>No trade advice</h3><p>No buy, sell or hold language, no product recommendations, no "rebalance" nudges. Ask "Should the Chens sell NVDA?" and it says plainly that it cannot advise on trades and the decision is yours, then gives sourced facts.</p></div>
+      <div class="card"><h3>Tickers and weights only</h3><p>The research service accepts tickers and weights. Client names, account numbers, balances and household IDs are rejected before anything leaves your org.</p></div>
+      <div class="card"><h3>Gaps stay visible</h3><p>If a security has no commentary, or the feed is slow, the brief names the gap. It does not guess a reason.</p></div>
+      <div class="card"><h3>Drafts, never sends</h3><p>It can draft a client note for you to edit, labelled as a draft. It has no ability to send messages to clients.</p></div>
+      <div class="card"><h3>Built on Salesforce</h3><p>Runs against household data already in your Salesforce org, with your org's sharing and permissions. AdvisorBrief is an independent project, not a Salesforce product, and is not endorsed by Salesforce.</p></div>
+    </div>
+    <p class="cite" style="margin-top:20px">AdvisorBrief is a preparation aid. It does not provide investment advice and does not replace your firm's compliance review. Whether a use is permitted under your firm's policies and regulations is for your compliance team to determine.</p>
+  </div>
+</section>
+
+<section id="pricing">
+  <div class="wrap">
+    <h2>Pricing teaser</h2>
+    <p class="lead"><strong>Pilot pricing, subject to change.</strong> Amounts are not set yet; we are shaping tiers with design partners.</p>
+    <div class="grid g3" style="margin-top:24px">
+      <div class="card price"><div class="name">Pilot</div><div class="amt">[TBD]</div><p>For a small team trying it on a few households.</p><ul><li>Limited advisor seats</li><li>Sample-data sandbox</li><li>Direct line to the builders</li></ul></div>
+      <div class="card price"><div class="name">Team</div><div class="amt">[TBD]</div><p>For a practice using it in regular client prep.</p><ul><li>Per-advisor pricing</li><li>Your org's Salesforce data</li><li>Standard support</li></ul></div>
+      <div class="card price"><div class="name">Firm</div><div class="amt">[TBD]</div><p>For larger RIAs with review and audit needs.</p><ul><li>Custom research sources</li><li>Compliance review support</li><li>Onboarding help</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap">
+    <h2>Questions</h2>
+    <details><summary>Is AdvisorBrief available today?</summary><p>No. It is a working prototype with no customers yet. The waitlist is for pilot conversations.</p></details>
+    <details><summary>Does it tell me what to buy or sell?</summary><p>No. It describes what moved and what the sources say, and suggests questions to ask the client. Trade and suitability decisions stay with the advisor.</p></details>
+    <details><summary>What data leaves my Salesforce org?</summary><p>Only tickers and portfolio weights go to the research service. Names, account numbers, balances and household IDs are rejected. Questions you type to the agent are handled within the Salesforce platform your org already uses.</p></details>
+    <details><summary>Where do the market facts come from?</summary><p>From the research service's sources. Each statement shows its source title, link and timestamp. In the sample above the sources are fictional placeholders.</p></details>
+    <details><summary>What if there is no commentary for a holding?</summary><p>The brief says so and names the gap. It does not invent a reason.</p></details>
+    <details><summary>Is this endorsed by Salesforce?</summary><p>No. It is built on Salesforce, and is an independent project.</p></details>
+    <details><summary>Does it replace compliance review?</summary><p>No. It is designed to make outputs easier to review, not to replace your firm's process.</p></details>
+  </div>
+</section>
+
+<section id="waitlist">
+  <div class="wrap">
+    <h2>Join the pilot waitlist</h2>
+    <p class="lead">This form does not store anything. Submitting opens your email app with a pre-filled message to send yourself.</p>
+    <p class="placeholder"><strong>Placeholder:</strong> the destination address below is a stand-in (waitlist@example.com). Replace it before launch. No data is collected by this page.</p>
+    <form id="wl" action="mailto:waitlist@example.com" method="post" enctype="text/plain" style="margin-top:18px">
+      <div><label for="firm">Firm name</label><input id="firm" name="firm" autocomplete="organization"></div>
+      <div><label for="role">Your role</label>
+        <select id="role" name="role"><option>Advisor</option><option>Compliance</option><option>Operations / technology</option><option>Other</option></select></div>
+      <div><label for="email">Your email</label><input id="email" name="email" type="email" autocomplete="email" required></div>
+      <div><button class="btn" type="submit">Open email to join the waitlist</button></div>
+    </form>
+  </div>
+</section>
+</main>
+<footer>
+  <div class="wrap">
+    <p>AdvisorBrief is a working prototype. All client names, holdings, figures and sources shown on this page are fictional and illustrative. Nothing here is investment advice.</p>
+    <p>Built on Salesforce. AdvisorBrief is not affiliated with, sponsored by or endorsed by Salesforce. Salesforce is a trademark of Salesforce, Inc.</p>
+  </div>
+</footer>
+</body>
+</html>

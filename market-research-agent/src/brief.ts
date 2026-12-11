@@ -1,5 +1,6 @@
 import type { BriefRequest } from "./schema.js";
 import type { FeedAdapter, SecurityCommentary, Source, UpcomingEvent } from "./feed.js";
+import { sanitizeCommentary, type SanitizeStats } from "./sanitize.js";
 
 export const DEFAULT_TIMEOUT_MS = 10_000;
 export const UPCOMING_HORIZON_DAYS = 90;
@@ -63,7 +64,7 @@ function mergeDuplicateTickers(positions: BriefRequest["positions"]): Map<string
 export async function buildBrief(
   request: BriefRequest,
   feed: FeedAdapter,
-  options: { timeoutMs?: number } = {},
+  options: { timeoutMs?: number; stats?: SanitizeStats } = {},
 ): Promise<BriefResponse> {
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const weights = mergeDuplicateTickers(request.positions);
@@ -105,8 +106,14 @@ export async function buildBrief(
     const events = result.upcoming.filter((e) => e.date > request.as_of && e.date <= horizon);
     upcoming.push(...events);
 
-    if (isUsable(result.commentary)) {
-      const { move_30d, why, sources } = result.commentary;
+    // Feed text is untrusted: clean it, and withhold a statement that looks like an instruction.
+    const cleaned = result.commentary ? sanitizeCommentary(result.commentary) : null;
+    if (result.commentary && !cleaned && options.stats) {
+      options.stats.withheld += 1;
+    }
+
+    if (isUsable(cleaned)) {
+      const { move_30d, why, sources } = cleaned;
       candidates.push({
         score: Math.abs(move_30d) * (weights.get(ticker) ?? 0),
         highlight: { ticker, move_30d, why, sources },

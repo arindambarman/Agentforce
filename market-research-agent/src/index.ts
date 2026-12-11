@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { logAudit } from "./audit.js";
 import { buildBrief } from "./brief.js";
 import { MockFeed } from "./feed.js";
 import { briefInputShape } from "./schema.js";
@@ -22,19 +23,20 @@ server.registerTool(
   },
   async (args) => {
     const started = Date.now();
-    const response = await buildBrief(args, feed);
+    const stats = { withheld: 0 };
+    const response = await buildBrief(args, feed, { stats });
 
     // Audit line: request ID and counts only. Never log positions or anything client-related.
-    console.error(
-      JSON.stringify({
-        request_id: response.request_id,
-        positions: args.positions.length,
-        highlights: response.highlights.length,
-        coverage_gaps: response.coverage_gaps.length,
-        partial: response.partial === true,
-        ms: Date.now() - started,
-      }),
-    );
+    logAudit({
+      request_id: response.request_id,
+      channel: "mcp",
+      positions: args.positions.length,
+      highlights: response.highlights.length,
+      coverage_gaps: response.coverage_gaps.length,
+      withheld: stats.withheld,
+      partial: response.partial === true,
+      ms: Date.now() - started,
+    });
 
     return {
       content: [{ type: "text", text: JSON.stringify(response, null, 2) }],
