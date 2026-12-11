@@ -1,7 +1,7 @@
 {
  "day": 27,
  "title": "Use case: deep research and knowledge work",
- "hook": "A research agent delivered a polished market brief with forty citations. A reviewer opened ten of them: three pages did not exist in the form described, and two said the opposite. The prose was flawless and the evidence was hollow.",
+ "hook": "A common failure pattern: a research agent delivers a polished market brief with dozens of citations. A reviewer opens a sample. Some pages do not say what the brief claims, and a few say the opposite. The prose is flawless and the evidence is hollow.",
  "sections": [
   {
    "h": "Why deep research is its own problem",
@@ -15,7 +15,7 @@
    "h": "Lead plus parallel searchers",
    "p": [
     "The standard architecture has a **lead agent** that interprets the question, writes a plan and spawns several **searcher subagents**, each with a narrow goal and a fresh context. Searchers run in parallel, return compact notes, and the lead synthesizes. This is orchestrator-workers from day 9 and delegation contracts from day 12, applied to a task where breadth dominates.",
-    "Parallel searchers help for three reasons. Wall-clock time drops because independent branches run at once. Each searcher's context stays small, so a long reading session in one branch does not crowd out another (day 4). And separate contexts reduce anchoring: a searcher that has not seen the lead's hypothesis is less likely to look only for confirming pages. The cost is tokens. Multi-agent runs typically consume several times the tokens of a single chat turn as a rule of thumb, so the approach only pays off when the question is valuable enough and breadth actually helps.",
+    "Parallel searchers help for three reasons. Wall-clock time drops because independent branches run at once. Each searcher's context stays small, so a long reading session in one branch does not crowd out another (day 4). And separate contexts reduce anchoring: a searcher that has not seen the lead's hypothesis is less likely to look only for confirming pages. The cost is tokens. Anthropic's write-up reports that multi-agent research runs use many times the tokens of a single chat interaction. Treat the exact multiple as workload dependent, but expect a large one, so the approach only pays off when the question is valuable enough and breadth actually helps.",
     "The delegation contract carries the quality. A bad instruction such as 'research competitor pricing' produces duplicated work and gaps. A good one states the objective, the output format, which tools to use, the boundary against sibling tasks, and a stop condition. Searchers that cannot tell when they are done keep searching, so give each a call budget and a definition of enough."
    ],
    "bullets": [
@@ -283,7 +283,7 @@
   {
    "title": "lead_and_searchers.py",
    "lang": "python",
-   "code": "import json\nfrom concurrent.futures import ThreadPoolExecutor\n\ndef call_model(messages, tools=None):\n    \"\"\"Wraps your provider SDK. Returns the assistant text.\"\"\"\n    raise NotImplementedError\n\ndef plan(question):\n    out = call_model([{\"role\": \"user\", \"content\":\n        \"Split this question into 3 to 6 independent sub-questions. \"\n        \"Return JSON: {\\\"effort\\\": \\\"simple|moderate|complex\\\", \"\n        \"\\\"subtasks\\\": [{\\\"goal\\\": str, \\\"must_find\\\": str, \\\"stop_when\\\": str}]}\\n\" + question}])\n    return json.loads(out)\n\nBUDGET = {\"simple\": 1, \"moderate\": 3, \"complex\": 6}\n\ndef search_worker(task, search, fetch, max_calls=8):\n    notes, calls = [], 0\n    while calls < max_calls:\n        hits = search(task[\"goal\"], notes)\n        for h in hits[:3]:\n            calls += 1\n            page = fetch(h[\"url\"])\n            notes.append({\"url\": h[\"url\"], \"date\": page.get(\"date\"),\n                          \"quote\": page[\"best_quote\"], \"claim\": page[\"claim\"]})\n        if len(notes) >= 3:\n            break\n    return {\"task\": task[\"goal\"], \"notes\": notes, \"calls\": calls}\n\ndef run(question, search, fetch):\n    p = plan(question)\n    tasks = p[\"subtasks\"][: BUDGET[p[\"effort\"]] + 1]\n    with ThreadPoolExecutor(max_workers=len(tasks)) as pool:\n        results = list(pool.map(lambda t: search_worker(t, search, fetch), tasks))\n    return results  # the lead synthesizes from notes only, never from raw pages\n",
+   "code": "import json\nfrom concurrent.futures import ThreadPoolExecutor\n\ndef call_model(messages, tools=None):\n    \"\"\"Wraps your provider SDK. Returns the assistant text.\"\"\"\n    raise NotImplementedError\n\ndef plan(question):\n    out = call_model([{\"role\": \"user\", \"content\":\n        \"Split this question into 3 to 6 independent sub-questions. \"\n        \"Return JSON: {\\\"effort\\\": \\\"simple|moderate|complex\\\", \"\n        \"\\\"subtasks\\\": [{\\\"goal\\\": str, \\\"must_find\\\": str, \\\"stop_when\\\": str}]}\\n\" + question}])\n    return json.loads(out)\n\nBUDGET = {\"simple\": 1, \"moderate\": 3, \"complex\": 6}\n\ndef search_worker(task, search, fetch, max_calls=8):\n    notes, calls = [], 0\n    while calls < max_calls:\n        hits = search(task[\"goal\"], notes)\n        if not hits:\n            break                                  # nothing new: report a gap, do not loop\n        for h in hits[:3]:\n            calls += 1\n            page = fetch(h[\"url\"])\n            notes.append({\"url\": h[\"url\"], \"date\": page.get(\"date\"),\n                          \"quote\": page[\"best_quote\"], \"claim\": page[\"claim\"]})\n        if len(notes) >= 3:\n            break\n    return {\"task\": task[\"goal\"], \"notes\": notes, \"calls\": calls}\n\ndef run(question, search, fetch):\n    p = plan(question)\n    tasks = p[\"subtasks\"][: BUDGET[p[\"effort\"]]]\n    with ThreadPoolExecutor(max_workers=len(tasks)) as pool:\n        results = list(pool.map(lambda t: search_worker(t, search, fetch), tasks))\n    return results  # the lead synthesizes from notes only, never from raw pages\n",
    "notes": [
     "call_model is a stand-in for your provider SDK. search and fetch are functions you supply.",
     "Each searcher has its own call budget and returns notes with a verbatim quote, so the lead never sees raw pages.",
@@ -297,7 +297,7 @@
    "notes": [
     "Extraction and verification are separate calls so the grader sees only the claim and its quotes.",
     "Uncited claims get their own verdict, which keeps them from hiding inside the unsupported bucket.",
-    "Calibrate the grader against 20 or more claims you labeled by hand before trusting the rate."
+    "Calibrate the grader against 30 or more claims you labeled by hand before trusting the rate."
    ]
   }
  ],

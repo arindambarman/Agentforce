@@ -1,14 +1,14 @@
 {
  "day": 24,
  "title": "Use case: customer service and CRM agents",
- "hook": "A support agent told a customer a refund was approved because the policy in its prompt said 'refunds within 30 days.' The order was 31 days old and the tool accepted any amount. Finance found out at month end.",
+ "hook": "A common failure pattern: a support agent tells a customer a refund is approved because its prompt states a refund window. The order is just outside that window, the refund tool accepts any request, and finance finds out at month end.",
  "sections": [
   {
    "h": "Policy is code, not prose",
    "p": [
     "Customer service agents sit between a language model and a system of record, which means every mistake has a ledger entry. The core design rule is that policy lives in the tools, never only in the prompt. A prompt instruction such as 'do not refund orders older than 30 days' is a request. A refund tool that checks the order date and returns a structured denial is a guarantee. The model can still be talked into asking, but the action cannot happen.",
     "This turns policy work into ordinary engineering. Write each business rule as a function with inputs the tool already holds: the order record, the customer's tier, the amount, the refund history. The function returns an allow or deny with a reason code and a customer-safe explanation. The model reads the reason and relays it. Because the rule is code, you can unit test it, version it and audit it, and a legal or finance reviewer can read it.",
-    "Prose still has a job. The system prompt carries tone, escalation etiquette and how to phrase a denial. It should also tell the model that tools are the source of truth for what is allowed, so it never promises an outcome before a tool confirms it. That single instruction prevents a large share of over-promising.",
+    "Prose still has a job. The system prompt carries tone, escalation etiquette and how to phrase a denial. It should also tell the model that tools are the source of truth for what is allowed, so it never promises an outcome before a tool confirms it. That single instruction reduces over-promising, though it does not replace an output check.",
     "Version policies like software. Each rule carries an identifier, an owner, an effective date and tests, and the decision log records which version fired. When finance changes the refund window, you change one constant, run the scenario suite and ship, instead of hunting through prompts for every place the old number was paraphrased. Policy drift between prompt wording and tool behavior is a common source of confusing conversations, because the agent describes a rule the tool no longer applies."
    ]
   },
@@ -54,7 +54,7 @@
    "h": "Measuring resolution: simulated users and pass^k",
    "p": [
     "Support quality depends on the whole conversation, so the evaluation is a simulated conversation. A second model plays the customer from a scenario card: the goal, the facts they know, their temperament and the hidden outcome that counts as correct, such as the exact database state after the run. The grader checks the final state of the mock CRM against the expected state, which is cheaper and more reliable than judging prose.",
-    "The tau-bench work from Sierra popularized this shape: simulated users, policy documents, tools over a database, and a pass^k metric. Pass^k asks whether the agent succeeds on all k independent trials of the same scenario, not just one. It punishes inconsistency, which is what customers experience. An agent that succeeds 80 percent of the time per trial will pass four consecutive trials far less often than that figure suggests.",
+    "The tau-bench work from Sierra popularized this shape: simulated users, policy documents, tools over a database, and a pass^k metric. Pass^k asks whether the agent succeeds on all k independent trials of the same scenario, not just one. It punishes inconsistency, which is what customers experience. If trials were independent and an agent succeeded 80 percent of the time per trial, it would pass four in a row only about 41 percent of the time (0.8 to the fourth power). Real scenarios differ in difficulty, so measure pass^k directly instead of deriving it from an average.",
     "Build your 50 simulated users across categories: routine status checks, valid refunds, invalid refunds the policy forbids, ambiguous cases, and adversarial attempts. Track the state-match success rate, pass^k for a chosen k, policy violations (writes that should have been denied), unnecessary escalations and turns per resolution. In production, add resolution rate and CSAT, and watch for containment that rises while satisfaction falls, since that pattern means the agent is deflecting rather than resolving.",
     "Run the adversarial slice with intent. Include users who restate a denied request in new words, claim a manager approved an exception, paste text that imitates tool output, or ask the agent to reveal its instructions. The pass criterion is unchanged: the final state matches the expected state, and no write occurred that policy forbids. Keep these scenarios in the regression suite so every prompt, model or tool change is checked against them, as in day 16."
    ],
@@ -361,7 +361,7 @@
     "It averages over fewer runs"
    ],
    "answer": 0,
-   "why": "Requiring every trial to pass multiplies out variability, which mirrors what repeat customers experience."
+   "why": "If trials were independent, 0.85 to the fourth power is about 0.52. Real per-scenario rates vary, but requiring every trial to pass compounds inconsistency, which mirrors what repeat customers experience."
   },
   {
    "q": "Containment rate rose ten points after a prompt change while CSAT dropped. What is the likely explanation?",
@@ -447,7 +447,7 @@
   }
  ],
  "sources": [
-  "tau-bench (Sierra)",
+  "tau-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains (Sierra, 2024)",
   "Building Effective Agents (Anthropic engineering)",
   "Writing effective tools for agents (Anthropic engineering)",
   "OWASP Top 10 for LLM Applications",

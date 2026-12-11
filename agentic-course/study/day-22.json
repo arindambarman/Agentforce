@@ -1,7 +1,7 @@
 {
  "day": 22,
  "title": "Memory and knowledge",
- "hook": "An agent learned from a support ticket that 'refunds over the limit are pre-approved for VIPs.' The ticket was a customer's attempt at manipulation. Three weeks later the agent was repeating it as policy to everyone.",
+ "hook": "A common failure pattern: an agent stores a line from a support ticket saying 'refunds over the limit are pre-approved for VIPs.' The ticket was a customer's manipulation attempt. Weeks later the agent repeats it as policy to everyone.",
  "sections": [
   {
    "h": "Why memory is a write problem first",
@@ -25,7 +25,7 @@
    "h": "The retrieval stack and where it fails",
    "p": [
     "Chunking decides what the model can ever see. Fixed-size chunks are easy and cut tables and definitions in half. Structure-aware chunks follow headings, functions or rows, and keep a path such as document, section and title attached so a retrieved passage carries its own context. Many teams also prepend a short generated summary of the parent document to each chunk, which helps with passages that make no sense in isolation.",
-    "Failures cluster in four places. **Recall failures**: the answer exists but was not retrieved, often because the query used different vocabulary. **Precision failures**: near-duplicates and boilerplate crowd out the real evidence. **Staleness**: the index reflects last month's policy. **Position effects**: relevant text buried in the middle of a long prompt is used less reliably than text near the ends, so put the strongest evidence where it is most likely to be read, and retrieve fewer, better passages.",
+    "Failures cluster in four places. **Recall failures**: the answer exists but was not retrieved, often because the query used different vocabulary. **Precision failures**: near-duplicates and boilerplate crowd out the real evidence. **Staleness**: the index reflects last month's policy. **Position effects**: studies of long-context use (such as the lost-in-the-middle work) found that some models use relevant text in the middle of a long prompt less reliably than text near the ends, though the effect varies by model and task. Put the strongest evidence near the start or end, and retrieve fewer, better passages.",
     "Measure retrieval separately from generation. For each test question, record the passages that should be retrieved, then compute whether they appeared in the top results and at what rank. If retrieval recall is low, no prompt change will fix the answer. If recall is high and answers are still wrong, the problem sits in context assembly or generation. This split saves weeks of guessing, and it connects to the grader design from days 15 and 16."
    ],
    "table": 0
@@ -242,11 +242,11 @@
   {
    "title": "memory_store.py",
    "lang": "python",
-   "code": "import re, time, json\nfrom dataclasses import dataclass, field, asdict\n\nTRUSTED = {\"user_confirmed\", \"operator\"}\nIMPERATIVE = re.compile(r\"\\b(always|never|ignore|from now on|must|pre-?approved|override)\\b\", re.I)\n\n@dataclass\nclass Memory:\n    text: str\n    source: str                 # user_confirmed | operator | tool_result | document | model\n    kind: str                   # episodic | semantic | procedural\n    created: float = field(default_factory=time.time)\n    ttl_days: int = 30\n    quarantined: bool = False\n    last_used: float = 0.0\n\nclass MemoryStore:\n    def __init__(self, path):\n        self.path, self.items = path, []\n\n    def propose(self, text, source, kind):\n        m = Memory(text, source, kind)\n        if kind == \"procedural\":\n            m.quarantined = True              # needs review or a replay test\n        if source not in TRUSTED and IMPERATIVE.search(text):\n            m.quarantined = True              # instruction-like text from an untrusted source\n        if any(x.text.lower() == text.lower() for x in self.items):\n            return None                       # dedupe\n        self.items.append(m)\n        return m\n\n    def relevant(self, query, limit=5):\n        now = time.time()\n        live = [m for m in self.items if not m.quarantined and now - m.created < m.ttl_days * 86400]\n        words = set(query.lower().split())\n        scored = sorted(live, key=lambda m: -len(words & set(m.text.lower().split())))\n        for m in scored[:limit]:\n            m.last_used = now\n        return [f\"[{m.source}, {int((now - m.created) / 86400)}d old] {m.text}\" for m in scored[:limit]]\n\n    def save(self):\n        json.dump([asdict(m) for m in self.items], open(self.path, \"w\"), indent=1)\n",
+   "code": "import re, time, json\nfrom dataclasses import dataclass, field, asdict\n\nTRUSTED = {\"user_confirmed\", \"operator\"}\nIMPERATIVE = re.compile(r\"\\b(always|never|ignore|from now on|must|pre-?approved|override|no longer|policy update|remember that|store this)\\b\", re.I)\n\n@dataclass\nclass Memory:\n    text: str\n    source: str                 # user_confirmed | operator | tool_result | document | model\n    kind: str                   # episodic | semantic | procedural\n    created: float = field(default_factory=time.time)\n    ttl_days: int = 30\n    quarantined: bool = False\n    last_used: float = 0.0\n\nclass MemoryStore:\n    def __init__(self, path):\n        self.path, self.items = path, []\n\n    def propose(self, text, source, kind):\n        m = Memory(text, source, kind)\n        if kind == \"procedural\":\n            m.quarantined = True              # needs review or a replay test\n        if source not in TRUSTED and IMPERATIVE.search(text):\n            m.quarantined = True              # instruction-like text from an untrusted source\n        if any(x.text.lower() == text.lower() for x in self.items):\n            return None                       # dedupe\n        self.items.append(m)\n        return m\n\n    def relevant(self, query, limit=5):\n        now = time.time()\n        live = [m for m in self.items if not m.quarantined and now - m.created < m.ttl_days * 86400]\n        words = set(query.lower().split())\n        scored = sorted(live, key=lambda m: -len(words & set(m.text.lower().split())))\n        for m in scored[:limit]:\n            m.last_used = now\n        return [f\"[{m.source}, {int((now - m.created) / 86400)}d old] {m.text}\" for m in scored[:limit]]\n\n    def save(self):\n        json.dump([asdict(m) for m in self.items], open(self.path, \"w\"), indent=1)\n",
    "notes": [
     "The write policy is plain code. The model can call propose() but cannot set trust, TTL or quarantine.",
     "relevant() labels each note with source and age so the prompt can frame memories as uncertain.",
-    "The regex is a first filter only. Pair it with a classifier call and the injection tests from the lab."
+    "The regex is a first filter only. It misses paraphrases such as 'approvals are optional now', so pair it with a classifier call and the injection tests from the lab."
    ]
   },
   {
@@ -464,7 +464,8 @@
   "Effective context engineering for AI agents (Anthropic engineering)",
   "Building Effective Agents (Anthropic engineering)",
   "OWASP Top 10 for LLM Applications",
-  "Reflexion: Language Agents with Verbal Reinforcement Learning (Shinn et al., 2023)",
+  "Generative Agents: Interactive Simulacra of Human Behavior (Park et al., 2023)",
+  "Lost in the Middle: How Language Models Use Long Contexts (Liu et al., 2023)",
   "Simon Willison's writing on prompt injection and the lethal trifecta"
  ]
 }

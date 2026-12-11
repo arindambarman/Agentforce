@@ -1,7 +1,7 @@
 {
  "day": 14,
  "title": "Week 2 build: multi-agent code reviewer",
- "hook": "A review bot launched with strong demos and posted fourteen comments per pull request. By week three developers had muted it. A bot that is right half the time and talks constantly catches nothing, because nobody reads it.",
+ "hook": "A common failure pattern: a review bot launches with strong demos, then posts a long list of comments on every pull request. Within weeks developers mute it. A bot that is often wrong and talks constantly catches nothing, because nobody reads it.",
  "sections": [
   {
    "h": "What you are assembling",
@@ -64,14 +64,14 @@
     "Four failures recur. **Prompt injection through the diff**: a comment in the code says to approve or to ignore a file, and a specialist obeys. Counter with an untrusted-input framing in every prompt and no write tools. **Phantom context**: a specialist cites a function it never opened. The evidence check catches this when the quote is missing, so make the quote mandatory. **Style flooding**: the cheapest category produces the most comments and crowds out the rest, so rank across categories and cap per category.",
     "The fourth is **stale or partial context**. Large diffs exceed what a specialist can read, so it reviews the first files carefully and skims the rest. Split large PRs by file group, give each chunk its own specialist pass and record which files each pass covered. Report coverage in the summary comment so humans know what was not reviewed.",
     "Read the ten worst traces by hand. Look for the brief or tool result that misled the specialist. Most reviewer bugs trace back to the context the specialist received.",
-    "Also watch cost outliers. A single huge PR can cost as much as fifty small ones, so set a per-PR spend cap and a file-count threshold above which the bot posts a short summary and asks for a human to request a deeper pass. Treat that behavior as a feature, with its own tests, rather than a failure."
+    "Also watch cost outliers. A single huge PR can cost as much as many small ones, so set a per-PR spend cap and a file-count threshold above which the bot posts a short summary and asks for a human to request a deeper pass. Treat that behavior as a feature, with its own tests, rather than a failure."
    ]
   },
   {
    "h": "Feedback capture and finishing the lab",
    "p": [
     "Every posted comment should be easy to rate: resolve, dismiss with a reason, or reply. Store the finding, the diff context and the response. Dismissal reasons such as wrong, not important and already known, become labeled data for your eval set and suggest which category needs work. The stretch goal, learning from dismissals, starts here: suppress a finding class for a repo after repeated dismissals, and log each suppression so it can be reviewed.",
-    "For the lab, run the full pipeline on the thirty PRs, label every posted comment, compute the four metrics and write one page on what you would change first. Include cost per PR with a breakdown by specialist, since the style pass often costs as much as the security pass for much less value. Keep the raw outputs. Next week's evaluation days will reuse them as the seed of your eval set."
+    "For the lab, run the full pipeline on the thirty PRs, label every posted comment, compute the four metrics and write one page on what you would change first. Include cost per PR with a breakdown by specialist, since the style pass can cost as much as the security pass for much less value. Keep the raw outputs. Next week's evaluation days will reuse them as the seed of your eval set."
    ]
   }
  ],
@@ -447,7 +447,6 @@
  "sources": [
   "Building Effective Agents (Anthropic engineering)",
   "How we built our multi-agent research system (Anthropic engineering)",
-  "SWE-bench",
   "Model Context Protocol specification and documentation"
  ]
 }

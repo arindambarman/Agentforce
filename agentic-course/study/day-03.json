@@ -1,7 +1,7 @@
 {
  "day": 3,
  "title": "The agent loop from scratch",
- "hook": "A framework upgrade changed how parallel tool results were ordered, and an agent that had worked for months began answering from the wrong lookup. Nobody on the team could read the loop that had been hiding inside the library.",
+ "hook": "A common failure pattern: a framework upgrade subtly changes how parallel tool results are handled, and an agent that worked for months starts answering from the wrong lookup. Nobody on the team can read the loop hiding inside the library.",
  "sections": [
   {
    "h": "Why write the loop yourself",
@@ -14,8 +14,8 @@
   {
    "h": "The loop, step by step",
    "p": [
-    "Each iteration does five things. Send the messages and tool definitions to the model. Read the response and append the assistant message to the list **exactly as returned**, including any tool call blocks. Check why generation stopped. If the model asked for tools, execute each one and append the results as a single user-role message. Then go around again. If the model stopped because it finished its turn, return the text.",
-    "The stop reason is the control signal. Providers expose a field that distinguishes a normal end of turn from a tool request, from hitting the output token limit, from a stop sequence, or from a refusal. Branch on that field, not on whether the text looks final. A response cut off by the output limit mid tool call is a classic source of corrupted runs: the arguments are truncated, the call is invalid, and a naive loop executes garbage. Treat the output limit as an error state with its own handling, such as raising the limit or asking the model to continue.",
+    "Each iteration does five things. Send the messages and tool definitions to the model. Read the response and append the assistant message to the list **exactly as returned**, including any tool call blocks. Check why generation stopped. If the model asked for tools, execute each one and append the results together in the next user-role message (the Anthropic Messages format; OpenAI-style APIs use one tool-role message per call). Then go around again. If the model stopped because it finished its turn, return the text.",
+    "The stop reason is the control signal. Providers expose a field that distinguishes a normal end of turn from a tool request, from hitting the output token limit, from a stop sequence, from a refusal, or, on some APIs, from a paused turn that you must resume. Exact values differ by provider. Branch on that field, not on whether the text looks final. A response cut off by the output limit mid tool call is a classic source of corrupted runs: the arguments are truncated, the call is invalid, and a naive loop executes garbage. Treat the output limit as an error state with its own handling, such as raising the limit or asking the model to continue.",
     "Notice what the model does not do. It never runs a tool. It emits a structured request, your code decides whether to honor it, runs it, and reports the outcome. That gap is where all your safety lives: permission checks, argument validation, rate limits, logging and approval gates all sit between the request and the execution."
    ],
    "fig": 0,
@@ -24,7 +24,7 @@
   {
    "h": "Tool results and the pairing rule",
    "p": [
-    "Every tool call the model emits carries an identifier, and every result you send back must reference that identifier. Providers enforce this pairing, and for good reason: the model needs an unambiguous record of what happened to each request. An orphaned call either triggers an API error or leaves the model guessing whether the action ran, which can lead it to repeat a side effect such as sending an email twice.",
+    "Every tool call the model emits carries an identifier, and every result you send back must reference that identifier. Major providers enforce this pairing, and for good reason: the model needs an unambiguous record of what happened to each request. An orphaned call either triggers an API error or leaves the model guessing whether the action ran, which can lead it to repeat a side effect such as sending an email twice.",
     "That rule has a practical consequence for failures. When a tool raises an exception, do not let it escape the loop. Catch it, convert it to an error result with the matching identifier, and send it back so the model can react. The same goes for a call you refuse on policy grounds: return a result that says it was denied and why. A skipped result is a protocol violation, while a denial is just information the model can use.",
     "Return results as strings or structured content the model can read, and keep them small. Day 2 covered response design, and the loop is where it bites. A tool that returns two hundred thousand characters will not fail in your unit test, but it will exhaust the context window or your budget in production. Apply a hard cap on result size inside the loop as a backstop, with a clear truncation marker, even if individual tools also behave well."
    ]
@@ -33,7 +33,7 @@
    "h": "Parallel tool calls and ordering",
    "p": [
     "Models can request several independent tool calls in a single response. Handling them well pays off in latency, since three one second lookups run concurrently cost about one second instead of three. Run them with a thread pool or async tasks, collect the outcomes, then append one user message containing a result block for each call, matched by identifier.",
-    "Order and completeness matter more than speed. Providers may require that all results for one assistant turn arrive together in the next message, and they match by identifier rather than position, so build the result list from the original calls rather than from completion order. Also decide how to handle partial failure. If two of three calls succeed, return both successes and one error result. Do not abort the whole batch, because the model can often continue with what it has.",
+    "Order and completeness matter more than speed. Providers such as Anthropic require that all results for one assistant turn arrive together in the next message, and results are matched by identifier rather than position, so build the result list from the original calls rather than from completion order. Also decide how to handle partial failure. If two of three calls succeed, return both successes and one error result. Do not abort the whole batch, because the model can often continue with what it has.",
     "Parallelism has a cost in safety. Two calls that look independent can conflict, such as two writes to the same record. Mark tools as read-only or mutating in your registry and run mutating calls sequentially. Cap concurrency too, so a model that emits twenty calls cannot open twenty connections to a rate-limited backend."
    ],
    "fig": 1
@@ -150,8 +150,8 @@
   {
    "type": "bars",
    "title": "Why history cost grows with turns",
-   "caption": "Illustrative shape only. Each turn re-sends the whole history, so cumulative input tokens grow faster than the turn count.",
-   "unit": "relative input tokens",
+   "caption": "Illustrative arithmetic. If every turn adds the same amount of text, each call re-reads all earlier turns, so cumulative input through turn n is n(n+1)/2 units.",
+   "unit": "cumulative input units",
    "illustrative": true,
    "bars": [
     {
@@ -161,22 +161,22 @@
     },
     {
      "label": "Turn 4",
-     "value": 7,
+     "value": 10,
      "tone": "teal"
     },
     {
      "label": "Turn 6",
-     "value": 12,
+     "value": 21,
      "tone": "indigo"
     },
     {
      "label": "Turn 8",
-     "value": 18,
+     "value": 36,
      "tone": "amber"
     },
     {
      "label": "Turn 10",
-     "value": 26,
+     "value": 55,
      "tone": "rose"
     }
    ]
@@ -230,10 +230,10 @@
   {
    "title": "loop.py",
    "lang": "python",
-   "code": "\"\"\"Agent loop from scratch. call_model wraps your provider SDK and returns an object with\n.stop_reason, .text, .tool_calls (each with id, name, args) and .usage (input/output tokens).\"\"\"\nimport json, time\n\nclass BudgetExceeded(Exception):\n    pass\n\ndef run(goal, tools, call_model, max_turns=12, max_seconds=120, max_usd=0.50, price=(3e-6, 15e-6)):\n    messages = [{\"role\": \"user\", \"content\": goal}]\n    spent, start, seen = 0.0, time.time(), {}\n    for turn in range(1, max_turns + 1):\n        if time.time() - start > max_seconds:\n            raise BudgetExceeded(f\"time limit at turn {turn}\")\n        if spent >= max_usd:\n            raise BudgetExceeded(f\"spend {spent:.4f} >= {max_usd} at turn {turn}\")\n        reply = call_model(messages, [t[\"schema\"] for t in tools.values()])\n        spent += reply.usage[\"input\"] * price[0] + reply.usage[\"output\"] * price[1]\n        messages.append(reply.as_message())          # append exactly as returned\n        if reply.stop_reason == \"max_tokens\":\n            raise RuntimeError(\"output truncated; tool args may be invalid\")\n        if not reply.tool_calls:\n            return reply.text, messages\n        results = []\n        for call in reply.tool_calls:\n            key = (call.name, json.dumps(call.args, sort_keys=True))\n            seen[key] = seen.get(key, 0) + 1\n            if call.name not in tools:\n                out = f\"error: unknown tool {call.name}; available: {sorted(tools)}\"\n            elif seen[key] > 2:\n                out = \"error: this exact call already ran twice; try a different approach\"\n            else:\n                try:\n                    out = str(tools[call.name][\"fn\"](**call.args))[:8000]\n                except Exception as exc:\n                    out = f\"error: {type(exc).__name__}: {exc}\"\n            results.append({\"type\": \"tool_result\", \"tool_use_id\": call.id, \"content\": out})\n        messages.append({\"role\": \"user\", \"content\": results})   # one message, all results\n    raise BudgetExceeded(\"turn limit reached\")\n",
+   "code": "\"\"\"Agent loop from scratch. call_model wraps your provider SDK and returns an object with\n.stop_reason, .text, .tool_calls (each with id, name, args) and .usage (input/output tokens).\"\"\"\nimport json, time\n\nclass BudgetExceeded(Exception):\n    pass\n\ndef run(goal, tools, call_model, max_turns=12, max_seconds=120, max_usd=0.50, price=(3e-6, 15e-6)):\n    messages = [{\"role\": \"user\", \"content\": goal}]\n    spent, start, seen = 0.0, time.time(), {}\n    for turn in range(1, max_turns + 1):\n        if time.time() - start > max_seconds:\n            raise BudgetExceeded(f\"time limit at turn {turn}\")\n        if spent >= max_usd:\n            raise BudgetExceeded(f\"spend {spent:.4f} >= {max_usd} at turn {turn}\")\n        reply = call_model(messages, [t[\"schema\"] for t in tools.values()])\n        spent += reply.usage[\"input\"] * price[0] + reply.usage[\"output\"] * price[1]\n        messages.append(reply.as_message())          # append exactly as returned\n        if reply.stop_reason == \"max_tokens\":\n            raise RuntimeError(\"output truncated; tool args may be invalid\")\n        if not reply.tool_calls:\n            return reply.text, messages\n        results = []\n        for call in reply.tool_calls:\n            key = (call.name, json.dumps(call.args, sort_keys=True))\n            seen[key] = seen.get(key, 0) + 1\n            if call.name not in tools:\n                out = f\"error: unknown tool {call.name}; available: {sorted(tools)}\"\n            elif seen[key] > 2:\n                out = \"error: this exact call already ran twice; try a different approach\"\n            else:\n                try:\n                    out = str(tools[call.name][\"fn\"](**call.args))\n                    if len(out) > 8000:\n                        out = out[:8000] + \"\\n[truncated: result exceeded 8000 characters]\"\n                except Exception as exc:\n                    out = f\"error: {type(exc).__name__}: {exc}\"\n            results.append({\"type\": \"tool_result\", \"tool_use_id\": call.id, \"content\": out})\n        messages.append({\"role\": \"user\", \"content\": results})   # one message, all results\n    raise BudgetExceeded(\"turn limit reached\")\n",
    "notes": [
     "`call_model` is a stand-in for your provider SDK. The field names mirror a common tool-use message shape but check your provider's exact format.",
-    "Limits are checked before the model call. Exceptions from tools become error results so every call id gets a matching result.",
+    "Turn, time and spend limits are checked before the model call; a token cap would be a similar check on cumulative usage and is left out for brevity. Exceptions from tools become error results so every call id gets a matching result.",
     "Pass a scripted fake as `call_model` to test every branch without touching the network."
    ]
   }
@@ -312,7 +312,7 @@
   },
   {
    "title": "Result order by completion",
-   "text": "Appending results in the order tasks finish scrambles the match with call ids and confuses the model. Build from the original list."
+   "text": "Appending results in the order tasks finish makes transcripts hard to read and breaks hand-rolled code that assumes positional order. Build from the original call list."
   },
   {
    "title": "Checking limits after the call",
@@ -446,7 +446,6 @@
  "sources": [
   "Building Effective Agents (Anthropic engineering)",
   "ReAct: Synergizing Reasoning and Acting in Language Models (Yao et al., 2022)",
-  "Writing effective tools for agents (Anthropic engineering)",
-  "OpenTelemetry documentation"
+  "Writing effective tools for agents (Anthropic engineering)"
  ]
 }

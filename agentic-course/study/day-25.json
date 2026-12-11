@@ -1,7 +1,7 @@
 {
  "day": 25,
  "title": "Use case: data analyst agents",
- "hook": "An analyst agent reported quarterly revenue that was 18 percent too high. The SQL ran, the chart was lovely, and a join on customers duplicated every order with two addresses. Nobody questioned a query that returned a number.",
+ "hook": "A common failure pattern: an analyst agent reports quarterly revenue far above the dashboard. The SQL ran, the chart looked fine, and a join on customers duplicated every order that had two addresses. Nobody questioned a query that returned a number.",
  "sections": [
   {
    "h": "Why SQL agents lose trust quietly",
@@ -218,9 +218,9 @@
   {
    "title": "sql_guard.py",
    "lang": "python",
-   "code": "import re\n\nFORBIDDEN = re.compile(r\"\\b(insert|update|delete|drop|alter|create|grant|truncate|merge|call)\\b\", re.I)\n\ndef validate_sql(sql: str, catalog: dict, max_rows=1000) -> tuple[bool, str]:\n    \"\"\"First-line checks. The read-only database role is the real control.\"\"\"\n    stmt = sql.strip().rstrip(\";\")\n    if \";\" in stmt:\n        return False, \"only one statement is allowed\"\n    if not re.match(r\"^(with|select)\\b\", stmt, re.I):\n        return False, \"query must start with SELECT or WITH\"\n    if FORBIDDEN.search(stmt):\n        return False, \"write or DDL keyword found\"\n    tables = re.findall(r\"\\b(?:from|join)\\s+([\\w.]+)\", stmt, re.I)\n    unknown = [t for t in tables if t not in catalog]\n    if unknown:\n        return False, f\"unknown tables: {unknown}; use search_schema\"\n    if not re.search(r\"\\blimit\\s+\\d+\", stmt, re.I):\n        stmt += f\" LIMIT {max_rows}\"\n    return True, stmt\n\ndef sanity_checks(result, question_meta) -> list[str]:\n    flags = []\n    if result.row_count == 0:\n        flags.append(\"empty result: check filters and date range\")\n    if question_meta.get(\"expects_percent\") and not all(0 <= v <= 100 for v in result.column(\"pct\")):\n        flags.append(\"percentage outside 0-100\")\n    ref = question_meta.get(\"reference_total\")\n    if ref and abs(result.total - ref) / ref > 0.02:\n        flags.append(f\"differs from certified total {ref} by more than 2 percent\")\n    return flags\n",
+   "code": "import re\n\nFORBIDDEN = re.compile(r\"\\b(insert|update|delete|drop|alter|create|grant|truncate|merge|call)\\b\", re.I)\n\ndef validate_sql(sql: str, catalog: dict, max_rows=1000) -> tuple[bool, str]:\n    \"\"\"First-line checks. The read-only database role is the real control.\"\"\"\n    stmt = sql.strip().rstrip(\";\")\n    if \";\" in stmt:\n        return False, \"only one statement is allowed\"\n    if not re.match(r\"^(with|select)\\b\", stmt, re.I):\n        return False, \"query must start with SELECT or WITH\"\n    if FORBIDDEN.search(stmt):\n        return False, \"write or DDL keyword found\"\n    ctes = set(re.findall(r\"\\b(\\w+)\\s+as\\s*\\(\", stmt, re.I))\n    tables = re.findall(r\"\\b(?:from|join)\\s+([\\w.]+)\", stmt, re.I)\n    unknown = [t for t in tables if t not in catalog and t not in ctes]\n    if unknown:\n        return False, f\"unknown tables: {unknown}; use search_schema\"\n    if not re.search(r\"\\blimit\\s+\\d+\", stmt, re.I):\n        stmt += f\" LIMIT {max_rows}\"\n    return True, stmt\n\ndef sanity_checks(result, question_meta) -> list[str]:\n    flags = []\n    if result.row_count == 0:\n        flags.append(\"empty result: check filters and date range\")\n    if question_meta.get(\"expects_percent\") and not all(0 <= v <= 100 for v in result.column(\"pct\")):\n        flags.append(\"percentage outside 0-100\")\n    ref = question_meta.get(\"reference_total\")\n    if ref and abs(result.total - ref) / ref > 0.02:\n        flags.append(f\"differs from certified total {ref} by more than 2 percent\")\n    return flags\n",
    "notes": [
-    "These checks catch mistakes early and give the model an actionable error. They do not replace a read-only role, statement timeout and parser-based validation in production.",
+    "These checks catch mistakes early and give the model an actionable error. Regexes are easy to evade (comments, string literals, functions with side effects) and can misfire on `EXTRACT(year FROM d)`, so they do not replace a read-only role, statement timeout and parser-based validation in production.",
     "Unknown-table errors tell the agent to use the schema tool instead of guessing names.",
     "The two percent tolerance is an example threshold. Set yours with the data owner."
    ]
@@ -310,7 +310,7 @@
  ],
  "quiz": [
   {
-   "q": "The agent's revenue figure runs 18 percent above the dashboard, and the SQL executed successfully. Which cause should you check first?",
+   "q": "The agent's revenue figure runs well above the dashboard, and the SQL executed successfully. Which cause should you check first?",
    "options": [
     "Chart rendering",
     "Join fan-out or a differing metric definition",
@@ -429,7 +429,6 @@
   "Building Effective Agents (Anthropic engineering)",
   "Writing effective tools for agents (Anthropic engineering)",
   "Effective context engineering for AI agents (Anthropic engineering)",
-  "OWASP Top 10 for LLM Applications",
-  "Designing Data-Intensive Applications (Kleppmann)"
+  "OWASP Top 10 for LLM Applications"
  ]
 }

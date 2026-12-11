@@ -1,7 +1,7 @@
 {
  "day": 15,
  "title": "Evals I: datasets and graders",
- "hook": "A team swapped models after a benchmark win and saw support escalations rise within a week. Their eval set was fifteen hand-picked demo prompts, all of which the new model passed. Nothing in it resembled the long tail of real tickets.",
+ "hook": "A common failure pattern: a team swaps models after a benchmark win, then sees support escalations rise within days. Their eval set was a handful of hand-picked demo prompts, all of which the new model passed. Nothing in it resembled the long tail of real tickets.",
  "sections": [
   {
    "h": "Why evals come before the next feature",
@@ -49,7 +49,7 @@
     "Judge quality comes mostly from rubric design. Split a vague question like \"is this good\" into separate, concrete criteria and grade each on its own with a binary or small ordinal scale. Give the judge the input, the output, any reference facts and the rubric, and ask for a short rationale before the verdict so the reasoning is inspectable. Include an explicit unknown option, so the judge can abstain when evidence is missing instead of guessing.",
     "Known biases include a preference for longer answers, sensitivity to the order of options in pairwise comparisons, and favoritism toward outputs from the same model family. Mitigate by controlling length where it is irrelevant, randomizing or double-running pairwise orders, and using a judge from a different family when you can. Pairwise grading is often more reliable than absolute scoring for subtle quality differences, because comparing is easier than calibrating a scale.",
     "Give the judge examples. A few labeled cases in the prompt, including borderline ones, anchor the scale. Keep them distinct from your calibration set, or the agreement number will look better than it should.",
-    "Consider how many labels you need. For a rough sense of precision, remember that a measured rate from thirty items carries wide uncertainty, often several tens of percentage points at the extremes of a confidence interval. If a decision depends on a gap of a few points, collect more labels or accept that the gap is unresolved. Cheaper alternatives include focusing labels on the cases where judge and code graders disagree, since those carry the most information."
+    "Consider how many labels you need. For a rough sense of precision, remember that a rate measured on thirty items has a 95 percent confidence interval of roughly plus or minus 18 points near 50 percent, since the half-width is about 1.96 times the square root of p(1-p)/n. If a decision depends on a gap of a few points, collect more labels or accept that the gap is unresolved. Cheaper alternatives include focusing labels on the cases where judge and code graders disagree, since those carry the most information."
    ],
    "fig": 2
   },
@@ -470,8 +470,8 @@
  ],
  "sources": [
   "Building Effective Agents (Anthropic engineering)",
-  "tau-bench (Sierra)",
-  "SWE-bench",
+  "tau-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains (Yao et al., Sierra, 2024)",
+  "SWE-bench: Can Language Models Resolve Real-World GitHub Issues? (Jimenez et al., 2023)",
   "Effective context engineering for AI agents (Anthropic engineering)"
  ]
 }

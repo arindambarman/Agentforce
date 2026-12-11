@@ -1,7 +1,7 @@
 {
  "day": 11,
  "title": "Multi-agent topologies",
- "hook": "A team split one coding task across five cooperating agents. Total token spend rose several-fold, two agents silently overwrote each other's assumptions, and the single-agent baseline, measured later, matched the quality.",
+ "hook": "A team splits one coding task across five cooperating agents. A common failure pattern: token spend climbs sharply, two agents silently overwrite each other's assumptions, and a single-agent baseline, measured later, matches the quality.",
  "sections": [
   {
    "h": "When one agent is enough",
@@ -28,7 +28,7 @@
   {
    "h": "Coordination overhead",
    "p": [
-    "Every inter-agent message costs tokens twice: once to write and once to read. Each agent also carries its own system prompt, tool definitions and relevant history, so adding agents multiplies fixed context. The course data cites a rule of thumb that multi-agent systems can cost several times to over ten times more than a single agent. Treat that as a prior and measure your own ratio.",
+    "Every inter-agent message costs tokens twice: once to write and once to read. Each agent also carries its own system prompt, tool definitions and relevant history, so adding agents multiplies fixed context. A widely repeated rule of thumb says multi-agent systems cost several times more tokens than a single agent, and sometimes an order of magnitude more. Treat that as a prior, not a measurement, and measure your own ratio.",
     "Break overhead into four terms. **Fan-out cost**: the briefs sent to workers. **Duplicated context**: shared background repeated in each agent's window. **Merge cost**: the tokens the coordinator spends reading results. **Retry and failure cost**: worker failures that trigger reruns. A supervisor design pays heavily on the second and third, since specialists return results that the supervisor must read. A handoff design pays on the growing state that is carried forward and re-read at every hop.",
     "Latency has its own arithmetic. Parallel workers cut wall-clock time to the slowest worker plus coordination, but handoff chains are sequential, so latency is the sum of the hops. A supervisor with parallel workers can be faster than a handoff chain even when it spends more tokens. Always report tokens, latency and success together, because optimizing any one alone gives misleading answers.",
     "Cache behavior matters here too. Specialists that share a long common prefix, such as the same system instructions and tool definitions, can benefit from prompt caching on providers that support it, which softens the duplicated-context term. Verify that on your provider rather than assuming, and keep the shared prefix identical byte for byte so cache hits are possible."
@@ -451,7 +451,6 @@
  "sources": [
   "How we built our multi-agent research system (Anthropic engineering)",
   "Building Effective Agents (Anthropic engineering)",
-  "Effective context engineering for AI agents (Anthropic engineering)",
-  "Model Context Protocol specification"
+  "Effective context engineering for AI agents (Anthropic engineering)"
  ]
 }

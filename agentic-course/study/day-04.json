@@ -1,12 +1,12 @@
 {
  "day": 4,
  "title": "Context engineering",
- "hook": "At turn 50 the agent forgot the constraint the user stated at turn 2 and quietly violated it. The window was not full. The model had so much irrelevant material in front of it that the one fact that mattered stopped being used.",
+ "hook": "A common failure pattern: late in a long run, the agent quietly violates a constraint the user stated in the first turns. The window is not full, but so much irrelevant material sits in front of the model that the one fact that mattered stops being used.",
  "sections": [
   {
    "h": "Context is an attention budget",
    "p": [
-    "Prompt engineering asks how to word an instruction. Context engineering asks a broader question: of everything that could be in the window on this turn, what is the smallest set that makes the next decision correct? The window is finite, but the scarcer resource is attention. As context grows, the model has more material to relate to every other piece, and retrieval of a specific fact tends to get less reliable. Practitioners call the resulting degradation **context rot**.",
+    "Prompt engineering asks how to word an instruction. Context engineering asks a broader question: of everything that could be in the window on this turn, what is the smallest set that makes the next decision correct? The window is finite, but the scarcer resource is attention. As context grows, the model has more material to relate to every other piece, and retrieval of a specific fact tends to get less reliable. Practitioners call this degradation **context rot**. How severe it is varies by model and task, so measure it on yours.",
     "Treat the window like memory in a constrained system. Every token you add competes with every other token for influence over the output. Irrelevant tool results, stale plans, duplicated instructions and abandoned explorations are not neutral. They dilute the signal and invite the model to anchor on the wrong thing. The goal is the minimum high-signal context, not the maximum that fits.",
     "This matters more for agents than for single calls, because agents generate their own context. Each tool result, each intermediate thought and each retry is appended and then re-read on every later turn. Left alone, a long run buries its own goal under its own exhaust. Today's lab makes the effect visible: you chart context size per turn over sixty turns, add compaction at a threshold, and measure whether a late question that needs early facts still gets answered."
    ]
@@ -25,7 +25,7 @@
    "h": "Compaction: what to keep and what to cut",
    "p": [
     "Compaction replaces a long history with a shorter summary so the run can continue. The risk is lossy summaries that drop the one detail you needed later. Decide the policy by content type rather than asking a model to summarize everything. Keep **verbatim**: decisions and their reasons, user constraints, open questions, identifiers and the current plan. Summarize: exploration, raw tool output that has already been used, and dead ends.",
-    "Trigger compaction on a measured threshold, such as sixty percent of your target ceiling, rather than at the edge of the window. Compacting early leaves room to work, and compacting late risks failure in the middle of a step. Run the summarizer with an explicit template that names the fields to preserve, then store the result as a clearly marked message so later turns and humans can see what was condensed.",
+    "Trigger compaction on a measured threshold, such as sixty percent of your target ceiling, rather than at the edge of the window. Sixty percent is a rule of thumb and a starting point, not a researched constant, so tune it on your own task set. Compacting early leaves room to work, and compacting late risks failure in the middle of a step. Run the summarizer with an explicit template that names the fields to preserve, then store the result as a clearly marked message so later turns and humans can see what was condensed.",
     "Verify compaction with a targeted test, as the lab does. Ask a question at the end of a long run that requires a fact from the beginning, and compare accuracy with and without compaction. If accuracy drops, inspect what the summary lost and add that class of information to the keep-verbatim list. Treat the compaction prompt as code: version it, and rerun the test whenever it changes."
    ],
    "table": 0,
@@ -34,7 +34,7 @@
   {
    "h": "Clearing tool results and keeping notes outside the window",
    "p": [
-    "The cheapest compaction is deleting tool output that has done its job. Once the model has read a search result and written down what it needs, the raw payload is dead weight. Replace old results with a short placeholder naming the tool, the arguments and a pointer to retrieve it again, and keep recent results intact. A rule such as clear results older than N turns, with N tuned on your task set, often cuts growth sharply with no loss in accuracy.",
+    "The cheapest compaction is deleting tool output that has done its job. Once the model has read a search result and written down what it needs, the raw payload is dead weight. Replace old results with a short placeholder naming the tool, the arguments and a pointer to retrieve it again, and keep recent results intact. Clearing and compaction edit earlier messages, which invalidates any cached prefix from the edited point onward. Batch these edits at a threshold instead of rewriting history every turn. A rule such as clear results older than N turns, with N tuned on your task set, often cuts growth sharply, and you should confirm on your task set that accuracy holds.",
     "Structured notes extend the idea. Give the agent a scratchpad tool or a file where it records progress, decisions and next steps, and load that file back at the start of a new context. Notes persist across compaction and across entire sessions, so a long task can survive a window reset. They also make the agent's state inspectable by a human, which a hidden chain of thought does not.",
     "Notes need discipline. Tell the agent what belongs in them, such as completed steps, discovered facts with sources, and the next action, and keep entries short. A notes file that grows without bound just moves the context problem somewhere else. Consider a fixed schema with sections, and have the agent rewrite sections rather than only append."
    ],
@@ -247,7 +247,7 @@
    "lang": "python",
    "code": "\"\"\"Result clearing plus threshold compaction. Message shapes are simplified.\ncall_model wraps your provider SDK; count_tokens is your tokenizer or an estimate.\"\"\"\nKEEP_RECENT = 6          # tool results newer than this many messages stay intact\nCEILING = 100_000        # your target ceiling, below the hard window limit\nTRIGGER = 0.60           # compact at 60 percent of the ceiling\n\nSUMMARY_PROMPT = (\n    \"Summarize the work so far. Preserve verbatim: user constraints, decisions with reasons, \"\n    \"open questions, identifiers, current plan. Condense exploration and dead ends.\"\n)\n\ndef clear_old_results(messages):\n    cutoff = len(messages) - KEEP_RECENT\n    out = []\n    for i, m in enumerate(messages):\n        if i < cutoff and m.get(\"kind\") == \"tool_result\":\n            ref = m.get(\"ref\", \"unknown\")\n            out.append({**m, \"content\": f\"[cleared tool result, re-run {ref} if needed]\"})\n        else:\n            out.append(m)\n    return out\n\ndef maybe_compact(messages, count_tokens, call_model):\n    messages = clear_old_results(messages)\n    if count_tokens(messages) < TRIGGER * CEILING:\n        return messages\n    head, tail = messages[:-KEEP_RECENT], messages[-KEEP_RECENT:]\n    summary = call_model(head + [{\"role\": \"user\", \"content\": SUMMARY_PROMPT}], tools=[])\n    note = {\"role\": \"user\", \"content\": \"[compacted history]\\n\" + summary.text}\n    return [messages[0], note] + tail     # keep the original goal message first\n\nif __name__ == \"__main__\":\n    msgs = [{\"role\": \"user\", \"content\": \"goal\"}] + [\n        {\"role\": \"user\", \"kind\": \"tool_result\", \"ref\": f\"search#{i}\", \"content\": \"x\" * 50} for i in range(10)]\n    cleared = clear_old_results(msgs)\n    print(sum(1 for m in cleared if m['content'].startswith('[cleared')), \"results cleared\")\n",
    "notes": [
-    "The goal message stays first so the original task is never summarized away.",
+    "The goal message stays first so the original task is never summarized away. In a real loop, also make sure the kept tail does not start with a tool result whose matching tool call was summarized away, and strip the simplified `kind` and `ref` keys before sending messages to a provider.",
     "Cleared results leave a reference so the agent knows how to retrieve them again.",
     "The summary is a marked message, so reviewers can see exactly where history was condensed."
    ]
@@ -461,7 +461,6 @@
  "sources": [
   "Effective context engineering for AI agents (Anthropic engineering)",
   "Building Effective Agents (Anthropic engineering)",
-  "How we built our multi-agent research system (Anthropic engineering)",
-  "Model Context Protocol specification"
+  "How we built our multi-agent research system (Anthropic engineering)"
  ]
 }

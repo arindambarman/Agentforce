@@ -1,7 +1,7 @@
 {
  "day": 1,
  "title": "Anatomy of an agent",
- "hook": "A team shipped a fully autonomous agent for a task that had exactly four fixed steps. It cost eleven times more than a script, failed unpredictably, and nobody could say why. The fix was deleting the autonomy.",
+ "hook": "A common failure pattern: a team ships a fully autonomous agent for a task with four fixed steps. It costs far more than a script, fails unpredictably, and nobody can say why. The fix is deleting the autonomy.",
  "sections": [
   {
    "h": "What an agent actually is",
@@ -16,7 +16,7 @@
    "h": "The autonomy ladder",
    "p": [
     "Think of five rungs. A **single call** has no control flow. A **chain** runs fixed steps in sequence, often with a gate between them. A **router** classifies the input and sends it down one of several fixed paths. An **agent loop** lets the model pick tools and steps until it decides it is done. A **multi-agent** system lets agents delegate to other agents.",
-    "Each rung to the right buys flexibility and costs predictability, latency and money. The professional habit is to start on the leftmost rung that could plausibly work, measure it, and move right only when a measured failure justifies it. Most production value in LLM applications sits on rungs two and three.",
+    "Each rung to the right buys flexibility and costs predictability, latency and money. The professional habit is to start on the leftmost rung that could plausibly work, measure it, and move right only when a measured failure justifies it. Many production LLM applications get most of their value from rungs two and three.",
     "Two rungs deserve more respect than they get. **Routing** is a cheap classification step that sends input down one of several fixed paths, so a support system can send billing questions to a billing prompt and bug reports to a triage flow without any free-running loop. **Gates** are programmatic checks between chain steps: if the extracted invoice total does not match the line items, stop and retry instead of passing bad data forward. Together these two ideas absorb a surprising share of tasks that people first imagine as agents."
    ],
    "fig": 0
@@ -53,7 +53,7 @@
    "p": [
     "Strip an agent down and you find the same five parts. A **goal and system prompt** state the job and the rules. **Tools** are the actions available, described by names, schemas and docs. **Context** is the message history, memory and retrieved data the model sees each turn. The **loop** calls the model, executes tool calls, appends results and decides whether to continue. **Limits and guards** cap turns, tokens, time and spend, and gate risky actions.",
     "Only the first part is the model's. The other four are engineering, and they determine whether the agent is reliable. That is the thesis of the whole course: agent quality is mostly harness quality.",
-    "A useful exercise is to draw your own system as these five layers and mark which ones are code you can unit test. The goal prompt and the model are the two layers you cannot test deterministically, which is exactly why the other three must be strict. A strict loop with clear limits turns an unpredictable component into a bounded one."
+    "A useful exercise is to draw your own system as these five layers and mark which ones are code you can unit test. The model and its goal prompt cannot be tested deterministically, which is exactly why the surrounding layers must be strict. A strict loop with clear limits turns an unpredictable component into a bounded one."
    ],
    "fig": 2,
    "bullets": [
@@ -75,7 +75,7 @@
    "h": "Auditing what you have, then writing the memo",
    "p": [
     "Most organizations already have agents of some kind, and some of them should be workflows. The audit in today's lab makes this concrete. For each system, record who owns control flow, how many tools it touches, whether its actions can be undone, and whether its output can be checked by code.",
-    "Expect surprises. A common pattern is an agent whose tool calls are in the same order 95 percent of the time. That is a workflow with an expensive router attached. Another is a prompt chain that quietly grew a retry loop and now behaves like an agent without agent-grade guardrails. Both deserve redesign, and the memo is where you argue for it.",
+    "Expect surprises. A common pattern is an agent whose tool calls come in the same order almost every run. That is a workflow with an expensive router attached. Another is a prompt chain that quietly grew a retry loop and now behaves like an agent without agent-grade guardrails. Both deserve redesign, and the memo is where you argue for it.",
     "Keep it to one page. Open with the task and its success criterion in one sentence. State the autonomy rung you recommend and the evidence that the rung to its left fails. List the guards you will add: turn and spend limits, permissions, approval gates. Close with the metric you will use to decide, in six weeks, whether the choice was right.",
     "Writing the evidence line is the useful discipline. If you cannot state a measured failure of the simpler design, you have not earned the more autonomous one yet."
    ],
@@ -119,7 +119,7 @@
   {
    "type": "decision",
    "title": "Agent or workflow?",
-   "caption": "A four-question filter. Most tasks exit at the first question.",
+   "caption": "A condensed filter. Many tasks exit at the first question.",
    "root": {
     "q": "Can you draw the full flowchart in advance?",
     "yes": {
@@ -321,7 +321,7 @@
   },
   {
    "title": "Judging on a demo",
-   "text": "Five successful runs hide a 20 percent failure rate. Decide on repeated trials, not highlights."
+   "text": "Five successful runs can hide a substantial failure rate. Decide on repeated trials, not highlights."
   },
   {
    "title": "Unbounded loops",
@@ -381,7 +381,7 @@
    "why": "Irreversible actions with no verifier need structural controls, not hope that the model behaves."
   },
   {
-   "q": "Your agent's tool calls are identical in order across 96 percent of runs. What does that suggest?",
+   "q": "Your agent's tool calls come in the same order in nearly every run. What does that suggest?",
    "options": [
     "The agent is working well",
     "You need more tools",

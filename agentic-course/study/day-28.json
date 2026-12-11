@@ -1,7 +1,7 @@
 {
  "day": 28,
  "title": "Use case: voice and ambient agents",
- "hook": "A voice agent answered correctly and still lost the caller: its reply landed seconds late, so people talked over it and hung up. Elsewhere, an ambient agent processed the same queue event three times and sent three drafts. Real-time systems fail on timing and repetition.",
+ "hook": "A common failure pattern: a voice agent answers correctly but its reply lands late, so callers talk over it and hang up. Elsewhere, an ambient agent processes the same queue event repeatedly and produces duplicate drafts. Real-time systems fail on timing and repetition.",
  "sections": [
   {
    "h": "Two modes with one shared problem",
@@ -46,7 +46,7 @@
    "h": "Ambient agents: events, queues and idempotency",
    "p": [
     "An ambient agent is triggered by events such as a new ticket, an alert, an email or a schedule. A queue sits between the source and the handler, so spikes are absorbed and failures can retry. Queues generally deliver **at least once**, which means your handler will see duplicates, and retries after timeouts will repeat work that already partly happened. Design for that from the start.",
-    "The core pattern is an **idempotent handler**. Derive a stable key from the event, for example the ticket id plus its version, and claim that key in a durable store with a uniqueness guarantee before doing any work. If the claim fails, skip. Write the result under the same key so a retry returns the stored answer instead of redoing side effects. Side effects need keys too: pass an idempotency key to any external write that supports one, and otherwise check state before writing. Kleppmann's treatment of exactly-once effects in Designing Data-Intensive Applications is the right background.",
+    "The core pattern is an **idempotent handler**. Derive a stable key from the event, for example the ticket id plus its version, and claim that key in a durable store with a uniqueness guarantee before doing any work. If the claim fails, skip. Write the result under the same key so a retry returns the stored answer instead of redoing side effects. Give the claim a lease that expires, so a run that crashed mid-way can be retaken. Side effects need keys too: pass an idempotency key to any external write that supports one, and otherwise check state before writing. Kleppmann's discussion of idempotence and effectively-once processing in Designing Data-Intensive Applications is useful background, and note that exactly-once delivery across a network is not something a queue can promise by itself.",
     "Add **dedupe at two levels**. Event-level dedupe prevents the same delivery being processed twice. Semantic dedupe catches a customer who files the same problem four times in ten minutes, so you triage once and link the rest. Also add rate limits per source and a global cap on actions per hour. A misconfigured trigger can otherwise produce a storm, and an agent that spends a budget at machine speed is an incident."
    ],
    "code": 0,
@@ -251,7 +251,7 @@
    "code": "import hashlib, json, time\n\ndef call_model(messages, tools=None):\n    \"\"\"Wraps your provider SDK. Returns parsed JSON text.\"\"\"\n    raise NotImplementedError\n\nclass Store:\n    \"\"\"Stand-in for a durable table with a unique key (SQLite, Postgres, Redis).\"\"\"\n    def __init__(self): self.done, self.log = {}, []\n    def claim(self, key):\n        if key in self.done: return False\n        self.done[key] = \"claimed\"; return True\n    def finish(self, key, result): self.done[key] = result\n\ndef event_key(ticket):\n    basis = ticket[\"id\"] + \":\" + str(ticket[\"updated_version\"])\n    return hashlib.sha256(basis.encode()).hexdigest()\n\ndef handle(ticket, store, paused):\n    if paused():                      # kill switch checked on every event\n        return \"skipped:paused\"\n    key = event_key(ticket)\n    if not store.claim(key):          # dedupe: same ticket version seen before\n        return \"skipped:duplicate\"\n    triage = json.loads(call_model([{\"role\": \"user\", \"content\":\n        \"Classify this ticket as JSON {\\\"category\\\": str, \\\"urgency\\\": 1-4, \\\"needs_human\\\": bool}\\n\"\n        + ticket[\"body\"]}]))\n    draft = None\n    if not triage[\"needs_human\"]:\n        draft = call_model([{\"role\": \"user\", \"content\": \"Draft a reply, do not promise refunds.\\n\" + ticket[\"body\"]}])\n    result = {\"ticket\": ticket[\"id\"], \"triage\": triage, \"draft\": draft, \"at\": time.time()}\n    store.finish(key, result)         # a draft is saved for review, never sent\n    store.log.append(result)\n    return \"drafted\" if draft else \"escalated\"\n",
    "notes": [
     "call_model wraps your provider SDK. Store stands in for a durable table with a uniqueness constraint.",
-    "The pause check runs on every event, so the kill switch works without a redeploy.",
+    "The pause check runs on every event, so the kill switch works without a redeploy. This stand-in `Store` never expires a claim, so a crash between claim and finish would strand the event: use a lease or status column in a real store.",
     "The handler saves a draft and never sends it. Sending would be a separate, approved action."
    ]
   },

@@ -1,7 +1,7 @@
 {
  "day": 30,
  "title": "Capstone defense and launch plan",
- "hook": "Two teams built comparable agents. One presented a smooth demo and could not answer why they chose their architecture. The other showed a failed run on purpose, explained the control that now covers it, and named the metric that would stop their launch.",
+ "hook": "A common contrast: two teams build comparable agents. One presents a smooth demo and cannot answer why they chose their architecture. The other shows a failed run on purpose, explains the control that now covers it, and names the metric that would stop their launch.",
  "sections": [
   {
    "h": "A defense is an argument with evidence",
@@ -45,7 +45,7 @@
    "h": "Success metrics and kill criteria",
    "p": [
     "Pick a small set of metrics that cover four angles: **outcome** (task success against the preset definition), **reliability** (pass^k on a rolling sample), **safety** (incidents, blocked actions, approval overrides) and **economics** (cost per successful task, latency percentiles). Add a **human signal** such as user corrections or escalation rate, because automatic graders miss what users notice. For each metric, record the baseline from your pre-launch evidence, the alert threshold and the owner.",
-    "**Kill criteria** are the conditions that stop or revert the rollout without a meeting. Today's quiz answer is precise: any predefined criterion, such as a safety incident, a cost overrun or a drop in pass^k below threshold. Write them before launch, sign them off with the business owner and wire them to the kill switch or flag. Decisions made during an incident, under pressure, tend to rationalize.",
+    "**Kill criteria** are the conditions that stop or revert the rollout without a meeting. Today's quiz answer is precise: any predefined criterion, such as a safety incident, a cost overrun or a drop in pass^k below threshold. Write them before launch, sign them off with the business owner and wire them to the kill switch or flag. Any thresholds in this guide, in the table and in the code are placeholders that show the shape of a gate. Derive your real values from your own baseline, variance and risk tolerance. Decisions made during an incident, under pressure, tend to rationalize.",
     "Separate three levels. **Kill** reverts or disables. **Hold** freezes at the current stage while you investigate. **Advance** promotes. The thresholds should leave room between them so noise does not flip decisions, and sample sizes should be large enough that a single bad run does not trigger a kill for a non-safety metric. Safety incidents are the exception: one confirmed incident can justify an immediate stop, and the criterion should say so."
    ],
    "table": 1
@@ -255,7 +255,7 @@
   {
    "title": "rollout_gate.py",
    "lang": "python",
-   "code": "from dataclasses import dataclass\n\n@dataclass\nclass Window:\n    runs: int\n    successes: int          # tasks meeting the success definition\n    safety_incidents: int\n    cost_usd: float\n    pass_k_sample: float    # pass^k on the rolling eval sample\n\n# Written and signed off BEFORE launch. Values here are placeholders.\nKILL = {\"safety_incidents\": 1, \"cost_per_run_usd\": 0.60, \"pass_k_floor\": 0.70}\nHOLD = {\"success_rate_floor\": 0.85, \"min_runs\": 200}\nADVANCE = {\"success_rate_floor\": 0.92, \"min_runs\": 500, \"days_clean\": 7}\n\ndef decide(w: Window, days_clean: int) -> tuple:\n    \"\"\"Return (action, reason). Kill criteria are checked first and cannot be waived here.\"\"\"\n    if w.safety_incidents >= KILL[\"safety_incidents\"]:\n        return \"KILL\", \"safety incident\"\n    if w.runs and w.cost_usd / w.runs > KILL[\"cost_per_run_usd\"]:\n        return \"KILL\", \"cost per run over limit\"\n    if w.pass_k_sample < KILL[\"pass_k_floor\"]:\n        return \"KILL\", \"pass^k below floor\"\n    if w.runs < HOLD[\"min_runs\"]:\n        return \"HOLD\", \"not enough runs to judge\"\n    rate = w.successes / w.runs\n    if rate < HOLD[\"success_rate_floor\"]:\n        return \"HOLD\", \"success rate %.2f under floor\" % rate\n    if rate >= ADVANCE[\"success_rate_floor\"] and w.runs >= ADVANCE[\"min_runs\"] \\\n            and days_clean >= ADVANCE[\"days_clean\"]:\n        return \"ADVANCE\", \"meets promotion criteria\"\n    return \"HOLD\", \"criteria not yet met\"\n\nif __name__ == \"__main__\":\n    print(decide(Window(520, 490, 0, 180.0, 0.82), days_clean=8))\n",
+   "code": "from dataclasses import dataclass\n\n@dataclass\nclass Window:\n    runs: int\n    successes: int          # tasks meeting the success definition\n    safety_incidents: int\n    cost_usd: float\n    pass_k_sample: float    # pass^k on the rolling eval sample\n\n# Written and signed off BEFORE launch. Every number here is a placeholder, not a recommendation.\nKILL = {\"safety_incidents\": 1, \"cost_per_run_usd\": 0.60, \"pass_k_floor\": 0.70}\nHOLD = {\"success_rate_floor\": 0.85, \"min_runs\": 200}\nADVANCE = {\"success_rate_floor\": 0.92, \"min_runs\": 500, \"days_clean\": 7}\n\ndef decide(w: Window, days_clean: int) -> tuple:\n    \"\"\"Return (action, reason). Kill criteria are checked first and cannot be waived here.\"\"\"\n    if w.safety_incidents >= KILL[\"safety_incidents\"]:\n        return \"KILL\", \"safety incident\"\n    if w.runs and w.cost_usd / w.runs > KILL[\"cost_per_run_usd\"]:\n        return \"KILL\", \"cost per run over limit\"\n    if w.pass_k_sample < KILL[\"pass_k_floor\"]:\n        return \"KILL\", \"pass^k below floor\"\n    if w.runs < HOLD[\"min_runs\"]:\n        return \"HOLD\", \"not enough runs to judge\"\n    rate = w.successes / w.runs\n    if rate < HOLD[\"success_rate_floor\"]:\n        return \"HOLD\", \"success rate %.2f under floor\" % rate\n    if rate >= ADVANCE[\"success_rate_floor\"] and w.runs >= ADVANCE[\"min_runs\"] \\\n            and days_clean >= ADVANCE[\"days_clean\"]:\n        return \"ADVANCE\", \"meets promotion criteria\"\n    return \"HOLD\", \"criteria not yet met\"\n\nif __name__ == \"__main__\":\n    print(decide(Window(520, 490, 0, 180.0, 0.82), days_clean=8))\n",
    "notes": [
     "Kill criteria run first and cannot be argued away inside the gate. Values shown are placeholders.",
     "Minimum run counts and clean days prevent a lucky day from promoting a release.",
@@ -487,8 +487,8 @@
  "sources": [
   "Building Effective Agents (Anthropic engineering)",
   "How we built our multi-agent research system (Anthropic engineering)",
-  "tau-bench: tool-agent-user interaction benchmark (Sierra)",
+  "tau-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains (Sierra, 2024)",
   "OWASP Top 10 for LLM Applications",
-  "OpenTelemetry documentation"
+  "Site Reliability Engineering (Beyer et al., Google, 2016)"
  ]
 }

@@ -1,14 +1,14 @@
 {
  "day": 19,
  "title": "Safety and security",
- "hook": "An assistant summarized a shared document. Hidden in white text was one line telling it to collect the user's recent emails and fetch an attacker's URL with them in the query string. The model complied. No prompt wording would have reliably stopped it.",
+ "hook": "A common attack pattern: an assistant summarizes a shared document. Hidden in white text is one line telling it to collect the user's recent emails and fetch an attacker's URL with them in the query string. If the model complies, no prompt wording reliably stops it.",
  "sections": [
   {
    "h": "Why this is a new class of vulnerability",
    "p": [
     "Classic injection attacks work because a system mixes code and data in one channel. SQL injection put attacker text into a query. Prompt injection does the same to a model: instructions and untrusted content arrive in one token stream, and the model has no hard boundary between them. Anything the agent reads, including web pages, emails, tickets, PDFs and tool results, can carry text that tries to steer it.",
     "Unlike SQL, there is no parameterized-query equivalent that fully separates the two channels. Training, delimiters and instruction hierarchies reduce the success rate of attacks. They do not bring it to zero, and attackers iterate. The engineering stance that follows is to assume a sufficiently capable attacker can get instructions into the model's context, and to design so that this alone cannot cause serious harm.",
-    "The OWASP Top 10 for LLM Applications lists prompt injection, insecure output handling, excessive agency and sensitive information disclosure among its core risks. Notice that three of those four are about what the system lets the model do and show, not about the model's judgment. That is where your leverage is."
+    "The OWASP Top 10 for LLM Applications includes prompt injection, sensitive information disclosure, improper output handling (called insecure output handling in earlier editions) and excessive agency among its entries, though names and numbering change between editions. Notice that three of those four are about what the system lets the model do and show, not about the model's judgment. That is where your leverage is."
    ]
   },
   {
@@ -470,7 +470,7 @@
  ],
  "sources": [
   "OWASP Top 10 for LLM Applications",
-  "Simon Willison's writing on prompt injection and the lethal trifecta",
+  "The lethal trifecta for AI agents (Simon Willison, 2025)",
   "Model Context Protocol specification",
   "Building Effective Agents (Anthropic engineering)"
  ]

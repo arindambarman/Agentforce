@@ -1,13 +1,13 @@
 {
  "day": 6,
  "title": "Structured outputs and error recovery",
- "hook": "A nightly agent wrote a malformed date to a billing system, the API returned a 500 twice, and the retry logic replayed a payment. Three different failures got one response: try again. Each needed a different one.",
+ "hook": "A common failure pattern: an agent writes a malformed date to a billing system, a downstream API returns server errors, and generic retry logic replays a payment. Three different failures get one response: try again. Each needs a different one.",
  "sections": [
   {
    "h": "Make output machine-checkable",
    "p": [
     "Any agent output that code consumes, whether a final answer, a tool argument or a handoff to another agent, should have a schema. Free text that downstream code parses with regular expressions works until the first unusual phrasing, then fails silently. A schema turns a vague contract into one a validator can enforce, and it turns failures into events you can count, route and recover from instead of strings you discover in production.",
-    "There are three layers of enforcement, and they compose. **Constrained generation** restricts decoding so the output always matches a grammar or schema, where your provider supports it. **Tool-call schemas** make the model emit arguments in a declared shape. **Validation in your code** checks the parsed result against types and business rules. Constrained generation guarantees shape, not truth: a perfectly formed date can still be the wrong date, and a valid enum value can still be the wrong choice.",
+    "There are three layers of enforcement, and they compose. **Constrained generation** restricts decoding so the output matches a grammar or schema, where your provider supports it, usually for a supported subset of JSON Schema. Output cut off by a token limit or a refusal can still fail to parse, so keep a parse check. **Tool-call schemas** steer the model to emit arguments in a declared shape, and are guaranteed only where a strict mode is offered and enabled. **Validation in your code** checks the parsed result against types and business rules. Constrained generation guarantees shape, not truth: a perfectly formed date can still be the wrong date, and a valid enum value can still be the wrong choice.",
     "So validate on two levels. Syntactic validation asks whether the value parses and fits the schema. Semantic validation asks whether it makes sense in your domain: the end date follows the start date, the customer exists, the refund does not exceed the order total. Semantic checks catch the failures that matter most, and they are ordinary code you can unit test."
    ]
   },
@@ -16,7 +16,7 @@
    "p": [
     "When validation fails, the cheapest recovery is usually to tell the model what was wrong and ask again. A repair loop appends the failed output and the validator's message to the conversation and requests a corrected version. The message is the key ingredient. Pass the specific field, the rule it broke and a valid example, as you did for tool errors on day 2, so the model has what it needs to fix the problem rather than to retry blindly.",
     "Bound the loop tightly, usually to one or two repairs. If a second attempt fails with the same error, a third rarely helps, and each attempt costs a full model call. Track repair counts as a metric. A rising repair rate after a prompt or model change is an early warning that something regressed, long before users notice.",
-    "Prefer repairing a narrow piece to regenerating everything. If one field of a large object failed, ask only for that field, or apply a deterministic fix where one exists, such as normalizing a date format in code. Use the model for judgment and code for mechanical cleanup. Also log the original and repaired outputs so you can find systematic schema problems, since a field that needs repair in a third of runs usually has a poor description."
+    "Prefer repairing a narrow piece to regenerating everything. If one field of a large object failed, ask only for that field, or apply a deterministic fix where one exists, such as normalizing a date format in code. Use the model for judgment and code for mechanical cleanup. Also log the original and repaired outputs so you can find systematic schema problems, since a field that needs repair in a large share of runs usually has a poor description."
    ],
    "fig": 0,
    "code": 0
@@ -56,7 +56,7 @@
    "h": "Circuit breakers and state after failure",
    "p": [
     "A circuit breaker stops calling a dependency that keeps failing. After a threshold of consecutive failures, the breaker opens and calls fail immediately with a clear message. After a cool-down it allows a trial call and closes again if that succeeds. For agents, the breaker can also disable the tool for the session and tell the model it is unavailable, so the model plans around the outage instead of retrying into it.",
-    "Think about state after a failure. A run that crashes in the middle of a multi-step write leaves the world half changed. Design for this by making steps idempotent, recording progress as you go, and writing compensating actions for steps that can be undone. Durable execution, the topic of day 18, builds on exactly this. Kleppmann's work on data-intensive systems is a good source for the underlying ideas about retries, idempotence and partial failure.",
+    "Think about state after a failure. A run that crashes in the middle of a multi-step write leaves the world half changed. Design for this by making steps idempotent, recording progress as you go, and writing compensating actions for steps that can be undone. Durable execution, the topic of day 18, builds on exactly this. The distributed-systems chapters of Kleppmann's book Designing Data-Intensive Applications cover the underlying ideas about retries, idempotence and partial failure.",
     "Finally, test recovery, because untested recovery code is usually broken code. Inject faults on purpose: timeouts, malformed arguments, empty results, rate limits. Assert on the behavior you specified for each class, not just that the run ends. A test that shows a transient fault is retried invisibly, an input fault reaches the model with a useful message and a policy fault stops the run is worth more than many happy path tests."
    ]
   },
@@ -384,7 +384,7 @@
     "Semantic validation of domain rules"
    ],
    "answer": 3,
-   "why": "Constrained decoding guarantees shape, not truth. Cross-field checks catch domain errors."
+   "why": "Constrained decoding guarantees shape (for the schema subset it supports), not truth. Cross-field checks catch domain errors."
   },
   {
    "q": "Repair attempts rise from 5 percent to 30 percent after a prompt change. How do you read this?",
@@ -472,7 +472,6 @@
  "sources": [
   "Building Effective Agents (Anthropic engineering)",
   "Writing effective tools for agents (Anthropic engineering)",
-  "Designing Data-Intensive Applications (Kleppmann)",
-  "Model Context Protocol specification"
+  "Designing Data-Intensive Applications (Kleppmann)"
  ]
 }

@@ -1,12 +1,12 @@
 {
  "day": 2,
  "title": "Tool design and the agent-computer interface",
- "hook": "An agent with a thin wrapper over every REST endpoint chained eleven calls to answer one question, then pasted a 4,000-row blob into its own context and lost the thread. The API was fine. The interface was built for programmers, not for a model.",
+ "hook": "A common failure pattern: an agent with a thin wrapper over every REST endpoint chains a long series of calls to answer one question, then pastes a huge unfiltered result into its own context and loses the thread. The API is fine. The interface was built for programmers, not for a model.",
  "sections": [
   {
    "h": "Tools are the interface your agent lives in",
    "p": [
-    "A tool definition is the only documentation your model will ever read about an action. It sees a name, a description, a parameter schema and whatever the tool returns. It cannot skim your wiki, ask a colleague, or infer conventions from years of habit. So the quality of those four artifacts sets a ceiling on agent behavior that no system prompt can lift. Teams that tune prompts for weeks while leaving tools untouched are usually optimizing the wrong layer.",
+    "A tool definition is the only documentation your model will ever read about an action. It sees a name, a description, a parameter schema and whatever the tool returns. It cannot skim your wiki, ask a colleague, or infer conventions from years of habit. So the quality of those four artifacts sets a ceiling on agent behavior that a system prompt can rarely lift. Teams that tune prompts for weeks while leaving tools untouched are usually optimizing the wrong layer.",
     "The useful mental model is an API for a new colleague who is capable, literal and has no institutional memory. You would not hand that colleague twenty raw endpoints and a Swagger dump. You would give them a few well-named operations, say what each is for, show an example, and make the dangerous ones hard to trigger by accident. This is the agent-computer interface, and it deserves the same design care as a human-facing UI.",
     "Today's lab makes the claim testable. You will redesign a twenty-endpoint API into five tools, run the same twenty tasks against both versions, and compare success rate and tokens. Resist the urge to guess the winner. Consolidation often wins on tokens and turns, but it can lose when a merged tool becomes ambiguous, and only the measurement tells you which case you are in."
    ]
@@ -31,11 +31,11 @@
    "p": [
     "Treat the description as a mini prompt. State what the tool does, when to use it, when **not** to use it, and what it returns. Name parameters for meaning rather than for your database: `customer_email` beats `q`, and `start_date_iso` beats `s`. Where two tools sound alike, say in each description how it differs from the other. A single sentence of disambiguation often fixes a recurring wrong-tool failure faster than any prompt change.",
     "Use enums and constrained types wherever the value set is finite. A free-text `status` field invites `Open`, `open`, `OPEN` and `opened`, while an enum of three strings leaves one valid answer. Add one or two short examples of realistic inputs in the description or schema for any parameter with a non-obvious format, such as date ranges or filter expressions. Examples carry format information that prose describes poorly.",
-    "Return identifiers the model can reuse, in the form it will need them. If the next tool wants an `order_id`, put `order_id` in the output under that exact key, and prefer human-readable names or short slugs over opaque UUIDs when the model has to reason about them. Models handle meaningful strings much better than long hashes, and a wrong digit in a copied UUID produces a confusing downstream error."
+    "Return identifiers the model can reuse, in the form it will need them. If the next tool wants an `order_id`, put `order_id` in the output under that exact key, and prefer human-readable names or short slugs over opaque UUIDs when the model has to reason about them. Models tend to handle meaningful strings better than long hashes, and a wrong digit in a copied UUID produces a confusing downstream error."
    ],
    "callout": {
     "kind": "tip",
-    "text": "Namespace related tools with a shared prefix, such as `crm_search` and `crm_update`. Prefix versus suffix naming can change selection accuracy, so test both on your own task set instead of copying a convention."
+    "text": "Namespace related tools with a shared prefix, such as `crm_search` and `crm_update`. Some tool-design write-ups report that prefix versus suffix naming (`crm_search` versus `search_crm`) affects tool selection, with effects that vary by model. Treat that as a hypothesis and test both on your own task set."
    },
    "table": 0
   },
@@ -222,7 +222,7 @@
    "lang": "python",
    "code": "\"\"\"A task-shaped tool with a schema, safe defaults and teaching errors.\"\"\"\nimport json\n\nSEARCH_ORDERS_SCHEMA = {\n    \"name\": \"search_orders\",\n    \"description\": (\n        \"Find customer orders. Use for lookups by email or status. \"\n        \"Do not use to change orders; use update_order for that. \"\n        \"Returns up to `limit` orders plus the total match count.\"\n    ),\n    \"input_schema\": {\n        \"type\": \"object\",\n        \"properties\": {\n            \"customer_email\": {\"type\": \"string\", \"description\": \"e.g. ana@example.com\"},\n            \"status\": {\"type\": \"string\", \"enum\": [\"open\", \"shipped\", \"refunded\"]},\n            \"limit\": {\"type\": \"integer\", \"minimum\": 1, \"maximum\": 50, \"default\": 10},\n            \"response_format\": {\"type\": \"string\", \"enum\": [\"concise\", \"detailed\"], \"default\": \"concise\"},\n        },\n        \"required\": [\"customer_email\"],\n    },\n}\n\ndef search_orders(db, customer_email, status=None, limit=10, response_format=\"concise\"):\n    if \"@\" not in customer_email:\n        return {\"error\": f\"customer_email must look like name@domain.com; you sent {customer_email!r}\"}\n    rows = [o for o in db if o[\"email\"] == customer_email and (status is None or o[\"status\"] == status)]\n    page = rows[:limit]\n    if response_format == \"concise\":\n        page = [{\"order_id\": o[\"id\"], \"status\": o[\"status\"], \"total\": o[\"total\"]} for o in page]\n    note = \"\" if len(rows) <= limit else f\"showing {limit} of {len(rows)}; add status or lower limit\"\n    return {\"orders\": page, \"total_matches\": len(rows), \"note\": note}\n\nif __name__ == \"__main__\":\n    demo = [{\"id\": \"A1\", \"email\": \"ana@example.com\", \"status\": \"open\", \"total\": 40}]\n    print(json.dumps(search_orders(demo, \"ana@example.com\"), indent=1))\n    print(search_orders(demo, \"ana\"))\n",
    "notes": [
-    "The schema layout follows the common JSON Schema shape most provider SDKs accept. Check your provider's exact tool format before copying it.",
+    "The `input_schema` key follows the Anthropic Messages API tool format. OpenAI-style APIs nest the same JSON Schema under a function's `parameters` key instead, and some strict modes accept only a subset of keywords such as `minimum` and `maximum`. Check your provider's exact format before copying it.",
     "Every branch returns text the model can act on, including the total count that exposes truncation.",
     "The description says when not to use the tool, which prevents the most common wrong-tool call."
    ]
@@ -436,7 +436,6 @@
  "sources": [
   "Writing effective tools for agents (Anthropic engineering)",
   "Building Effective Agents (Anthropic engineering)",
-  "Model Context Protocol specification",
-  "ReAct: Synergizing Reasoning and Acting in Language Models (Yao et al., 2022)"
+  "Model Context Protocol specification"
  ]
 }

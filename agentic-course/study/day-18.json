@@ -1,14 +1,14 @@
 {
  "day": 18,
  "title": "Reliability and durable execution",
- "hook": "A research agent crashed on step 41 of 60 during a deploy. The retry restarted from scratch, re-sent 14 emails it had already sent, and burned the same budget twice. The model behaved perfectly. The harness had no memory.",
+ "hook": "A common failure pattern: a long research agent is killed mid-run by a deploy. The retry restarts from scratch, re-sends emails it had already sent, and burns the same budget twice. The model behaved perfectly. The harness had no memory.",
  "sections": [
   {
    "h": "Why long runs break",
    "p": [
     "A short agent run finishes in seconds and can be retried from the top. A long run is different. It may take many minutes or hours, call dozens of tools, and touch the outside world along the way. Over that window, processes get killed by deploys, containers get rescheduled, providers return 5xx errors, tools hang, and users close tabs. The question is not whether a run will be interrupted. It is what happens to the work and the side effects when it is.",
     "Restarting from scratch fails for two reasons. It repeats cost, and worse, it repeats **side effects**: the emails, charges, tickets and writes that already happened. An agent that is safe to run once is not automatically safe to run twice. Reliability work turns a run from a fragile process into a recoverable record, so that after any crash you can resume from the last known good point and prove that no action happened twice.",
-    "This day applies ordinary distributed-systems ideas to agent runs. None of it is new, which is the good news. Kleppmann's *Designing Data-Intensive Applications* covers logs, idempotence and exactly-once myths in depth, and the same reasoning transfers directly once you accept that a model call is just another unreliable remote operation.",
+    "This day applies ordinary distributed-systems ideas to agent runs. None of it is new, which is the good news. Kleppmann's *Designing Data-Intensive Applications* covers logs, idempotence and fault tolerance in depth, and the same reasoning transfers directly once you accept that a model call is just another unreliable remote operation.",
     "Measure reliability as a rate, the way day 16 treats quality. Track the share of runs that complete after at least one interruption, the share that resume without duplicate effects, and the time from crash to resumed progress. Those three numbers tell you whether durability works in production or only in the design document. Tag resumed runs in your traces from day 17 so you can compare their cost and outcomes with uninterrupted runs."
    ]
   },
@@ -57,7 +57,7 @@
    "h": "Failure semantics inside the loop",
    "p": [
     "Not all failures belong to the harness. Some should go back to the model as information. A tool that returns a validation error with a clear message lets the model fix its arguments, as day 6 covered. A tool that crashes with a transient error should be retried by the harness and invisible to the model. A tool that fails permanently should reach the model as a clear, final failure, so it can choose another route or stop and report.",
-    "Bound retries at every layer. If the harness retries three times and the model also retries the tool three times and the surrounding job queue retries the whole run three times, one bad dependency produces twenty-seven attempts. Pick one owner for each class of retry and document it. Add a **circuit breaker** around flaky dependencies so repeated failures stop calls for a cooling period instead of hammering a struggling service.",
+    "Bound retries at every layer. If the harness makes up to three attempts, the model also makes three attempts at the tool and the surrounding job queue makes three attempts at the whole run, one bad dependency produces 3 x 3 x 3 = 27 attempts. Pick one owner for each class of retry and document it. Add a **circuit breaker** around flaky dependencies so repeated failures stop calls for a cooling period instead of hammering a struggling service.",
     "Finally, plan the degraded path. When the primary model is unavailable, decide whether to fail over to a second model, queue the run, or return an honest failure. Failover changes behavior, so test the fallback against your evals before you need it at 3 a.m."
    ]
   },
@@ -66,7 +66,7 @@
    "p": [
     "The lab asks you to kill the agent at random points and prove no duplicate side effects. Build a fake tool backend that records every effect with its idempotency key and fails the test if a key produces two effects. Run the agent against a scripted model so the run is deterministic, then inject a crash at a random step boundary, and also inside a tool call between intent and result, since the second is where bugs hide.",
     "After each crash, start a fresh process, resume from storage, and assert three things: the final effects equal the effects of an uninterrupted run, no key was applied twice, and the resumed run reports the same terminal status. Loop this over many random seeds. A few hundred iterations typically find the ordering bugs that a handful of manual kills miss, though treat that as a rule of thumb for your own suite rather than a threshold.",
-    "Add the crash points you will not see in a laptop test: lease expiry during a slow tool, two workers claiming one run, a duplicate message from the queue, and a model response that arrives after cancellation. Each of these has caused real double-send incidents in systems with side effects, and each is cheap to simulate with the same fake backend."
+    "Add the crash points you will not see in a laptop test: lease expiry during a slow tool, two workers claiming one run, a duplicate message from the queue, and a model response that arrives after cancellation. Each of these can cause double-send incidents in systems with side effects, and each is cheap to simulate with the same fake backend."
    ]
   }
  ],
@@ -229,11 +229,11 @@
   {
    "title": "durable_run_wD.py",
    "lang": "python",
-   "code": "import json, hashlib\n\nclass RunLog:\n    \"\"\"Append-only log. Back it with a database table in real use.\"\"\"\n    def __init__(self):\n        self.events = []\n    def append(self, kind, **data):\n        self.events.append({\"kind\": kind, **data})\n        return len(self.events) - 1\n    def results(self):\n        return {e[\"step\"]: e for e in self.events if e[\"kind\"] == \"result\"}\n    def intents(self):\n        return {e[\"step\"]: e for e in self.events if e[\"kind\"] == \"intent\"}\n\ndef idem_key(run_id, step, tool, args):\n    canon = json.dumps(args, sort_keys=True)\n    return hashlib.sha256(f\"{run_id}:{step}:{tool}:{canon}\".encode()).hexdigest()[:24]\n\ndef run(run_id, log, goal, tools, call_model, max_steps=30):\n    done = log.results()\n    pending = log.intents()\n    messages = [{\"role\": \"user\", \"content\": goal}]\n    for step in range(max_steps):\n        if step in done:                          # replay recorded step, no model call\n            messages += done[step][\"messages\"]\n            continue\n        reply = call_model(messages, list(tools))   # wraps your provider SDK\n        if not reply.tool_calls:\n            log.append(\"final\", step=step, text=reply.text)\n            return reply.text\n        out = []\n        for call in reply.tool_calls:\n            key = idem_key(run_id, step, call.name, call.args)\n            if step not in pending:\n                log.append(\"intent\", step=step, tool=call.name, key=key)\n            out.append(tools[call.name](key=key, **call.args))   # tool dedupes on key\n        msgs = [reply.as_message()] + out\n        log.append(\"result\", step=step, messages=msgs)\n        messages += msgs\n    raise RuntimeError(\"step budget exhausted\")\n",
+   "code": "import json, hashlib\n\nclass RunLog:\n    \"\"\"Append-only log. Back it with a database table in real use.\"\"\"\n    def __init__(self):\n        self.events = []\n    def append(self, kind, **data):\n        self.events.append({\"kind\": kind, **data})\n        return len(self.events) - 1\n    def results(self):\n        return {e[\"step\"]: e for e in self.events if e[\"kind\"] == \"result\"}\n    def intents(self):\n        return {e[\"step\"]: e for e in self.events if e[\"kind\"] == \"intent\"}\n\ndef idem_key(run_id, step, tool, args):\n    canon = json.dumps(args, sort_keys=True)\n    return hashlib.sha256(f\"{run_id}:{step}:{tool}:{canon}\".encode()).hexdigest()[:24]\n\ndef run(run_id, log, goal, tools, call_model, max_steps=30):\n    done = log.results()\n    pending = log.intents()\n    messages = [{\"role\": \"user\", \"content\": goal}]\n    for step in range(max_steps):\n        if step in done:                          # replay recorded step, no model call\n            messages += done[step][\"messages\"]\n            continue\n        if step in pending:                       # crashed after intent: reuse the decision\n            assistant, calls = pending[step][\"assistant\"], pending[step][\"calls\"]\n        else:\n            reply = call_model(messages, list(tools))   # wraps your provider SDK\n            if not reply.tool_calls:\n                log.append(\"final\", step=step, text=reply.text)\n                return reply.text\n            assistant = reply.as_message()\n            calls = [{\"name\": c.name, \"args\": c.args} for c in reply.tool_calls]\n            log.append(\"intent\", step=step, assistant=assistant, calls=calls)\n        out = []\n        for i, c in enumerate(calls):\n            key = idem_key(run_id, f\"{step}.{i}\", c[\"name\"], c[\"args\"])\n            out.append(tools[c[\"name\"]](key=key, **c[\"args\"]))   # tool dedupes on key\n        msgs = [assistant] + out\n        log.append(\"result\", step=step, messages=msgs)\n        messages += msgs\n    raise RuntimeError(\"step budget exhausted\")\n",
    "notes": [
     "`call_model` wraps your provider SDK, and tools take the key as an argument so the backend can deduplicate.",
     "Recorded steps are replayed from the log, so resume never re-calls the model for work already done. Message objects must be serialized to plain data in a real store.",
-    "A pending intent with no result means the tool may have run. The key makes the retry safe for keyed tools. Unkeyed tools need a reconcile check first."
+    "A pending intent with no result means the tool may have run. The intent stores the model's decision, so resume reuses it instead of asking the model again. The key makes the retry safe for keyed tools. Unkeyed tools need a reconcile check first."
    ]
   }
  ],
@@ -307,7 +307,7 @@
   },
   {
    "title": "Stacked retries",
-   "text": "Harness, model and queue each retry three times and one outage becomes twenty-seven attempts. Assign one owner per retry class."
+   "text": "Harness, model and queue each allow three attempts and one outage becomes 3 x 3 x 3 = 27 attempts. Assign one owner per retry class."
   },
   {
    "title": "Unfenced workers",
@@ -441,7 +441,6 @@
  "sources": [
   "Designing Data-Intensive Applications (Martin Kleppmann)",
   "Building Effective Agents (Anthropic engineering)",
-  "Writing effective tools for agents (Anthropic engineering)",
   "How we built our multi-agent research system (Anthropic engineering)"
  ]
 }

@@ -1,7 +1,7 @@
 {
  "day": 20,
  "title": "Human-in-the-loop and governance",
- "hook": "A team added a confirmation dialog to every agent action. Within two weeks reviewers were clicking approve in under a second, and a seeded bad refund sailed through. They had built a ritual, not a control.",
+ "hook": "A common failure pattern: a team adds a confirmation dialog to every agent action. Reviewers soon click approve almost instantly, and a seeded bad refund sails through. They had built a ritual, not a control.",
  "sections": [
   {
    "h": "Approval is a control, so measure it",
@@ -44,7 +44,7 @@
   {
    "h": "Measuring whether review works",
    "p": [
-    "Treat review as a system to be tested. Track **approval time** per tier, **approval rate**, **edit rate** and **reject rate**. Alone these are ambiguous: a high approval rate can mean a good agent or a sleeping reviewer. To separate the two, seed **canary actions**: known-bad proposals injected into the queue at a low rate, flagged internally. The share the reviewers catch is your measured **catch rate**, and the lab asks you to estimate it with five users.",
+    "Treat review as a system to be tested. Track **approval time** per tier, **approval rate**, **edit rate** and **reject rate**. Alone these are ambiguous: a high approval rate can mean a good agent or a sleeping reviewer. To separate the two, seed **canary actions**: known-bad proposals injected into the queue at a low rate, flagged internally and blocked from executing even if approved. This is a practical measurement technique rather than an established standard, so adapt it to your own risk tolerance. The share the reviewers catch is your measured **catch rate**, and the lab asks you to estimate it with five users.",
     "Interpret results with care. Five users and a handful of canaries give a rough picture, not a precise rate, so look for large gaps rather than small differences. If catch rate is low, look at the interface before blaming the people: is the key fact visible, is the diff clear, are there too many prompts per hour? Rerun after each redesign.",
     "Watch for drift over time. Reviewers get faster and less careful as an agent proves reliable. Re-seed canaries on a schedule, rotate who reviews what, and set a ceiling on prompts per reviewer per hour. Also capture the time between request and decision, since an approval queue that takes hours may push teams to bypass it."
    ],
@@ -254,11 +254,12 @@
   {
    "title": "approval_gate_wD.py",
    "lang": "python",
-   "code": "import json, hashlib, time\n\nPOLICY = {\n    \"version\": \"2026-03-a\",\n    \"tiers\": {\n        \"read_record\": {\"tier\": \"auto\"},\n        \"add_note\": {\"tier\": \"auto_log\"},\n        \"refund\": {\"tier\": \"approve\", \"auto_below\": 25, \"expiry_s\": 3600},\n        \"delete_records\": {\"tier\": \"approve_strict\", \"expiry_s\": 900},\n        \"change_permissions\": {\"tier\": \"deny\"},\n    },\n}\n\ndef payload_hash(tool, args):\n    return hashlib.sha256(json.dumps([tool, args], sort_keys=True).encode()).hexdigest()\n\ndef classify(tool, args):\n    rule = POLICY[\"tiers\"].get(tool, {\"tier\": \"deny\"})        # default deny\n    if tool == \"refund\" and args[\"amount\"] < rule[\"auto_below\"]:\n        return \"auto_log\", rule\n    return rule[\"tier\"], rule\n\ndef request_approval(store, run_id, tool, args):\n    tier, rule = classify(tool, args)\n    if tier == \"deny\":\n        return {\"status\": \"denied\", \"reason\": \"blocked by policy\"}\n    if tier in (\"auto\", \"auto_log\"):\n        return {\"status\": \"approved\", \"tier\": tier}\n    h = payload_hash(tool, args)\n    store[h] = {\"run\": run_id, \"tool\": tool, \"args\": args, \"tier\": tier,\n                \"expires\": time.time() + rule[\"expiry_s\"], \"policy\": POLICY[\"version\"]}\n    return {\"status\": \"pending\", \"approval_id\": h}\n\ndef execute_if_approved(store, decisions, tool, args, registry):\n    h = payload_hash(tool, args)\n    d = decisions.get(h)\n    if not d or d[\"outcome\"] != \"approve\" or time.time() > store[h][\"expires\"]:\n        raise PermissionError(\"no valid approval for this exact payload\")\n    return registry[tool](**args)\n",
+   "code": "import json, hashlib, time\n\nPOLICY = {\n    \"version\": \"2026-03-a\",\n    \"tiers\": {\n        \"read_record\": {\"tier\": \"auto\"},\n        \"add_note\": {\"tier\": \"auto_log\"},\n        \"refund\": {\"tier\": \"approve\", \"auto_below\": 25, \"expiry_s\": 3600},\n        \"delete_records\": {\"tier\": \"approve_strict\", \"expiry_s\": 900},\n        \"change_permissions\": {\"tier\": \"deny\"},\n    },\n}\n\ndef payload_hash(tool, args):\n    return hashlib.sha256(json.dumps([tool, args], sort_keys=True).encode()).hexdigest()\n\ndef classify(tool, args):\n    rule = POLICY[\"tiers\"].get(tool, {\"tier\": \"deny\"})        # default deny\n    if tool == \"refund\" and args[\"amount\"] < rule[\"auto_below\"]:\n        return \"auto_log\", rule\n    return rule[\"tier\"], rule\n\ndef request_approval(store, run_id, tool, args):\n    tier, rule = classify(tool, args)\n    if tier == \"deny\":\n        return {\"status\": \"denied\", \"reason\": \"blocked by policy\"}\n    if tier in (\"auto\", \"auto_log\"):\n        return {\"status\": \"approved\", \"tier\": tier}\n    h = payload_hash(tool, args)\n    store[h] = {\"run\": run_id, \"tool\": tool, \"args\": args, \"tier\": tier,\n                \"expires\": time.time() + rule[\"expiry_s\"], \"policy\": POLICY[\"version\"]}\n    return {\"status\": \"pending\", \"approval_id\": h}\n\ndef execute_if_approved(store, decisions, tool, args, registry):\n    h = payload_hash(tool, args)\n    d, req = decisions.get(h), store.get(h)\n    if not d or not req or d[\"outcome\"] != \"approve\" or time.time() > req[\"expires\"]:\n        raise PermissionError(\"no valid approval for this exact payload\")\n    decisions.pop(h)                      # single use: a replay needs a fresh approval\n    return registry[tool](**args)\n",
    "notes": [
     "Policy is data with a version, and the version is stored on each pending request for the audit trail.",
     "Approval binds to the hash of tool and arguments, so a changed argument after approval fails closed.",
-    "Tools missing from the policy are denied by default. The run suspends on `pending` and resumes from the durable store, as in day 18."
+    "Tools missing from the policy are denied by default. The run suspends on `pending` and resumes from the durable store, as in day 18.",
+    "The policy version string and the refund threshold of 25 are placeholders. Set real values from your own risk analysis and review them like any other configuration."
    ]
   }
  ],
@@ -466,7 +467,6 @@
  "sources": [
   "Building Effective Agents (Anthropic engineering)",
   "OWASP Top 10 for LLM Applications",
-  "Writing effective tools for agents (Anthropic engineering)",
   "OpenTelemetry documentation"
  ]
 }

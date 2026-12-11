@@ -1,14 +1,14 @@
 {
  "day": 26,
  "title": "Use case: computer-use and browser agents",
- "hook": "A browser agent filled in a vendor portal form 29 times out of 30. On the thirtieth, a cookie banner shifted the layout by 40 pixels, the click landed on 'Decline all', and the run submitted an empty form with total confidence.",
+ "hook": "A common failure pattern: a browser agent fills in a vendor portal form correctly run after run. Then a cookie banner shifts the layout, a click lands on the wrong button, and the run submits an incomplete form with total confidence.",
  "sections": [
   {
    "h": "When a GUI is the only door",
    "p": [
     "Computer-use agents operate software the way a person does: they look at a screen, move a pointer, type and read the result. That makes them the most general tool in the course, because any application with a visible interface becomes reachable. It also makes them the slowest, most expensive and least predictable option. Each step needs a screenshot or page snapshot, a model call and an action, and any change to the interface can break the path.",
     "So the first design decision is whether to use one at all. If the system has an API, use the API. If it has a database export or an integration platform, use that. Choose a GUI agent when no usable API exists, when the vendor forbids or prices out integration, or when the task spans several applications that no single integration covers. The volume must justify the latency and cost, and the failure of a single run must be survivable.",
-    "Even then, aim to shrink the GUI portion. Use the agent for the awkward 20 percent, such as logging into a legacy portal, and hand the data to ordinary code for the rest. A hybrid that reaches the page by script and uses the model only where layout varies is more reliable than a pure screenshot loop.",
+    "Even then, aim to shrink the GUI portion. Use the agent for the awkward minority of steps, such as logging into a legacy portal, and hand the data to ordinary code for the rest. A hybrid that reaches the page by script and uses the model only where layout varies is more reliable than a pure screenshot loop.",
     "Also budget for the run itself. A twenty-step task with a screenshot at each step is twenty-plus model calls with image inputs, so latency is measured in minutes, not seconds. That is acceptable for overnight back-office work and painful for anything a person is waiting on. Decide the latency target before choosing the design, and use the caching and compaction techniques from day 21 on the stable parts of the prompt."
    ],
    "fig": 0
@@ -16,7 +16,7 @@
   {
    "h": "Observation: screenshots, DOM and the accessibility tree",
    "p": [
-    "An agent can perceive an interface in three ways. **Screenshots** show exactly what a person sees, work for any application including canvas-heavy and native apps, and require the model to read pixels. **The DOM** gives full structure and text for web pages but can be huge, noisy and different from what is rendered. **The accessibility tree** exposes roles, names and states of interactive elements in a compact form, designed for assistive technology, and it is often the best default for the web.",
+    "An agent can perceive an interface in three ways. **Screenshots** show exactly what a person sees, work for any application including canvas-heavy and native apps, and require the model to read pixels. **The DOM** gives full structure and text for web pages but can be huge, noisy and different from what is rendered. **The accessibility tree** exposes roles, names and states of interactive elements in a compact form, designed for assistive technology, and it is often a good default for the web when the page exposes sensible roles and names. Custom widgets frequently expose poor or missing entries, so check what the tree actually contains for your target.",
     "Combining modes works well. Use the accessibility tree or a filtered DOM to find the element and its stable identifier, and a screenshot to confirm layout and catch visual states the tree misses, such as an overlay covering a button. For native desktop applications without structure, the screenshot may be the only option, and accuracy depends on how well the model localizes elements.",
     "Context cost matters here, as it did on day 4. A screenshot per step adds up, and a long history of old images crowds the window. Drop or downsample stale observations, keep a textual log of actions and outcomes, and retain only the latest frame in full. Record what the agent believed it saw, since that explains most mistakes when you review a failed run."
    ]
@@ -234,7 +234,7 @@
    "notes": [
     "The model declares what it expects to see after each action, and the harness waits on that condition before continuing.",
     "Retries pass a variation index so a later attempt changes tactics instead of repeating the same click.",
-    "Credentials are injected by `fill_login`, so the model sees account names but never passwords. `browser` is a stand-in for your driver."
+    "Credentials are injected by `fill_login`, so the model sees account names but never passwords. `browser` is a stand-in for your driver, not a real library. For brevity the loop uses plain user messages, whereas a real loop must return a `tool_result` for every tool call the model makes."
    ]
   }
  ],

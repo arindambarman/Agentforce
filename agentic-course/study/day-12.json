@@ -1,7 +1,7 @@
 {
  "day": 12,
  "title": "Subagents and delegation contracts",
- "hook": "A lead agent told three subagents to look into pricing. Two returned overlapping 20k-token dumps and the third answered a different question. The lead burned its context reading, then reasoned badly over a pile it could not finish.",
+ "hook": "In a common failure pattern, a lead agent tells three subagents to look into pricing. Two returned overlapping page-long dumps and the third answered a different question. The lead burns its context reading, then reasons badly over a pile it cannot finish.",
  "sections": [
   {
    "h": "Isolation is the feature",
@@ -46,7 +46,7 @@
   {
    "h": "Parallelism, duplication and effort",
    "p": [
-    "Parallel subagents cut wall-clock time roughly in proportion to how independent the subtasks are, and they multiply token spend. Rules of thumb from public multi-agent research write-ups put the token cost of multi-agent runs at several times a single agent. Measure your own ratio in the lab before you promise anyone a speedup.",
+    "Parallel subagents cut wall-clock time roughly in proportion to how independent the subtasks are, and they multiply token spend. Public write-ups of multi-agent research systems report token use well above a single agent, often several times higher, though the ratio depends on the task. Measure your own ratio in the lab before you promise anyone a speedup.",
     "Duplicated work is the second tax. Two workers handed overlapping objectives will happily run the same searches. Prevent it at three layers: partition the question space in the lead's plan so objectives are disjoint by construction, name siblings in each brief, and add a cheap check in the harness that fingerprints objectives or queries before spending tokens. The stretch goal in today's lab extends this to semantic overlap.",
     "Decide what the lead does while workers run. A lead that blocks idle wastes the latency win. A lead that keeps working on its own subtask can double-count. A sound default is to let the lead prepare its synthesis scaffold and wait.",
     "Failure handling belongs in the fan-out code. Decide up front whether one failed worker aborts the run, triggers a single retry or lets the lead proceed with partial coverage and a stated gap. For research tasks, partial coverage with an explicit note usually beats a hard failure. For tasks where every part is required, such as a security audit across modules, fail loudly and name the missing part."

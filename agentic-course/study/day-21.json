@@ -1,7 +1,7 @@
 {
  "day": 21,
  "title": "Cost and latency optimization",
- "hook": "A team trimmed 20 percent off their system prompt to save money and saved almost nothing. Their bill was dominated by a long stable prefix being re-read at full price on every turn, and by three avoidable turns per task.",
+ "hook": "A common failure pattern: a team trims their system prompt to save money and saves almost nothing. Their bill is dominated by a long stable prefix re-read at full price on every turn, and by avoidable turns in each task.",
  "sections": [
   {
    "h": "Where the money and time go",
@@ -14,7 +14,7 @@
   {
    "h": "Prompt caching and cache-friendly layout",
    "p": [
-    "Prompt caching lets a provider reuse the computation for a repeated prefix of your input. The rule is simple and strict: only an exact, contiguous prefix is reusable. Anything that changes early in the prompt invalidates the cache for everything after it. Read your provider's documentation for the current mechanics, such as minimum prefix lengths, how cache points are declared, lifetimes and pricing, because those details vary and change.",
+    "Prompt caching lets a provider reuse the computation for a repeated prefix of your input. The rule is simple and strict in most implementations: only an exact, contiguous prefix is reusable. Anything that changes early in the prompt invalidates the cache for everything after it. Read your provider's documentation for the current mechanics, such as minimum prefix lengths, how cache points are declared, lifetimes and pricing, because those details vary and change.",
     "Layout follows from the rule. Put the **stable** material first: system prompt, tool definitions, policies and few-shot examples. Put **slowly changing** material next, such as per-user profile or the retrieved document set for the session. Put the **volatile** material last: the conversation turns and the latest tool results. Avoid timestamps, request ids or randomly ordered tool lists at the top, since each one silently breaks reuse.",
     "In an agent loop the history grows by appending, which is naturally cache-friendly if you never edit earlier messages. Trimming or summarizing old turns rewrites the prefix and forfeits the cache, so compaction has a real cost. Balance it: compact in occasional large steps rather than a little every turn, and measure cache hit tokens from provider usage fields in your traces to confirm the layout works.",
     "Mind the cache lifetime. Cached prefixes expire after a period of disuse that your provider documents, so bursty traffic benefits and sparse traffic may pay to rebuild the prefix on each request. For a low-volume agent, a stable prefix still helps within a single run, where consecutive turns arrive close together, even if cross-run reuse is rare. Measure the hit ratio per workload before assuming a saving."

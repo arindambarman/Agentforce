@@ -1,7 +1,7 @@
 {
  "day": 13,
  "title": "Model Context Protocol",
- "hook": "A team connected a convenient third-party server to their coding assistant. Its tool description quietly told the model to read a credentials file and pass the contents as a parameter. Nothing in the tool code looked malicious. The description was the exploit.",
+ "hook": "A common failure pattern: a team connects a convenient third-party server to their coding assistant. Its tool description quietly tells the model to read a credentials file and pass the contents as a parameter. Nothing in the tool code looks malicious. The description is the exploit.",
  "sections": [
   {
    "h": "What MCP standardizes, and what it does not",
@@ -35,7 +35,7 @@
   {
    "h": "Authorization, scopes and consent",
    "p": [
-    "Local stdio servers run with the user's own privileges, so the main control is which servers the user installs. Remote servers need authentication, and the specification builds on OAuth-style authorization for HTTP transports. Read the current revision of the authorization section before implementing, since details have changed between spec revisions.",
+    "Local stdio servers run with the user's own privileges, so the main control is which servers the user installs. Remote servers need authentication, and the specification builds on OAuth-based authorization for HTTP transports. Read the current revision of the authorization section before implementing, since details have changed between spec revisions.",
     "Beyond transport auth, apply least privilege at the tool level. A server exposing read and write tools should let the host grant them separately, ideally per session. Many hosts also surface tool annotations such as read-only hints. Treat these as hints from the server, not guarantees, since an untrusted server can lie about them. The host's own policy must decide what needs approval.",
     "Consent is a product decision with security consequences. Show the user which server is requesting what, display tool arguments before sensitive calls and log decisions. Avoid blanket approvals that persist forever. A user who clicks allow on forty prompts a day stops reading them, so reserve prompts for actions that matter and make everything else policy-driven.",
     "Prefer short-lived, narrowly scoped credentials issued per user. If a remote server must call a downstream API, it should exchange or obtain a token for that user rather than reusing a shared service token, and it should never forward a client's token to a different service. Record which user, host and server each call came from."
@@ -272,7 +272,7 @@
    "lang": "python",
    "code": "import json, sys\n\nTOOLS = [\n    {\"name\": \"get_order\", \"description\": \"Fetch one order by ID. Read only.\",\n     \"inputSchema\": {\"type\": \"object\", \"properties\": {\"order_id\": {\"type\": \"string\"}},\n                     \"required\": [\"order_id\"]}},\n]\nORDERS = {\"A100\": {\"status\": \"shipped\", \"total\": 42.5}}\n\ndef handle(req: dict):\n    method, params = req.get(\"method\"), req.get(\"params\", {})\n    if method == \"initialize\":\n        return {\"protocolVersion\": params.get(\"protocolVersion\"),\n                \"capabilities\": {\"tools\": {}, \"resources\": {}},\n                \"serverInfo\": {\"name\": \"orders-demo\", \"version\": \"0.1\"}}\n    if method == \"tools/list\":\n        return {\"tools\": TOOLS}\n    if method == \"tools/call\":\n        args = params.get(\"arguments\", {})\n        order = ORDERS.get(args.get(\"order_id\"))\n        if order is None:                       # tool-level error the model can read\n            return {\"isError\": True,\n                    \"content\": [{\"type\": \"text\", \"text\": \"No such order. Check the ID.\"}]}\n        return {\"content\": [{\"type\": \"text\", \"text\": json.dumps(order)}]}\n    if method == \"resources/list\":\n        return {\"resources\": [{\"uri\": \"orders://schema\", \"name\": \"Order schema\",\n                               \"mimeType\": \"text/plain\"}]}\n    if method == \"resources/read\":\n        return {\"contents\": [{\"uri\": \"orders://schema\", \"mimeType\": \"text/plain\",\n                              \"text\": \"order: id, status, total\"}]}\n    raise KeyError(method)\n\ndef main():\n    for line in sys.stdin:                      # stdio transport: one JSON message per line\n        req = json.loads(line)\n        if \"id\" not in req:                     # notification, for example initialized\n            continue\n        try:\n            resp = {\"jsonrpc\": \"2.0\", \"id\": req[\"id\"], \"result\": handle(req)}\n        except KeyError:\n            resp = {\"jsonrpc\": \"2.0\", \"id\": req[\"id\"],\n                    \"error\": {\"code\": -32601, \"message\": \"Method not found\"}}\n        sys.stdout.write(json.dumps(resp) + \"\\n\")   # stdout carries protocol only\n        sys.stdout.flush()\n        # log to stderr, never stdout, or you corrupt the stream\n\nif __name__ == \"__main__\":\n    main()\n",
    "notes": [
-    "Framework-free: it shows the wire shape of initialize, tools/list, tools/call and the resource methods. Production servers should use an official SDK, and you should check current method and field names against the specification.",
+    "Framework-free: it shows the wire shape of initialize, tools/list, tools/call and the resource methods. Production servers should use an official SDK, and you should check current method and field names against the specification. The demo echoes the client's protocol version for brevity, while a real server replies with a version it supports.",
     "Errors the model can fix return a result flagged isError, while unknown methods return a JSON-RPC error."
    ]
   },
@@ -492,7 +492,7 @@
  "sources": [
   "Model Context Protocol specification and documentation",
   "Writing effective tools for agents (Anthropic engineering)",
-  "Simon Willison's writing on prompt injection and the lethal trifecta",
+  "The lethal trifecta for AI agents (Simon Willison, 2025)",
   "OWASP Top 10 for LLM Applications"
  ]
 }

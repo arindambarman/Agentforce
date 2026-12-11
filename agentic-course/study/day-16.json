@@ -1,7 +1,7 @@
 {
  "day": 16,
  "title": "Evals II: trajectories, regressions and CI",
- "hook": "A prompt tweak raised the pass rate by a few points on a single run, and the team merged it. Rerunning unchanged code moved the score by about as much. The gain was noise, and a real regression on refunds went unseen for two weeks.",
+ "hook": "A common failure pattern: a prompt tweak raises the pass rate by a few points on a single run, and the team merges it. Rerunning unchanged code would have moved the score by about as much. The gain was noise, and a real regression on refunds goes unseen for weeks.",
  "sections": [
   {
    "h": "Outcome and process metrics",
@@ -26,7 +26,7 @@
   {
    "h": "Non-determinism: pass@k and pass^k",
    "p": [
-    "An agent that succeeds on a case 4 times in 5 has no single pass rate worth quoting from one run. Run each case several times, and report the distribution. Two summaries answer different questions. **pass@k** is the chance that at least one of k attempts succeeds, which suits settings where a retry or a human picking among candidates is acceptable. **pass^k** is the chance that all k attempts succeed, which suits settings where each interaction must work. The tau-bench benchmark popularized pass^k for customer-facing agents.",
+    "An agent that succeeds on a case 4 times in 5 has no single pass rate worth quoting from one run. Run each case several times, and report the distribution. Two summaries answer different questions. **pass@k** is the chance that at least one of k attempts succeeds, which suits settings where a retry or a human picking among candidates is acceptable. **pass^k** is the chance that all k attempts succeed, which suits settings where each interaction must work. The tau-bench paper introduced pass^k to measure the consistency of customer-facing agents.",
     "The two diverge quickly. If trials were independent and each succeeded with probability p, pass@k would be one minus the chance that every trial fails, and pass^k would be p raised to the power k. At p of 0.8 and k of 5, pass@5 is near certainty while pass^5 is about one in three. Real trials are not independent, since some cases are systematically hard, so estimate both from observed counts per case, as in the code below.",
     "Choose k from the product. A coding assistant where a developer reviews output and can retry tolerates lower consistency. A refund agent running unattended needs high pass^k, and a drop in it is a regression even if pass@1 holds. Report both with the number of trials, and list flaky cases separately, since a case that flips between pass and fail is a debugging target in its own right.",
     "Choose the number of trials with a budget in mind. Three to five trials per case is a common starting point for a modest suite, and you can spend more on cases that show flakiness. Adaptive schemes help: run each case a few times, then add trials only for cases with mixed results, since consistently passing or failing cases gain little from extra runs."
@@ -456,9 +456,8 @@
   }
  ],
  "sources": [
-  "tau-bench (Sierra)",
-  "SWE-bench",
-  "Building Effective Agents (Anthropic engineering)",
-  "OpenTelemetry documentation"
+  "tau-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains (Yao et al., Sierra, 2024)",
+  "SWE-bench: Can Language Models Resolve Real-World GitHub Issues? (Jimenez et al., 2023)",
+  "Building Effective Agents (Anthropic engineering)"
  ]
 }
