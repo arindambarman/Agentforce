@@ -277,3 +277,17 @@ svg text.gt-c { font: 500 11px var(--body); fill: var(--ink); opacity: 0; pointe
 .gapp.full #gsvg { height: 100%; max-height: none; }
 .gapp.full .gpanel { position: static; max-height: 100%; height: 100%; }
 @media (max-width: 1000px) { .gapp.full .gwrap { grid-template-rows: minmax(0, 1fr) 38%; } }
+/* Topic graph: 12-theme palette, relationship styles, topic nodes */
+:root { --k1:#0e7490; --k2:#4f46e5; --k3:#b45309; --k4:#be185d; --k5:#15803d; --k6:#7c3aed; --k7:#0369a1; --k8:#c2410c; --k9:#4d7c0f; --k10:#a21caf; --k11:#475569; --k12:#b91c1c; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --k1:#38bdd8; --k2:#8b93ff; --k3:#f0a64a; --k4:#f472b6; --k5:#4ade80; --k6:#a78bfa; --k7:#60a5fa; --k8:#fb923c; --k9:#a3e635; --k10:#e879f9; --k11:#94a3b8; --k12:#f87171; } }
+:root[data-theme="dark"] { --k1:#38bdd8; --k2:#8b93ff; --k3:#f0a64a; --k4:#f472b6; --k5:#4ade80; --k6:#a78bfa; --k7:#60a5fa; --k8:#fb923c; --k9:#a3e635; --k10:#e879f9; --k11:#94a3b8; --k12:#f87171; }
+.gl-discussed { stroke: var(--accent); stroke-dasharray: 4 3; stroke-opacity: .5; }
+.gl-discussed.on { stroke: var(--accent); }
+.gl-refs { stroke: var(--ink); stroke-opacity: .32; stroke-width: 1.4; }
+.gl-shares { stroke: var(--ink); stroke-dasharray: 1 4; stroke-linecap: round; stroke-opacity: .4; stroke-width: 1.8; }
+.gl-cooccur { stroke-opacity: .3; }
+.gl.gl-refs.on, .gl.gl-shares.on { stroke-opacity: 1; stroke-width: 2.6; }
+.gn-topic circle { fill: var(--surface); stroke: var(--wcol); stroke-width: 3; }
+svg text.gt-topic { font: 600 12px var(--display); fill: var(--ink); pointer-events: none; paint-order: stroke; stroke: var(--surface); stroke-width: 3.5px; }
+.glegend .lr { width: 18px; border-top: 2px solid var(--ink); opacity: .6; }
+.glegend .ls { width: 18px; border-top: 2px dotted var(--ink); }
