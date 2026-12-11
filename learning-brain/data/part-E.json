@@ -1,0 +1,440 @@
+{
+ "nodes": [
+  {
+   "id": "arousal",
+   "kind": "state",
+   "summary": "Arousal is the body and brain's general level of alertness and activation, which shifts how strongly we process what is happening around us.",
+   "explain": "Arousal is regulated by brainstem and midbrain systems that release noradrenaline, acetylcholine, dopamine and other modulators across the cortex. Higher arousal sharpens responses to salient input and readies the body to act, visible in pupil size, heart rate and skin conductance. Very low arousal brings drowsiness and poor encoding, while very high arousal narrows attention and can crowd out flexible thinking.",
+   "for_learning": "Learning goes best at a moderate, engaged level of alertness rather than at the extremes of fatigue or panic. Match task to state: do demanding new material when alert, and use calmer moments for routine review.",
+   "example": "A student who is half asleep at 3 pm reads a page and retains little, while a short walk and some water restores enough alertness to follow the same page.",
+   "evidence": "established",
+   "caveat": "Arousal is not a single dial; different measures such as pupil size, heart rate and cortical activity do not always move together.",
+   "terms": [
+    "alertness",
+    "activation",
+    "wakefulness"
+   ],
+   "bridge": null
+  },
+  {
+   "id": "stress-response",
+   "kind": "system",
+   "summary": "The stress response is the coordinated nervous and hormonal reaction to challenge or threat, mainly adrenaline, noradrenaline and cortisol, that mobilises energy and reshapes memory and attention.",
+   "explain": "A perceived threat quickly activates the sympathetic nervous system, then more slowly the hypothalamic-pituitary-adrenal axis, which raises cortisol. These signals act on the amygdala, hippocampus and prefrontal cortex, which carry many receptors for stress hormones. Brief, moderate stress can strengthen memory for the stressful event itself, whereas intense or prolonged stress tends to weaken prefrontal control and flexible retrieval.",
+   "for_learning": "Short bursts of manageable pressure are not harmful, but chronic overload and sleep loss undermine learning. Build recovery into a study plan and practise under mild pressure so that exam conditions feel familiar.",
+   "example": "Someone cramming for weeks on little sleep may blank on a question they knew well, while a calm, rehearsed candidate retrieves it easily.",
+   "evidence": "strong",
+   "caveat": "Effects depend on timing, intensity, the type of material and individual differences, so results across studies are mixed and not simply good or bad.",
+   "terms": [
+    "HPA axis",
+    "cortisol response",
+    "fight or flight"
+   ],
+   "bridge": null
+  },
+  {
+   "id": "dopamine-and-reward-prediction-error",
+   "kind": "mechanism",
+   "summary": "Dopamine neurons signal the difference between expected and received outcomes, a prediction error that guides learning, alongside roles in motivation, movement and attention.",
+   "explain": "In many experiments, midbrain dopamine neurons fire more than baseline when a reward is better than expected, stay near baseline when it is as expected, and dip when it is worse. This teaching signal reaches the striatum and cortex and modulates plasticity, so choices that led to better outcomes tend to become more likely. Dopamine is not simply a pleasure chemical: it is also tied to wanting, effort, novelty and the vigour of action, and different dopamine populations may carry different signals.",
+   "for_learning": "Learning is driven by surprise and feedback, not only by repetition. Practice with clear, timely feedback and slightly uncertain outcomes keeps this signal informative, whereas fully predictable tasks teach little new.",
+   "example": "A learner who answers a question with low confidence and then learns the answer was right is surprised by the good outcome, which may help that answer stick, although many factors besides dopamine contribute.",
+   "evidence": "strong",
+   "caveat": "Reward prediction error is well supported for reward learning, but dopamine's full role, including aversive, novelty and motivational signals, is still actively debated.",
+   "terms": [
+    "dopamine",
+    "RPE",
+    "reward prediction error",
+    "temporal difference signal"
+   ],
+   "bridge": {
+    "analog": "reward and evaluation signals in reinforcement learning and agent evals",
+    "mapping": "A prediction error between expected and actual outcome is the core update signal in reinforcement learning, and eval scores play a similar role of telling a system how far results were from the target.",
+    "limit": "Biological dopamine is a multi-purpose neuromodulator, whereas an eval or reward score is a designed number that can be gamed.",
+    "days": [
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "noradrenaline",
+   "kind": "mechanism",
+   "summary": "Noradrenaline is a neuromodulator released widely from the locus coeruleus that raises alertness and sharpens responses to important or surprising events, and supports memory consolidation.",
+   "explain": "The locus coeruleus, a small brainstem nucleus, projects across the cortex, hippocampus and amygdala. Its firing rises with surprise, effort and emotional events, increasing the gain on relevant signals and helping the brain shift strategy. In the amygdala it acts on beta-adrenergic receptors to enhance consolidation of emotionally significant experiences.",
+   "for_learning": "Novelty, surprise and meaningful stakes can make material more memorable by recruiting this system. Too much noradrenaline during stress can, however, impair prefrontal working memory, so aim for engaged rather than frantic.",
+   "example": "A sudden, vivid classroom demonstration holds attention and is later recalled better than a slide with the same facts.",
+   "evidence": "strong",
+   "caveat": "Much of the detailed evidence comes from animal work, and human claims about boosting learning with noradrenaline-related drugs are not established.",
+   "terms": [
+    "norepinephrine",
+    "locus coeruleus system",
+    "NA"
+   ],
+   "bridge": null
+  },
+  {
+   "id": "fear-conditioning",
+   "kind": "process",
+   "summary": "Fear conditioning is learning that a previously neutral cue predicts something aversive, so the cue alone comes to trigger fear responses.",
+   "explain": "When a neutral stimulus repeatedly comes before an aversive one, synapses in the amygdala strengthen so that the cue activates defensive circuits. Context is represented in the hippocampus, and the prefrontal cortex modulates expression of the response. The learning is fast, often needing few pairings, and can persist for a very long time.",
+   "for_learning": "This explains why a bad experience with a subject, teacher or test setting can create lasting avoidance. Noticing such associations early, and pairing the situation with safe, successful experiences, reduces their hold.",
+   "example": "A student who was humiliated once while speaking in class feels a racing heart whenever a presentation is announced.",
+   "evidence": "established",
+   "caveat": "It is a well-studied model of anxiety-related learning, but human fear is more varied and involves conscious appraisal, so the animal model does not capture all of it.",
+   "terms": [
+    "Pavlovian fear",
+    "threat conditioning",
+    "aversive conditioning"
+   ],
+   "bridge": null
+  },
+  {
+   "id": "extinction-learning",
+   "kind": "process",
+   "summary": "Extinction learning is the formation of a new, competing memory that a cue no longer predicts the aversive outcome, reducing the conditioned response.",
+   "explain": "Repeated exposure to the cue without the feared outcome creates a new safety association rather than erasing the original memory. This new learning depends on the prefrontal cortex and hippocampus acting to inhibit amygdala output. Because it is context sensitive, the original fear can return after time, in a new place or after stress, called spontaneous recovery, renewal and reinstatement.",
+   "for_learning": "Overcoming an aversion to a subject or situation works through gradual, repeated safe exposure, ideally in varied settings. Expect setbacks, which do not mean the earlier progress was lost.",
+   "example": "A nervous driver practises in several quiet places and gradually gets calmer, yet feels a flicker of fear again after a long break.",
+   "evidence": "strong",
+   "caveat": "The view that extinction suppresses rather than erases the original memory is widely held, though reconsolidation-based methods for modifying the original trace are still under research.",
+   "terms": [
+    "fear extinction",
+    "exposure learning"
+   ],
+   "bridge": null
+  },
+  {
+   "id": "emotion-regulation",
+   "kind": "process",
+   "summary": "Emotion regulation is the set of strategies we use to influence which emotions we feel, when, and how strongly we experience and express them.",
+   "explain": "Strategies include reappraisal, which reinterprets the meaning of a situation, attention shifting, and suppression of expression. Neuroimaging studies of reappraisal consistently show lateral and medial prefrontal regions engaged and amygdala responses dampened. Reappraisal is generally associated with better outcomes than suppression, which often leaves the felt emotion largely unchanged and can carry a cognitive cost; strategy effects depend on context and intensity.",
+   "for_learning": "Reframing nervous arousal before a test as readiness, and planning how to react to setbacks, frees working memory for the task. Treat it as a trainable skill rather than a fixed trait.",
+   "example": "Before an oral exam a student tells herself that her pounding heart means her body is preparing to perform, and she speaks more fluently.",
+   "evidence": "strong",
+   "caveat": "Effect sizes of reappraisal training on actual grades are modest and vary, and no strategy works best for everyone or in every situation.",
+   "terms": [
+    "reappraisal",
+    "cognitive reappraisal",
+    "affect regulation"
+   ],
+   "bridge": null
+  },
+  {
+   "id": "curiosity",
+   "kind": "state",
+   "summary": "Curiosity is the drive to seek information to close a knowledge gap, and it is linked to better attention and memory for what is learned.",
+   "explain": "Curiosity is often triggered when a person is aware of a gap between what they know and what they want to know. Brain imaging studies link high curiosity to activity in reward-related regions, including dopaminergic midbrain and striatum, and to enhanced hippocampal engagement. People tend to remember answers to questions they were curious about better, and may also remember incidental material encountered in that state.",
+   "for_learning": "Pose a question or puzzle before teaching the answer, and let learners pick topics that spark interest. A prediction or a guess first creates the gap that curiosity needs.",
+   "example": "Asking yourself what you think will happen in an experiment before reading the result makes the result more memorable.",
+   "evidence": "emerging",
+   "caveat": "Laboratory studies are fairly consistent, but how much curiosity boosts long-term classroom learning, and through which mechanism, is not settled, and some findings have replicated less well.",
+   "terms": [
+    "information seeking",
+    "epistemic curiosity"
+   ],
+   "bridge": null
+  },
+  {
+   "id": "intrinsic-motivation",
+   "kind": "factor",
+   "summary": "Intrinsic motivation is engaging in an activity for its own interest or satisfaction rather than for external reward or pressure.",
+   "explain": "Self-determination theory proposes that intrinsic motivation is sustained when people feel autonomy, competence and relatedness. External rewards or controls can sometimes reduce intrinsic interest, an effect called undermining, though its size depends on how the reward is framed and delivered. Learners with more internalised motivation tend to persist and engage more deeply with material.",
+   "for_learning": "Offer choice, build visible competence through achievable steps, and connect the work to personal goals. Use external incentives carefully, since informational feedback supports motivation more reliably than controlling rewards.",
+   "example": "Someone who learns guitar because they enjoy making music practises more consistently than someone who plays only to satisfy a parent.",
+   "evidence": "strong",
+   "caveat": "Self-determination theory has broad support, but the undermining effect is moderated by context and is smaller than popular accounts suggest.",
+   "terms": [
+    "self-determination",
+    "autonomous motivation",
+    "SDT"
+   ],
+   "bridge": null
+  },
+  {
+   "id": "flow-state",
+   "kind": "state",
+   "summary": "Flow is a state of deep absorption in a task where challenge closely matches skill, attention is focused, and effort feels smooth and rewarding.",
+   "explain": "Flow is described as arising when goals are clear, feedback is immediate and challenge is balanced against ability. Reports include narrowed attention, loss of self-consciousness and a distorted sense of time. Brain-level explanations, such as reduced self-referential activity or altered frontal control, are suggestive but not firmly established.",
+   "for_learning": "Structure practice so tasks sit just above current ability, with clear goals and quick feedback, and protect time without interruption. Do not wait to feel flow before starting, since it often follows from beginning.",
+   "example": "A programmer fixing a tricky but solvable bug looks up and finds two hours have passed.",
+   "evidence": "emerging",
+   "caveat": "The concept is useful, but its measurement relies largely on self-report and its neural basis and causal benefit to learning remain unclear.",
+   "terms": [
+    "optimal experience",
+    "being in the zone"
+   ],
+   "bridge": null
+  },
+  {
+   "id": "test-anxiety",
+   "kind": "state",
+   "summary": "Test anxiety is worry and physiological tension in evaluative situations that can reduce performance by consuming attention and working memory.",
+   "explain": "Anxious worry competes with task content for limited working memory capacity, a view often described by attentional control theory. Physiological arousal, avoidance and fear of failure add to the load. Performance drops are largest on tasks demanding heavy working memory, and anxiety can also disrupt retrieval rather than the underlying knowledge.",
+   "for_learning": "Regular low-stakes retrieval practice, thorough preparation, and a short calming routine can reduce threat. Writing worries down briefly before a test has been tested as a way to free working memory, though evidence for it is mixed.",
+   "example": "A well-prepared student freezes on the first exam question, then recalls the answer on the walk out of the room.",
+   "evidence": "strong",
+   "caveat": "The negative link with performance is consistent, but interventions differ in effect, and anxiety is both a cause and a consequence of poor performance.",
+   "terms": [
+    "exam anxiety",
+    "evaluation anxiety",
+    "performance anxiety"
+   ],
+   "bridge": null
+  },
+  {
+   "id": "yerkes-dodson-curve",
+   "kind": "factor",
+   "summary": "The Yerkes-Dodson curve is the idea that performance is best at moderate arousal and worse when arousal is too low or too high.",
+   "explain": "It originated in early animal experiments on shock strength and task difficulty, and the inverted-U shape has since been applied to humans. The optimum is often said to shift lower for hard tasks and higher for simple ones. It works as a rough rule of thumb, but modern work finds that the relationship varies by task, person and what is meant by arousal.",
+   "for_learning": "Treat it as a reminder that some pressure helps and too much hurts, rather than a precise law. Notice your own signals and adjust: calm down when frantic, add stakes or novelty when bored.",
+   "example": "A runner feels sharper with a little pre-race nervousness, but a violinist whose hands shake from extreme nerves plays worse.",
+   "evidence": "contested",
+   "caveat": "It is a useful but simplified description; the original data are limited, the curve is not consistently found, and it mixes arousal, anxiety and motivation.",
+   "terms": [
+    "inverted-U",
+    "arousal-performance law"
+   ],
+   "bridge": null
+  },
+  {
+   "id": "self-efficacy",
+   "kind": "factor",
+   "summary": "Self-efficacy is a person's belief in their ability to carry out the actions needed to reach a goal, which shapes effort and persistence.",
+   "explain": "Bandura proposed that beliefs about capability come from mastery experiences, watching similar others succeed, encouragement and physiological state. Higher self-efficacy is associated with setting harder goals, persisting after setbacks and using better strategies. It is specific to a domain and task, and its link with performance is reciprocal: success builds belief, and belief encourages further effort.",
+   "for_learning": "Create early, honest successes through well-sized steps, and track progress to make competence visible. Be wary of broad confidence slogans; accurate, task-specific beliefs help more than inflated ones.",
+   "example": "A beginner who solves three small coding exercises correctly feels more able to try the next, harder one.",
+   "evidence": "strong",
+   "caveat": "Correlations with achievement are robust, but the direction is reciprocal and hard to separate, and self-efficacy is a different construct from growth mindset, whose programmes show small and variable effects on grades.",
+   "terms": [
+    "perceived competence",
+    "academic self-efficacy",
+    "self-belief"
+   ],
+   "bridge": null
+  },
+  {
+   "id": "emotional-tagging",
+   "kind": "mechanism",
+   "summary": "Emotional tagging is the way emotionally significant events receive stronger memory storage, largely through amygdala and neuromodulator influence on consolidation.",
+   "explain": "Emotionally arousing events trigger release of noradrenaline and stress hormones, and the amygdala modulates hippocampal and cortical plasticity so the memory is strengthened. The effect is strongest for the central, emotional gist and often weaker for peripheral detail. A related synaptic tagging and capture idea, largely from rodent work, proposes that weak memories can be stabilised if a strong event occurs close in time.",
+   "for_learning": "Linking material to meaningful, personally relevant or surprising contexts can make it more memorable. Do not rely on strong emotion alone, since intense stress can also impair accuracy and flexible use.",
+   "example": "People vividly recall where they were during a shocking public news event, but often get small details wrong.",
+   "evidence": "strong",
+   "caveat": "Enhanced memory for emotional events is well replicated, though how far the synaptic tagging idea explains human memory is still researched.",
+   "terms": [
+    "emotional enhancement of memory",
+    "arousal-based memory enhancement",
+    "synaptic tagging"
+   ],
+   "bridge": {
+    "analog": "salience-based memory writing in agent memory stores",
+    "mapping": "Agents that score events by importance before storing them in long-term memory mimic the way emotion biases what gets consolidated.",
+    "limit": "The agent score is an explicit, designed rule, while human tagging is a hormonal and neural process that cannot be tuned directly.",
+    "days": [
+     22
+    ]
+   }
+  }
+ ],
+ "links": [
+  {
+   "s": "arousal",
+   "t": "attention",
+   "type": "supports",
+   "why": "Moderate arousal sharpens selective attention to relevant input, though very high arousal narrows it too far."
+  },
+  {
+   "s": "noradrenaline",
+   "t": "arousal",
+   "type": "supports",
+   "why": "Locus coeruleus release of noradrenaline raises cortical alertness and readiness to respond."
+  },
+  {
+   "s": "yerkes-dodson-curve",
+   "t": "arousal",
+   "type": "requires",
+   "why": "The curve describes performance as a function of arousal level, so it cannot be stated without it."
+  },
+  {
+   "s": "stress-response",
+   "t": "prefrontal-cortex",
+   "type": "impairs",
+   "why": "High levels of stress hormones and catecholamines weaken prefrontal network function, reducing flexible control."
+  },
+  {
+   "s": "stress-response",
+   "t": "working-memory",
+   "type": "impairs",
+   "why": "Intense stress takes up limited working memory capacity and reduces its efficiency."
+  },
+  {
+   "s": "stress-response",
+   "t": "hippocampus",
+   "type": "impairs",
+   "why": "Prolonged high cortisol is linked with altered hippocampal function and poorer memory retrieval, though effects depend on timing and duration."
+  },
+  {
+   "s": "stress-response",
+   "t": "arousal",
+   "type": "supports",
+   "why": "Activation of the sympathetic system during stress raises physiological arousal."
+  },
+  {
+   "s": "fear-conditioning",
+   "t": "amygdala",
+   "type": "requires",
+   "why": "Synaptic changes in the amygdala are central to storing the cue-threat association."
+  },
+  {
+   "s": "extinction-learning",
+   "t": "fear-conditioning",
+   "type": "impairs",
+   "why": "Extinction builds a competing safety memory that reduces the expression of the conditioned fear."
+  },
+  {
+   "s": "extinction-learning",
+   "t": "prefrontal-cortex",
+   "type": "requires",
+   "why": "The ventromedial prefrontal cortex is strongly implicated in recalling extinction and dampening amygdala output, with much of the detail coming from rodent work."
+  },
+  {
+   "s": "extinction-learning",
+   "t": "context-dependent-memory",
+   "type": "requires",
+   "why": "Extinction memories are strongly tied to the context where they were learned, so fear can return elsewhere."
+  },
+  {
+   "s": "dopamine-and-reward-prediction-error",
+   "t": "synaptic-plasticity",
+   "type": "supports",
+   "why": "Dopamine release modulates which recently active synapses are strengthened, linking outcome to learning."
+  },
+  {
+   "s": "dopamine-and-reward-prediction-error",
+   "t": "basal-ganglia",
+   "type": "supports",
+   "why": "Dopamine projections to the striatum drive reinforcement-based action learning."
+  },
+  {
+   "s": "dopamine-and-reward-prediction-error",
+   "t": "reward-and-evaluation-signals",
+   "type": "analog_of",
+   "why": "Both compare an outcome with an expectation and use the gap to update future behaviour."
+  },
+  {
+   "s": "curiosity",
+   "t": "encoding",
+   "type": "supports",
+   "why": "Heightened curiosity is associated with better encoding of the information sought and of nearby material."
+  },
+  {
+   "s": "curiosity",
+   "t": "intrinsic-motivation",
+   "type": "supports",
+   "why": "Curiosity is one important source of doing things for interest rather than for external reward."
+  },
+  {
+   "s": "intrinsic-motivation",
+   "t": "deliberate-practice",
+   "type": "supports",
+   "why": "Interest and a sense of competence can help learners sustain effortful practice over long periods, although deliberate practice itself is often not enjoyable moment to moment."
+  },
+  {
+   "s": "flow-state",
+   "t": "attention",
+   "type": "requires",
+   "why": "Flow depends on sustained, undivided focus on a well-defined task."
+  },
+  {
+   "s": "test-anxiety",
+   "t": "working-memory",
+   "type": "impairs",
+   "why": "Worry about failure competes with the task for limited working memory resources."
+  },
+  {
+   "s": "test-anxiety",
+   "t": "retrieval",
+   "type": "impairs",
+   "why": "Worry during an exam can make retrieval harder by occupying attention and working memory, even for knowledge that was well learned."
+  },
+  {
+   "s": "self-efficacy",
+   "t": "test-anxiety",
+   "type": "impairs",
+   "why": "Higher self-efficacy is associated with lower test anxiety, plausibly because confident learners appraise tests more as challenges than threats."
+  },
+  {
+   "s": "feedback",
+   "t": "self-efficacy",
+   "type": "supports",
+   "why": "Specific feedback showing progress provides mastery evidence that raises task confidence."
+  },
+  {
+   "s": "mindfulness-and-stress-recovery",
+   "t": "emotion-regulation",
+   "type": "supports",
+   "why": "Mindfulness practice may help by training non-reactive noticing of emotion, although effects on regulation are modest and vary across studies."
+  },
+  {
+   "s": "emotion-regulation",
+   "t": "prefrontal-cortex",
+   "type": "requires",
+   "why": "Reappraisal relies on prefrontal control regions that modulate amygdala reactivity."
+  },
+  {
+   "s": "emotional-tagging",
+   "t": "amygdala",
+   "type": "requires",
+   "why": "The amygdala provides the signal that enhances consolidation of emotional experiences."
+  },
+  {
+   "s": "emotional-tagging",
+   "t": "synaptic-consolidation",
+   "type": "supports",
+   "why": "Emotional arousal strengthens the cellular stabilisation of new memory traces."
+  },
+  {
+   "s": "emotional-tagging",
+   "t": "emotional-memory",
+   "type": "supports",
+   "why": "Tagging is a mechanism that makes emotional experiences form stronger, more lasting memories."
+  },
+  {
+   "s": "noradrenaline",
+   "t": "emotional-tagging",
+   "type": "supports",
+   "why": "Amygdala beta-adrenergic signalling is an important route by which arousal enhances memory consolidation."
+  },
+  {
+   "s": "noradrenaline",
+   "t": "attention",
+   "type": "supports",
+   "why": "Noradrenaline increases the gain on salient signals, helping orient to important events."
+  },
+  {
+   "s": "emotional-tagging",
+   "t": "long-term-memory-store",
+   "type": "analog_of",
+   "why": "Importance scoring before writing to an agent memory store resembles emotion deciding what is worth keeping."
+  },
+  {
+   "s": "flow-state",
+   "t": "intrinsic-motivation",
+   "type": "supports",
+   "why": "Absorbing, well-matched tasks tend to feel rewarding in themselves, which can encourage returning to them."
+  },
+  {
+   "s": "yerkes-dodson-curve",
+   "t": "emotion-regulation",
+   "type": "supports",
+   "why": "As a rough heuristic the curve motivates adjusting arousal toward a middle range, though it is not itself evidence that any regulation strategy works."
+  },
+  {
+   "s": "emotion-regulation",
+   "t": "test-anxiety",
+   "type": "impairs",
+   "why": "Reappraising evaluative arousal as readiness can reduce anxiety and its drag on working memory, although effects on actual grades are modest."
+  }
+ ]
+}

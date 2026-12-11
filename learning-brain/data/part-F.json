@@ -1,0 +1,422 @@
+{
+ "nodes": [
+  {
+   "id": "attention",
+   "kind": "process",
+   "summary": "Attention is the set of processes that select some information for deeper processing while other information is filtered out or given less weight.",
+   "explain": "The brain cannot fully process everything it senses, so signals from frontal and parietal regions bias sensory areas toward goal-relevant input (top-down), while sudden or distinctive stimuli can capture processing regardless of goals (bottom-up). Selection works by boosting responses to attended features, locations or objects and suppressing competitors. Attention is not one thing: alerting, orienting and executive control are commonly distinguished as separable functions. What is attended is much more likely to be encoded into memory.",
+   "for_learning": "Anything you want to remember has to be attended to first, so study conditions that split attention quietly reduce what is stored. Protect focused blocks, remove notifications, and engage actively with the material instead of letting your eyes pass over it.",
+   "example": "While reading a chapter with your phone buzzing nearby, you may reach the end of a page and recall almost nothing, because attention kept getting pulled away from the words.",
+   "evidence": "established",
+   "caveat": "Theories differ on how selection works, for example early versus late filtering and how much unattended input is processed.",
+   "terms": [
+    "selective attention",
+    "focus"
+   ],
+   "bridge": {
+    "analog": "Attention mechanism and context budget in language-model agents",
+    "mapping": "Both select and weight a limited set of inputs so that relevant material influences the output more than the rest.",
+    "limit": "Transformer attention is a learned weighting computed over tokens in parallel, not a limited-capacity, goal-driven spotlight with a metabolic cost.",
+    "days": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "cognitive-load",
+   "kind": "factor",
+   "summary": "Cognitive load is the demand a task places on limited working memory, and learning suffers when that demand exceeds what a person can hold and manipulate.",
+   "explain": "Cognitive load theory builds on the small capacity and short duration of working memory when handling new information, in contrast to the very large capacity of long-term memory. It separates load that is inherent to the material's complexity, load added by poor presentation or irrelevant activity, and load spent building understanding. Existing knowledge stored as schemas reduces load because a familiar pattern occupies little working memory. The theory has produced many classroom findings, such as the benefit of worked examples for novices.",
+   "for_learning": "Break new material into steps, remove decoration and side tasks that compete for mental space, and start with simpler or worked cases before hard ones. As your knowledge grows, you can handle more at once, so what overloads a beginner may suit you later.",
+   "example": "A first-year student following a long multi-step derivation while also hunting for a formula sheet may lose the thread, whereas the same derivation laid out with the needed formulas beside it is manageable.",
+   "evidence": "strong",
+   "caveat": "Load types are hard to measure separately, and the theory's categories are debated; effects of guidance also shrink as learners gain expertise.",
+   "terms": [
+    "CLT",
+    "mental load"
+   ],
+   "bridge": {
+    "analog": "Context window budget and context engineering",
+    "mapping": "Both involve a fixed capacity where adding irrelevant material crowds out useful material, so careful selection and structuring improves performance.",
+    "limit": "A context window is a hard token limit with uniform access, while human working memory is smaller, decays fast and interacts with long-term knowledge.",
+    "days": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "executive-function",
+   "kind": "system",
+   "summary": "Executive function is the family of control processes that hold goals, shift between rules, and inhibit impulses so behavior serves long-term aims.",
+   "explain": "Commonly described components are inhibition, updating of working memory contents and cognitive flexibility, with planning and problem solving built on them. They depend heavily on prefrontal cortex and its networks with parietal and subcortical regions. These processes are effortful, limited in capacity, and degrade with fatigue, stress and sleep loss. They develop slowly, with prefrontal circuits maturing into early adulthood.",
+   "for_learning": "Learning requires you to keep a goal active, resist distractions and switch strategies when one fails, and these control processes are effortful and limited, especially when tired or stressed. Reduce the demand by planning sessions in advance, setting clear next actions, and studying hard material when rested.",
+   "example": "When you sit down to study and deliberately ignore a tempting video, then notice your method is not working and switch to practice questions, you are using inhibition and flexibility.",
+   "evidence": "strong",
+   "caveat": "The unity of executive function is debated, and tasks meant to measure it are noisy and overlap with general intelligence and processing speed.",
+   "terms": [
+    "executive control",
+    "cognitive control"
+   ],
+   "bridge": {
+    "analog": "Agent loop with planner and controller",
+    "mapping": "A controller that keeps the goal, chooses the next step, stops unwanted actions and replans maps loosely onto goal maintenance, inhibition and flexibility.",
+    "limit": "Agent control is an explicit program or prompt structure; human executive control is distributed, resource-limited and influenced by emotion and fatigue.",
+    "days": [
+     3,
+     10
+    ]
+   }
+  },
+  {
+   "id": "metacognition",
+   "kind": "process",
+   "summary": "Metacognition is thinking about your own thinking: judging what you know, monitoring understanding while learning, and choosing how to study.",
+   "explain": "It includes monitoring, such as feeling-of-knowing or confidence judgments, and control, such as deciding to restudy or stop. Judgments of learning are often inaccurate, because fluency while rereading or a familiar-feeling answer can be mistaken for real mastery. Accuracy tends to improve when judgments are made after a delay and after trying to retrieve. Prefrontal regions, including anterior cingulate and frontopolar areas, are implicated in monitoring.",
+   "for_learning": "Test yourself before deciding you know something, and judge readiness from what you can actually produce rather than from how familiar the material feels. Use the gaps to decide what to study next.",
+   "example": "A student rereads notes and feels ready, then closes the book, tries to write a summary from memory, and discovers whole sections are missing.",
+   "evidence": "strong",
+   "caveat": "Training in metacognitive strategies helps in many studies, but effects vary, and confidence judgments are themselves shaped by biases.",
+   "terms": [
+    "self-monitoring",
+    "calibration"
+   ],
+   "bridge": {
+    "analog": "Agent self-critique and eval-based calibration",
+    "mapping": "Checking an output against a criterion and comparing stated confidence with measured accuracy resembles monitoring and calibration.",
+    "limit": "A model's self-assessment is generated by the same system and can be confidently wrong, and it is not experienced consciously.",
+    "days": [
+     10,
+     15
+    ]
+   }
+  },
+  {
+   "id": "mind-wandering",
+   "kind": "state",
+   "summary": "Mind-wandering is the drift of attention away from the task or the environment toward unrelated, often self-generated thoughts.",
+   "explain": "It is common in daily life and rises during boring or long tasks. Activity in the default mode network increases during such episodes, together with some frontoparietal engagement. While thoughts drift, processing of the external task is reduced, so comprehension and encoding of what was just read or heard are typically poorer. Some mind-wandering, especially about personal goals or future plans, may have benefits such as planning and creative incubation.",
+   "for_learning": "Notice when you have read a paragraph without taking it in, and treat that as a cue to refocus, shorten the block or change the activity. Active tasks like answering questions and note-making reduce drift compared with passive reading.",
+   "example": "You finish a page of a textbook and realize you were thinking about dinner for the last several lines, so you reread it.",
+   "evidence": "strong",
+   "caveat": "Its links to creativity and mood are mixed, and measures rely heavily on self-report probes that can disrupt the thing measured.",
+   "terms": [
+    "zoning out",
+    "task-unrelated thought",
+    "daydreaming"
+   ],
+   "bridge": null
+  },
+  {
+   "id": "task-switching-cost",
+   "kind": "mechanism",
+   "summary": "Task-switching cost is the loss of speed and accuracy that appears when you move from one task to another instead of continuing the same one.",
+   "explain": "After a switch, people respond more slowly and make more errors, partly because the new task rule must be reconfigured and partly because the old rule still interferes. The cost is shrunk but not removed by preparation time. Switching between very different tasks, or with unfinished work, may leave some attention on the previous task, an idea called attention residue that has less direct support than the basic switch cost. Laboratory costs are often a fraction of a second per switch, but they add up across many interruptions.",
+   "for_learning": "Group similar tasks, work in longer uninterrupted blocks, and finish a natural unit before switching. Checking messages in the middle of studying costs more than the seconds it takes.",
+   "example": "Answering a chat message in the middle of solving a math problem often means rereading the problem to find your place again.",
+   "evidence": "strong",
+   "caveat": "Real-world costs of interruptions are harder to quantify than lab costs, attention residue is less well established than switch costs, and practice can reduce costs for familiar tasks.",
+   "terms": [
+    "switch cost",
+    "context switching"
+   ],
+   "bridge": {
+    "analog": "Context switching between tasks in an agent",
+    "mapping": "Moving an agent between tasks costs tokens and can leave earlier instructions or results interfering with the new task.",
+    "limit": "An agent can be given a clean context at no attentional penalty, whereas a human cannot erase the previous task.",
+    "days": [
+     4,
+     12
+    ]
+   }
+  },
+  {
+   "id": "predictive-coding",
+   "kind": "mechanism",
+   "summary": "Predictive coding is an influential framework proposing that the brain keeps generative models of the world and learns mainly from the mismatch between prediction and input.",
+   "explain": "In its common form, higher cortical levels send predictions downward, lower levels send forward the errors between prediction and input, and the system adjusts to reduce those errors. Attention is described in this framework as weighting how much prediction errors are trusted. The framework links perception, learning and action under one principle and connects to reward prediction error signals in dopamine systems. It generates testable ideas, but different versions make different claims about neural implementation.",
+   "for_learning": "It suggests that surprise and mismatch are what drive updating, so material that you can already predict teaches little, while errors made after attempting an answer carry useful information. This fits the benefit of trying to answer before seeing feedback, though the framework is not the only explanation.",
+   "example": "If you guess the answer to a question and are wrong, the correct answer sticks better than if you had just read it, which is consistent with learning driven by prediction error.",
+   "evidence": "contested",
+   "caveat": "It is a broad theoretical framework, not settled fact; critics question its generality, how literally the brain computes prediction errors, and how falsifiable it is.",
+   "terms": [
+    "predictive processing",
+    "free energy principle",
+    "prediction error"
+   ],
+   "bridge": {
+    "analog": "Next-token prediction training and loss",
+    "mapping": "Both learn by adjusting a model to reduce the gap between what it predicted and what actually came next.",
+    "limit": "Language models are trained offline with gradient descent on a fixed objective, while predictive coding is a proposal about online brain computation and action.",
+    "days": []
+   }
+  },
+  {
+   "id": "chunking",
+   "kind": "strategy",
+   "summary": "Chunking groups separate items into larger meaningful units, so more information can be held and handled within the limits of working memory.",
+   "explain": "A chunk is a unit that the learner has bound together through prior knowledge, such as a word made of letters or a familiar chess formation. Working memory limits are better described in chunks than in raw items, which is why experts can hold more domain information. Chunks are built through repeated experience and stored in long-term memory, from where one retrieval brings up the whole group. Instruction can also make chunks by imposing structure or meaning on arbitrary material.",
+   "for_learning": "Group facts into meaningful categories, name patterns and rehearse them until they feel like one unit. Learn small pieces first, then combine them into larger ones.",
+   "example": "A phone number is easier to remember as three groups of digits than as ten separate digits, and a musician reads a familiar chord as one thing, not three notes.",
+   "evidence": "established",
+   "caveat": "The exact size of working-memory capacity in chunks is debated, and chunk formation depends on what the learner already knows.",
+   "terms": [
+    "grouping",
+    "recoding"
+   ],
+   "bridge": {
+    "analog": "Summarization and compaction of context into compact units",
+    "mapping": "Packing many tokens into a compact representation frees limited context space, much as a chunk frees working memory.",
+    "limit": "A summary is lossy text produced by a model, while a chunk is a bound memory structure that keeps its detail retrievable.",
+    "days": [
+     4,
+     22
+    ]
+   }
+  },
+  {
+   "id": "automaticity",
+   "kind": "state",
+   "summary": "Automaticity is the state in which a well-practiced skill runs quickly and with little conscious effort or attention.",
+   "explain": "With extensive consistent practice, performance shifts from slow, effortful, rule-based control toward fast routines that rely more on procedural systems, including basal ganglia and cerebellar circuits. Automatic processes use fewer working-memory resources, so they leave capacity free for other demands. They are also harder to stop or adjust once triggered. Reaching this state requires a lot of practice with stable structure.",
+   "for_learning": "Practice basic components until they are fluent, since automatic basics free attention for higher-level thinking such as strategy or comprehension. Be aware that automated habits can be hard to change, so practice correct form from the start.",
+   "example": "Early in learning to drive you attend to every pedal and mirror, and after years you manage them while holding a conversation.",
+   "evidence": "strong",
+   "caveat": "Automatic and controlled processing are better seen as a continuum than a strict split, and how much attention automatic tasks use is debated.",
+   "terms": [
+    "fluency",
+    "automatic processing",
+    "habit"
+   ],
+   "bridge": {
+    "analog": "Fine-tuned behavior or cached skills versus deliberate reasoning",
+    "mapping": "Frequently used procedures packaged as ready-made skills run cheaply without step-by-step reasoning, much like an automatized routine.",
+    "limit": "Packaging a skill in an agent is a design choice with fixed behavior, while human automaticity emerges gradually from practice and can drift.",
+    "days": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "transfer-of-learning",
+   "kind": "process",
+   "summary": "Transfer of learning is the use of knowledge or skill gained in one context to perform better in a different context or task.",
+   "explain": "Transfer tends to be strong when the new situation shares surface features or underlying structure with the learned one, and weak when it does not. Learners often fail to notice a useful link between a prior problem and a new one that looks different. Abstracting principles, comparing several varied examples, and practicing across contexts support transfer to far situations. Near transfer is common, and far transfer is much harder to obtain.",
+   "for_learning": "Practice with varied examples and ask yourself what the underlying principle is, not just how to solve this one case. Deliberately test the skill in new settings, since it will not automatically carry over.",
+   "example": "Having learned to solve a physics problem about a ramp, you apply the same energy idea to a roller coaster only if you notice that the structure is the same.",
+   "evidence": "strong",
+   "caveat": "Far transfer is difficult to demonstrate reliably and its extent from general training such as working-memory exercises is disputed.",
+   "terms": [
+    "generalization",
+    "knowledge transfer"
+   ],
+   "bridge": {
+    "analog": "Generalization of an agent to new tasks and held-out evals",
+    "mapping": "Whether a skill or prompt works on unseen tasks resembles transfer, and held-out evaluation checks it.",
+    "limit": "Agents are tested on distributions we can define and sample, while human transfer depends on personal prior knowledge.",
+    "days": [
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "expertise",
+   "kind": "state",
+   "summary": "Expertise is a high level of domain performance built largely on organized knowledge and extended practice rather than on general mental ability alone.",
+   "explain": "Experts store knowledge as many rich chunks and schemas, so they perceive meaningful patterns, recall domain material better and work with lower load than novices. Their advantage is largely domain-specific: a chess master's memory for real positions does not extend to random ones. Extensive deliberate, feedback-rich practice over years is central to its development, though talent and starting conditions also matter. Experts can also become rigid or struggle to explain what they do.",
+   "for_learning": "Expect expertise to come from many hours of structured practice with feedback, and build domain knowledge first, since it makes new learning easier. Beginners need more scaffolding than experts, and the same method may not suit both.",
+   "example": "A radiologist sees a pattern in a scan at a glance that a trainee only notices after being told where to look.",
+   "evidence": "strong",
+   "caveat": "How much of expertise comes from practice versus other factors varies across fields and is debated, and what helps experts can reverse for novices.",
+   "terms": [
+    "expert performance",
+    "skilled performance"
+   ],
+   "bridge": {
+    "analog": "Domain-specialized agent with curated skills and knowledge",
+    "mapping": "Specializing with domain tools, memory and examples improves performance within a narrow area, as expert knowledge does.",
+    "limit": "An agent's specialization is configured or trained directly and does not require years of experience, but also transfers poorly outside its design.",
+    "days": [
+     22,
+     23
+    ]
+   }
+  }
+ ],
+ "links": [
+  {
+   "s": "attention",
+   "t": "encoding",
+   "type": "supports",
+   "why": "Attending to material strengthens its processing so it is more likely to be stored in memory."
+  },
+  {
+   "s": "attention",
+   "t": "working-memory",
+   "type": "supports",
+   "why": "Attention selects and maintains the information that is held and manipulated in working memory."
+  },
+  {
+   "s": "attention",
+   "t": "thalamus",
+   "type": "requires",
+   "why": "Thalamic relay and gating circuits contribute to selecting which sensory input reaches cortex."
+  },
+  {
+   "s": "attention",
+   "t": "frontoparietal-control-network",
+   "type": "requires",
+   "why": "Top-down attentional control relies on frontoparietal regions that bias sensory processing toward goals."
+  },
+  {
+   "s": "attention",
+   "t": "attention-mechanism",
+   "type": "analog_of",
+   "why": "Both select and weight a subset of available input so it has more influence on later processing."
+  },
+  {
+   "s": "cognitive-load",
+   "t": "working-memory",
+   "type": "impairs",
+   "why": "When task demands exceed working-memory capacity, processing of new material breaks down and less is learned."
+  },
+  {
+   "s": "cognitive-load",
+   "t": "context-window",
+   "type": "analog_of",
+   "why": "Both describe a limited capacity in which extra material can crowd out relevant material."
+  },
+  {
+   "s": "executive-function",
+   "t": "prefrontal-cortex",
+   "type": "requires",
+   "why": "Goal maintenance, inhibition and flexibility depend heavily on prefrontal cortex and its connections."
+  },
+  {
+   "s": "sleep",
+   "t": "executive-function",
+   "type": "supports",
+   "why": "Adequate sleep helps maintain attention and control functions the next day, while loss of sleep degrades them."
+  },
+  {
+   "s": "stress-response",
+   "t": "executive-function",
+   "type": "impairs",
+   "why": "Strong or prolonged stress can disrupt prefrontal function and reduce the ability to control attention and plan."
+  },
+  {
+   "s": "metacognition",
+   "t": "retrieval-practice",
+   "type": "supports",
+   "why": "Accurate self-monitoring helps learners choose to self-test and decide what to restudy, instead of relying on familiarity."
+  },
+  {
+   "s": "metacognition",
+   "t": "anterior-cingulate-cortex",
+   "type": "requires",
+   "why": "Error and conflict monitoring, which feeds metacognitive judgments, involves the anterior cingulate cortex."
+  },
+  {
+   "s": "metacognition",
+   "t": "agent-self-critique",
+   "type": "analog_of",
+   "why": "Checking one's own output against a standard and judging confidence resembles an agent's self-critique step."
+  },
+  {
+   "s": "mind-wandering",
+   "t": "default-mode-network",
+   "type": "requires",
+   "why": "Mind-wandering episodes are accompanied by default mode network activity, which is thought to support self-generated thought."
+  },
+  {
+   "s": "mind-wandering",
+   "t": "encoding",
+   "type": "impairs",
+   "why": "When attention drifts from the material, less of it is processed and encoded."
+  },
+  {
+   "s": "task-switching-cost",
+   "t": "attention",
+   "type": "impairs",
+   "why": "Switching can leave attention partly on the previous task, which may reduce focus on the current one."
+  },
+  {
+   "s": "predictive-coding",
+   "t": "dopamine-and-reward-prediction-error",
+   "type": "supports",
+   "why": "Reward prediction error is often described as a close relative or special case of the framework, though how far the two coincide is debated."
+  },
+  {
+   "s": "predictive-coding",
+   "t": "attention",
+   "type": "supports",
+   "why": "In this framework, attention adjusts how strongly prediction errors are weighted."
+  },
+  {
+   "s": "chunking",
+   "t": "working-memory",
+   "type": "supports",
+   "why": "Grouping items into chunks lets limited working memory hold more information."
+  },
+  {
+   "s": "chunking",
+   "t": "long-term-memory",
+   "type": "requires",
+   "why": "Chunks are built from and retrieved out of knowledge stored in long-term memory."
+  },
+  {
+   "s": "automaticity",
+   "t": "procedural-memory",
+   "type": "requires",
+   "why": "Automatic motor and habit-like skills are largely stored and run through procedural memory systems."
+  },
+  {
+   "s": "automaticity",
+   "t": "working-memory",
+   "type": "supports",
+   "why": "Skills that run automatically leave working-memory capacity free for other demands."
+  },
+  {
+   "s": "deliberate-practice",
+   "t": "automaticity",
+   "type": "supports",
+   "why": "Repeated, well-targeted practice of components can make them fluent and automatic, although deliberate practice also aims to keep improving rather than settle into automatic plateaus."
+  },
+  {
+   "s": "interleaving",
+   "t": "transfer-of-learning",
+   "type": "supports",
+   "why": "Mixing problem types forces learners to choose which method fits, which may help knowledge carry to new problems, though evidence for far transfer is limited."
+  },
+  {
+   "s": "schema",
+   "t": "transfer-of-learning",
+   "type": "supports",
+   "why": "Abstract schemas capture underlying structure, so they can be applied to new situations that look different on the surface."
+  },
+  {
+   "s": "expertise",
+   "t": "chunking",
+   "type": "requires",
+   "why": "Experts rely on many domain chunks stored in long-term memory to perceive and recall patterns."
+  },
+  {
+   "s": "deliberate-practice",
+   "t": "expertise",
+   "type": "supports",
+   "why": "Extended practice with targeted goals and feedback is a major route to expert performance."
+  },
+  {
+   "s": "task-switching-cost",
+   "t": "executive-function",
+   "type": "requires",
+   "why": "Switching tasks draws on executive control to reconfigure goals and rules, and the limits of that control are part of why switch costs appear."
+  },
+  {
+   "s": "schema",
+   "t": "cognitive-load",
+   "type": "impairs",
+   "why": "Stored schemas let learners treat familiar patterns as single units, which lowers the working-memory demand a task imposes."
+  }
+ ]
+}

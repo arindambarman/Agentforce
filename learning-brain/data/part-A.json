@@ -1,0 +1,349 @@
+{
+ "nodes": [
+  {
+   "id": "hippocampus",
+   "kind": "structure",
+   "summary": "A seahorse-shaped structure in the medial temporal lobe that binds the elements of an experience together so it can later be remembered as an episode.",
+   "explain": "The hippocampus receives highly processed input from association cortex and links what, where and when into one coherent trace. Its internal circuitry (dentate gyrus, CA3, CA1) is thought to keep similar experiences distinct and to fill in a whole memory from a partial cue. Over time, repeated reactivation helps transfer memories to a more distributed cortical store, and it also contributes to spatial navigation and imagining future scenes.",
+   "for_learning": "New facts and events depend heavily on hippocampal encoding, so learning is easier when you connect material to a clear context and to what you already know. Sleep and spaced review give the hippocampus time to stabilise and reactivate material.",
+   "example": "Remembering where you parked and what the lot looked like this morning relies on the hippocampus, while the layout of a lot you have used for years is less dependent on it.",
+   "evidence": "established",
+   "caveat": "How long old memories continue to depend on the hippocampus is still debated between standard consolidation and multiple-trace accounts.",
+   "terms": [
+    "hippocampal formation",
+    "medial temporal lobe"
+   ],
+   "bridge": null
+  },
+  {
+   "id": "amygdala",
+   "kind": "structure",
+   "summary": "An almond-sized cluster of nuclei deep in the temporal lobe that evaluates the emotional significance of events and adjusts memory and bodily responses accordingly.",
+   "explain": "The amygdala detects and assigns significance to emotionally charged or biologically relevant stimuli and signals to the hypothalamus and brainstem to drive bodily responses. During arousal it interacts with the hippocampus and cortex, helping boost consolidation of the event, partly through noradrenaline and stress hormones. It is central to learning that cues predict threat, but it is not a simple fear centre, since it also responds to reward and to uncertain or novel stimuli.",
+   "for_learning": "Material that feels emotionally meaningful tends to be remembered better, so linking content to real stakes or personal relevance can help. Heavy threat or anxiety during study can instead pull resources toward worry.",
+   "example": "You remember a surprising, embarrassing moment from a class years ago much better than a routine lecture from the same week.",
+   "evidence": "established",
+   "caveat": "The amygdala is not the sole seat of fear or emotion, and how its roles map onto subjective feelings is still debated.",
+   "terms": [
+    "amygdaloid complex"
+   ],
+   "bridge": null
+  },
+  {
+   "id": "prefrontal-cortex",
+   "kind": "structure",
+   "summary": "The front part of the cortex that holds goals in mind, plans, selects what to attend to, and regulates impulses and emotion.",
+   "explain": "Prefrontal regions maintain information through active neural firing, bias processing in other areas toward goal-relevant input, and inhibit competing responses. Different subregions specialise, with lateral areas more involved in working memory and rule use, medial areas in self-relevant and value signals, and orbital areas in outcome valuation. It matures slowly, continuing to change through adolescence and into the twenties.",
+   "for_learning": "Because prefrontal capacity is limited and sensitive to fatigue and stress, study sessions work better when tasks are broken down and distractions removed. Practising a skill until parts become automatic frees prefrontal resources for harder aspects.",
+   "example": "Keeping a phone number in mind while you walk to a keyboard, and ignoring a chatty person nearby, is prefrontal work.",
+   "evidence": "established",
+   "caveat": "It is not a single command centre; the same functions are carried out by networks spanning many regions.",
+   "terms": [
+    "PFC",
+    "frontal lobe (anterior part)"
+   ],
+   "bridge": null
+  },
+  {
+   "id": "basal-ganglia",
+   "kind": "structure",
+   "summary": "A set of deep brain nuclei, including the striatum, that help select actions and build habits and skills through reward-guided learning.",
+   "explain": "Cortex sends information to the striatum, which together with other basal ganglia nuclei helps decide which action or thought gets released and which is held back. Dopamine signals from midbrain neurons adjust the strength of cortico-striatal connections according to outcomes. With repetition, control of behaviour shifts from goal-directed, more flexible circuits to habitual ones that run with little effort.",
+   "for_learning": "Skills and routines become fluent through repeated, rewarded practice, which gradually moves them toward habit. Practising accurately early matters, because habits are slow to unlearn once built.",
+   "example": "After weeks of driving the same route, your hands and feet handle turns while your mind drifts elsewhere.",
+   "evidence": "established",
+   "caveat": "The exact division of labour between goal-directed and habitual striatal circuits is still being refined, and human data are less detailed than animal work.",
+   "terms": [
+    "striatum",
+    "BG"
+   ],
+   "bridge": null
+  },
+  {
+   "id": "cerebellum",
+   "kind": "structure",
+   "summary": "A dense structure at the back of the brain that fine-tunes movement and timing by learning from prediction errors, and also contributes to some cognitive functions.",
+   "explain": "The cerebellum compares predicted and actual sensory outcomes of an action and uses the mismatch to adjust future commands, a process thought to rely on plasticity in Purkinje cell circuits. This supports smooth, well-timed movement and adaptation to altered conditions such as new tool dynamics. Imaging and clinical work also link it to language, attention and other cognitive processes, though its exact role there is less clear.",
+   "for_learning": "Motor skills improve through many repetitions with feedback about errors, so frequent, varied practice with quick correction suits physical skills well. Thinking of practice as error correction, not just repeating, helps.",
+   "example": "Adjusting your throw after wearing prism goggles that shift your view gradually becomes accurate again as the cerebellum recalibrates.",
+   "evidence": "established",
+   "caveat": "Its role in non-motor cognition is supported by several lines of evidence but the specific computations remain debated.",
+   "terms": [
+    "little brain"
+   ],
+   "bridge": null
+  },
+  {
+   "id": "neocortex",
+   "kind": "structure",
+   "summary": "The thick, layered outer sheet of the brain that processes sensory input, supports thought, and is the main long-term store for knowledge.",
+   "explain": "The neocortex is organised in layers and columns and divided into sensory, motor and association areas. Knowledge is thought to be stored as distributed patterns of connection strength across many regions, so a concept draws on areas for its sights, sounds, actions and meanings. Learning in the neocortex is generally slower and more gradual than in the hippocampus, which lets it build up general structure without being overwritten by single events.",
+   "for_learning": "Durable knowledge builds slowly through repeated exposure in varied contexts, so expect understanding to deepen over weeks, not in one session. Linking new ideas to existing knowledge uses this cortical structure.",
+   "example": "Your sense of what a dog is combines appearance, sound, movement and word meaning stored across different cortical areas.",
+   "evidence": "established",
+   "caveat": "How knowledge is precisely coded across cortex, and how much is local versus distributed, is still an active research question.",
+   "terms": [
+    "cerebral cortex",
+    "cortex"
+   ],
+   "bridge": null
+  },
+  {
+   "id": "thalamus",
+   "kind": "structure",
+   "summary": "A central relay station that routes most sensory information to cortex and helps regulate wakefulness, attention and sleep rhythms.",
+   "explain": "Almost all sensory input, except smell, passes through thalamic nuclei on its way to cortex, and the cortex sends strong signals back. Thalamic activity shapes which signals reach cortex and how synchronised cortical activity is. During non-REM sleep, thalamocortical circuits generate sleep spindles, brief oscillations linked to memory processing, and the thalamus also contributes to attention and higher-order communication between cortical areas.",
+   "for_learning": "Good sleep supports the thalamocortical rhythms that appear to aid memory stabilisation, and alertness depends on thalamic gating. Protecting sleep and reducing sensory overload helps the system work as intended.",
+   "example": "Falling asleep, thalamocortical circuits are thought to reduce how much sensory input reaches cortex, which is part of why you stop noticing background sounds.",
+   "evidence": "established",
+   "caveat": "Spindles are correlated with memory gains, but the causal role of thalamic activity in human learning is still being worked out.",
+   "terms": [
+    "sensory relay"
+   ],
+   "bridge": null
+  },
+  {
+   "id": "default-mode-network",
+   "kind": "system",
+   "summary": "A set of linked regions most active when attention turns inward, as in remembering, imagining the future, or thinking about oneself and others.",
+   "explain": "The network includes medial prefrontal and posterior cingulate or precuneus regions, along with lateral parietal and medial temporal areas. It tends to become more active during rest and internally directed thought, and less active during demanding external tasks, though it also engages when tasks draw on memory or social understanding. It interacts with the hippocampus and appears to support constructing scenes and narratives from memory.",
+   "for_learning": "Brief periods of unfocused rest may let the brain review and connect recent material, but this should not replace active study. Distinguish useful reflection from drifting off during a task that needs focus.",
+   "example": "While walking without a phone you replay a conversation and imagine how tomorrow's meeting will go.",
+   "evidence": "strong",
+   "caveat": "Its exact functions are debated, and it is not simply a network that is off during tasks or purely linked to daydreaming.",
+   "terms": [
+    "DMN",
+    "default network"
+   ],
+   "bridge": null
+  },
+  {
+   "id": "salience-network",
+   "kind": "system",
+   "summary": "A network anchored in the anterior insula and dorsal anterior cingulate that flags important events and helps switch between other brain networks.",
+   "explain": "The salience network responds to stimuli that are novel, emotionally relevant or behaviourally important, and tracks internal bodily states. Evidence suggests that it helps trigger shifts toward networks that handle external tasks and away from inward-focused ones. Disrupted functioning in this system is associated with several psychiatric and neurological conditions.",
+   "for_learning": "Whatever the brain flags as important gets processing priority, so clear goals, meaningful stakes and a quiet environment help direct it toward study material. Constant notifications compete for the same flagging system.",
+   "example": "Hearing your own name across a noisy room pulls attention immediately, even though you were not listening for it.",
+   "evidence": "strong",
+   "caveat": "Its precise boundaries and the claim that it acts as a switch between networks are still debated.",
+   "terms": [
+    "SN",
+    "cingulo-opercular network (related)"
+   ],
+   "bridge": null
+  },
+  {
+   "id": "frontoparietal-control-network",
+   "kind": "system",
+   "summary": "A network of lateral prefrontal and parietal regions that holds task goals and flexibly adjusts other brain systems to meet them.",
+   "explain": "This network becomes active across many demanding tasks, such as problem solving, reasoning and holding rules in mind. It is thought to adjust its connectivity to other networks depending on the task, helping coordinate what information is used and how. Its activity and connections are associated with working memory and general reasoning ability, and it shows extended development through adolescence.",
+   "for_learning": "Hard, novel tasks recruit this network heavily and tire it, so plan demanding study when you are fresh and break complex material into smaller steps. Practice reduces the load as skills become routine.",
+   "example": "Switching from a language class to a maths problem and holding the new rules in mind activates this control system.",
+   "evidence": "strong",
+   "caveat": "Whether it is one network or several closely related ones is a matter of ongoing debate.",
+   "terms": [
+    "FPCN",
+    "central executive network",
+    "multiple-demand network (related)"
+   ],
+   "bridge": null
+  },
+  {
+   "id": "anterior-cingulate-cortex",
+   "kind": "structure",
+   "summary": "A midline frontal region that monitors for conflict, errors and effort costs, signalling when more control or a change of strategy is needed.",
+   "explain": "The anterior cingulate cortex shows increased activity when responses conflict, when errors occur, and when outcomes differ from expectations. It connects to both emotion-related areas and control regions, and is often proposed to weigh the value of effort against reward. Theories differ on whether it mainly detects conflict, estimates expected value of control, or does both.",
+   "for_learning": "The feeling of noticing you made a mistake is useful signal, and prompt feedback lets it drive adjustment. Seeing errors as information, not threat, helps you use that signal to change strategy.",
+   "example": "Realising mid-sentence that you typed the wrong word and pausing to correct it reflects this error-monitoring system.",
+   "evidence": "strong",
+   "caveat": "Its precise computational role is contested, and the region is functionally diverse across its subdivisions.",
+   "terms": [
+    "ACC",
+    "dorsal ACC"
+   ],
+   "bridge": null
+  }
+ ],
+ "links": [
+  {
+   "s": "hippocampus",
+   "t": "episodic-memory",
+   "type": "supports",
+   "why": "The hippocampus binds the where, when and what of an experience into a single retrievable episode."
+  },
+  {
+   "s": "hippocampus",
+   "t": "systems-consolidation",
+   "type": "supports",
+   "why": "The hippocampus holds new traces and reactivates them so that cortical storage gradually becomes more independent."
+  },
+  {
+   "s": "hippocampus",
+   "t": "pattern-separation-and-completion",
+   "type": "supports",
+   "why": "Its dentate gyrus and CA3 circuitry are thought to keep similar experiences distinct and to complete memories from partial cues."
+  },
+  {
+   "s": "hippocampus",
+   "t": "memory-replay",
+   "type": "supports",
+   "why": "Hippocampal cell sequences from recent experience are replayed during rest and sleep, particularly in animal recordings."
+  },
+  {
+   "s": "hippocampus",
+   "t": "encoding",
+   "type": "supports",
+   "why": "Intact hippocampal function is needed to form new lasting memories for facts and events."
+  },
+  {
+   "s": "amygdala",
+   "t": "emotional-memory",
+   "type": "supports",
+   "why": "Amygdala activity during emotional events boosts how strongly they are consolidated."
+  },
+  {
+   "s": "amygdala",
+   "t": "fear-conditioning",
+   "type": "supports",
+   "why": "The amygdala is a core site where a neutral cue comes to predict a threat."
+  },
+  {
+   "s": "amygdala",
+   "t": "emotional-tagging",
+   "type": "supports",
+   "why": "Amygdala signals in arousing moments mark the experience as significant so it is prioritised for storage."
+  },
+  {
+   "s": "amygdala",
+   "t": "stress-response",
+   "type": "supports",
+   "why": "It helps trigger hypothalamic and brainstem output that launches the bodily stress response."
+  },
+  {
+   "s": "prefrontal-cortex",
+   "t": "working-memory",
+   "type": "supports",
+   "why": "Sustained prefrontal activity helps hold and manipulate information over short delays."
+  },
+  {
+   "s": "prefrontal-cortex",
+   "t": "executive-function",
+   "type": "supports",
+   "why": "Prefrontal regions underlie planning, inhibition and flexible control of behaviour."
+  },
+  {
+   "s": "prefrontal-cortex",
+   "t": "emotion-regulation",
+   "type": "supports",
+   "why": "Prefrontal regions can dampen or reframe amygdala-driven responses, as seen in reappraisal studies."
+  },
+  {
+   "s": "prefrontal-cortex",
+   "t": "frontoparietal-control-network",
+   "type": "part_of",
+   "why": "Lateral prefrontal regions form the frontal half of the frontoparietal control network."
+  },
+  {
+   "s": "basal-ganglia",
+   "t": "procedural-memory",
+   "type": "supports",
+   "why": "The striatum is central to learning habits and sequences through repeated rewarded practice."
+  },
+  {
+   "s": "basal-ganglia",
+   "t": "dopamine-and-reward-prediction-error",
+   "type": "requires",
+   "why": "Learning in cortico-striatal circuits depends on dopamine signals that report whether outcomes beat expectations."
+  },
+  {
+   "s": "basal-ganglia",
+   "t": "automaticity",
+   "type": "supports",
+   "why": "With repetition, control shifts toward striatal habit circuits so actions run with little effort."
+  },
+  {
+   "s": "cerebellum",
+   "t": "procedural-memory",
+   "type": "supports",
+   "why": "Cerebellar error-driven learning refines the timing and accuracy of motor skills."
+  },
+  {
+   "s": "cerebellum",
+   "t": "automaticity",
+   "type": "supports",
+   "why": "Cerebellar prediction of movement outcomes is thought to help skilled actions run smoothly without constant monitoring."
+  },
+  {
+   "s": "neocortex",
+   "t": "semantic-memory",
+   "type": "supports",
+   "why": "General knowledge is stored as distributed patterns across cortical areas."
+  },
+  {
+   "s": "neocortex",
+   "t": "long-term-memory",
+   "type": "supports",
+   "why": "Cortex is the main site of lasting storage for consolidated memories."
+  },
+  {
+   "s": "thalamus",
+   "t": "attention",
+   "type": "supports",
+   "why": "Thalamic gating helps determine which sensory signals reach cortex and are processed in depth."
+  },
+  {
+   "s": "thalamus",
+   "t": "slow-wave-sleep",
+   "type": "supports",
+   "why": "Thalamocortical circuits generate sleep spindles that occur during non-REM sleep and relate to memory processing."
+  },
+  {
+   "s": "default-mode-network",
+   "t": "mind-wandering",
+   "type": "supports",
+   "why": "Default mode regions are active during mind wandering and are thought to help generate spontaneous inward-directed thought, though they are not its only contributors."
+  },
+  {
+   "s": "default-mode-network",
+   "t": "episodic-memory",
+   "type": "supports",
+   "why": "Its regions engage during recollection of past events and imagining future ones."
+  },
+  {
+   "s": "salience-network",
+   "t": "attention",
+   "type": "supports",
+   "why": "It flags important or novel events so that attention is reoriented toward them."
+  },
+  {
+   "s": "anterior-cingulate-cortex",
+   "t": "salience-network",
+   "type": "part_of",
+   "why": "The dorsal anterior cingulate is usually described as one of the two core hubs of the salience network, alongside the anterior insula."
+  },
+  {
+   "s": "frontoparietal-control-network",
+   "t": "working-memory",
+   "type": "supports",
+   "why": "This network keeps task goals and information active and coordinates how other regions process them."
+  },
+  {
+   "s": "frontoparietal-control-network",
+   "t": "executive-function",
+   "type": "supports",
+   "why": "Its flexible coupling with other networks enables rule use, reasoning and adaptation to new tasks."
+  },
+  {
+   "s": "anterior-cingulate-cortex",
+   "t": "executive-function",
+   "type": "supports",
+   "why": "Conflict and error signals from this region tell control systems when to adjust effort or strategy."
+  },
+  {
+   "s": "anterior-cingulate-cortex",
+   "t": "metacognition",
+   "type": "supports",
+   "why": "Error and uncertainty monitoring here is thought to contribute to noticing when you are making mistakes."
+  }
+ ]
+}

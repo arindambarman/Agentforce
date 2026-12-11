@@ -1,0 +1,345 @@
+{
+ "nodes": [
+  {
+   "id": "sleep",
+   "kind": "state",
+   "summary": "Sleep is a recurring, regulated brain state in which memories are stabilised, reorganised and prepared for later use, and attention is restored for the next day.",
+   "explain": "During sleep the brain cycles through stages with different activity patterns, and neural activity that occurred during waking is partly reactivated. Sleep after learning improves later memory compared with an equal period awake, and sleep before learning helps the brain take in new material. Causal mechanisms are still being worked out, but sleep loss reliably harms attention and encoding.",
+   "for_learning": "Treat sleep as part of studying, not time taken from it. Protect a regular night after a heavy learning day, and avoid trading sleep for extra late-night review, since tired encoding and next-day attention both suffer.",
+   "example": "A student who studies vocabulary in the evening and sleeps normally usually recalls more the next morning than one who studies the same list and stays up all night.",
+   "evidence": "established",
+   "caveat": "How much memory benefit comes from sleep itself versus simply avoiding new interference, and how it differs across memory types, is still being refined.",
+   "terms": [
+    "sleep-dependent consolidation",
+    "nighttime sleep"
+   ],
+   "bridge": {
+    "analog": "Offline consolidation and reflection between task sessions",
+    "mapping": "Agent designs that review logs after sessions and write distilled notes to long-term memory parallel offline processing of the day's experience.",
+    "limit": "Agents need no biological rest state, and writing notes to memory changes text the model reads later, not the model weights.",
+    "days": [
+     10,
+     22
+    ]
+   }
+  },
+  {
+   "id": "slow-wave-sleep",
+   "kind": "state",
+   "summary": "Slow-wave sleep is the deep stage of non-REM sleep with large slow cortical oscillations, linked to stabilising newly learned facts and events.",
+   "explain": "In deep non-REM sleep the cortex shows slow oscillations, and these coordinate with thalamocortical spindles and hippocampal sharp-wave ripples. This timing is thought to help the hippocampus replay recent experiences to the neocortex, supporting systems consolidation. Experiments that boost or disturb slow oscillations alter later memory in some studies, supporting a causal role.",
+   "for_learning": "Declarative material such as facts, concepts and events seems to benefit most from deep sleep, so a full night after studying matters. Short or fragmented sleep tends to cut deep sleep, so keep a consistent schedule.",
+   "example": "After learning a set of word pairs in the evening, a person who gets a normal night of deep sleep tends to recall more pairs at breakfast.",
+   "evidence": "strong",
+   "caveat": "Findings from stimulation studies are mixed in size, and older adults show less deep sleep with smaller memory gains.",
+   "terms": [
+    "SWS",
+    "deep sleep",
+    "NREM stage 3",
+    "N3"
+   ],
+   "bridge": null
+  },
+  {
+   "id": "rem-sleep",
+   "kind": "state",
+   "summary": "REM sleep is the stage with vivid dreaming and fast eye movements, thought to contribute to emotional processing and integration of memories.",
+   "explain": "REM sleep features fast, desynchronised cortical activity, low muscle tone, and a distinct neuromodulator profile with low noradrenaline. Proposed roles include integrating new information with existing knowledge, processing emotional memories, and supporting some procedural and creative problem solving. Evidence for specific roles is more mixed than for deep sleep.",
+   "for_learning": "Do not cut sleep short regularly, since REM is concentrated in the later part of the night. Do not rely on REM claims to justify particular study timing, because the evidence is not precise enough.",
+   "example": "After a stressful day, a full night including REM may leave the memory of the event less emotionally raw the next day, though this effect is not guaranteed.",
+   "evidence": "emerging",
+   "caveat": "Human evidence for specific REM functions comes largely from correlational and selective-deprivation studies, which are hard to interpret.",
+   "terms": [
+    "rapid eye movement sleep",
+    "paradoxical sleep"
+   ],
+   "bridge": null
+  },
+  {
+   "id": "exercise",
+   "kind": "factor",
+   "summary": "Regular physical activity can modestly benefit mood, attention and memory, with effects that vary considerably between studies and people.",
+   "explain": "Aerobic exercise raises blood flow and raises blood levels of signalling molecules such as BDNF, and animal work shows increased hippocampal neurogenesis. In humans, trials in children, adults and older adults show small to moderate average benefits on some cognitive measures, but results differ by exercise type, duration and outcome. A single bout may briefly improve attention and mood.",
+   "for_learning": "Moving regularly is a sensible, low-risk support for learning, mood and sleep, with strong general health value regardless of cognitive effects. Do not expect a workout to substitute for practice, and treat dramatic claims with caution.",
+   "example": "A student takes a brisk walk before a revision block and feels more alert, a plausible short-term effect that varies from person to person.",
+   "evidence": "emerging",
+   "caveat": "Meta-analyses report benefits of uneven size and quality, many trials are small, and human neurogenesis effects are not directly shown.",
+   "terms": [
+    "aerobic exercise",
+    "physical activity"
+   ],
+   "bridge": null
+  },
+  {
+   "id": "circadian-rhythm",
+   "kind": "process",
+   "summary": "The circadian rhythm is the body's roughly 24-hour internal clock that shapes alertness, body temperature, hormone release and sleep timing.",
+   "explain": "A master clock in the hypothalamus, set mainly by light, coordinates clocks in tissues throughout the body. It drives daily rhythms in alertness and in sleep propensity, and people differ in preferred timing (chronotype). Performance on attention tasks tends to vary across the day, and mismatch between the clock and the schedule, as in shift work or jet lag, impairs function.",
+   "for_learning": "Where possible, schedule demanding learning when you are naturally alert, and keep sleep and wake times regular. Do not assume one time of day is best for everyone, since chronotype and age matter.",
+   "example": "A person who is a natural night owl may concentrate better at 9 pm than at 7 am, and struggle in an early class.",
+   "evidence": "strong",
+   "caveat": "Claims that memory is reliably better at a specific hour are weaker than the evidence for alertness effects, and chronotype by time interactions are modest.",
+   "terms": [
+    "body clock",
+    "chronotype",
+    "sleep-wake cycle"
+   ],
+   "bridge": null
+  },
+  {
+   "id": "napping",
+   "kind": "strategy",
+   "summary": "A short daytime nap can improve alertness and may help consolidate recently learned material, though effects depend on nap length and the person.",
+   "explain": "Naps containing some non-REM sleep, including spindles, have been linked to better memory for recently studied material than staying awake. Short naps can restore alertness, while longer naps risk sleep inertia, a groggy period after waking. Habitual napping is shaped by age, night-time sleep and culture.",
+   "for_learning": "A brief nap after studying may help, and a short nap before a task can reduce tiredness, but it does not replace a full night. If naps leave you groggy or disturb night sleep, shorten or skip them.",
+   "example": "A learner studies a set of facts after lunch, takes a 20-minute nap, and finds the material easier to recall afterward.",
+   "evidence": "emerging",
+   "caveat": "Benefits in lab studies are often modest, and results depend on nap length, time of day, and whether nappers are habitual nappers.",
+   "terms": [
+    "power nap",
+    "daytime sleep"
+   ],
+   "bridge": null
+  },
+  {
+   "id": "mindfulness-and-stress-recovery",
+   "kind": "strategy",
+   "summary": "Mindfulness and other recovery practices aim to reduce stress and rumination, which may indirectly help attention and learning, though evidence is mixed.",
+   "explain": "Mindfulness training directs attention to present experience without judgment, and is linked to lower self-reported stress and changes in attention and emotion regulation circuits. Chronic stress and rumination can burden working memory and disturb sleep, so reducing them is a plausible route to better learning. Direct effects on memory or grades are inconsistent across trials.",
+   "for_learning": "Use brief practices, regular breaks, and sleep as ways to recover from stress, and judge them by whether you feel calmer and more focused. Do not expect mindfulness to raise memory on its own.",
+   "example": "Before an exam a student does a few minutes of slow breathing, notices anxious thoughts, and settles enough to start the paper.",
+   "evidence": "emerging",
+   "caveat": "Trial quality varies, effect sizes are often small, control conditions are hard to match, and benefits for cognition specifically are not well established.",
+   "terms": [
+    "mindfulness",
+    "meditation",
+    "stress recovery",
+    "relaxation"
+   ],
+   "bridge": null
+  },
+  {
+   "id": "social-learning",
+   "kind": "process",
+   "summary": "Social learning is acquiring knowledge or skills by watching, imitating, discussing and receiving instruction from other people.",
+   "explain": "Humans learn a great deal by observing others, following their gaze and pointing, and absorbing explanations, as described in observational learning theory. Social context also shapes motivation, expectations and what information is treated as reliable. Learning with others adds feedback, explanation and shared problem solving, though group settings can also add distraction and pressure.",
+   "for_learning": "Seek models, mentors and study partners, explain ideas aloud, and ask for feedback on your work. Watch how an expert performs, then try it yourself soon after, since observing alone is rarely enough.",
+   "example": "An apprentice watches a skilled colleague repair a device, asks why each step is done, and then repeats it with correction.",
+   "evidence": "established",
+   "caveat": "Group learning gains depend heavily on task design, and unstructured group study can be less effective than individual practice.",
+   "terms": [
+    "observational learning",
+    "vicarious learning",
+    "cooperative learning"
+   ],
+   "bridge": null
+  },
+  {
+   "id": "context-dependent-memory",
+   "kind": "factor",
+   "summary": "Memory can be slightly better when the setting at recall matches the setting at learning, though the effect is modest and unreliable.",
+   "explain": "The environment during encoding becomes part of the memory trace, so matching cues at retrieval can help access it, in line with encoding specificity. Classic demonstrations used very different settings, such as underwater versus on land. Later studies, particularly with ordinary rooms and recognition tests, often find weak or no effect, and mentally reinstating the context may help somewhat.",
+   "for_learning": "Rather than depend on a particular room, practise retrieval in varied settings so the knowledge does not tie to one place. If you will be tested in a given room, mentally recall the study context for a small possible help.",
+   "example": "A person forgets a name in the office, then recalls it on returning to the room where they first heard it.",
+   "evidence": "emerging",
+   "caveat": "Effects are small and inconsistent, especially for recognition and for everyday settings, so it should not be oversold.",
+   "terms": [
+    "context effects",
+    "encoding specificity",
+    "environmental context"
+   ],
+   "bridge": null
+  },
+  {
+   "id": "state-dependent-memory",
+   "kind": "factor",
+   "summary": "Recall can be somewhat better when the internal state at retrieval matches the state at learning, though evidence for this is modest and inconsistent.",
+   "explain": "Internal states such as mood, arousal or drug effects can act as retrieval cues stored with the memory. Drug-state effects have been shown in laboratory studies, but mood-dependent memory is less reliable and is easier to find when people generate their own cues. The effect is generally small.",
+   "for_learning": "Do not try to recreate a mood or drug state for studying, which is unreliable and can be harmful. Instead, rehearse recall across varied states, including when slightly tired or relaxed, so knowledge is not tied to one state.",
+   "example": "Someone learns a list while feeling relaxed and recalls a little more of it later when relaxed again than when anxious.",
+   "evidence": "emerging",
+   "caveat": "Mood-dependent effects have not replicated consistently, and drug-state effects are small outside specific lab conditions.",
+   "terms": [
+    "mood-dependent memory",
+    "state effects"
+   ],
+   "bridge": null
+  }
+ ],
+ "links": [
+  {
+   "s": "slow-wave-sleep",
+   "t": "sleep",
+   "type": "part_of",
+   "why": "Slow-wave sleep is one of the stages that make up a night of sleep."
+  },
+  {
+   "s": "rem-sleep",
+   "t": "sleep",
+   "type": "part_of",
+   "why": "REM sleep is one of the stages that make up a night of sleep."
+  },
+  {
+   "s": "slow-wave-sleep",
+   "t": "systems-consolidation",
+   "type": "supports",
+   "why": "Slow oscillations coordinate hippocampal replay with cortical activity to help move memories toward long-term storage."
+  },
+  {
+   "s": "slow-wave-sleep",
+   "t": "memory-replay",
+   "type": "supports",
+   "why": "Deep sleep is when hippocampal ripples and cortical rhythms coordinate to replay recent experience."
+  },
+  {
+   "s": "rem-sleep",
+   "t": "emotional-memory",
+   "type": "supports",
+   "why": "REM sleep is proposed to help process emotional memories and reduce their raw affect."
+  },
+  {
+   "s": "sleep",
+   "t": "encoding",
+   "type": "supports",
+   "why": "Adequate sleep before learning keeps the hippocampus and attention systems ready to take in new material."
+  },
+  {
+   "s": "sleep",
+   "t": "synaptic-consolidation",
+   "type": "supports",
+   "why": "Sleep provides a period when newly strengthened synapses can be stabilised and reorganised."
+  },
+  {
+   "s": "sleep",
+   "t": "attention",
+   "type": "supports",
+   "why": "A rested brain sustains attention better, whereas sleep loss produces lapses."
+  },
+  {
+   "s": "sleep",
+   "t": "stress-response",
+   "type": "impairs",
+   "why": "Sleep tends to lower stress-system activation, whereas sleep loss keeps it elevated."
+  },
+  {
+   "s": "sleep-learning",
+   "t": "sleep",
+   "type": "debunks",
+   "why": "The idea of learning new material passively during sleep conflicts with what sleep actually does: reprocess earlier waking experience."
+  },
+  {
+   "s": "cramming-works",
+   "t": "sleep",
+   "type": "debunks",
+   "why": "Giving up sleep to cram is counterproductive because sleep helps consolidate what was just learned."
+  },
+  {
+   "s": "exercise",
+   "t": "bdnf",
+   "type": "supports",
+   "why": "Aerobic exercise raises BDNF in animals and blood BDNF in people, a proposed but unproven route to plasticity."
+  },
+  {
+   "s": "exercise",
+   "t": "adult-neurogenesis",
+   "type": "supports",
+   "why": "In rodents, running boosts new neuron formation in the hippocampus, though this is not directly shown in humans."
+  },
+  {
+   "s": "exercise",
+   "t": "sleep",
+   "type": "supports",
+   "why": "Regular activity tends to improve sleep quality, which in turn supports learning."
+  },
+  {
+   "s": "exercise",
+   "t": "stress-response",
+   "type": "impairs",
+   "why": "Regular activity can dampen stress reactivity and speed recovery, though effects vary."
+  },
+  {
+   "s": "circadian-rhythm",
+   "t": "sleep",
+   "type": "supports",
+   "why": "The circadian clock times when sleep is most likely and shapes its depth, so sleep works best when schedule and clock align."
+  },
+  {
+   "s": "circadian-rhythm",
+   "t": "arousal",
+   "type": "supports",
+   "why": "The body clock drives daily swings in alertness and arousal."
+  },
+  {
+   "s": "napping",
+   "t": "slow-wave-sleep",
+   "type": "requires",
+   "why": "Naps that help memory seem to contain some non-REM sleep with spindles and slow waves."
+  },
+  {
+   "s": "napping",
+   "t": "systems-consolidation",
+   "type": "supports",
+   "why": "Short naps may allow some consolidation of recent learning, though effects are modest."
+  },
+  {
+   "s": "mindfulness-and-stress-recovery",
+   "t": "emotion-regulation",
+   "type": "supports",
+   "why": "Mindfulness practice trains noticing and reframing emotions, which can ease their grip."
+  },
+  {
+   "s": "mindfulness-and-stress-recovery",
+   "t": "test-anxiety",
+   "type": "impairs",
+   "why": "Calming practices may reduce worry and physical anxiety before tests, with variable results."
+  },
+  {
+   "s": "mindfulness-and-stress-recovery",
+   "t": "mind-wandering",
+   "type": "impairs",
+   "why": "Training to notice drifting attention may reduce mind wandering in some tasks."
+  },
+  {
+   "s": "social-learning",
+   "t": "teaching-others",
+   "type": "supports",
+   "why": "Explaining to peers is a social activity that pushes learners to organise and check their understanding."
+  },
+  {
+   "s": "social-learning",
+   "t": "intrinsic-motivation",
+   "type": "supports",
+   "why": "Belonging and shared goals can enhance motivation to keep learning."
+  },
+  {
+   "s": "social-learning",
+   "t": "self-efficacy",
+   "type": "supports",
+   "why": "Watching similar others succeed can raise a learner's belief in their own ability."
+  },
+  {
+   "s": "context-dependent-memory",
+   "t": "retrieval",
+   "type": "supports",
+   "why": "A matching setting can act as a retrieval cue that helps access the memory."
+  },
+  {
+   "s": "context-dependent-memory",
+   "t": "episodic-memory",
+   "type": "part_of",
+   "why": "Encoding context is stored as part of the episode, which is why place can cue it."
+  },
+  {
+   "s": "state-dependent-memory",
+   "t": "retrieval",
+   "type": "supports",
+   "why": "A matching internal state can provide a weak retrieval cue."
+  },
+  {
+   "s": "state-dependent-memory",
+   "t": "emotional-memory",
+   "type": "supports",
+   "why": "Mood and arousal at encoding can act as retrieval cues, though mood-congruent recall is a related but separate effect."
+  }
+ ]
+}

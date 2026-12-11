@@ -1,0 +1,357 @@
+{
+ "nodes": [
+  {
+   "id": "learning-styles",
+   "kind": "myth",
+   "summary": "The belief that people learn best when teaching matches their preferred style, such as visual, auditory or kinesthetic, is popular but lacks support.",
+   "explain": "People believe each learner has a fixed modality and does best when material is delivered that way. People do report preferences, and abilities differ, but controlled tests have generally not shown that matching instruction to a preferred style improves learning outcomes. What matters more is fit between the content and the format: maps need pictures, pronunciation needs sound, and nearly everyone gains from well-chosen combinations.",
+   "for_learning": "Choose the format by the material, not by the learner's label. Use diagrams for spatial content, words for abstract arguments, and add retrieval practice and spacing for everyone. Preferences can guide motivation, but do not expect them to raise results.",
+   "example": "A student who calls herself a visual learner still learns a tune better by hearing it, and a so-called auditory learner still needs a diagram to understand a circuit.",
+   "evidence": "myth",
+   "caveat": "Preferences and real ability differences exist; the claim that matching teaching to a style boosts outcomes is what lacks good evidence.",
+   "terms": [
+    "VAK",
+    "visual auditory kinesthetic",
+    "meshing hypothesis"
+   ],
+   "bridge": null
+  },
+  {
+   "id": "ten-percent-of-the-brain",
+   "kind": "myth",
+   "summary": "The idea that people use only a small fraction of their brain, leaving the rest dormant, is false.",
+   "explain": "People believe most brain tissue sits idle and could be unlocked. Imaging and lesion studies show that nearly all regions are active over the course of a day, that damage almost anywhere has some functional cost, and that the brain is a metabolically expensive organ unlikely to keep large idle regions. At any single moment only some circuits are strongly engaged, which is different from most of the brain being unused.",
+   "for_learning": "Do not look for a hidden reserve to unlock. Improvement comes from building specific, well-practiced connections through effective study, sleep and feedback, not from activating unused tissue.",
+   "example": "Over a normal day, speaking, seeing, planning and moving each recruit different regions, and a small stroke in an apparently quiet area can still cause a noticeable deficit.",
+   "evidence": "myth",
+   "caveat": "Neural activity is sparse and varies by region and moment, but that is not the same as most neurons being unused.",
+   "terms": [
+    "10 percent myth",
+    "unused brain"
+   ],
+   "bridge": null
+  },
+  {
+   "id": "left-brain-right-brain",
+   "kind": "myth",
+   "summary": "The belief that people are either left-brained (logical) or right-brained (creative) mistakes a real specialization for a personality type.",
+   "explain": "People believe one hemisphere dominates a person and sets their thinking style. Some functions are lateralized, for instance language is often left-dominant, but the hemispheres are connected by large fiber tracts and cooperate on almost every task. Large imaging analyses have not found that individuals have a consistently stronger left or right network that defines their personality or skills.",
+   "for_learning": "Do not label yourself or others as one type and avoid it as a reason to skip subjects. Complex skills such as reading, math or music draw on both hemispheres, so practice the skill itself rather than a supposed dominant side.",
+   "example": "A person who enjoys spreadsheets and also paints is not an exception; both activities use networks spread across both hemispheres.",
+   "evidence": "myth",
+   "caveat": "Hemispheric lateralization is real and clinically important, and it varies somewhat between people, but it does not sort people into two thinking types.",
+   "terms": [
+    "hemisphere dominance",
+    "left-brained",
+    "right-brained"
+   ],
+   "bridge": null
+  },
+  {
+   "id": "brain-training-transfer",
+   "kind": "myth",
+   "summary": "The expectation that practicing computer brain games makes you broadly smarter or better at everyday tasks is not well supported.",
+   "explain": "People believe that drilling memory or attention games trains a general mental muscle. Learners reliably improve on the trained tasks and sometimes on close variants, but evidence for broad transfer to untrained abilities or real-world performance is weak and mixed, and results are debated across reviews. Gains tend to stay near the practiced tasks because learning is largely specific to the skills and contexts practiced.",
+   "for_learning": "If you want a skill, practice that skill, with feedback and increasing challenge. Treat brain games as practice for the game. Sleep, regular activity and learning real subject matter are better-supported investments.",
+   "example": "After weeks of a digit-sequence app, someone recalls longer sequences in the app but is no better at remembering names or planning a project.",
+   "evidence": "myth",
+   "caveat": "Some studies report small or specific transfer effects, and the field disagrees on how far they extend, but strong general claims are unsupported.",
+   "terms": [
+    "cognitive training",
+    "brain games",
+    "far transfer"
+   ],
+   "bridge": null
+  },
+  {
+   "id": "multitasking-efficiency",
+   "kind": "myth",
+   "summary": "The belief that people can do two demanding tasks at once as efficiently as one at a time is false for most tasks.",
+   "explain": "People believe they can attend to a lecture while messaging, or write while following a conversation. Tasks that need the same limited control and working memory resources are mostly handled by rapid switching, which adds delays, errors and lost information at each switch. Very practiced or automatic activities, like walking while talking, can overlap, but two effortful tasks cannot.",
+   "for_learning": "Study single-task in blocks with notifications off, and finish a unit before switching. Pair a demanding task only with something automatic, such as light background movement, and plan breaks instead of interleaving distractions.",
+   "example": "Answering a chat message mid-way through a reading passage often means rereading the last paragraph afterward to regain the thread.",
+   "evidence": "myth",
+   "caveat": "People differ in how much switching hurts them, findings on habitual heavy media multitaskers are mixed, but costs for concurrent demanding tasks are well documented.",
+   "terms": [
+    "media multitasking",
+    "dual-task interference",
+    "divided attention"
+   ],
+   "bridge": null
+  },
+  {
+   "id": "rereading-and-highlighting",
+   "kind": "myth",
+   "summary": "The belief that rereading and highlighting are effective study methods is mistaken because they feel productive but yield little durable learning.",
+   "explain": "People believe repeated exposure and marking key passages builds memory. Rereading makes text feel familiar, and fluency is easily mistaken for knowing, but comparisons with retrieval practice and spaced study generally favor the active methods for long-term retention. Highlighting can help when it supports later review or selective attention, but by itself it typically adds little.",
+   "for_learning": "Close the book and recall what you can, then check. Use practice questions, space sessions over days, and use highlights only as a cue for self-testing. Notice that easy and fluent does not mean learned.",
+   "example": "A student rereads a chapter three times and feels ready, then cannot explain its main argument from a blank page.",
+   "evidence": "myth",
+   "caveat": "Rereading is not useless, particularly with a delay between readings, but it is weaker than testing yourself for the same time spent.",
+   "terms": [
+    "passive review",
+    "fluency illusion",
+    "illusion of knowing"
+   ],
+   "bridge": null
+  },
+  {
+   "id": "memory-as-a-recording",
+   "kind": "myth",
+   "summary": "The belief that memory stores accurate recordings of events to be replayed is false because remembering is reconstructive.",
+   "explain": "People believe a vivid memory is a faithful video. Retrieval rebuilds an event from stored fragments guided by schemas and current goals, and recalled memories can become labile and be updated before being stored again. Confidence and vividness are therefore poor guides to accuracy, and suggestion or later information can change details or create false ones.",
+   "for_learning": "Check important facts against notes or records instead of trusting vivid recall. Write down key details soon after events, and expect your own confident memories to contain errors.",
+   "example": "Two siblings recall the same family dinner with different details, each certain and each partly right and partly rebuilt.",
+   "evidence": "myth",
+   "caveat": "Much of the gist is often accurate and emotionally intense memories can be durable, but details can still be wrong.",
+   "terms": [
+    "reconstructive memory",
+    "false memory",
+    "video camera memory"
+   ],
+   "bridge": null
+  },
+  {
+   "id": "cramming-works",
+   "kind": "myth",
+   "summary": "The belief that last-minute cramming is as good as spreading study over time confuses passing tomorrow's test with lasting learning.",
+   "explain": "People believe a long late-night session before an exam is an efficient way to learn. Massed study can give acceptable short-term performance, but material learned in one burst is forgotten faster than the same study spaced across days, and sleep loss further hurts both attention and consolidation. Spaced sessions and repeated retrieval produce durable memory with the same total time.",
+   "for_learning": "Plan several shorter sessions over days or weeks, testing yourself each time, and protect sleep the night before. If you must cram, prioritize retrieval over rereading, and expect to forget much of it quickly.",
+   "example": "A student who crams all night scores adequately on Friday but remembers little of the course by the following month, while a peer who studied in short sessions retains more.",
+   "evidence": "myth",
+   "caveat": "Cramming can raise next-day scores, so it is not worthless for a one-time goal, but it is a poor strategy for retention.",
+   "terms": [
+    "massed practice",
+    "all-nighter",
+    "last-minute study"
+   ],
+   "bridge": null
+  },
+  {
+   "id": "sleep-learning",
+   "kind": "myth",
+   "summary": "The idea that you can learn new material by listening to it while asleep is not supported for new, complex content.",
+   "explain": "People believe recordings played overnight are absorbed into memory. During sleep the brain does not encode new complex information well, and sleep is better understood as a time when memories formed while awake are consolidated. Experiments show that sound cues linked to material studied beforehand can bias which memories are strengthened, but this reactivates existing memories rather than teaching new ones.",
+   "for_learning": "Study before sleeping and then sleep enough, rather than playing lessons overnight. Learn actively while awake, and treat sleep as consolidation time.",
+   "example": "Playing a language course overnight will not teach vocabulary, but sleeping after studying that vocabulary helps retain it.",
+   "evidence": "myth",
+   "caveat": "Cued reactivation during sleep is a real, small effect under lab conditions, and it should not be confused with learning new facts asleep.",
+   "terms": [
+    "hypnopedia",
+    "learning while asleep",
+    "targeted memory reactivation"
+   ],
+   "bridge": null
+  },
+  {
+   "id": "critical-age-cutoff",
+   "kind": "myth",
+   "summary": "The belief that learning ability collapses after a fixed early age ignores that sensitive periods are graded and adults keep learning.",
+   "explain": "People believe that after childhood the brain is fixed and new skills cannot be mastered. Some capacities, such as native-like accent or certain aspects of vision, show sensitive periods in which experience has an especially strong effect, and ease often declines gradually. Adults still show plasticity and learn languages, instruments and professions, though often by different routes and with more effort.",
+   "for_learning": "Start at any age and expect steady progress with good practice and feedback. For skills with early advantages, such as accent, aim for competence and communication rather than perfect native-like performance.",
+   "example": "A retiree who starts piano may not match a lifelong player's fluency but can still reach real skill within a few years of regular practice.",
+   "evidence": "myth",
+   "caveat": "How sharply sensitive periods end, and for which abilities, varies and is still debated.",
+   "terms": [
+    "too old to learn",
+    "critical period myth",
+    "age limit"
+   ],
+   "bridge": null
+  }
+ ],
+ "links": [
+  {
+   "s": "learning-styles",
+   "t": "dual-coding",
+   "type": "debunks",
+   "why": "Pairing words and pictures helps learners generally, which does not depend on a personal style."
+  },
+  {
+   "s": "learning-styles",
+   "t": "retrieval-practice",
+   "type": "debunks",
+   "why": "Testing yourself improves retention for essentially everyone, so a matched format matters far less than retrieval."
+  },
+  {
+   "s": "learning-styles",
+   "t": "cognitive-load",
+   "type": "debunks",
+   "why": "Format fit depends on how content imposes load, not on the learner's declared modality."
+  },
+  {
+   "s": "ten-percent-of-the-brain",
+   "t": "neocortex",
+   "type": "debunks",
+   "why": "Imaging and lesion evidence shows cortical regions are in use across everyday tasks and are not mostly idle."
+  },
+  {
+   "s": "ten-percent-of-the-brain",
+   "t": "default-mode-network",
+   "type": "debunks",
+   "why": "Even at rest, large networks such as the default mode network are active, not dormant."
+  },
+  {
+   "s": "ten-percent-of-the-brain",
+   "t": "synaptic-plasticity",
+   "type": "debunks",
+   "why": "Connections across the brain keep changing with experience, which is hard to square with most tissue sitting idle."
+  },
+  {
+   "s": "left-brain-right-brain",
+   "t": "neocortex",
+   "type": "debunks",
+   "why": "Both hemispheres of cortex cooperate on almost every complex task rather than one dominating a person."
+  },
+  {
+   "s": "left-brain-right-brain",
+   "t": "frontoparietal-control-network",
+   "type": "debunks",
+   "why": "Control networks span both hemispheres and support reasoning and creativity alike."
+  },
+  {
+   "s": "left-brain-right-brain",
+   "t": "executive-function",
+   "type": "debunks",
+   "why": "Planning and flexible thinking rely on bilateral frontal systems, not a single dominant side."
+  },
+  {
+   "s": "brain-training-transfer",
+   "t": "transfer-of-learning",
+   "type": "debunks",
+   "why": "Transfer is usually limited to similar tasks, which is why game gains rarely spread broadly."
+  },
+  {
+   "s": "brain-training-transfer",
+   "t": "working-memory",
+   "type": "debunks",
+   "why": "Training working memory tasks raises performance on those tasks, but wide gains to untrained abilities are weakly supported."
+  },
+  {
+   "s": "brain-training-transfer",
+   "t": "deliberate-practice",
+   "type": "debunks",
+   "why": "Real improvement comes from targeted practice of the actual skill with feedback, not generic games."
+  },
+  {
+   "s": "brain-training-transfer",
+   "t": "expertise",
+   "type": "debunks",
+   "why": "Expert skill is domain specific and built over long practice in the domain, not from general training."
+  },
+  {
+   "s": "multitasking-efficiency",
+   "t": "task-switching-cost",
+   "type": "debunks",
+   "why": "Switching between tasks costs time and accuracy, which contradicts the idea of free parallel work."
+  },
+  {
+   "s": "multitasking-efficiency",
+   "t": "attention",
+   "type": "debunks",
+   "why": "Attention is limited and selective, so two demanding streams cannot both be fully processed."
+  },
+  {
+   "s": "multitasking-efficiency",
+   "t": "working-memory",
+   "type": "impairs",
+   "why": "Interrupting a task loads working memory with the new one and displaces information needed for the first."
+  },
+  {
+   "s": "rereading-and-highlighting",
+   "t": "retrieval-practice",
+   "type": "debunks",
+   "why": "Active recall produces better long-term retention than rereading for the same time."
+  },
+  {
+   "s": "rereading-and-highlighting",
+   "t": "desirable-difficulties",
+   "type": "debunks",
+   "why": "Easy passive review lacks the effortful processing that makes learning last."
+  },
+  {
+   "s": "rereading-and-highlighting",
+   "t": "metacognition",
+   "type": "impairs",
+   "why": "Familiarity from rereading inflates confidence and misleads learners about what they know."
+  },
+  {
+   "s": "memory-as-a-recording",
+   "t": "reconsolidation",
+   "type": "debunks",
+   "why": "Recalled memories can become labile and be updated, so they are not fixed recordings, though the human reconsolidation evidence is still debated."
+  },
+  {
+   "s": "memory-as-a-recording",
+   "t": "schema",
+   "type": "debunks",
+   "why": "Existing schemas shape how events are encoded and rebuilt at recall, which alters details."
+  },
+  {
+   "s": "memory-as-a-recording",
+   "t": "episodic-memory",
+   "type": "debunks",
+   "why": "Episodic recall is a reconstruction of an event from fragments and not a replay."
+  },
+  {
+   "s": "cramming-works",
+   "t": "spaced-practice",
+   "type": "debunks",
+   "why": "Spacing the same study time over days yields more durable memory than one burst."
+  },
+  {
+   "s": "cramming-works",
+   "t": "forgetting-curve",
+   "type": "debunks",
+   "why": "Massed material decays quickly along the forgetting curve unless revisited."
+  },
+  {
+   "s": "cramming-works",
+   "t": "sleep",
+   "type": "impairs",
+   "why": "Cutting sleep to cram harms attention and the overnight consolidation of what was studied."
+  },
+  {
+   "s": "sleep-learning",
+   "t": "sleep",
+   "type": "debunks",
+   "why": "Sleep serves to consolidate earlier learning, rather than to take in new lessons."
+  },
+  {
+   "s": "sleep-learning",
+   "t": "encoding",
+   "type": "debunks",
+   "why": "Forming new detailed memories needs attentive, awake processing, which is largely absent in sleep."
+  },
+  {
+   "s": "sleep-learning",
+   "t": "slow-wave-sleep",
+   "type": "debunks",
+   "why": "Slow-wave sleep strengthens memories already formed rather than adding new material."
+  },
+  {
+   "s": "sleep-learning",
+   "t": "memory-replay",
+   "type": "debunks",
+   "why": "Replay reactivates existing memories, so cues can bias consolidation but not teach new facts."
+  },
+  {
+   "s": "critical-age-cutoff",
+   "t": "critical-periods",
+   "type": "debunks",
+   "why": "Sensitive periods are graded windows of heightened plasticity, not hard cutoffs."
+  },
+  {
+   "s": "critical-age-cutoff",
+   "t": "synaptic-plasticity",
+   "type": "debunks",
+   "why": "Adult brains keep changing connection strengths with experience."
+  },
+  {
+   "s": "critical-age-cutoff",
+   "t": "self-efficacy",
+   "type": "impairs",
+   "why": "Believing you are too old to learn lowers confidence and effort, which hurts progress."
+  }
+ ]
+}

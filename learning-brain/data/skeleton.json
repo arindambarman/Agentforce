@@ -1,0 +1,566 @@
+{
+ "themes": {
+  "A": "Brain systems",
+  "B": "Memory systems",
+  "C": "Memory processes",
+  "D": "Plasticity and development",
+  "E": "Emotion and motivation",
+  "F": "Attention and cognition",
+  "G": "Learning strategies",
+  "H": "Body and context",
+  "I": "Myths and misconceptions",
+  "J": "Bridge to agentic systems"
+ },
+ "nodes": [
+  {
+   "id": "hippocampus",
+   "label": "hippocampus",
+   "theme": "A"
+  },
+  {
+   "id": "amygdala",
+   "label": "amygdala",
+   "theme": "A"
+  },
+  {
+   "id": "prefrontal-cortex",
+   "label": "prefrontal cortex",
+   "theme": "A"
+  },
+  {
+   "id": "basal-ganglia",
+   "label": "basal ganglia",
+   "theme": "A"
+  },
+  {
+   "id": "cerebellum",
+   "label": "cerebellum",
+   "theme": "A"
+  },
+  {
+   "id": "neocortex",
+   "label": "neocortex",
+   "theme": "A"
+  },
+  {
+   "id": "thalamus",
+   "label": "thalamus",
+   "theme": "A"
+  },
+  {
+   "id": "default-mode-network",
+   "label": "default mode network",
+   "theme": "A"
+  },
+  {
+   "id": "salience-network",
+   "label": "salience network",
+   "theme": "A"
+  },
+  {
+   "id": "frontoparietal-control-network",
+   "label": "frontoparietal control network",
+   "theme": "A"
+  },
+  {
+   "id": "anterior-cingulate-cortex",
+   "label": "anterior cingulate cortex",
+   "theme": "A"
+  },
+  {
+   "id": "sensory-memory",
+   "label": "sensory memory",
+   "theme": "B"
+  },
+  {
+   "id": "working-memory",
+   "label": "working memory",
+   "theme": "B"
+  },
+  {
+   "id": "long-term-memory",
+   "label": "long-term memory",
+   "theme": "B"
+  },
+  {
+   "id": "episodic-memory",
+   "label": "episodic memory",
+   "theme": "B"
+  },
+  {
+   "id": "semantic-memory",
+   "label": "semantic memory",
+   "theme": "B"
+  },
+  {
+   "id": "procedural-memory",
+   "label": "procedural memory",
+   "theme": "B"
+  },
+  {
+   "id": "emotional-memory",
+   "label": "emotional memory",
+   "theme": "B"
+  },
+  {
+   "id": "prospective-memory",
+   "label": "prospective memory",
+   "theme": "B"
+  },
+  {
+   "id": "schema",
+   "label": "schema",
+   "theme": "B"
+  },
+  {
+   "id": "encoding",
+   "label": "encoding",
+   "theme": "C"
+  },
+  {
+   "id": "systems-consolidation",
+   "label": "systems consolidation",
+   "theme": "C"
+  },
+  {
+   "id": "synaptic-consolidation",
+   "label": "synaptic consolidation",
+   "theme": "C"
+  },
+  {
+   "id": "reconsolidation",
+   "label": "reconsolidation",
+   "theme": "C"
+  },
+  {
+   "id": "retrieval",
+   "label": "retrieval",
+   "theme": "C"
+  },
+  {
+   "id": "forgetting-curve",
+   "label": "forgetting curve",
+   "theme": "C"
+  },
+  {
+   "id": "interference",
+   "label": "interference",
+   "theme": "C"
+  },
+  {
+   "id": "pattern-separation-and-completion",
+   "label": "pattern separation and completion",
+   "theme": "C"
+  },
+  {
+   "id": "memory-replay",
+   "label": "memory replay",
+   "theme": "C"
+  },
+  {
+   "id": "synaptic-plasticity",
+   "label": "synaptic plasticity",
+   "theme": "D"
+  },
+  {
+   "id": "long-term-potentiation",
+   "label": "long-term potentiation",
+   "theme": "D"
+  },
+  {
+   "id": "long-term-depression",
+   "label": "long-term depression",
+   "theme": "D"
+  },
+  {
+   "id": "hebbian-learning",
+   "label": "Hebbian learning",
+   "theme": "D"
+  },
+  {
+   "id": "adult-neurogenesis",
+   "label": "adult neurogenesis",
+   "theme": "D"
+  },
+  {
+   "id": "myelination",
+   "label": "myelination",
+   "theme": "D"
+  },
+  {
+   "id": "synaptic-pruning",
+   "label": "synaptic pruning",
+   "theme": "D"
+  },
+  {
+   "id": "critical-periods",
+   "label": "critical periods",
+   "theme": "D"
+  },
+  {
+   "id": "bdnf",
+   "label": "BDNF",
+   "theme": "D"
+  },
+  {
+   "id": "arousal",
+   "label": "arousal",
+   "theme": "E"
+  },
+  {
+   "id": "stress-response",
+   "label": "stress response",
+   "theme": "E"
+  },
+  {
+   "id": "dopamine-and-reward-prediction-error",
+   "label": "dopamine and reward prediction error",
+   "theme": "E"
+  },
+  {
+   "id": "noradrenaline",
+   "label": "noradrenaline",
+   "theme": "E"
+  },
+  {
+   "id": "fear-conditioning",
+   "label": "fear conditioning",
+   "theme": "E"
+  },
+  {
+   "id": "extinction-learning",
+   "label": "extinction learning",
+   "theme": "E"
+  },
+  {
+   "id": "emotion-regulation",
+   "label": "emotion regulation",
+   "theme": "E"
+  },
+  {
+   "id": "curiosity",
+   "label": "curiosity",
+   "theme": "E"
+  },
+  {
+   "id": "intrinsic-motivation",
+   "label": "intrinsic motivation",
+   "theme": "E"
+  },
+  {
+   "id": "flow-state",
+   "label": "flow state",
+   "theme": "E"
+  },
+  {
+   "id": "test-anxiety",
+   "label": "test anxiety",
+   "theme": "E"
+  },
+  {
+   "id": "yerkes-dodson-curve",
+   "label": "Yerkes-Dodson curve",
+   "theme": "E"
+  },
+  {
+   "id": "self-efficacy",
+   "label": "self-efficacy",
+   "theme": "E"
+  },
+  {
+   "id": "emotional-tagging",
+   "label": "emotional tagging",
+   "theme": "E"
+  },
+  {
+   "id": "attention",
+   "label": "attention",
+   "theme": "F"
+  },
+  {
+   "id": "cognitive-load",
+   "label": "cognitive load",
+   "theme": "F"
+  },
+  {
+   "id": "executive-function",
+   "label": "executive function",
+   "theme": "F"
+  },
+  {
+   "id": "metacognition",
+   "label": "metacognition",
+   "theme": "F"
+  },
+  {
+   "id": "mind-wandering",
+   "label": "mind wandering",
+   "theme": "F"
+  },
+  {
+   "id": "task-switching-cost",
+   "label": "task switching cost",
+   "theme": "F"
+  },
+  {
+   "id": "predictive-coding",
+   "label": "predictive coding",
+   "theme": "F"
+  },
+  {
+   "id": "chunking",
+   "label": "chunking",
+   "theme": "F"
+  },
+  {
+   "id": "automaticity",
+   "label": "automaticity",
+   "theme": "F"
+  },
+  {
+   "id": "transfer-of-learning",
+   "label": "transfer of learning",
+   "theme": "F"
+  },
+  {
+   "id": "expertise",
+   "label": "expertise",
+   "theme": "F"
+  },
+  {
+   "id": "spaced-practice",
+   "label": "spaced practice",
+   "theme": "G"
+  },
+  {
+   "id": "retrieval-practice",
+   "label": "retrieval practice",
+   "theme": "G"
+  },
+  {
+   "id": "interleaving",
+   "label": "interleaving",
+   "theme": "G"
+  },
+  {
+   "id": "elaboration",
+   "label": "elaboration",
+   "theme": "G"
+  },
+  {
+   "id": "dual-coding",
+   "label": "dual coding",
+   "theme": "G"
+  },
+  {
+   "id": "generation-effect",
+   "label": "generation effect",
+   "theme": "G"
+  },
+  {
+   "id": "feedback",
+   "label": "feedback",
+   "theme": "G"
+  },
+  {
+   "id": "deliberate-practice",
+   "label": "deliberate practice",
+   "theme": "G"
+  },
+  {
+   "id": "desirable-difficulties",
+   "label": "desirable difficulties",
+   "theme": "G"
+  },
+  {
+   "id": "method-of-loci",
+   "label": "method of loci",
+   "theme": "G"
+  },
+  {
+   "id": "worked-examples",
+   "label": "worked examples",
+   "theme": "G"
+  },
+  {
+   "id": "self-explanation",
+   "label": "self-explanation",
+   "theme": "G"
+  },
+  {
+   "id": "teaching-others",
+   "label": "teaching others",
+   "theme": "G"
+  },
+  {
+   "id": "sleep",
+   "label": "sleep",
+   "theme": "H"
+  },
+  {
+   "id": "slow-wave-sleep",
+   "label": "slow-wave sleep",
+   "theme": "H"
+  },
+  {
+   "id": "rem-sleep",
+   "label": "REM sleep",
+   "theme": "H"
+  },
+  {
+   "id": "exercise",
+   "label": "exercise",
+   "theme": "H"
+  },
+  {
+   "id": "circadian-rhythm",
+   "label": "circadian rhythm",
+   "theme": "H"
+  },
+  {
+   "id": "napping",
+   "label": "napping",
+   "theme": "H"
+  },
+  {
+   "id": "mindfulness-and-stress-recovery",
+   "label": "mindfulness and stress recovery",
+   "theme": "H"
+  },
+  {
+   "id": "social-learning",
+   "label": "social learning",
+   "theme": "H"
+  },
+  {
+   "id": "context-dependent-memory",
+   "label": "context-dependent memory",
+   "theme": "H"
+  },
+  {
+   "id": "state-dependent-memory",
+   "label": "state-dependent memory",
+   "theme": "H"
+  },
+  {
+   "id": "learning-styles",
+   "label": "learning styles",
+   "theme": "I"
+  },
+  {
+   "id": "ten-percent-of-the-brain",
+   "label": "ten percent of the brain",
+   "theme": "I"
+  },
+  {
+   "id": "left-brain-right-brain",
+   "label": "left-brain right-brain",
+   "theme": "I"
+  },
+  {
+   "id": "brain-training-transfer",
+   "label": "brain training transfer",
+   "theme": "I"
+  },
+  {
+   "id": "multitasking-efficiency",
+   "label": "multitasking efficiency",
+   "theme": "I"
+  },
+  {
+   "id": "rereading-and-highlighting",
+   "label": "rereading and highlighting",
+   "theme": "I"
+  },
+  {
+   "id": "memory-as-a-recording",
+   "label": "memory as a recording",
+   "theme": "I"
+  },
+  {
+   "id": "cramming-works",
+   "label": "cramming works",
+   "theme": "I"
+  },
+  {
+   "id": "sleep-learning",
+   "label": "sleep learning",
+   "theme": "I"
+  },
+  {
+   "id": "critical-age-cutoff",
+   "label": "critical age cutoff",
+   "theme": "I"
+  },
+  {
+   "id": "context-window",
+   "label": "context window",
+   "theme": "J"
+  },
+  {
+   "id": "long-term-memory-store",
+   "label": "long-term memory store",
+   "theme": "J"
+  },
+  {
+   "id": "retrieval-augmented-generation",
+   "label": "retrieval-augmented generation",
+   "theme": "J"
+  },
+  {
+   "id": "agent-reflection-and-consolidation",
+   "label": "agent reflection and consolidation",
+   "theme": "J"
+  },
+  {
+   "id": "attention-mechanism",
+   "label": "attention mechanism",
+   "theme": "J"
+  },
+  {
+   "id": "summarization-and-forgetting",
+   "label": "summarization and forgetting",
+   "theme": "J"
+  },
+  {
+   "id": "reward-and-evaluation-signals",
+   "label": "reward and evaluation signals",
+   "theme": "J"
+  },
+  {
+   "id": "practice-and-curriculum-for-agents",
+   "label": "practice and curriculum for agents",
+   "theme": "J"
+  },
+  {
+   "id": "skills-and-tools",
+   "label": "skills and tools",
+   "theme": "J"
+  },
+  {
+   "id": "agent-self-critique",
+   "label": "agent self-critique",
+   "theme": "J"
+  },
+  {
+   "id": "human-in-the-loop",
+   "label": "human in the loop",
+   "theme": "J"
+  },
+  {
+   "id": "execution-traces",
+   "label": "execution traces",
+   "theme": "J"
+  },
+  {
+   "id": "context-rot",
+   "label": "context rot",
+   "theme": "J"
+  },
+  {
+   "id": "catastrophic-forgetting",
+   "label": "catastrophic forgetting",
+   "theme": "J"
+  }
+ ]
+}

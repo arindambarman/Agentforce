@@ -1,0 +1,494 @@
+{
+ "nodes": [
+  {
+   "id": "context-window",
+   "kind": "analog",
+   "summary": "The context window is the fixed amount of text a language model can read and use at once while producing its next output.",
+   "explain": "A language model processes a bounded sequence of tokens: system prompt, conversation, tool definitions, tool results and its own earlier output. Everything the model can use in a given step must be in that sequence, because it does not otherwise carry state between calls. The limit is set by the model and its serving setup, and longer inputs cost more time and money. Agent engineers therefore treat the window as a budget to be curated rather than a bin to be filled.",
+   "for_learning": "A learner can borrow the idea of a budget: working memory is small, so material should be sequenced, trimmed and offloaded to notes instead of held in mind. Designers of learning can ask what must be in view at each step and remove the rest.",
+   "example": "A coding agent working on a large repository reads only the relevant files into its window for each step instead of loading the whole codebase.",
+   "evidence": "established",
+   "terms": [
+    "context length",
+    "token limit",
+    "prompt window"
+   ],
+   "bridge": {
+    "analog": "working memory",
+    "mapping": "Both hold the information currently available for reasoning, have a hard limit, and force choices about what is kept in view and what is left outside.",
+    "limit": "The window is a literal token buffer that can grow with engineering, is read in parallel, and is wiped between calls, whereas human working memory is a few active items sustained by neural activity and strongly shaped by attention.",
+    "days": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "long-term-memory-store",
+   "kind": "analog",
+   "summary": "A long-term memory store is an external database where an agent saves facts, events or preferences so they outlast a single conversation.",
+   "explain": "A model's weights are fixed at inference time and its window is cleared between sessions, so persistence has to live outside the model. Agent systems write notes, user preferences, summaries or past outcomes to files, key-value stores, relational tables or vector indexes, and read them back when relevant. Design questions include what is worth writing, how entries are keyed, how stale or wrong entries are corrected, and who is allowed to edit them. A poorly governed store can accumulate errors or injected instructions that later influence behavior.",
+   "for_learning": "For a learner, the lesson is that durable memory depends on deliberate saving and good organization, not just on having been exposed to the material. Designers can build in explicit moments to record what matters and to revise old notes.",
+   "example": "A support agent stores that a customer prefers email and later reads that note at the start of a new conversation.",
+   "evidence": "established",
+   "terms": [
+    "agent memory",
+    "persistent memory",
+    "memory store"
+   ],
+   "bridge": {
+    "analog": "long-term memory",
+    "mapping": "Both keep information beyond the current moment of processing, and both separate what is stored from what is currently being used.",
+    "limit": "A store is a database that records items verbatim and can be edited or erased exactly, while human long-term memory is reconstructive, distributed across synapses and changes with every recall.",
+    "days": [
+     22,
+     4
+    ]
+   }
+  },
+  {
+   "id": "retrieval-augmented-generation",
+   "kind": "analog",
+   "summary": "Retrieval-augmented generation fetches relevant documents at question time and places them in the model's context so its answer can draw on them.",
+   "explain": "A retrieval step turns the question into a search, often using embeddings for similarity matching, keyword search or both, over an indexed corpus. The top results are inserted into the prompt and the model generates an answer conditioned on them, ideally with citations. Quality depends on how documents are split, how the index is built, how results are ranked and whether the model actually uses the evidence. In agentic variants the model decides when and what to search, and can search again if the first results are poor.",
+   "for_learning": "The parallel supports a practical point: knowing where to look and being able to cue the right material matters as much as having it stored. Learners can design good retrieval cues, and designers can structure material so it is findable.",
+   "example": "A research agent asked about a company policy searches the policy library, reads three passages and answers with references to them.",
+   "evidence": "established",
+   "terms": [
+    "RAG",
+    "grounded generation",
+    "agentic search"
+   ],
+   "bridge": {
+    "analog": "retrieval",
+    "mapping": "Both bring stored knowledge back into the active workspace in response to a cue, and the quality of the cue largely decides what comes back.",
+    "limit": "Machine retrieval leaves the stored item unchanged and does not strengthen it, whereas human retrieval is reconstructive and itself alters and reinforces the memory.",
+    "days": [
+     7,
+     22
+    ]
+   }
+  },
+  {
+   "id": "agent-reflection-and-consolidation",
+   "kind": "analog",
+   "summary": "Agent reflection is a step where a system reviews past work and writes distilled lessons or summaries into memory for later use.",
+   "explain": "After an episode, a model can be prompted to critique what happened, extract lessons, and store short notes that are loaded in future attempts. Related designs periodically merge, deduplicate or compress many raw memory entries into higher-level summaries. This changes behavior without changing model weights, because the lessons live in text that enters the context later. Results depend on the quality of the feedback available, and reflection without a reliable signal can reinforce mistaken conclusions.",
+   "for_learning": "The parallel suggests that experience becomes useful when it is reviewed and condensed into principles, not merely accumulated. Learners can schedule reflection after practice, and designers can build in time to extract what was learned.",
+   "example": "After failing a task, a coding agent writes a note to use a specific test command first, and the note is loaded in later sessions.",
+   "evidence": "emerging",
+   "caveat": "Reflection techniques are an active research and engineering area and their gains vary by task and by the quality of the feedback signal.",
+   "terms": [
+    "reflexion",
+    "memory consolidation for agents",
+    "lesson extraction"
+   ],
+   "bridge": {
+    "analog": "systems consolidation",
+    "mapping": "Both turn raw recent experience into compact, reusable knowledge in a separate step that happens after the experience itself.",
+    "limit": "Agent consolidation is a deliberate text-processing job run by design, while biological consolidation is a slow, largely unconscious process involving sleep, replay and synaptic change; models have no sleep.",
+    "days": [
+     10,
+     22
+    ]
+   }
+  },
+  {
+   "id": "attention-mechanism",
+   "kind": "analog",
+   "summary": "The attention mechanism lets a transformer weigh every token in its context against the others when computing each representation.",
+   "explain": "In a transformer, each token produces a query, key and value vector, and similarity between queries and keys gives weights that mix the values. This lets the model draw on any earlier part of the input in a data-dependent way, across many parallel heads and layers. The weights are learned during training and computed fresh for every input; they are not a conscious choice. Because the mixing is spread across all tokens, long or cluttered contexts can dilute how well relevant material is used.",
+   "for_learning": "For humans, the parallel highlights that selecting what to process is central to learning, and that clutter competes with the signal. Designers should reduce irrelevant material and make the important element stand out.",
+   "example": "When a model answers a question about a pronoun, attention lets the current position draw heavily on the earlier noun it refers to.",
+   "evidence": "established",
+   "terms": [
+    "self-attention",
+    "transformer attention",
+    "attention heads"
+   ],
+   "bridge": {
+    "analog": "attention",
+    "mapping": "Both select, from a large pool of available input, the parts that most influence ongoing processing.",
+    "limit": "Machine attention is a differentiable weighting computed in parallel over all tokens, not a limited-capacity spotlight, and it has no intention, effort or fatigue.",
+    "days": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "summarization-and-forgetting",
+   "kind": "analog",
+   "summary": "Agent systems compress or discard older context, replacing long histories with summaries to stay within the context window and cost limits.",
+   "explain": "When a conversation or task grows too long, an agent harness can summarize earlier turns, truncate old tool outputs, or drop entries from memory by rules such as recency or relevance. Compression keeps the gist and loses detail, so choices about what to keep matter. Poor summaries can omit a constraint or preserve an error as if it were fact. Explicit memory notes outside the window are often used so key facts survive compaction.",
+   "for_learning": "The parallel reminds learners that forgetting detail is normal and that retaining the gist while losing specifics is a tradeoff. Designers can decide in advance what must be retained and rehearse it.",
+   "example": "A long-running agent replaces forty earlier tool results with a short paragraph and keeps a separate note of the user's requirements.",
+   "evidence": "established",
+   "terms": [
+    "context compaction",
+    "context truncation",
+    "memory pruning"
+   ],
+   "bridge": {
+    "analog": "forgetting curve",
+    "mapping": "Both lose detail over time as a way to manage limited capacity, and what survives tends to be the gist and the items judged important.",
+    "limit": "Agent forgetting is an explicit engineering operation that is chosen and can be audited, whereas human forgetting follows from biological decay and interference and is not under direct control.",
+    "days": [
+     4,
+     22
+    ]
+   }
+  },
+  {
+   "id": "reward-and-evaluation-signals",
+   "kind": "analog",
+   "summary": "Reward and evaluation signals are the scores, graders and preference judgments that tell an agent system whether its output was good.",
+   "explain": "Models are shaped by signals at several stages: training objectives, reinforcement learning from human preferences or verifiable outcomes, and, around deployed agents, evaluation suites with graders that check results or full trajectories. Graders can be code-based, human or model-based, and each has blind spots. A system optimized against a flawed signal can satisfy the metric without meeting the real goal. Good practice is to grade real cases, inspect transcripts and keep humans checking the graders.",
+   "for_learning": "The parallel supports a basic point about learning: improvement needs a signal about the gap between result and goal, and a bad signal teaches the wrong thing. Designers should make feedback accurate, timely and tied to the goal.",
+   "example": "An evaluation suite scores whether a support agent's refund decisions match policy, and a failing case sends the team back to change the prompt.",
+   "evidence": "established",
+   "terms": [
+    "reward model",
+    "graders",
+    "eval metrics",
+    "RLHF"
+   ],
+   "bridge": {
+    "analog": "dopamine and reward prediction error",
+    "mapping": "Both use the gap between an expected and an observed outcome to guide change, and both can be misled when the signal is a poor proxy for the real goal.",
+    "limit": "Reinforcement learning algorithms use a formally related prediction-error idea, but evaluation suites for agents are usually applied by engineers outside the model, and neither dopamine nor motivation is involved.",
+    "days": [
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "practice-and-curriculum-for-agents",
+   "kind": "analog",
+   "summary": "Agent builders improve systems through repeated runs on graded tasks, ordered or selected so that difficulty and coverage steadily expand.",
+   "explain": "Teams build task sets, run the agent on them, read failures, and adjust prompts, tools or training data, then rerun to check for regressions. In training, curricula and synthetic task generators can order problems from easier to harder or focus on cases where the model fails. Coverage matters: tasks must resemble real use, include edge cases, and be kept separate from data used to tune the system, or scores overstate ability. The loop of attempt, feedback and targeted change is the core.",
+   "for_learning": "The parallel reinforces that practice works when it is targeted at weaknesses, graded in difficulty and followed by informative feedback. Designers of learning can borrow the habit of keeping a held-out test of real tasks.",
+   "example": "A team keeps a set of failed customer conversations, fixes the agent, and reruns the whole set each time to confirm nothing else broke.",
+   "evidence": "strong",
+   "caveat": "How much curriculum ordering helps model training is task dependent and still studied.",
+   "terms": [
+    "eval-driven development",
+    "curriculum learning",
+    "iterative evaluation"
+   ],
+   "bridge": {
+    "analog": "deliberate practice",
+    "mapping": "Both improve through repeated attempts on well-chosen tasks with specific feedback, concentrating effort on the current weak spots.",
+    "limit": "Prompt and tool changes do not alter the model's own abilities the way practice reshapes a brain, and an agent has no effort, motivation or fatigue to manage.",
+    "days": [
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "skills-and-tools",
+   "kind": "analog",
+   "summary": "Skills and tools are packaged capabilities such as functions, APIs and instruction sets that an agent can call or load to perform a task.",
+   "explain": "A tool is a described function with typed inputs, which the model can choose to call; the harness runs it and returns the result. Skills or similar bundles package instructions, scripts and reference material that can be loaded when relevant instead of always occupying context. Good tool design uses clear names, narrow purposes and informative error messages. Extra tools add choices and tokens, so poorly scoped tools can make the model select wrongly.",
+   "for_learning": "For learners, the parallel suggests that well-practiced routines free attention for harder problems, and that having a routine ready is different from knowing about it. Designers can package repeated steps into checklists or templates.",
+   "example": "An agent calls a spreadsheet tool with a defined range instead of reasoning through the arithmetic in text.",
+   "evidence": "established",
+   "terms": [
+    "function calling",
+    "tool use",
+    "agent skills",
+    "tool definitions"
+   ],
+   "bridge": {
+    "analog": "procedural memory",
+    "mapping": "Both store reusable how-to capability that can be run without re-deriving the steps each time.",
+    "limit": "Tools are written by developers, run exactly and are shared by copying, while procedural memory is acquired through slow practice, is embodied and fluid, and is hard to transfer to another person.",
+    "days": [
+     2,
+     22
+    ]
+   }
+  },
+  {
+   "id": "agent-self-critique",
+   "kind": "analog",
+   "summary": "Agent self-critique has a model review and revise its own output or plan, sometimes with a separate critic prompt or evaluator step.",
+   "explain": "A generate-then-review loop asks the model, or a second model call, to check a draft against criteria and propose fixes before the result is accepted. It is most reliable when the check has outside evidence such as test results, a calculator or retrieved sources. Without such grounding, a model may miss its own errors or confidently approve flawed work. Designs use bounded iterations and explicit criteria to avoid endless loops.",
+   "for_learning": "The parallel supports teaching learners to check their own work against criteria and to seek outside evidence rather than trusting a sense of fluency. Designers can build self-check prompts that ask for reasons and tests.",
+   "example": "A writing agent drafts a report, checks it against a checklist of required sections, and revises before sending.",
+   "evidence": "emerging",
+   "caveat": "Whether models can reliably correct themselves without external feedback is contested in the research literature.",
+   "terms": [
+    "reflection loop",
+    "evaluator-optimizer",
+    "critic step",
+    "self-refinement"
+   ],
+   "bridge": {
+    "analog": "metacognition",
+    "mapping": "Both monitor the quality of one's own reasoning and use that judgement to decide whether to continue, revise or seek help.",
+    "limit": "A model's self-assessment is text generated by the same process and is not an introspective view of its internal state, while human metacognition draws on feelings of knowing and conscious monitoring.",
+    "days": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "human-in-the-loop",
+   "kind": "analog",
+   "summary": "Human in the loop means people review, approve or correct an agent's actions at defined points, especially risky or hard to reverse ones.",
+   "explain": "Agent systems add checkpoints where a person confirms a plan, approves a sensitive action, answers a question or takes over after escalation. Designers decide where approval is required, what information the reviewer sees, and how decisions are logged for audit. Too many prompts lead to rubber-stamping, while too few leave risky actions unchecked. Human corrections can also be collected as labeled data for later evaluation or improvement.",
+   "for_learning": "The parallel reminds that learners improve fastest with timely feedback from a knowledgeable person who sees the work. Designers can place human checks where errors are costly and make the feedback specific.",
+   "example": "A finance agent prepares a payment but waits for a manager to approve it before anything is sent.",
+   "evidence": "established",
+   "terms": [
+    "human oversight",
+    "approval flow",
+    "escalation",
+    "human review"
+   ],
+   "bridge": {
+    "analog": "feedback",
+    "mapping": "Both rely on an informed outside person who inspects performance and corrects it, so errors are caught that the performer cannot see alone.",
+    "limit": "Oversight is a safeguard that governs actions and can be bypassed by design flaws, and the agent does not internalize the correction unless it is stored or used for training.",
+    "days": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "execution-traces",
+   "kind": "analog",
+   "summary": "Execution traces are recorded logs of every model call, tool call, input and output in an agent run, used to debug and evaluate behavior.",
+   "explain": "A trace captures the sequence of steps, prompts, tool arguments and results, with timing and cost. Engineers read traces to find where a run went wrong, build test cases from real failures, and grade whole trajectories rather than only final answers. Traces can be searched, replayed and compared across versions. They also contain sensitive data, so access and retention need controls.",
+   "for_learning": "For learners, the parallel suggests that keeping a record of what was tried and why supports later review and learning from error. Designers can prompt learners to keep worked-problem logs and review them.",
+   "example": "After a failed task, an engineer opens the trace and sees that the agent called the wrong tool at step four.",
+   "evidence": "established",
+   "terms": [
+    "agent logs",
+    "observability",
+    "spans",
+    "trajectories"
+   ],
+   "bridge": {
+    "analog": "episodic memory",
+    "mapping": "Both preserve a time-ordered record of particular past events that can be revisited to understand what happened and why.",
+    "limit": "A trace is an exact, complete log kept by infrastructure, whereas episodic memory is a partial, reconstructed and fallible recollection experienced from the inside.",
+    "days": [
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "context-rot",
+   "kind": "analog",
+   "summary": "Context rot is the decline in a model's reliability as its context grows long or cluttered with irrelevant, stale or conflicting content.",
+   "explain": "Long inputs can make models less accurate at finding and using specific information, especially when relevant facts are buried among distractors or contradicted by earlier text. In long agent runs, old tool outputs, mistaken assumptions and repeated instructions accumulate. Mitigations include trimming outputs, summarizing, resetting with a clean context, delegating subtasks to subagents with fresh windows, and placing key instructions clearly. The size and shape of the effect varies across models and tasks.",
+   "for_learning": "The parallel suggests that more material in mind is not better: overload and clutter reduce performance. Designers should cut extraneous content and break long tasks into focused sessions.",
+   "example": "An agent hundreds of steps into a task starts ignoring an early instruction until the harness restarts it with a clean summary.",
+   "evidence": "strong",
+   "caveat": "Exact degradation patterns differ by model and task and are measured empirically rather than predicted by a general law.",
+   "terms": [
+    "long-context degradation",
+    "context pollution",
+    "context bloat"
+   ],
+   "bridge": {
+    "analog": "cognitive load",
+    "mapping": "Both describe performance falling when the working set is overloaded with irrelevant or competing material.",
+    "limit": "Context rot is a measured reliability drop in models, not limited neural resources or fatigue, its causes are still studied, and it can vary with the same text in a different position.",
+    "days": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "catastrophic-forgetting",
+   "kind": "analog",
+   "summary": "Catastrophic forgetting is the loss of previously learned abilities when a neural network is further trained on new data or tasks.",
+   "explain": "When all of a network's weights are updated to fit new data, changes that help the new task can overwrite weights important for old ones, since knowledge is stored in shared, distributed parameters. It is a well-documented problem in continual learning. Mitigations include mixing in old data, regularization that protects important weights, adding small separate modules, and keeping knowledge in external memory instead of weights. For deployed agents, fine-tuning a model on a narrow task can degrade other behaviors, so regression tests are used.",
+   "for_learning": "The parallel illustrates why learning new material can hurt old material when they overlap, and why mixing old and new practice helps. Designers can revisit earlier content while adding new content.",
+   "example": "A model fine-tuned heavily on legal text starts performing worse on general coding questions it handled before.",
+   "evidence": "established",
+   "terms": [
+    "catastrophic interference",
+    "continual learning problem"
+   ],
+   "bridge": {
+    "analog": "interference",
+    "mapping": "Both involve new learning disrupting older knowledge that shares the same representational substrate.",
+    "limit": "In networks the loss can be abrupt because shared weights are overwritten, while human interference is usually gradual and partial, and complementary hippocampal and cortical systems are thought to reduce it.",
+    "days": [
+     16,
+     22
+    ]
+   }
+  }
+ ],
+ "links": [
+  {
+   "s": "working-memory",
+   "t": "context-window",
+   "type": "analog_of",
+   "why": "Both are the limited workspace holding what is available for reasoning right now."
+  },
+  {
+   "s": "long-term-memory",
+   "t": "long-term-memory-store",
+   "type": "analog_of",
+   "why": "Both keep information beyond the current episode so it can be reused later."
+  },
+  {
+   "s": "retrieval",
+   "t": "retrieval-augmented-generation",
+   "type": "analog_of",
+   "why": "Both bring stored knowledge back into the active workspace in response to a cue."
+  },
+  {
+   "s": "systems-consolidation",
+   "t": "agent-reflection-and-consolidation",
+   "type": "analog_of",
+   "why": "Both turn recent raw experience into compact, durable knowledge in a separate follow-up step."
+  },
+  {
+   "s": "memory-replay",
+   "t": "agent-reflection-and-consolidation",
+   "type": "analog_of",
+   "why": "Replaying and reviewing past episodes to extract lessons resembles an agent re-reading its logs to write notes."
+  },
+  {
+   "s": "attention",
+   "t": "attention-mechanism",
+   "type": "analog_of",
+   "why": "Both weigh a large pool of input so that the most relevant parts influence processing."
+  },
+  {
+   "s": "forgetting-curve",
+   "t": "summarization-and-forgetting",
+   "type": "analog_of",
+   "why": "Both lose detail over time while keeping the gist, though agents do it by explicit design."
+  },
+  {
+   "s": "dopamine-and-reward-prediction-error",
+   "t": "reward-and-evaluation-signals",
+   "type": "analog_of",
+   "why": "Both use the gap between expected and observed outcomes to drive change in future behavior."
+  },
+  {
+   "s": "deliberate-practice",
+   "t": "practice-and-curriculum-for-agents",
+   "type": "analog_of",
+   "why": "Both improve through targeted repeated attempts on graded tasks followed by specific feedback."
+  },
+  {
+   "s": "procedural-memory",
+   "t": "skills-and-tools",
+   "type": "analog_of",
+   "why": "Both store reusable how-to capability that runs without rederiving the steps."
+  },
+  {
+   "s": "metacognition",
+   "t": "agent-self-critique",
+   "type": "analog_of",
+   "why": "Both monitor the quality of one's own reasoning and decide whether to revise."
+  },
+  {
+   "s": "feedback",
+   "t": "human-in-the-loop",
+   "type": "analog_of",
+   "why": "Both depend on an informed outside person who inspects work and corrects errors."
+  },
+  {
+   "s": "episodic-memory",
+   "t": "execution-traces",
+   "type": "analog_of",
+   "why": "Both preserve a time-ordered record of specific past events that can be revisited."
+  },
+  {
+   "s": "cognitive-load",
+   "t": "context-rot",
+   "type": "analog_of",
+   "why": "Both describe performance degrading when the working set is overloaded with clutter."
+  },
+  {
+   "s": "interference",
+   "t": "catastrophic-forgetting",
+   "type": "analog_of",
+   "why": "Both describe new learning disrupting older knowledge that shares the same representation."
+  },
+  {
+   "s": "retrieval-augmented-generation",
+   "t": "context-window",
+   "type": "supports",
+   "why": "Retrieval places only the relevant passages into the window instead of requiring all knowledge to fit in it."
+  },
+  {
+   "s": "summarization-and-forgetting",
+   "t": "context-window",
+   "type": "supports",
+   "why": "Compressing old history frees room in the window so a long task can continue."
+  },
+  {
+   "s": "agent-reflection-and-consolidation",
+   "t": "long-term-memory-store",
+   "type": "supports",
+   "why": "Reflection produces the distilled notes that get written into the store."
+  },
+  {
+   "s": "execution-traces",
+   "t": "agent-reflection-and-consolidation",
+   "type": "supports",
+   "why": "Recorded traces are the raw material a reflection step reads to draw lessons."
+  },
+  {
+   "s": "execution-traces",
+   "t": "reward-and-evaluation-signals",
+   "type": "supports",
+   "why": "Graders that score trajectories need the step-by-step trace to judge how a result was reached."
+  },
+  {
+   "s": "human-in-the-loop",
+   "t": "reward-and-evaluation-signals",
+   "type": "supports",
+   "why": "Human judgments and corrections provide and calibrate the signals used to grade agent behavior."
+  },
+  {
+   "s": "practice-and-curriculum-for-agents",
+   "t": "reward-and-evaluation-signals",
+   "type": "requires",
+   "why": "Iterating on graded tasks only works if the grading signal is accurate."
+  },
+  {
+   "s": "agent-self-critique",
+   "t": "reward-and-evaluation-signals",
+   "type": "requires",
+   "why": "A critique step is only as reliable as the criteria or outside evidence it checks against."
+  },
+  {
+   "s": "catastrophic-forgetting",
+   "t": "practice-and-curriculum-for-agents",
+   "type": "impairs",
+   "why": "Training on new tasks can erase older abilities, which is why curricula mix in old data and keep regression tests."
+  },
+  {
+   "s": "context-rot",
+   "t": "attention-mechanism",
+   "type": "impairs",
+   "why": "Clutter and distractors in a long context can make the model use relevant tokens less reliably, which is often described as diluted attention."
+  },
+  {
+   "s": "attention-mechanism",
+   "t": "context-window",
+   "type": "requires",
+   "why": "Attention can only weigh tokens that are present in the context window."
+  },
+  {
+   "s": "human-in-the-loop",
+   "t": "skills-and-tools",
+   "type": "supports",
+   "why": "Approval checkpoints make it safer to give an agent tools that take risky or irreversible actions."
+  }
+ ]
+}

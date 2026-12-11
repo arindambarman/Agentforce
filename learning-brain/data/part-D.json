@@ -1,0 +1,299 @@
+{
+ "nodes": [
+  {
+   "id": "synaptic-plasticity",
+   "kind": "process",
+   "summary": "Synaptic plasticity is the ability of connections between neurons to change in strength or structure depending on how they have been used.",
+   "explain": "A synapse is not a fixed wire. Its strength can rise or fall through changes in neurotransmitter release, in the number and properties of receptors on the receiving cell, and in the physical size and number of dendritic spines. Some changes last seconds to minutes, while others are stabilised over hours to days by new protein synthesis and structural remodelling. Plasticity is widely held to be a central cellular basis of learning and memory, although the exact mapping from synaptic change to a specific memory is still being worked out.",
+   "for_learning": "Learning is physically a change in connections, and those changes depend on activity, so material that is actively used and revisited is more likely to be retained. Repetition spread over time, sleep and sensible stress levels all shape whether a change sticks.",
+   "example": "After you practise a new guitar chord shape over several days, the circuits that guide your fingers respond more reliably, and the shape starts to feel easier.",
+   "evidence": "established",
+   "caveat": "The link between changes at individual synapses and the storage of a particular memory is strongly supported but not fully mapped.",
+   "terms": [
+    "neuroplasticity",
+    "synaptic change",
+    "synaptic strength"
+   ],
+   "bridge": null
+  },
+  {
+   "id": "long-term-potentiation",
+   "kind": "mechanism",
+   "summary": "Long-term potentiation is a lasting increase in the strength of a synapse after it has been strongly or repeatedly activated.",
+   "explain": "In the best-studied form, found at many hippocampal synapses, strong activity of the sending cell together with depolarisation of the receiving cell opens NMDA-type glutamate receptors and lets calcium enter. That calcium triggers signalling cascades that add and modify AMPA-type receptors, making the synapse respond more strongly to the same input. The early phase lasts minutes to an hour, and a later phase depends on gene expression and protein synthesis and can last much longer. Several variants exist, and not all depend on NMDA receptors.",
+   "for_learning": "LTP is a leading cellular model of how an experience leaves a trace, and it fits the idea that memories are fragile at first and sturdier later. Spacing study sessions may give the slow, protein-dependent stage time to run, though this link to human study habits is inferred.",
+   "example": "Studying a vocabulary list intensely once may create a quick, fragile change, while returning to it on later days gives the stabilising stage repeated chances to occur.",
+   "evidence": "established",
+   "caveat": "LTP is well demonstrated in slices and animals, but showing that it is the mechanism of a specific natural memory in people is much harder.",
+   "terms": [
+    "LTP",
+    "synaptic potentiation"
+   ],
+   "bridge": null
+  },
+  {
+   "id": "long-term-depression",
+   "kind": "mechanism",
+   "summary": "Long-term depression is a lasting decrease in synaptic strength, which lets circuits weaken unhelpful connections and stay flexible.",
+   "explain": "Often triggered by low-level, prolonged activity or poorly timed input, long-term depression typically involves a smaller, slower rise in calcium that activates different enzymes than LTP does. The usual result is removal of AMPA receptors from the synapse, so the response to the same input becomes weaker. In the cerebellum a distinct form helps adjust motor commands based on error signals. Weakening as well as strengthening keeps circuits from saturating and lets them sharpen what they represent.",
+   "for_learning": "Forgetting and unlearning are not only passive decay; some weakening of connections may be part of how the brain refines what it keeps. Correcting a wrong habit usually means practising a competing, stronger response.",
+   "example": "After you switch to a new route to work, the old route stops coming to mind automatically; weakening of the old pathway is one possible contributor among several.",
+   "evidence": "established",
+   "caveat": "How much specific forgetting in everyday life is due to long-term depression rather than other processes is not settled.",
+   "terms": [
+    "LTD",
+    "synaptic depression"
+   ],
+   "bridge": null
+  },
+  {
+   "id": "hebbian-learning",
+   "kind": "mechanism",
+   "summary": "Hebbian learning is the idea that connections between neurons that are active together tend to strengthen, often summarised as cells that fire together wire together.",
+   "explain": "Donald Hebb proposed that if one cell repeatedly helps to make another cell fire, the connection between them is strengthened. Modern work refines this: timing matters, so in spike-timing-dependent plasticity a sender firing just before a receiver tends to strengthen the synapse, while the reverse order tends to weaken it. LTP and LTD are cellular mechanisms that implement this kind of rule. Pure correlation is not enough in many circuits, and neuromodulators such as dopamine can gate whether a coincidence leads to lasting change.",
+   "for_learning": "Associations form when things are experienced together, so linking new facts to ideas you are already thinking about in the same moment builds useful connections. Practising the exact pairing you need later, such as question and answer, strengthens that pairing.",
+   "example": "Hearing a friend's name every time you see their face repeatedly links the two, so that one starts to bring the other to mind.",
+   "evidence": "strong",
+   "caveat": "Hebb's rule is a useful simplification and real learning also depends on timing, neuromodulators and network context.",
+   "terms": [
+    "fire together wire together",
+    "Hebb's rule",
+    "associative plasticity"
+   ],
+   "bridge": null
+  },
+  {
+   "id": "adult-neurogenesis",
+   "kind": "process",
+   "summary": "Adult neurogenesis is the birth of new neurons in the adult brain, well shown in rodent hippocampus but debated in adult humans.",
+   "explain": "In many adult mammals, neural stem cells in the dentate gyrus of the hippocampus produce new neurons that integrate into local circuits and are thought to help distinguish similar memories. Rodent work links their production to exercise, enrichment and stress. In humans the evidence conflicts: some studies report new hippocampal neurons throughout adult life, while others find very few or none after early childhood, and methods and tissue handling are part of the dispute. Whether any such neurons matter for human learning is unresolved.",
+   "for_learning": "Do not rely on claims that a particular food or habit grows new brain cells in adults. Exercise, sleep and engaging activity are supported for brain health and learning on other grounds, so they are worth doing without depending on neurogenesis as the reason.",
+   "example": "A headline saying a supplement grows new brain cells usually rests on rodent data, which may not carry over to adult humans.",
+   "evidence": "contested",
+   "caveat": "Adult neurogenesis is well established in rodents, but whether it occurs meaningfully in adult humans is actively disputed.",
+   "terms": [
+    "hippocampal neurogenesis",
+    "dentate gyrus neurogenesis"
+   ],
+   "bridge": null
+  },
+  {
+   "id": "myelination",
+   "kind": "process",
+   "summary": "Myelination is the wrapping of axons in a fatty insulating sheath that speeds up and times the transmission of electrical signals.",
+   "explain": "Oligodendrocytes in the brain wrap axons with myelin, which allows nerve impulses to travel much faster and more efficiently than along bare axons. Myelination proceeds from infancy through adolescence and into the twenties in several brain regions, with association areas such as the frontal lobes maturing late. Evidence from animals and some human imaging suggests that activity and skill practice can alter myelin, and that this can affect timing in circuits. Imaging measures of white matter are indirect, so changes seen after training cannot always be attributed to myelin alone.",
+   "for_learning": "Extended, regular practice of a skill may partly work by tuning the speed and timing of signals along the pathways it uses. This fits the everyday experience that complex skills improve over months and years, not days.",
+   "example": "A pianist practising a fast passage daily for months may find the movements becoming smoother and better timed, which could involve changes in white matter among other things.",
+   "evidence": "emerging",
+   "caveat": "Developmental myelination is well established, but how much adult skill learning depends on new myelin in humans is still under study.",
+   "terms": [
+    "white matter",
+    "myelin plasticity"
+   ],
+   "bridge": null
+  },
+  {
+   "id": "synaptic-pruning",
+   "kind": "process",
+   "summary": "Synaptic pruning is the removal of weaker or less-used synapses during development, refining brain circuits rather than simply adding more connections.",
+   "explain": "Early in life the brain forms many more synapses than it will keep, and from childhood through adolescence a large share are eliminated. Connections that are active and well matched to the surrounding circuit tend to be retained, while less active ones are more likely to be removed, with immune-type cells such as microglia involved in clearing them. Pruning is thought to make circuits more efficient and specialised. Disrupted pruning has been proposed as a contributor to some neurodevelopmental conditions, but that link is still under investigation.",
+   "for_learning": "Having fewer connections later is not a loss of ability, because refinement is part of becoming skilled and efficient. Experience in childhood and adolescence helps determine which connections are kept, which is one reason varied, challenging activity in those years matters.",
+   "example": "Young children hear many speech sounds, and over the first years they become better at the distinctions of the languages they hear and worse at others, a change to which pruning may contribute.",
+   "evidence": "strong",
+   "caveat": "The overall pattern is well documented, but the precise rules and the causes of variation between regions and individuals are still being studied.",
+   "terms": [
+    "synapse elimination",
+    "neural pruning"
+   ],
+   "bridge": null
+  },
+  {
+   "id": "critical-periods",
+   "kind": "state",
+   "summary": "Critical periods are developmental windows when experience has an unusually strong and sometimes hard-to-reverse effect on how a brain system is wired.",
+   "explain": "Classic work on the visual system showed that if input from one eye is blocked during a limited early window, vision from that eye can be permanently impaired. Such windows open and close as molecular brakes on plasticity, including changes in inhibitory circuits and structures around neurons, come into place. Many functions, such as language, show sensitive periods in which learning is easier but not impossible later. Some windows can be partly reopened in animals by manipulating those brakes, but this is not a ready clinical tool.",
+   "for_learning": "Early experience such as rich language exposure and correct vision matters a great deal, so problems like uncorrected childhood eye conditions should be treated promptly. For adult learners, the sensitive period idea does not mean learning stops, only that some skills are harder to acquire to native-like levels.",
+   "example": "A child with an untreated lazy eye may lose sharp vision in that eye if it is not corrected in early childhood.",
+   "evidence": "established",
+   "caveat": "Strict critical periods are best supported for basic sensory systems, while for higher functions like language the windows are better described as gradual sensitive periods.",
+   "terms": [
+    "sensitive periods",
+    "developmental windows"
+   ],
+   "bridge": null
+  },
+  {
+   "id": "bdnf",
+   "kind": "factor",
+   "summary": "BDNF is a growth-related protein in the brain that supports the survival of neurons and the synaptic changes thought to underlie learning.",
+   "explain": "Brain-derived neurotrophic factor is released by neurons in an activity-dependent way and acts on receptors such as TrkB to influence synapse growth, dendritic structure and the stabilisation of LTP. In animals, aerobic exercise raises BDNF in the hippocampus, and chronic stress tends to lower it. In humans, blood BDNF levels have been studied as a marker, but they come from several tissues and do not map cleanly onto brain activity. A common gene variant has been studied for links to memory, with inconsistent findings.",
+   "for_learning": "BDNF is one plausible route by which regular exercise and good sleep could support learning, which is a reason to treat them as part of a study routine. Do not treat it as a score you can raise or measure in yourself.",
+   "example": "A student who adds regular brisk walks during exam preparation is doing something that, in animal studies, raises BDNF in the hippocampus.",
+   "evidence": "emerging",
+   "caveat": "Animal evidence for a role in plasticity is strong, but BDNF measured in human blood is an imperfect proxy and causal links to human learning are unproven.",
+   "terms": [
+    "brain-derived neurotrophic factor",
+    "neurotrophin"
+   ],
+   "bridge": null
+  }
+ ],
+ "links": [
+  {
+   "s": "long-term-potentiation",
+   "t": "synaptic-plasticity",
+   "type": "part_of",
+   "why": "LTP is one well-studied form of synaptic plasticity in which a synapse becomes stronger."
+  },
+  {
+   "s": "long-term-depression",
+   "t": "synaptic-plasticity",
+   "type": "part_of",
+   "why": "LTD is the form of synaptic plasticity in which a synapse becomes weaker."
+  },
+  {
+   "s": "long-term-potentiation",
+   "t": "hebbian-learning",
+   "type": "supports",
+   "why": "LTP is the best-known cellular evidence that coincident activity strengthens a connection, as the Hebbian idea proposes."
+  },
+  {
+   "s": "synaptic-plasticity",
+   "t": "encoding",
+   "type": "supports",
+   "why": "Experience-dependent changes in synaptic strength are the physical means by which new information is encoded."
+  },
+  {
+   "s": "long-term-potentiation",
+   "t": "hippocampus",
+   "type": "requires",
+   "why": "The best-characterised forms of LTP and the evidence linking it to memory come largely from hippocampal circuits."
+  },
+  {
+   "s": "long-term-depression",
+   "t": "cerebellum",
+   "type": "supports",
+   "why": "Cerebellar LTD is a classic mechanism by which motor commands are adjusted after errors."
+  },
+  {
+   "s": "long-term-depression",
+   "t": "interference",
+   "type": "impairs",
+   "why": "Weakening competing or outdated connections may reduce interference from older, overlapping memories, though this role is plausible rather than demonstrated."
+  },
+  {
+   "s": "dopamine-and-reward-prediction-error",
+   "t": "hebbian-learning",
+   "type": "supports",
+   "why": "In some circuits dopamine gates whether coincident activity leads to lasting change, so simple correlation alone is not sufficient."
+  },
+  {
+   "s": "hebbian-learning",
+   "t": "catastrophic-forgetting",
+   "type": "analog_of",
+   "why": "Both rest on changing connection strengths, and in artificial networks new training can overwrite earlier weights, a failure that brains probably limit through other mechanisms."
+  },
+  {
+   "s": "exercise",
+   "t": "adult-neurogenesis",
+   "type": "supports",
+   "why": "Running increases the production of new hippocampal neurons in rodents, though human evidence is lacking."
+  },
+  {
+   "s": "exercise",
+   "t": "bdnf",
+   "type": "supports",
+   "why": "Aerobic exercise raises hippocampal BDNF in animals and is linked to higher circulating levels in people."
+  },
+  {
+   "s": "bdnf",
+   "t": "long-term-potentiation",
+   "type": "supports",
+   "why": "BDNF signalling helps stabilise and sustain LTP, linking a growth factor to lasting synaptic change."
+  },
+  {
+   "s": "stress-response",
+   "t": "bdnf",
+   "type": "impairs",
+   "why": "Chronic stress is associated with reduced hippocampal BDNF in animal studies, which may weaken plasticity."
+  },
+  {
+   "s": "stress-response",
+   "t": "adult-neurogenesis",
+   "type": "impairs",
+   "why": "Prolonged stress and high glucocorticoids reduce new neuron production in the rodent hippocampus."
+  },
+  {
+   "s": "slow-wave-sleep",
+   "t": "synaptic-plasticity",
+   "type": "supports",
+   "why": "Sleep is thought to both strengthen selected synapses and downscale others, though how these processes divide up is debated."
+  },
+  {
+   "s": "deliberate-practice",
+   "t": "myelination",
+   "type": "supports",
+   "why": "Extended structured practice may drive activity-dependent myelin changes that tune the timing of skill circuits."
+  },
+  {
+   "s": "myelination",
+   "t": "automaticity",
+   "type": "supports",
+   "why": "Faster, better-timed signalling along trained pathways is one proposed contributor to smooth, effortless skilled performance."
+  },
+  {
+   "s": "myelination",
+   "t": "executive-function",
+   "type": "supports",
+   "why": "Late maturation of frontal white matter, into the twenties, may contribute to the gradual development of planning and self-control, though the evidence is correlational."
+  },
+  {
+   "s": "synaptic-pruning",
+   "t": "expertise",
+   "type": "supports",
+   "why": "Activity-dependent refinement of circuits is one way experience specialises networks, a plausible background for later skill, though a direct role in adult expertise is not shown."
+  },
+  {
+   "s": "critical-periods",
+   "t": "synaptic-pruning",
+   "type": "supports",
+   "why": "Experience during sensitive windows strongly shapes which synapses are kept, so pruning is one route by which these windows reshape circuits."
+  },
+  {
+   "s": "critical-age-cutoff",
+   "t": "critical-periods",
+   "type": "debunks",
+   "why": "Evidence shows that sensitive periods are gradual and that adults keep substantial plasticity, so there is no hard age at which learning ends."
+  },
+  {
+   "s": "critical-age-cutoff",
+   "t": "synaptic-plasticity",
+   "type": "debunks",
+   "why": "Adults continue to show experience-dependent synaptic change, which contradicts the belief that learning stops after childhood."
+  },
+  {
+   "s": "brain-training-transfer",
+   "t": "synaptic-plasticity",
+   "type": "debunks",
+   "why": "Plasticity means the brain adapts mainly to what is practised, which does not imply that training on one task produces broad gains elsewhere."
+  },
+  {
+   "s": "spaced-practice",
+   "t": "long-term-potentiation",
+   "type": "exploits",
+   "why": "In animal and cellular work spaced training yields more lasting potentiation than massed training, a plausible but unproven part of why spacing helps people."
+  },
+  {
+   "s": "critical-periods",
+   "t": "long-term-memory",
+   "type": "supports",
+   "why": "Early sensitive windows plausibly shape the perceptual and language representations on which later learning builds."
+  },
+  {
+   "s": "synaptic-plasticity",
+   "t": "long-term-memory-store",
+   "type": "analog_of",
+   "why": "Changing connection strengths to store information loosely resembles updating stored weights or records in an agent's long-term store."
+  }
+ ]
+}

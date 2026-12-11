@@ -1,0 +1,336 @@
+{
+ "nodes": [
+  {
+   "id": "encoding",
+   "kind": "process",
+   "summary": "Encoding is the set of processes that turns an experience or piece of information into a memory trace that can be stored and later retrieved.",
+   "explain": "Incoming information is represented by patterns of activity across sensory, association and medial temporal regions. The hippocampus binds together the elements of an episode, while prefrontal regions help select and organise what gets processed. Deeper, meaning-based processing generally produces more durable and more retrievable traces than shallow processing of surface features. Whether a later memory test succeeds depends partly on how well the cues at retrieval match what was encoded.",
+   "for_learning": "How you process material at the time of study shapes what you can recall later, so attend to meaning and connect new ideas to what you already know. Passive exposure is a weak form of encoding.",
+   "example": "Asking yourself why a historical treaty failed, and linking it to a cause you already know, encodes it better than copying the dates into your notes.",
+   "evidence": "established",
+   "caveat": "Encoding quality cannot be measured directly; it is inferred from later memory performance, and the depth-of-processing idea has known limits.",
+   "terms": [
+    "memory formation",
+    "acquisition",
+    "levels of processing"
+   ],
+   "bridge": null
+  },
+  {
+   "id": "systems-consolidation",
+   "kind": "process",
+   "summary": "Systems consolidation is the slow reorganisation by which memories initially dependent on the hippocampus become gradually supported by distributed cortical networks.",
+   "explain": "After encoding, the hippocampus is thought to coordinate reactivation of the cortical patterns that represented an experience. Repeated reactivation, particularly during sleep, is proposed to strengthen direct links among cortical areas so that recall depends less on the hippocampus. The process unfolds over days to years. Whether detailed episodic memories ever become fully independent of the hippocampus is disputed, and some accounts propose that the memory is transformed into a more gist-like form.",
+   "for_learning": "Knowledge becomes more stable and better integrated with what you know over time, not instantly. Spreading study over days and protecting sleep gives this process room to work.",
+   "example": "A concept that felt shaky the night you learned it often feels more settled and connected a week later, after several nights of sleep and some review.",
+   "evidence": "strong",
+   "caveat": "The standard model and competing accounts such as multiple trace and trace transformation theory disagree on how long the hippocampus stays involved in detailed memories.",
+   "terms": [
+    "memory consolidation",
+    "standard consolidation model"
+   ],
+   "bridge": {
+    "analog": "Agent reflection and consolidation",
+    "mapping": "Both move recent, raw experience into a more durable store, often by replaying it and distilling it into summaries or general rules.",
+    "limit": "An agent's consolidation is a designed pipeline run on a schedule, while the brain's version is an emergent, biological process with no explicit write step.",
+    "days": []
+   }
+  },
+  {
+   "id": "synaptic-consolidation",
+   "kind": "mechanism",
+   "summary": "Synaptic consolidation is the first few hours of cellular change, involving new protein synthesis, that stabilises a fresh memory at the synapses involved.",
+   "explain": "Learning triggers activity-dependent signalling inside neurons that leads to gene expression and the production of proteins needed to maintain strengthened synapses. Until this has happened, the trace is fragile and can be disrupted, for instance by protein synthesis inhibitors given to animals shortly after training. The process is closely tied to long-term potentiation, the lasting strengthening of synapses. It runs over minutes to hours, far faster than systems consolidation.",
+   "for_learning": "Newly learned material may be more vulnerable soon after study, so where you can, avoid piling heavy, competing mental work or sleep loss straight on top of it. This is a reason to build in breaks and good sleep, not a license to worry about every minute.",
+   "example": "After a focused morning study session, a quiet lunch and an unstressful afternoon are kinder to the new material than rushing straight into learning something very similar.",
+   "evidence": "established",
+   "caveat": "Much of the detailed evidence comes from animal studies and cellular preparations, where protein synthesis inhibitors may also affect retrieval or other processes, so the mapping onto human classroom learning is not settled.",
+   "terms": [
+    "cellular consolidation",
+    "protein-synthesis-dependent consolidation"
+   ],
+   "bridge": null
+  },
+  {
+   "id": "reconsolidation",
+   "kind": "process",
+   "summary": "Reconsolidation is the proposal that retrieving a stored memory can make it temporarily unstable, so it must be restabilised and can be updated in the process.",
+   "explain": "In rodent studies, reactivating a consolidated memory can open a limited window in which disrupting protein synthesis or giving other interventions alters the later memory. The memory is then restabilised, possibly in modified form. This suggests that remembering is a constructive act that can incorporate new information, rather than a read-only playback. Evidence in humans exists but is more mixed, and the conditions that trigger reconsolidation are narrow.",
+   "for_learning": "Recalling something is not neutral and may reshape the memory, though other mechanisms also explain why corrective feedback after a recall attempt helps. Do not assume any simple trick will erase or rewrite memories on demand.",
+   "example": "You recall a wrong answer on a practice quiz, see the correct one straight away, and later recall the corrected version more reliably, which may partly reflect updating at retrieval but is not a demonstrated case of reconsolidation.",
+   "evidence": "contested",
+   "caveat": "Reconsolidation is well documented in animals, but human findings are inconsistent, and the clinical claims of memory editing are not firmly established.",
+   "terms": [
+    "memory updating",
+    "labilisation"
+   ],
+   "bridge": null
+  },
+  {
+   "id": "retrieval",
+   "kind": "process",
+   "summary": "Retrieval is the act of bringing a stored memory back into mind, and it also changes the memory by strengthening or reshaping it.",
+   "explain": "Recall begins with a cue, from the environment or from your own thoughts, that reactivates part of a stored pattern. Hippocampal and cortical circuits then fill in the rest, and prefrontal regions help search, select and check the result. Successful retrieval tends to make that memory easier to retrieve again, which is the basis of the testing effect. Retrieval can also fail even when the memory exists, and errors can be built in during reconstruction.",
+   "for_learning": "Pulling information out of memory often builds more durable learning than simply taking it in again, so practise recalling without looking. The effortful attempt matters even when it fails, provided you check the answer afterwards.",
+   "example": "Closing the textbook and writing down everything you remember about the Krebs cycle, then checking, beats a third read of the chapter.",
+   "evidence": "established",
+   "caveat": "Retrieval success depends heavily on cue quality and context, so failure to recall does not prove the memory is gone.",
+   "terms": [
+    "recall",
+    "remembering",
+    "memory access"
+   ],
+   "bridge": {
+    "analog": "Retrieval-augmented generation",
+    "mapping": "Both use a cue or query to pull relevant stored content into the active workspace before producing an answer.",
+    "limit": "Human retrieval is reconstructive and alters the trace, while a typical retrieval step in a software system returns unchanged stored text.",
+    "days": []
+   }
+  },
+  {
+   "id": "forgetting-curve",
+   "kind": "mechanism",
+   "summary": "The forgetting curve describes how retention of newly learned material drops quickly at first and then more slowly as time passes without review.",
+   "explain": "Ebbinghaus measured his own memory for nonsense syllables and found a steep early loss followed by a flatter tail. Later work confirms the general shape, which is often fitted with power or exponential functions, though the exact rate depends on the material, prior knowledge, how well it was learned and how it is tested. Review, especially by retrieval, slows subsequent forgetting and flattens the curve. Forgetting is not purely decay, since interference and cue failure also contribute.",
+   "for_learning": "Expect to forget a good part of new material soon after learning it, and plan reviews before it has gone. Spaced reviews are an efficient way to work against the curve, and whether intervals should strictly expand is less clear than whether they should be spaced.",
+   "example": "Vocabulary learned on Monday feels fine on Tuesday, shaky by Friday, and mostly gone a month later unless you quiz yourself again.",
+   "evidence": "established",
+   "caveat": "The curve's exact shape and rate vary widely, so any single set of retention percentages should not be taken as universal.",
+   "terms": [
+    "Ebbinghaus curve",
+    "retention curve",
+    "memory decay"
+   ],
+   "bridge": null
+  },
+  {
+   "id": "interference",
+   "kind": "mechanism",
+   "summary": "Interference is forgetting that occurs because other, similar memories compete with the target memory at the time of storage or retrieval.",
+   "explain": "Proactive interference is when older memories disrupt learning or recall of newer ones, and retroactive interference is when newer learning disrupts older memories. The effect is strongest when items are similar and share the same cues, because many traces then become candidates for the same retrieval cue. Activating one competitor can also suppress others. Much everyday forgetting is probably better explained by such competition than by passive decay alone.",
+   "for_learning": "Similar material studied close together can blur, so give confusable topics distinct cues, examples and contrasts. Do not assume a mistake means weak memory; it may be competition between two similar things.",
+   "example": "After learning Spanish, you find yourself reaching for Spanish words when speaking Italian, because the two sets of words compete.",
+   "evidence": "established",
+   "caveat": "It is hard to separate interference from simple decay and cue failure in real-world forgetting, so their relative shares are debated.",
+   "terms": [
+    "proactive interference",
+    "retroactive interference",
+    "competition"
+   ],
+   "bridge": null
+  },
+  {
+   "id": "pattern-separation-and-completion",
+   "kind": "mechanism",
+   "summary": "Pattern separation makes similar experiences into distinct memory representations, while pattern completion rebuilds a whole memory from a partial cue.",
+   "explain": "Computational models and animal studies suggest the dentate gyrus helps make overlapping inputs less similar, while recurrent connections in region CA3 can fill in a stored pattern from an incomplete one. These two functions pull in opposite directions and together let memory be both specific and cue-driven. Human imaging studies find activity consistent with this division, but it is an inference from indirect measures. Aging and some conditions are linked to poorer discrimination between similar items.",
+   "for_learning": "Because the brain must tell similar things apart, studying similar items together with explicit contrasts helps keep them distinct. A small cue can also bring back a whole memory, which is why good retrieval cues matter.",
+   "example": "You can tell where you parked today from where you parked yesterday in the same lot, and a faint smell can bring back an entire childhood kitchen.",
+   "evidence": "strong",
+   "caveat": "The precise roles of dentate gyrus and CA3 in humans rest largely on models, rodent work and indirect imaging, so details remain under study.",
+   "terms": [
+    "dentate gyrus separation",
+    "CA3 completion",
+    "orthogonalisation"
+   ],
+   "bridge": null
+  },
+  {
+   "id": "memory-replay",
+   "kind": "mechanism",
+   "summary": "Memory replay is the reactivation of activity patterns from earlier experience, mostly during rest and sleep, and it is thought to support consolidation.",
+   "explain": "In rodents, hippocampal place cells that fired together during a task tend to fire again in the same or compressed order during later quiet rest and sleep, often during brief sharp-wave ripples. These events are coordinated with cortical sleep oscillations. Disrupting ripples in animals impairs later memory, supporting a causal role. In humans, evidence relies on imaging and on targeted memory reactivation, in which cues linked to learning are replayed during sleep, and it is more indirect.",
+   "for_learning": "Brief rest and sleep after studying probably give the brain time to replay and stabilise what you learned. Following a study session with a few minutes of quiet wakeful rest, rather than immediately checking a phone, may help.",
+   "example": "A rat's hippocampus replays the route through a maze it just ran, and a student's brain may do something similar overnight after learning a sequence of steps.",
+   "evidence": "strong",
+   "caveat": "Replay is well established in rodents, but its causal contribution to human learning is less directly shown, and claims about it in everyday study are tentative.",
+   "terms": [
+    "reactivation",
+    "sharp-wave ripples",
+    "offline replay"
+   ],
+   "bridge": {
+    "analog": "Agent reflection and consolidation",
+    "mapping": "Both re-run past episodes offline, away from live action, so that useful lessons can be extracted and stored.",
+    "limit": "Agent replay is a deliberate re-reading of logs by a model, whereas biological replay is spontaneous activity within the same circuits that stored the experience.",
+    "days": []
+   }
+  }
+ ],
+ "links": [
+  {
+   "s": "encoding",
+   "t": "synaptic-consolidation",
+   "type": "precedes",
+   "why": "A trace must first be formed during encoding before the cellular stabilisation of synaptic consolidation can act on it."
+  },
+  {
+   "s": "synaptic-consolidation",
+   "t": "systems-consolidation",
+   "type": "precedes",
+   "why": "Local synaptic stabilisation over hours comes first and the slower cortical reorganisation over days to years builds on it."
+  },
+  {
+   "s": "memory-replay",
+   "t": "systems-consolidation",
+   "type": "supports",
+   "why": "Repeated reactivation of hippocampal and cortical patterns is the proposed way memories gradually become supported by the cortex."
+  },
+  {
+   "s": "retrieval",
+   "t": "reconsolidation",
+   "type": "precedes",
+   "why": "Reactivating a stored memory through retrieval is the event that is thought to open the window for reconsolidation."
+  },
+  {
+   "s": "interference",
+   "t": "retrieval",
+   "type": "impairs",
+   "why": "When several similar memories share a cue they compete, which slows or blocks recall of the target."
+  },
+  {
+   "s": "interference",
+   "t": "forgetting-curve",
+   "type": "supports",
+   "why": "Competition from similar memories is one reason retention falls over time besides simple decay."
+  },
+  {
+   "s": "pattern-separation-and-completion",
+   "t": "interference",
+   "type": "impairs",
+   "why": "Making similar experiences more distinct reduces the overlap that causes memories to compete."
+  },
+  {
+   "s": "pattern-separation-and-completion",
+   "t": "retrieval",
+   "type": "supports",
+   "why": "Pattern completion lets a partial cue reinstate a whole stored memory."
+  },
+  {
+   "s": "attention",
+   "t": "encoding",
+   "type": "supports",
+   "why": "Information that is attended to is processed more deeply and is encoded more strongly than unattended information."
+  },
+  {
+   "s": "elaboration",
+   "t": "encoding",
+   "type": "exploits",
+   "why": "Linking new material to existing knowledge works because meaning-based processing produces richer, more retrievable traces."
+  },
+  {
+   "s": "long-term-potentiation",
+   "t": "synaptic-consolidation",
+   "type": "supports",
+   "why": "Lasting, protein-dependent strengthening of synapses is thought to be a main cellular change that synaptic consolidation stabilises."
+  },
+  {
+   "s": "systems-consolidation",
+   "t": "hippocampus",
+   "type": "requires",
+   "why": "The hippocampus coordinates the cortical reactivation by which new memories are first stored and gradually reorganised."
+  },
+  {
+   "s": "systems-consolidation",
+   "t": "neocortex",
+   "type": "requires",
+   "why": "Consolidated memories end up supported by distributed neocortical networks, so the process depends on cortical connections strengthening."
+  },
+  {
+   "s": "slow-wave-sleep",
+   "t": "systems-consolidation",
+   "type": "supports",
+   "why": "Slow oscillations and spindles during deep sleep coordinate the hippocampal and cortical reactivation thought to drive consolidation."
+  },
+  {
+   "s": "slow-wave-sleep",
+   "t": "memory-replay",
+   "type": "supports",
+   "why": "Deep sleep provides the oscillatory setting in which hippocampal replay and ripples are coordinated with cortex."
+  },
+  {
+   "s": "memory-replay",
+   "t": "hippocampus",
+   "type": "requires",
+   "why": "Replay events such as sharp-wave ripples are generated in hippocampal circuits."
+  },
+  {
+   "s": "sleep",
+   "t": "synaptic-consolidation",
+   "type": "supports",
+   "why": "Sleep appears to aid the cellular stabilisation of recently learned material, though the exact mechanisms are still being worked out."
+  },
+  {
+   "s": "emotional-tagging",
+   "t": "synaptic-consolidation",
+   "type": "supports",
+   "why": "Emotionally significant events recruit arousal systems that boost the stabilisation of the associated memory."
+  },
+  {
+   "s": "schema",
+   "t": "systems-consolidation",
+   "type": "supports",
+   "why": "New information that fits an existing schema can be integrated into cortical networks faster than unrelated information."
+  },
+  {
+   "s": "memory-as-a-recording",
+   "t": "reconsolidation",
+   "type": "debunks",
+   "why": "If retrieval can reopen and reshape a stored memory, which is suggested but not settled in humans, remembering is reconstruction and not playback of an unchanged recording."
+  },
+  {
+   "s": "retrieval-practice",
+   "t": "retrieval",
+   "type": "exploits",
+   "why": "Practising recall works because each successful retrieval strengthens and makes that memory easier to access again."
+  },
+  {
+   "s": "spaced-practice",
+   "t": "forgetting-curve",
+   "type": "exploits",
+   "why": "Reviewing just as forgetting sets in resets and flattens the curve so material lasts longer."
+  },
+  {
+   "s": "cramming-works",
+   "t": "forgetting-curve",
+   "type": "debunks",
+   "why": "Massed study can help a test the next day but is followed by steep forgetting that spaced review avoids."
+  },
+  {
+   "s": "context-dependent-memory",
+   "t": "retrieval",
+   "type": "supports",
+   "why": "Reinstating features of the learning environment gives cues that match the encoded trace and can modestly improve recall, although the effect is inconsistent."
+  },
+  {
+   "s": "stress-response",
+   "t": "retrieval",
+   "type": "impairs",
+   "why": "High stress hormones at the time of recall can temporarily make it harder to retrieve stored information."
+  },
+  {
+   "s": "adult-neurogenesis",
+   "t": "pattern-separation-and-completion",
+   "type": "supports",
+   "why": "New neurons in the dentate gyrus have been proposed to help discriminate similar experiences, though human evidence is debated."
+  },
+  {
+   "s": "sleep-learning",
+   "t": "encoding",
+   "type": "debunks",
+   "why": "Encoding new unfamiliar material needs attention and wakeful processing, which are largely absent during sleep."
+  },
+  {
+   "s": "retrieval",
+   "t": "retrieval-augmented-generation",
+   "type": "analog_of",
+   "why": "Cue-driven recall of stored content into the active workspace parallels fetching relevant documents into a model's context."
+  },
+  {
+   "s": "memory-replay",
+   "t": "agent-reflection-and-consolidation",
+   "type": "analog_of",
+   "why": "Offline re-running of past episodes to extract lessons parallels an agent reviewing its logs to write durable notes."
+  }
+ ]
+}

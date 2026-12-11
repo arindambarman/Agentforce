@@ -1,0 +1,358 @@
+{
+ "nodes": [
+  {
+   "id": "sensory-memory",
+   "kind": "system",
+   "summary": "Sensory memory briefly holds a rich, raw trace of what the senses just received, long enough for attention to pick out what matters.",
+   "explain": "Each sense keeps a short-lived, high-capacity trace of its input. Visual traces (iconic memory) last well under a second, and sound traces (echoic memory) last a few seconds at most. Little of this trace is processed meaningfully unless attention selects it. Whatever is not selected fades or is overwritten by new input.",
+   "for_learning": "Learning begins with what you attend to, so a distracting environment loses material before any deeper processing can start. Present information in clear, uncluttered form and give yourself time to notice what is important.",
+   "example": "You hear someone say a phone number while you are reading, and for a moment you can still replay the sounds. If you do not turn your attention to it right away, the digits are gone.",
+   "evidence": "established",
+   "caveat": "The classic sensory-store estimates come from laboratory tasks, and the exact durations vary with method and stimulus.",
+   "terms": [
+    "iconic memory",
+    "echoic memory",
+    "sensory register"
+   ],
+   "bridge": null
+  },
+  {
+   "id": "working-memory",
+   "kind": "system",
+   "summary": "Working memory is the small, limited-capacity workspace where you hold and manipulate information for seconds while thinking, reading, or solving a problem.",
+   "explain": "It lets you keep a few items active and work on them, for example while following a sentence or doing mental arithmetic. Models such as Baddeley's include separate stores for verbal and visual information plus a central controller, and others stress that it is focused attention on part of long-term memory. Prefrontal and parietal regions are strongly involved. Capacity is small and varies between people, and information is lost quickly unless it is refreshed.",
+   "for_learning": "Overloading working memory blocks learning, so break complex material into steps and remove irrelevant detail. Offloading to paper, diagrams, or well-learned chunks frees capacity for the new idea.",
+   "example": "When you work out a long sum in your head you lose track of the earlier digits. Writing intermediate results on paper solves this.",
+   "evidence": "established",
+   "caveat": "Its exact structure and capacity limit are debated, and the commonly quoted figure of about seven items is an oversimplification.",
+   "terms": [
+    "short-term memory",
+    "WM",
+    "mental workspace"
+   ],
+   "bridge": {
+    "analog": "Context window of a language model",
+    "mapping": "Both are a bounded workspace holding what is currently in play for the next step of reasoning, and both degrade when overfilled.",
+    "limit": "A context window holds literal tokens with no active refreshing or attentional control, and its size is a fixed technical limit rather than a variable human capacity.",
+    "days": [
+     4,
+     22
+    ]
+   }
+  },
+  {
+   "id": "long-term-memory",
+   "kind": "system",
+   "summary": "Long-term memory stores information over hours to a lifetime, with no known fixed capacity limit, and is organised into several distinct types.",
+   "explain": "It is commonly divided into explicit (declarative) memory, which includes episodic and semantic memory, and implicit memory, which includes procedural skills and some conditioned responses. Storage is distributed across the brain rather than held in one place, with the hippocampus and neocortex central for explicit memories. New memories start as fragile changes in synapses and become more stable through consolidation. Recall is a reconstruction from stored traces and current cues rather than a playback.",
+   "for_learning": "Durable learning means getting material into long-term memory in a form you can later retrieve. Meaningful connections to what you already know and repeated retrieval over time improve access later.",
+   "example": "You still know how to ride a bike, your home address, and the day of your last birthday party. Each is held by a different kind of long-term memory.",
+   "evidence": "established",
+   "caveat": "The boundaries between memory types are useful but not sharp, and the multiple-systems view has critics.",
+   "terms": [
+    "LTM",
+    "permanent memory"
+   ],
+   "bridge": {
+    "analog": "Persistent long-term memory store of an agent",
+    "mapping": "Both keep information beyond the current working step and must be retrieved back into the active workspace to be useful.",
+    "limit": "A database stores records exactly as written, while human memory is distributed, associative, and changes with each recall.",
+    "days": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "episodic-memory",
+   "kind": "system",
+   "summary": "Episodic memory holds personal experiences tied to a particular time and place, letting you mentally relive specific events from your own past.",
+   "explain": "It binds together the what, where, and when of an experience into a single event memory. The hippocampus is essential for forming new episodic memories, and over time such memories come to depend more on neocortical regions. People with hippocampal damage often struggle to form new episodes while retaining skills and some general knowledge. Recalling an episode is a constructive act that can introduce distortions.",
+   "for_learning": "Studying is easier to recall when you can tie material to a vivid event, a place, or a personal example. But memory for the circumstances of learning is also fragile, so do not rely on remembering where or when you read something.",
+   "example": "You remember sitting in a particular lecture hall when the teacher explained a concept using a surprising demonstration. That is an episode, while the concept itself is semantic knowledge.",
+   "evidence": "established",
+   "caveat": "How long the hippocampus remains involved in old episodic memories is still debated.",
+   "terms": [
+    "autobiographical memory",
+    "event memory"
+   ],
+   "bridge": {
+    "analog": "Execution traces and interaction logs",
+    "mapping": "Both record particular past events with their sequence and context so that later behaviour can draw on what happened.",
+    "limit": "Logs are complete and unchanging records, whereas episodic memories are partial, reconstructive, and rewritten on recall.",
+    "days": [
+     17,
+     22
+    ]
+   }
+  },
+  {
+   "id": "semantic-memory",
+   "kind": "system",
+   "summary": "Semantic memory stores general facts, concepts, and word meanings that you know without remembering when or where you learned them.",
+   "explain": "Knowing that Paris is the capital of France or what a triangle is does not require recalling a learning event. Semantic knowledge is thought to rely on distributed networks across the neocortex, with the anterior temporal lobes acting as an important hub. Episodes often turn into semantic knowledge as details of individual events are lost and shared patterns remain. Its organisation by meaning means related ideas are linked and can prime each other.",
+   "for_learning": "Understanding is built by connecting new facts to existing concepts, so organise material by meaning and relationships rather than isolated lists. Retrieval and varied examples help turn context-bound facts into flexible knowledge.",
+   "example": "You know a whale is a mammal, but you cannot recall the day you learned it. The fact is stripped of its original context.",
+   "evidence": "established",
+   "caveat": "Whether semantic and episodic memory are truly separate systems or ends of a continuum is debated.",
+   "terms": [
+    "general knowledge",
+    "factual memory"
+   ],
+   "bridge": {
+    "analog": "Knowledge base used for retrieval-augmented generation",
+    "mapping": "Both hold general facts and meanings detached from any single event and are searched by relevance to a current question.",
+    "limit": "A document store is added to a model from outside and searched on demand, while human semantic memory is built into one integrated network that shapes perception and reasoning.",
+    "days": [
+     22,
+     27
+    ]
+   }
+  },
+  {
+   "id": "procedural-memory",
+   "kind": "system",
+   "summary": "Procedural memory stores learned skills and habits, such as riding a bicycle or typing, which are performed smoothly without conscious recall of the steps.",
+   "explain": "Skills improve gradually through repeated practice, and the knowledge is expressed in performance rather than being stated aloud. It depends on circuits including the basal ganglia and cerebellum, along with motor cortex. Patients with severe amnesia can often still learn new motor skills, which indicates that it is at least partly separable from explicit memory. With practice a skill becomes faster, more accurate, and less demanding of attention.",
+   "for_learning": "Skills need many repetitions of actual performance with feedback, not just reading about the steps. Spreading practice over several sessions and varying conditions usually helps retention and transfer.",
+   "example": "A pianist plays a familiar passage without thinking about each finger, but cannot easily write down which finger hits which key.",
+   "evidence": "established",
+   "caveat": "Explicit and procedural processes often interact early in skill learning, so the separation is not absolute.",
+   "terms": [
+    "skill memory",
+    "motor memory",
+    "habit memory"
+   ],
+   "bridge": {
+    "analog": "Reusable skills and tools of an agent",
+    "mapping": "Both package a capability so it can be invoked quickly without working out the steps again from scratch.",
+    "limit": "Human skills are acquired slowly through practice and are embodied, while an agent's tools are written or configured and can be installed instantly.",
+    "days": [
+     2,
+     13
+    ]
+   }
+  },
+  {
+   "id": "emotional-memory",
+   "kind": "process",
+   "summary": "Emotionally arousing experiences tend to be remembered better and more vividly than neutral ones, with the amygdala modulating how strongly they are stored.",
+   "explain": "Arousal releases stress hormones and neuromodulators such as noradrenaline, and the amygdala influences hippocampal and cortical consolidation of the experience. Central details of an emotional event are often remembered better, while peripheral details may be worse. Emotional memories feel vivid but are not necessarily more accurate. Very intense stress can also disrupt memory and, in some people, produce intrusive recollections.",
+   "for_learning": "Material that connects to something you care about, or that provokes mild interest or surprise, is likely to be remembered better. Do not use anxiety as a tool, because high stress can impair both learning and retrieval.",
+   "example": "You may remember exactly where you were during a frightening event years ago, yet misremember some details of it.",
+   "evidence": "strong",
+   "caveat": "Confidence and vividness do not reliably track accuracy, and effects differ by emotion type and individual.",
+   "terms": [
+    "emotional enhancement of memory"
+   ],
+   "bridge": null
+  },
+  {
+   "id": "prospective-memory",
+   "kind": "process",
+   "summary": "Prospective memory is remembering to carry out an intended action in the future, such as posting a letter or taking medicine at the right time.",
+   "explain": "It requires forming an intention, holding it while doing other things, and then noticing the right moment or cue to act. Event-based tasks are triggered by a cue, while time-based tasks have no external cue and demand self-initiated monitoring. Prefrontal regions, particularly at the frontal pole, appear important. Failures are common, especially when people are busy or the routine is disrupted.",
+   "for_learning": "Do not rely on your intention alone to start a study session or review. Attach the plan to a specific cue, such as a place or an existing habit, and use reminders or calendars.",
+   "example": "You plan to give a friend a book when you see them. Putting the book by the front door cues you at the right moment.",
+   "evidence": "strong",
+   "caveat": "Theories differ on how much it depends on effortful monitoring versus automatic cue detection.",
+   "terms": [
+    "remembering to remember",
+    "intention memory"
+   ],
+   "bridge": {
+    "analog": "Scheduled triggers and durable pending tasks in agents",
+    "mapping": "Both involve holding a future intention and firing it when a condition or time arrives.",
+    "limit": "An agent's scheduler fires reliably by external mechanism, while people must rely on fallible cue detection and attention.",
+    "days": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "schema",
+   "kind": "mechanism",
+   "summary": "A schema is an organised framework of prior knowledge about a type of situation or concept that guides how new information is understood and stored.",
+   "explain": "Schemas let us fill in expected details and interpret new input quickly, such as what usually happens in a restaurant. When new information fits an existing schema it tends to be learned faster, and neocortical and medial prefrontal regions are implicated. Schemas can also cause errors by leading us to remember what typically happens rather than what actually happened. When experience conflicts strongly with a schema it may be revised or a new one formed.",
+   "for_learning": "Prior knowledge is the main aid to new learning, so start by activating what learners already know and link new material to it. Beginners lack schemas, so give them concrete examples and structure before expecting independent reasoning.",
+   "example": "A chess expert quickly takes in a real game position because it fits familiar patterns, but on a random arrangement of the same pieces the advantage largely disappears.",
+   "evidence": "strong",
+   "caveat": "Schema is a broad concept with several definitions, and its neural implementation is still being worked out.",
+   "terms": [
+    "mental model",
+    "knowledge structure",
+    "script"
+   ],
+   "bridge": null
+  }
+ ],
+ "links": [
+  {
+   "s": "sensory-memory",
+   "t": "attention",
+   "type": "requires",
+   "why": "Sensory traces only become usable memories if attention selects them, so the useful role of this store depends on attention."
+  },
+  {
+   "s": "sensory-memory",
+   "t": "working-memory",
+   "type": "precedes",
+   "why": "Attended sensory input is transferred into working memory for active use, while the rest fades."
+  },
+  {
+   "s": "working-memory",
+   "t": "prefrontal-cortex",
+   "type": "requires",
+   "why": "Holding and manipulating information in mind depends on prefrontal circuits working with parietal areas."
+  },
+  {
+   "s": "working-memory",
+   "t": "context-window",
+   "type": "analog_of",
+   "why": "A language model's context window is a bounded workspace for the current step, loosely like working memory."
+  },
+  {
+   "s": "cognitive-load",
+   "t": "working-memory",
+   "type": "impairs",
+   "why": "Excess task demands exhaust the limited capacity of working memory and leave less for learning."
+  },
+  {
+   "s": "chunking",
+   "t": "working-memory",
+   "type": "supports",
+   "why": "Grouping items into familiar units lets the same limited workspace hold more information."
+  },
+  {
+   "s": "working-memory",
+   "t": "encoding",
+   "type": "supports",
+   "why": "Meaningful processing of information while it is held in working memory contributes to encoding, whereas bare rote repetition does little."
+  },
+  {
+   "s": "encoding",
+   "t": "long-term-memory",
+   "type": "precedes",
+   "why": "Encoding creates the initial trace that consolidation then stabilises as long-term memory."
+  },
+  {
+   "s": "episodic-memory",
+   "t": "long-term-memory",
+   "type": "part_of",
+   "why": "Episodic memory is one of the explicit subtypes of long-term memory."
+  },
+  {
+   "s": "semantic-memory",
+   "t": "long-term-memory",
+   "type": "part_of",
+   "why": "Semantic memory is the explicit subtype that holds general facts and concepts."
+  },
+  {
+   "s": "procedural-memory",
+   "t": "long-term-memory",
+   "type": "part_of",
+   "why": "Procedural memory is an implicit subtype of long-term memory expressed through performance."
+  },
+  {
+   "s": "episodic-memory",
+   "t": "hippocampus",
+   "type": "requires",
+   "why": "Forming new episodic memories depends on the hippocampus binding together the elements of an experience."
+  },
+  {
+   "s": "episodic-memory",
+   "t": "semantic-memory",
+   "type": "precedes",
+   "why": "Repeated or consolidated episodes can gradually be abstracted into general knowledge that no longer depends on one event."
+  },
+  {
+   "s": "semantic-memory",
+   "t": "neocortex",
+   "type": "requires",
+   "why": "General knowledge is stored in distributed neocortical networks, with the anterior temporal lobe as a hub."
+  },
+  {
+   "s": "semantic-memory",
+   "t": "retrieval-augmented-generation",
+   "type": "analog_of",
+   "why": "Looking up general facts from an external store at question time loosely mirrors how semantic knowledge is retrieved."
+  },
+  {
+   "s": "procedural-memory",
+   "t": "basal-ganglia",
+   "type": "requires",
+   "why": "Learning habits and sequences of actions relies on basal ganglia circuits."
+  },
+  {
+   "s": "procedural-memory",
+   "t": "cerebellum",
+   "type": "requires",
+   "why": "Fine-tuning and timing of learned movements depends on the cerebellum."
+  },
+  {
+   "s": "deliberate-practice",
+   "t": "procedural-memory",
+   "type": "supports",
+   "why": "Focused, repeated practice with feedback gradually builds and refines skills held in procedural memory."
+  },
+  {
+   "s": "procedural-memory",
+   "t": "automaticity",
+   "type": "supports",
+   "why": "As skills are consolidated they run with less conscious effort, which is automaticity."
+  },
+  {
+   "s": "procedural-memory",
+   "t": "skills-and-tools",
+   "type": "analog_of",
+   "why": "A packaged skill that an agent can invoke without re-deriving the steps resembles a practised procedure."
+  },
+  {
+   "s": "emotional-tagging",
+   "t": "emotional-memory",
+   "type": "supports",
+   "why": "Emotional arousal marks experiences as important so that they are stored more strongly."
+  },
+  {
+   "s": "noradrenaline",
+   "t": "emotional-memory",
+   "type": "supports",
+   "why": "Noradrenaline released during arousal enhances the storage of emotionally significant events."
+  },
+  {
+   "s": "prospective-memory",
+   "t": "prefrontal-cortex",
+   "type": "requires",
+   "why": "Maintaining an intention and noticing the moment to act engages prefrontal regions."
+  },
+  {
+   "s": "prospective-memory",
+   "t": "executive-function",
+   "type": "requires",
+   "why": "Holding an intention while busy and switching to it at the right time uses executive control."
+  },
+  {
+   "s": "schema",
+   "t": "encoding",
+   "type": "supports",
+   "why": "New information that fits an existing schema is encoded faster and more meaningfully."
+  },
+  {
+   "s": "schema",
+   "t": "neocortex",
+   "type": "requires",
+   "why": "Schemas are thought to be stored in neocortical networks, including medial prefrontal regions."
+  },
+  {
+   "s": "expertise",
+   "t": "schema",
+   "type": "requires",
+   "why": "Expert performance rests on large stores of well-organised domain schemas built through experience."
+  },
+  {
+   "s": "memory-as-a-recording",
+   "t": "episodic-memory",
+   "type": "debunks",
+   "why": "Episodic recall is a reconstruction that can be distorted, not a faithful playback of events."
+  }
+ ]
+}

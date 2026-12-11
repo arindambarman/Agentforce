@@ -1,0 +1,418 @@
+{
+ "nodes": [
+  {
+   "id": "spaced-practice",
+   "kind": "strategy",
+   "summary": "Spreading study of the same material across separate sessions, instead of one block, produces more durable memory for the same total study time.",
+   "explain": "Each time material is revisited after some forgetting, retrieval is effortful and the memory trace is re-strengthened, which slows later forgetting. Spacing may also let consolidation, including sleep-dependent processes, act between sessions, and it varies the context in which the item is encoded. The benefit shows up mainly on delayed tests; immediate performance after massed study can look equal or better. Longer gaps tend to help longer retention, within limits.",
+   "for_learning": "Split study into several shorter sessions over days or weeks rather than one marathon, and plan revisits before material is fully forgotten. Expect it to feel less fluent than cramming, which is normal and not a sign of failure.",
+   "example": "Instead of three hours of vocabulary the night before an exam, practise 30 minutes on each of six evenings, revisiting older words each time.",
+   "evidence": "established",
+   "caveat": "The best gap depends on how long you need to remember; the exact optimal schedule is not settled and expanding versus equal gaps show mixed results.",
+   "terms": [
+    "distributed practice",
+    "spacing effect"
+   ],
+   "bridge": null
+  },
+  {
+   "id": "retrieval-practice",
+   "kind": "strategy",
+   "summary": "Actively recalling information from memory, rather than re-reading it, strengthens memory and makes later recall more likely, even without feedback.",
+   "explain": "Retrieving a memory is not a passive readout: it changes the trace, making it easier to access again and often more resistant to forgetting. Successful but effortful retrieval gives larger gains than easy retrieval, and attempts that fail can still help when followed by correct answers. Benefits are well replicated across ages, materials and delayed tests, and they combine with spacing. Retrieval also gives learners honest information about what they do not yet know.",
+   "for_learning": "Close the book and write or say what you remember, use flashcards or practice questions, then check the answers. Low-stakes self-testing is more useful than recognising familiar text on a page.",
+   "example": "After reading a chapter, a student writes down everything she can recall from it on a blank page, then compares with the text to fill gaps.",
+   "evidence": "established",
+   "caveat": "Gains are largest for the tested material and weaker for transfer to quite different tasks; the mechanisms (strengthened cues, elaborated traces, reconsolidation-like updating) are still debated.",
+   "terms": [
+    "testing effect",
+    "retrieval-based learning",
+    "active recall"
+   ],
+   "bridge": null
+  },
+  {
+   "id": "interleaving",
+   "kind": "strategy",
+   "summary": "Mixing different problem types or topics within a study session, rather than blocking one type at a time, often improves later discrimination and retention.",
+   "explain": "When types are blocked, learners can repeat the same procedure without deciding which one applies. Interleaving forces them to choose a strategy each time, which strengthens the contrast between categories, and it also spaces repetitions of each type. Gains are best documented for category learning and mathematics problem solving, and they usually appear on delayed tests even though practice feels harder and more error-prone.",
+   "for_learning": "When practising problem types that look similar but need different methods, shuffle them rather than finishing one set at a time. Use blocking first only if you are brand new to a procedure and need to grasp it at all.",
+   "example": "A student revising physics mixes projectile, energy and momentum problems in one set, so she must decide which principle fits before solving.",
+   "evidence": "strong",
+   "caveat": "Effects are less consistent for materials with very dissimilar topics or for novices with little prior knowledge, and part of the benefit may come simply from spacing.",
+   "terms": [
+    "mixed practice",
+    "varied practice"
+   ],
+   "bridge": null
+  },
+  {
+   "id": "elaboration",
+   "kind": "strategy",
+   "summary": "Linking new material to what you already know by asking how and why, adding meaningful connections that make it easier to retrieve later.",
+   "explain": "Elaboration builds additional links between a new item and existing knowledge, so there are more retrieval routes to it. Questions such as why a fact is true, or how it relates to a familiar case, push learners to process meaning rather than surface form. Deeper semantic processing is a long-standing finding in memory research. Quality matters: accurate, relevant connections help, while mistaken or irrelevant ones may not.",
+   "for_learning": "Ask why and how as you study, relate each idea to an example from your own experience, and connect it to earlier topics. Check that your explanations are correct against the source.",
+   "example": "Learning that the hippocampus supports new memories, a student asks why damage there would spare old childhood memories and links it to a patient case from her textbook.",
+   "evidence": "strong",
+   "caveat": "Benefits depend on prior knowledge and on the accuracy of the elaborations; learners with little background may generate weak or wrong ones.",
+   "terms": [
+    "elaborative interrogation",
+    "elaborative encoding",
+    "depth of processing"
+   ],
+   "bridge": null
+  },
+  {
+   "id": "dual-coding",
+   "kind": "strategy",
+   "summary": "Presenting or encoding information in both verbal and visual forms can support understanding and recall, when the picture is relevant to the content.",
+   "explain": "Dual coding theory proposes that verbal and imagery systems form separate but connected representations, so information coded in both has more routes to retrieval. Related multimedia research suggests that well-matched words and pictures can aid learning, partly by using both visual and verbal channels of working memory. Benefits depend on the visual actually carrying meaning, such as a diagram of a process, and decorative images add little or can distract.",
+   "for_learning": "Pair explanations with a simple diagram, timeline or sketch you draw yourself, and try to describe the picture in words from memory. Use it where structure or spatial relations matter.",
+   "example": "A student studying the cardiac cycle draws the heart with labelled arrows for blood flow, then covers the labels and explains each step aloud.",
+   "evidence": "emerging",
+   "caveat": "The scope is narrower than often claimed: gains depend on content, learner expertise and design, and it is not the same as matching teaching to a supposed visual learning style.",
+   "terms": [
+    "dual coding theory",
+    "drawing",
+    "visualisation",
+    "multimedia learning"
+   ],
+   "bridge": null
+  },
+  {
+   "id": "generation-effect",
+   "kind": "strategy",
+   "summary": "Information you produce yourself, such as completing a word or solving a problem, is typically remembered better than information you only read.",
+   "explain": "Generating an answer requires active processing of cues and relevant knowledge, which creates stronger and more distinctive traces than reading the finished item. The effect has been shown with word fragments, problem solving and self-made examples. Even failed attempts before seeing the answer can improve later learning of that answer, probably by activating related knowledge and highlighting what is missing.",
+   "for_learning": "Try to produce an answer, a definition or a solution before looking it up, and make your own examples. Follow up with the correct answer so errors are not retained.",
+   "example": "Before reading the worked solution to a statistics problem, a student attempts the problem first, then compares her steps with the solution.",
+   "evidence": "strong",
+   "caveat": "The effect is reliable for simple materials but weaker or absent for complex material when learners have little knowledge and generation overloads them.",
+   "terms": [
+    "self-generated learning",
+    "production effect",
+    "pre-testing effect"
+   ],
+   "bridge": null
+  },
+  {
+   "id": "feedback",
+   "kind": "strategy",
+   "summary": "Information about how your performance compares with a target, delivered in a usable way, helps correct errors and guide improvement.",
+   "explain": "Feedback allows learners to detect and correct mistakes and to confirm correct answers, including ones they were unsure of. It also acts as a teaching signal: outcomes that differ from expectation drive learning, in line with prediction-error accounts. Its effects vary widely with content and timing. Feedback focused on the task and how to improve is generally more useful than praise or comments about the person, and it works best when the learner has attempted the task first.",
+   "for_learning": "Seek specific, timely information on what was wrong and how to fix it, after you have made a genuine attempt. Pay special attention to errors you were confident about.",
+   "example": "A language learner writes a short paragraph, gets corrections with explanations from a tutor, and rewrites the paragraph using them.",
+   "evidence": "strong",
+   "caveat": "Reviews show a wide spread of effects, including some negative ones, so the form, timing and learner reaction matter; the best timing (immediate versus delayed) depends on the task.",
+   "terms": [
+    "corrective feedback",
+    "knowledge of results"
+   ],
+   "bridge": {
+    "analog": "reward and evaluation signals",
+    "mapping": "Graders, evals and scored outcomes tell an agent system how far its output is from a target, and that signal is used to adjust prompts, tools or policies.",
+    "limit": "Human learners must interpret feedback with motivation and emotion, whereas an evaluation signal changes a system only if engineers wire it into a revision step.",
+    "days": [
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "deliberate-practice",
+   "kind": "strategy",
+   "summary": "Focused, effortful practice on specific weaknesses with clear goals and expert-guided feedback, proposed as a driver of skill improvement in fields with established training methods.",
+   "explain": "Deliberate practice breaks a skill into parts, targets the ones just beyond current ability, repeats them with attention, and uses immediate feedback, often from a coach. It aims to build mental representations and chunks that support faster, more accurate performance. It differs from simply repeating a task or playing for fun, which can leave performance plateaued at automatic but mediocre level.",
+   "for_learning": "Pick a specific sub-skill you do poorly, set a concrete goal for each session, get feedback from a teacher or recording, and stop when attention fades. Quantity alone does not replace this kind of targeted work.",
+   "example": "A pianist isolates the two bars she keeps fumbling, plays them slowly with a metronome and recording, and speeds up only when they are clean.",
+   "evidence": "contested",
+   "caveat": "The concept was developed for domains such as music, chess and sport; practice clearly matters, but meta-analyses suggest it explains only part of individual differences in performance, and the claim that it is the main cause of expertise is disputed.",
+   "terms": [
+    "purposeful practice",
+    "Ericsson's framework"
+   ],
+   "bridge": {
+    "analog": "practice and curriculum for agents",
+    "mapping": "Training agents on targeted tasks of rising difficulty with scored outcomes parallels practising weak sub-skills with feedback.",
+    "limit": "A language-model agent does not tire or lose motivation, and its capabilities change by retraining or prompt revision rather than by gradual neural adaptation.",
+    "days": [
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "desirable-difficulties",
+   "kind": "strategy",
+   "summary": "Conditions that make learning feel harder in the short term, such as spacing and testing, can improve long-term retention and transfer.",
+   "explain": "The term describes learning conditions that slow apparent progress but increase durable learning, such as spacing, interleaving, retrieval and generation. Effort in these cases engages processes that strengthen and organise memory. Because performance during practice and long-term learning can diverge, learners tend to judge easier methods as more effective than they are. Difficulty only helps when the learner can succeed with reasonable effort.",
+   "for_learning": "Prefer methods that require recall and decisions over smooth re-reading, and use delayed results rather than how fluent practice feels to judge them. Reduce the difficulty if you are failing most attempts.",
+   "example": "A learner notices that flashcards feel slower and more frustrating than highlighting, yet scores better on a test a week later.",
+   "evidence": "strong",
+   "caveat": "Not every difficulty is desirable: excessive or unrelated difficulty, such as hard-to-read text, can harm learning, and a low-knowledge learner may need more support.",
+   "terms": [
+    "productive struggle",
+    "effortful learning"
+   ],
+   "bridge": null
+  },
+  {
+   "id": "method-of-loci",
+   "kind": "strategy",
+   "summary": "A memory technique that places items to remember at ordered locations in a familiar place, then recalls them by mentally walking the route.",
+   "explain": "The learner turns each item into a vivid image and attaches it to a sequence of well-known locations, such as rooms in a home. Recalling the route provides ordered cues, and imagery plus spatial context make items distinctive. Training studies show large gains for ordered lists in memory competitors and in novices after practice. Such gains are specific to the trained type of material.",
+   "for_learning": "Use it for lists in a fixed order, such as steps, speech points or terms to memorise, when verbatim recall is needed. It takes practice to set up and it does not build deep understanding by itself.",
+   "example": "To remember a shopping list, someone imagines a loaf of bread on the doormat, eggs on the hall table and milk poured over the sofa.",
+   "evidence": "strong",
+   "caveat": "It works well for arbitrary ordered lists but has narrow transfer to understanding concepts or to general memory ability.",
+   "terms": [
+    "memory palace",
+    "mind palace",
+    "mnemonic technique"
+   ],
+   "bridge": null
+  },
+  {
+   "id": "worked-examples",
+   "kind": "strategy",
+   "summary": "Studying a fully solved problem step by step helps novices learn a procedure faster than solving the same problems unaided.",
+   "explain": "Novices solving problems unaided use limited working memory on search for a solution, leaving little capacity for learning the underlying structure. A worked example removes search, so attention goes to the steps and principles, helping build schemas. The benefit fades as expertise grows, a pattern called the expertise reversal effect, and fading the steps gradually or alternating examples with problems helps the shift to independent work.",
+   "for_learning": "When starting something new, study several solved examples and explain each step to yourself before attempting problems. Move to problems with partial steps, then full problems, as you become comfortable.",
+   "example": "A beginner in algebra reads three fully solved equations with notes on each step before trying a similar one with the last step left blank.",
+   "evidence": "strong",
+   "caveat": "Effects are strongest for novices in well-structured domains such as mathematics and programming, and they reverse or vanish for more experienced learners.",
+   "terms": [
+    "worked example effect",
+    "example-based learning"
+   ],
+   "bridge": {
+    "analog": "few-shot examples in prompts",
+    "mapping": "Showing complete solved examples in a prompt guides a model toward a procedure or format, much as a worked example shows a novice the steps.",
+    "limit": "A model does not build a lasting schema from prompt examples, since they influence only the current context unless training changes weights.",
+    "days": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "self-explanation",
+   "kind": "strategy",
+   "summary": "Explaining to yourself why each step or fact is true, as you study, supports deeper understanding and better transfer.",
+   "explain": "Learners who generate explanations while studying text or examples integrate new information with prior knowledge, notice gaps and repair faulty mental models. It combines elaboration with monitoring of understanding. Trained or prompted self-explanation improves learning in many studies, particularly of worked examples and science texts, although the quality of the explanations matters.",
+   "for_learning": "After each step or paragraph, ask yourself why it follows and what principle justifies it, and say or write the answer. If you cannot explain it, that marks something to revisit.",
+   "example": "While reading a proof, a student pauses after each line to state which rule allows it, and flags the line she cannot justify.",
+   "evidence": "strong",
+   "caveat": "Benefits depend on explanation quality and prior knowledge, and it takes more time than reading, so it is not always efficient.",
+   "terms": [
+    "explaining to oneself",
+    "think-aloud explaining"
+   ],
+   "bridge": {
+    "analog": "agent self-critique",
+    "mapping": "An agent that reviews and explains its own reasoning or output can catch errors and revise before acting, as a learner finds gaps by explaining.",
+    "limit": "A model critiquing its own output can repeat the same blind spots, and its stated reasoning is not necessarily a faithful account of its internal process.",
+    "days": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "teaching-others",
+   "kind": "strategy",
+   "summary": "Preparing to teach and explaining material to others can improve your own understanding and memory of it.",
+   "explain": "Preparing to teach pushes learners to organise material, pick out key points and retrieve it without notes, which engages retrieval and elaboration. Explaining to a real or imagined listener, and answering questions, can expose gaps. Studies show that expecting to teach can improve learning of text, with the benefit seen mainly when teaching involves real explanation and retrieval rather than just reading it aloud.",
+   "for_learning": "After studying, explain the topic from memory to a peer, a friend or an empty chair, and handle questions without looking. Note where you stumble and go back to those parts.",
+   "example": "A student who expects to tutor a classmate on enzyme kinetics organises the key ideas, then explains them without notes and fixes the parts he could not explain.",
+   "evidence": "emerging",
+   "caveat": "Much of the benefit appears to come from retrieval and explanation, which can also be done alone, effects are modest, and the evidence for peer teaching depends on the quality of the interaction.",
+   "terms": [
+    "protege effect",
+    "learning by teaching",
+    "Feynman technique"
+   ],
+   "bridge": null
+  }
+ ],
+ "links": [
+  {
+   "s": "spaced-practice",
+   "t": "forgetting-curve",
+   "type": "exploits",
+   "why": "Reviewing material at intervals interrupts the decay described by the forgetting curve and flattens its later course."
+  },
+  {
+   "s": "spaced-practice",
+   "t": "retrieval",
+   "type": "exploits",
+   "why": "Each spaced revisit forces a partly forgotten item to be retrieved, and this effortful retrieval strengthens the memory."
+  },
+  {
+   "s": "spaced-practice",
+   "t": "systems-consolidation",
+   "type": "exploits",
+   "why": "Gaps between sessions, especially ones containing sleep, may give consolidation time to stabilise and reorganise the memory, though this is one proposed contributor among several."
+  },
+  {
+   "s": "retrieval-practice",
+   "t": "retrieval",
+   "type": "exploits",
+   "why": "Retrieving a memory is itself a learning event, not just a readout, so each successful recall makes later recall easier."
+  },
+  {
+   "s": "retrieval-practice",
+   "t": "reconsolidation",
+   "type": "exploits",
+   "why": "A retrieved memory may become briefly labile and be restabilised, one proposed account of the lasting benefit of testing that remains debated."
+  },
+  {
+   "s": "retrieval-practice",
+   "t": "metacognition",
+   "type": "supports",
+   "why": "Attempting recall shows learners what they do and do not know, which improves their judgments about what to restudy."
+  },
+  {
+   "s": "interleaving",
+   "t": "interference",
+   "type": "exploits",
+   "why": "Mixing similar categories makes learners confront and resolve confusable items, which trains discrimination between them."
+  },
+  {
+   "s": "elaboration",
+   "t": "encoding",
+   "type": "exploits",
+   "why": "Adding meaningful connections during study makes encoding richer and gives later recall more cues."
+  },
+  {
+   "s": "elaboration",
+   "t": "schema",
+   "type": "supports",
+   "why": "Linking new facts to existing knowledge fits them into schemas and extends those structures."
+  },
+  {
+   "s": "dual-coding",
+   "t": "working-memory",
+   "type": "exploits",
+   "why": "Verbal and visual information are handled partly by separate working-memory channels, so matched words and pictures can share the load."
+  },
+  {
+   "s": "dual-coding",
+   "t": "episodic-memory",
+   "type": "supports",
+   "why": "Imagery can add a second, distinctive route to recall of what was studied, though the benefit depends on the visual carrying relevant content."
+  },
+  {
+   "s": "generation-effect",
+   "t": "encoding",
+   "type": "exploits",
+   "why": "Producing the answer yourself engages deeper, more distinctive processing at encoding than reading it."
+  },
+  {
+   "s": "generation-effect",
+   "t": "curiosity",
+   "type": "supports",
+   "why": "Attempting a question before seeing the answer can create a knowledge gap that draws attention to the correct answer."
+  },
+  {
+   "s": "feedback",
+   "t": "dopamine-and-reward-prediction-error",
+   "type": "exploits",
+   "why": "Outcomes that differ from expectation produce prediction-error signals that are thought to drive learning."
+  },
+  {
+   "s": "feedback",
+   "t": "metacognition",
+   "type": "supports",
+   "why": "Specific feedback corrects over-confident or inaccurate judgments about your own performance."
+  },
+  {
+   "s": "feedback",
+   "t": "deliberate-practice",
+   "type": "supports",
+   "why": "Expert feedback is what lets focused repetition target real weaknesses instead of reinforcing errors."
+  },
+  {
+   "s": "deliberate-practice",
+   "t": "expertise",
+   "type": "supports",
+   "why": "Sustained focused practice builds the representations and chunks that characterise expert performance."
+  },
+  {
+   "s": "deliberate-practice",
+   "t": "chunking",
+   "type": "exploits",
+   "why": "Targeted practice assembles small pieces into larger units that can be handled as one item."
+  },
+  {
+   "s": "desirable-difficulties",
+   "t": "metacognition",
+   "type": "impairs",
+   "why": "Because harder methods feel less effective, learners can misjudge which methods are working and drift toward easier but weaker ones."
+  },
+  {
+   "s": "method-of-loci",
+   "t": "hippocampus",
+   "type": "exploits",
+   "why": "Using spatial routes as cues draws on place and scene memory, in which the hippocampus is heavily implicated."
+  },
+  {
+   "s": "worked-examples",
+   "t": "cognitive-load",
+   "type": "exploits",
+   "why": "Showing the solution removes search, which lowers extraneous load for novices and frees capacity for learning."
+  },
+  {
+   "s": "worked-examples",
+   "t": "schema",
+   "type": "supports",
+   "why": "Studying solved steps helps novices build organised schemas for problem types."
+  },
+  {
+   "s": "self-explanation",
+   "t": "metacognition",
+   "type": "supports",
+   "why": "Trying to explain each step reveals gaps in understanding that would otherwise go unnoticed."
+  },
+  {
+   "s": "self-explanation",
+   "t": "elaboration",
+   "type": "part_of",
+   "why": "Self-explanation is a particular form of elaboration in which the learner generates reasons and connections."
+  },
+  {
+   "s": "teaching-others",
+   "t": "retrieval-practice",
+   "type": "exploits",
+   "why": "Explaining without notes requires recalling the material, which gives retrieval practice benefits."
+  },
+  {
+   "s": "worked-examples",
+   "t": "self-explanation",
+   "type": "supports",
+   "why": "Worked examples teach best when learners explain each step, since explaining turns reading into understanding."
+  },
+  {
+   "s": "retrieval-practice",
+   "t": "desirable-difficulties",
+   "type": "part_of",
+   "why": "Effortful recall is a main example of a condition that slows apparent progress but improves long-term memory."
+  },
+  {
+   "s": "method-of-loci",
+   "t": "encoding",
+   "type": "exploits",
+   "why": "Binding each item to a vivid image at a distinct place makes encoding more elaborate and distinctive, giving ordered cues for later recall."
+  },
+  {
+   "s": "teaching-others",
+   "t": "social-learning",
+   "type": "exploits",
+   "why": "Explaining to a real audience, whose questions shape the explanation, draws on social learning, although an imagined audience also gives some benefit."
+  },
+  {
+   "s": "interleaving",
+   "t": "desirable-difficulties",
+   "type": "part_of",
+   "why": "Interleaving is a standard example of a condition that feels harder and slows practice performance but tends to improve delayed test results."
+  }
+ ]
+}
