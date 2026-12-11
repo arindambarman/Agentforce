@@ -1,0 +1,469 @@
+{
+ "day": 12,
+ "title": "Subagents and delegation contracts",
+ "hook": "A lead agent told three subagents to look into pricing. Two returned overlapping 20k-token dumps and the third answered a different question. The lead burned its context reading, then reasoned badly over a pile it could not finish.",
+ "sections": [
+  {
+   "h": "Isolation is the feature",
+   "p": [
+    "A subagent is a fresh model loop with its own context window, started by a lead agent to complete one bounded subtask. The point is not parallelism, although you often get it. The point is **context isolation**: the subagent can read twenty pages, run forty searches and chase three dead ends without any of that debris entering the lead's window. The lead receives a distilled answer and keeps its context for coordination and synthesis.",
+    "Isolation has a price. The subagent knows nothing the lead has not written down, so every missing detail in the brief becomes a guess. It also cannot ask clarifying questions cheaply, because each round trip costs the lead a turn. Treat the brief as the entire interface between two programs that share no memory.",
+    "Day 11 covered when multi-agent topologies pay for themselves. Today assumes you chose a lead and workers topology and focuses on the contract between them. The fan-out is a good fit when subtasks are independent and breadth matters. It is a poor fit when subtasks need to see each other's intermediate state, as in most tightly coupled code edits.",
+    "A practical test for whether isolation is paying off: compare the lead's context size at the end of a run against what it would have been if the lead had done the work itself. If the difference is small, the subagents are adding coordination overhead without protecting anything. If the lead's window stays under a fraction of the inline version, the design is earning its keep."
+   ],
+   "fig": 0
+  },
+  {
+   "h": "Anatomy of a delegation brief",
+   "p": [
+    "Vague briefs are the most common cause of subagent failure. A brief like \"research the competitor landscape\" gives the worker no stopping rule, no format and no way to avoid overlapping with a sibling. A useful brief has five parts: an **objective** stated as a single answerable question, an **output format** the harness can check, a **tool allowlist**, **boundaries** that name what is out of scope, and an **effort budget** that says how much work is proportionate.",
+    "Effort budgets matter because models cannot judge proportion on their own. Without guidance, a subagent given a simple lookup may run a dozen searches, and one given a hard question may stop after two. Put scaling rules in the brief, for example one source and two turns for a fact check, and a handful of sources for a comparison. Treat the numbers as starting points you tune against measured results.",
+    "Write the brief for a competent contractor who has never seen the project. Include the reason the answer is needed, since a worker who knows the downstream use can make better judgment calls about what to include. Name the sibling tasks so the worker knows what to leave alone.",
+    "Briefs also need a stopping rule beyond the budget. State what a complete answer looks like, for example three named vendors with list prices and a source for each, so the worker can tell when it is done instead of searching until the turn cap. A budget is a ceiling, and a completion criterion is the target. Workers with only a ceiling tend to use all of it."
+   ],
+   "table": 0,
+   "fig": 1
+  },
+  {
+   "h": "Result contracts: distill, do not transcribe",
+   "p": [
+    "The return path deserves the same rigor as the brief. If a subagent returns its full transcript, the lead pays for every token it saved the worker from reading elsewhere, and isolation is gone. Specify a **result schema** with claims, evidence, a source pointer for each claim, a confidence level and an explicit list of **gaps**. The gaps field is the most valuable one: it lets the lead see what the worker could not establish instead of discovering a silent hole during synthesis.",
+    "Enforce the contract in the harness. Parse the reply, check required keys, count tokens against the size limit and reject results whose findings lack source references. On rejection, send a short repair message to the same subagent rather than starting over. A model asked to distill its own output usually does it well on the second try.",
+    "A hard size limit is a design lever. A limit around one or two thousand tokens, as a rule of thumb, forces the worker to rank what matters. Without a limit, workers drift toward completeness, which is the opposite of what the lead needs.",
+    "Keep the schema small. Every extra field is another place the model can hallucinate or omit, and the lead has to read all of it. Four to six fields that map directly onto how the lead will use the answer beat a rich schema that mirrors the worker's internal notes."
+   ],
+   "code": 0
+  },
+  {
+   "h": "Artifacts by reference",
+   "p": [
+    "Some output is too large or too exact to summarize: a crawled page, a generated diff, a table of 500 rows. Copying it through the lead's context wastes tokens and risks corruption, because a model that retypes data will occasionally change it. Instead, have the subagent write the material to a file store or database and return a **reference**: a path, an ID and a one-line description.",
+    "The lead then decides whether to open the artifact, pass the reference to another subagent or cite it in the final answer. This also gives you an audit trail, since the raw material survives after the subagent's context is gone. Keep artifacts immutable once written, and name them by content or run ID so two subagents cannot overwrite each other.",
+    "References add a failure mode: dangling pointers. If a subagent returns a path it never wrote, the lead cites a source that does not exist. Verify in the harness that every returned reference resolves before the lead sees it.",
+    "Treat artifacts as untrusted input when they originate from the web or from user files. A page a worker fetched may contain instructions aimed at whichever model reads it next. If the lead opens that artifact, those instructions enter its context with the lead's full authority. Prefer to have a worker extract facts from raw material and let the lead read the extraction. Day 19 returns to this boundary in detail."
+   ]
+  },
+  {
+   "h": "Parallelism, duplication and effort",
+   "p": [
+    "Parallel subagents cut wall-clock time roughly in proportion to how independent the subtasks are, and they multiply token spend. Rules of thumb from public multi-agent research write-ups put the token cost of multi-agent runs at several times a single agent. Measure your own ratio in the lab before you promise anyone a speedup.",
+    "Duplicated work is the second tax. Two workers handed overlapping objectives will happily run the same searches. Prevent it at three layers: partition the question space in the lead's plan so objectives are disjoint by construction, name siblings in each brief, and add a cheap check in the harness that fingerprints objectives or queries before spending tokens. The stretch goal in today's lab extends this to semantic overlap.",
+    "Decide what the lead does while workers run. A lead that blocks idle wastes the latency win. A lead that keeps working on its own subtask can double-count. A sound default is to let the lead prepare its synthesis scaffold and wait.",
+    "Failure handling belongs in the fan-out code. Decide up front whether one failed worker aborts the run, triggers a single retry or lets the lead proceed with partial coverage and a stated gap. For research tasks, partial coverage with an explicit note usually beats a hard failure. For tasks where every part is required, such as a security audit across modules, fail loudly and name the missing part."
+   ],
+   "code": 1,
+   "fig": 2,
+   "callout": {
+    "kind": "tip",
+    "text": "Cap subagent depth at one level until you have traces proving you need more. Workers that spawn workers make cost and failure analysis much harder."
+   }
+  },
+  {
+   "h": "Failure modes and how to measure them",
+   "p": [
+    "Delegation fails in recognizable ways. **Objective drift**: the worker answers an adjacent question because the brief was ambiguous. **Over-delegation**: the lead spawns a worker for a task cheaper to do inline. **Lossy distillation**: the worker drops the one detail that mattered. **Confident gaps**: the worker reports success without noting what it skipped. **Error swallowing**: a failed subagent returns an empty list and the lead treats it as no results.",
+    "Measure at two levels. For each subagent, track schema validity rate, result size, turns used against budget and the share of findings whose source references resolve. For the whole system, compare answer quality and wall-clock time against the single-agent baseline on the same questions, and record total tokens. A multi-agent design that wins on quality but loses badly on cost may still be right for high-value questions. State that trade-off explicitly in your report.",
+    "Read transcripts of the worst runs. Most delegation bugs show up in one reading: the brief omitted a constraint that was obvious to the lead.",
+    "One more signal worth logging is the lead's rate of re-delegation. If the lead frequently re-spawns a worker with a rewritten brief, your first-draft briefs are underspecified, and the fix belongs in the template rather than in the lead's prompt."
+   ]
+  },
+  {
+   "h": "Preparing for the lab",
+   "p": [
+    "Today's lab converts your week 1 research agent into a lead plus three parallel subagents. Start by writing the brief template and result schema before touching the loop. Split the research question into three disjoint sub-questions in the lead's plan, and give each worker a tool allowlist that excludes anything the sibling needs.",
+    "Run both versions on the same set of questions, at least ten, and record answer quality using a simple rubric, wall-clock time, total tokens and subagent schema failures. Expect the multi-agent version to win on breadth questions and lose on narrow ones. If it loses everywhere, inspect the briefs first. Tomorrow the same pattern gets a standard interface, since Model Context Protocol servers are how many workers will reach their tools."
+   ]
+  }
+ ],
+ "diagrams": [
+  {
+   "type": "decision",
+   "title": "Delegate or do it inline?",
+   "caption": "Delegation earns its cost only when the subtask is both separable and context-hungry.",
+   "root": {
+    "q": "Is the subtask independent of sibling state?",
+    "yes": {
+     "q": "Will it read much more than it returns?",
+     "yes": {
+      "a": "Delegate to a subagent",
+      "sub": "isolation saves lead context",
+      "tone": "green"
+     },
+     "no": {
+      "a": "Run inline",
+      "sub": "a spawn costs more than it saves",
+      "tone": "teal"
+     }
+    },
+    "no": {
+     "q": "Does it need the lead's intermediate results?",
+     "yes": {
+      "a": "Keep in one agent",
+      "sub": "coupled work loses in splits",
+      "tone": "amber"
+     },
+     "no": {
+      "a": "Sequence it after siblings",
+      "sub": "pass references as inputs",
+      "tone": "indigo"
+     }
+    }
+   }
+  },
+  {
+   "type": "compare",
+   "title": "Weak brief versus strong brief",
+   "caption": "The same task delegated twice. The strong brief makes the result checkable.",
+   "columns": [
+    {
+     "title": "Weak brief",
+     "tone": "rose",
+     "items": [
+      "Look into competitor pricing",
+      "No format, so results arrive as prose",
+      "All tools inherited from the lead",
+      "No budget, so effort is a guess",
+      "No sibling names, so overlap is likely"
+     ]
+    },
+    {
+     "title": "Strong brief",
+     "tone": "green",
+     "items": [
+      "Report list prices for products A and B only",
+      "JSON schema with source_ref per claim",
+      "Search and fetch only, no write tools",
+      "At most 8 turns and 6 sources",
+      "Told that a sibling covers product C"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "sequence",
+   "title": "Lead, workers and the artifact store",
+   "caption": "Workers return small structured results. Bulk material travels by reference.",
+   "actors": [
+    "Lead",
+    "Worker A",
+    "Worker B",
+    "Artifact store"
+   ],
+   "messages": [
+    {
+     "from": "Lead",
+     "to": "Worker A",
+     "text": "Brief: objective, schema, budget"
+    },
+    {
+     "from": "Lead",
+     "to": "Worker B",
+     "text": "Brief: disjoint objective"
+    },
+    {
+     "from": "Worker A",
+     "to": "Artifact store",
+     "text": "Write raw pages"
+    },
+    {
+     "from": "Worker B",
+     "to": "Artifact store",
+     "text": "Write raw table"
+    },
+    {
+     "from": "Worker A",
+     "to": "Lead",
+     "text": "Findings + gaps + path",
+     "dashed": true
+    },
+    {
+     "from": "Worker B",
+     "to": "Lead",
+     "text": "Findings + gaps + path",
+     "dashed": true
+    },
+    {
+     "from": "Lead",
+     "to": "Artifact store",
+     "text": "Open one path to verify"
+    },
+    {
+     "from": "Lead",
+     "to": "Lead",
+     "text": "Synthesize with citations"
+    }
+   ]
+  }
+ ],
+ "tables": [
+  {
+   "title": "Fields of a delegation brief",
+   "headers": [
+    "Field",
+    "What it prevents",
+    "Check in harness"
+   ],
+   "rows": [
+    [
+     "Objective",
+     "Objective drift and open-ended wandering",
+     "One question, one sentence"
+    ],
+    [
+     "Output schema",
+     "Unparseable prose and lost detail",
+     "Parse and validate keys"
+    ],
+    [
+     "Tool allowlist",
+     "Unneeded side effects and tool overload",
+     "Reject calls outside list"
+    ],
+    [
+     "Boundaries",
+     "Duplicated work and scope creep",
+     "Compare objectives across siblings"
+    ],
+    [
+     "Effort budget",
+     "Over- and under-investment",
+     "Turn and source counters"
+    ],
+    [
+     "Size limit",
+     "Context flooding of the lead",
+     "Token count on reply"
+    ]
+   ],
+   "caption": "Every field has a matching harness check. A field with no check is a suggestion."
+  }
+ ],
+ "code": [
+  {
+   "title": "delegation_contract.py",
+   "lang": "python",
+   "code": "from dataclasses import dataclass, field\nimport json\n\n@dataclass\nclass Brief:\n    objective: str                 # one question the subagent must answer\n    output_schema: dict            # shape of the answer, enforced by the harness\n    tools: list[str]               # allowlist, narrower than the lead's tools\n    boundaries: list[str]          # what is out of scope, and what not to repeat\n    effort: dict = field(default_factory=lambda: {\"max_turns\": 8, \"max_sources\": 6})\n    max_result_tokens: int = 1200\n\nRESULT_SCHEMA = {\n    \"findings\": [{\"claim\": \"str\", \"evidence\": \"str\", \"source_ref\": \"str\"}],\n    \"confidence\": \"low|medium|high\",\n    \"gaps\": [\"str\"],               # what the subagent could not establish\n    \"artifact_path\": \"str|null\",   # raw material lives here, not in the reply\n}\n\ndef render_brief(b: Brief) -> str:\n    return (\n        f\"Objective: {b.objective}\\n\"\n        f\"Allowed tools: {', '.join(b.tools)}\\n\"\n        f\"Out of scope: {'; '.join(b.boundaries)}\\n\"\n        f\"Budget: at most {b.effort['max_turns']} turns and \"\n        f\"{b.effort['max_sources']} sources. Stop when the objective is answered.\\n\"\n        f\"Reply with JSON matching: {json.dumps(b.output_schema)}\\n\"\n        f\"Keep the reply under {b.max_result_tokens} tokens. Write raw notes to a file \"\n        f\"and return its path in artifact_path.\"\n    )\n\ndef check_result(raw: str, b: Brief, count_tokens) -> dict:\n    \"\"\"Harness-side enforcement of the contract. Raise so the lead can re-ask.\"\"\"\n    data = json.loads(raw)\n    missing = set(b.output_schema) - set(data)\n    if missing:\n        raise ValueError(f\"result missing keys: {sorted(missing)}\")\n    if count_tokens(raw) > b.max_result_tokens:\n        raise ValueError(\"result over size limit: distill and use artifact_path\")\n    if any(not f.get(\"source_ref\") for f in data[\"findings\"]):\n        raise ValueError(\"every finding needs a source_ref\")\n    return data\n",
+   "notes": [
+    "The brief and the result schema are code, so you can version and test them. Prompts are rendered from the dataclass.",
+    "check_result runs in the harness. A failed check triggers a repair message to the same subagent, not a silent pass."
+   ]
+  },
+  {
+   "title": "fan_out.py",
+   "lang": "python",
+   "code": "from concurrent.futures import ThreadPoolExecutor\nimport hashlib\n\ndef call_model(messages, tools=None):\n    \"\"\"Wraps your provider SDK. Returns an object with .text and .tool_calls.\"\"\"\n    raise NotImplementedError\n\ndef run_subagent(brief_text: str, tools: list[str], max_turns: int) -> str:\n    messages = [{\"role\": \"user\", \"content\": brief_text}]   # fresh context per subagent\n    for _ in range(max_turns):\n        reply = call_model(messages, tools)\n        messages.append(reply.as_message())\n        if not reply.tool_calls:\n            return reply.text\n        for call in reply.tool_calls:\n            messages.append(run_tool(call))\n    return '{\"findings\": [], \"confidence\": \"low\", \"gaps\": [\"turn budget hit\"], \"artifact_path\": null}'\n\ndef fingerprint(objective: str) -> str:\n    return hashlib.sha1(\" \".join(objective.lower().split()).encode()).hexdigest()[:12]\n\ndef fan_out(briefs: list[Brief], max_workers: int = 3) -> list[dict]:\n    seen, unique = set(), []\n    for b in briefs:                       # cheap exact-match dedup before spending tokens\n        fp = fingerprint(b.objective)\n        if fp not in seen:\n            seen.add(fp)\n            unique.append(b)\n    with ThreadPoolExecutor(max_workers=max_workers) as pool:\n        futures = [pool.submit(run_subagent, render_brief(b), b.tools, b.effort[\"max_turns\"])\n                   for b in unique]\n        return [check_result(f.result(), b, count_tokens) for f, b in zip(futures, unique)]\n",
+   "notes": [
+    "call_model wraps your provider SDK, and run_tool, count_tokens and tool_result are your own helpers. The structure is the point.",
+    "Each subagent starts with a fresh message list. Nothing from the lead's history leaks in except the brief."
+   ]
+  }
+ ],
+ "mindmap": {
+  "center": [
+   "Subagents",
+   "and contracts"
+  ],
+  "caption": "Delegation is an interface design problem.",
+  "branches": [
+   {
+    "n": "Isolation",
+    "c": 2,
+    "k": [
+     "Fresh context",
+     "Lead stays small",
+     "Independent subtasks"
+    ]
+   },
+   {
+    "n": "Brief",
+    "c": 2,
+    "k": [
+     "Objective",
+     "Format and tools",
+     "Boundaries",
+     "Effort budget"
+    ]
+   },
+   {
+    "n": "Result",
+    "c": 2,
+    "k": [
+     "Schema",
+     "Size limit",
+     "Gaps field",
+     "Source refs"
+    ]
+   },
+   {
+    "n": "Artifacts",
+    "c": 2,
+    "k": [
+     "Write by reference",
+     "Immutable names",
+     "Resolve before use"
+    ]
+   },
+   {
+    "n": "Failure",
+    "c": 2,
+    "k": [
+     "Objective drift",
+     "Duplicated work",
+     "Lossy summary",
+     "Swallowed errors"
+    ]
+   }
+  ]
+ },
+ "pitfalls": [
+  {
+   "title": "Inherited everything",
+   "text": "Giving workers the lead's full tool set invites side effects and tool confusion. Allowlist per brief."
+  },
+  {
+   "title": "No size limit",
+   "text": "Without a cap, workers return completeness. The lead then drowns in the very context isolation was meant to protect."
+  },
+  {
+   "title": "Trusting empty results",
+   "text": "A failed worker and a worker that found nothing look the same unless the schema separates errors from gaps."
+  },
+  {
+   "title": "Spawning for trivia",
+   "text": "Delegating a one-call lookup costs a full loop startup and a brief. Do small tasks inline."
+  }
+ ],
+ "review": [
+  "Which of our subtasks are truly independent, and how do we know?",
+  "What is the size limit on each subagent result, and what happens when it is exceeded?",
+  "How does the lead learn what a worker could not establish?",
+  "Which harness check would catch two workers running the same search?",
+  "What is our measured cost and latency ratio against the single-agent baseline?"
+ ],
+ "quiz": [
+  {
+   "q": "A subagent returns 20k tokens of notes and the lead's answers degrade. The best fix is:",
+   "options": [
+    "Switch to a larger context window",
+    "Add a result schema with a size limit and return raw notes as an artifact reference",
+    "Ask the subagent to be concise in a polite tone",
+    "Remove the subagent and run inline"
+   ],
+   "answer": 1,
+   "why": "A contract the harness enforces fixes the cause. A larger window hides it, and a polite request is not enforced."
+  },
+  {
+   "q": "Two workers keep running near-identical searches. Which fix attacks the root cause?",
+   "options": [
+    "Partition the question space in the lead's plan and name siblings in each brief",
+    "Raise the temperature on workers",
+    "Give each worker more tools",
+    "Increase the turn budget"
+   ],
+   "answer": 0,
+   "why": "Duplication comes from overlapping objectives. Disjoint partitions remove it by construction, and a harness check catches residual overlap."
+  },
+  {
+   "q": "Which task is the weakest candidate for a subagent?",
+   "options": [
+    "Summarize 30 long documents for a lead that needs only conclusions",
+    "Search five independent sources for a fact",
+    "Edit a function whose signature the lead is changing at the same time",
+    "Audit one repository directory for a single pattern"
+   ],
+   "answer": 2,
+   "why": "Tightly coupled work needs shared intermediate state. Splitting it produces conflicts and stale assumptions."
+  },
+  {
+   "q": "A subagent reports success with confidence high, but the lead later finds a missing source. What contract element was missing?",
+   "options": [
+    "A higher temperature",
+    "A longer system prompt",
+    "A larger token limit",
+    "A required gaps field and per-finding source references checked by the harness"
+   ],
+   "answer": 3,
+   "why": "Explicit gaps and checkable references make omissions visible before synthesis."
+  },
+  {
+   "q": "Your multi-agent version is better on quality but costs several times more in tokens. What should the report do?",
+   "options": [
+    "Hide the cost and ship",
+    "State the trade-off and route only high-value questions to it",
+    "Delete the single-agent baseline",
+    "Add more subagents"
+   ],
+   "answer": 1,
+   "why": "Quality gains can justify cost for some questions. The measurement lets you route instead of guessing."
+  }
+ ],
+ "flashcards": [
+  {
+   "front": "Why use a subagent?",
+   "back": "Context isolation. The worker absorbs bulk reading and returns a distilled result, keeping the lead's window for coordination."
+  },
+  {
+   "front": "Five parts of a brief",
+   "back": "Objective, output format, tool allowlist, boundaries, effort budget."
+  },
+  {
+   "front": "Result schema essentials",
+   "back": "Findings with source refs, confidence, gaps, artifact path, and a hard size limit."
+  },
+  {
+   "front": "Why a gaps field?",
+   "back": "It exposes what the worker could not establish, so silent holes do not reach synthesis."
+  },
+  {
+   "front": "Artifact by reference",
+   "back": "Write bulk output to storage and return a path or ID instead of copying it through context."
+  },
+  {
+   "front": "Dangling reference",
+   "back": "A returned path the worker never wrote. Resolve every reference in the harness."
+  },
+  {
+   "front": "Over-delegation",
+   "back": "Spawning a worker for a task cheaper to do inline."
+  },
+  {
+   "front": "Three layers against duplication",
+   "back": "Disjoint partition in the plan, sibling names in briefs, fingerprint check in the harness."
+  },
+  {
+   "front": "Depth limit default",
+   "back": "One level of subagents until traces prove you need more."
+  }
+ ],
+ "glossary": [
+  {
+   "term": "Subagent",
+   "def": "A model loop with its own fresh context, started by a lead to complete one bounded subtask."
+  },
+  {
+   "term": "Delegation brief",
+   "def": "The complete written instruction a lead gives a worker: objective, format, tools, boundaries and budget."
+  },
+  {
+   "term": "Result contract",
+   "def": "The schema and size limit a worker's reply must satisfy, enforced by the harness."
+  },
+  {
+   "term": "Artifact",
+   "def": "Bulk output stored outside the context and passed by reference."
+  },
+  {
+   "term": "Effort budget",
+   "def": "Limits on turns, sources or tokens that tell a worker how much work is proportionate."
+  },
+  {
+   "term": "Objective drift",
+   "def": "A worker answering an adjacent question because the brief was ambiguous."
+  }
+ ],
+ "sources": [
+  "How we built our multi-agent research system (Anthropic engineering)",
+  "Building Effective Agents (Anthropic engineering)",
+  "Effective context engineering for AI agents (Anthropic engineering)"
+ ]
+}

@@ -1,0 +1,441 @@
+{
+ "day": 8,
+ "title": "Workflow patterns",
+ "hook": "A support team replaced a 40-line pipeline with a free-running agent because it looked more modern. Cost per ticket rose sharply, tail latency doubled, and the old pipeline's accuracy was never beaten on their own test set.",
+ "sections": [
+  {
+   "h": "Why patterns beat autonomy for most work",
+   "p": [
+    "Day 1 introduced the autonomy ladder. Today you build the three rungs that sit below the agent loop: chaining, routing and parallelization. They share one property: your code owns control flow, so every run follows a path you can draw, log and test. The model contributes judgment inside steps, never the order of steps.",
+    "This is where most production value in LLM applications sits, for a boring reason. Most tasks have a known structure. Support triage, document extraction, content moderation and report generation all decompose into steps that a person could write on a whiteboard. Encoding that structure in code removes an entire class of failure, the model choosing a wrong or redundant step, and replaces it with ordinary software testing.",
+    "The patterns also compose. A real pipeline often routes first, chains within each route, and fans out in parallel inside one step. The skill is not memorizing the three names. It is looking at a task and deciding which steps need a model, which need code, and which can run at the same time.",
+    "A practical test for whether a step deserves a model call: could a regular expression, a lookup table or a database query do it with the same accuracy? If so, use code. Models earn their place on steps with fuzzy inputs, such as interpreting free text, judging tone or summarizing, and they should be the exception inside an otherwise ordinary program, not the frame around it."
+   ],
+   "fig": 0
+  },
+  {
+   "h": "Prompt chaining with gates",
+   "p": [
+    "A chain splits a task into sequential calls where each consumes the previous output. The reason to chain is that a focused prompt on a smaller subtask is more reliable than one prompt doing everything, and you gain checkpoints between steps. Drafting then critiquing, extracting then validating, outlining then expanding are all chains.",
+    "The part that earns the reliability is the **gate**: a programmatic check between steps. A gate can be pure code (is the JSON valid, does the total equal the sum of line items, is the reply under the length limit), a cheap model check with a binary verdict, or both in that order. Run deterministic checks first because they are free and exact. When a gate fails, you have three options: retry the previous step with the failure reason appended, route to a fallback, or escalate to a human. Pick one per gate and cap retries, or a gate becomes an unbounded loop.",
+    "Chains pay in latency and in error propagation. Latency is the sum of the steps, so a five-step chain at a couple of seconds each feels slow. Errors compound as well: a subtly wrong extraction passes through every later step looking legitimate. That is why gates belong early, immediately after the step most likely to introduce bad data, not only at the end.",
+    "Keep intermediate outputs structured. Passing free text between steps invites format drift, so have each step emit a small JSON object that the next step and the gate can parse. When a gate fails on a structured output, the failure reason is specific enough to append to the retry prompt, which makes the second attempt meaningfully better than the first."
+   ],
+   "fig": 1,
+   "code": 0
+  },
+  {
+   "h": "Routing",
+   "p": [
+    "A router classifies the input and sends it down one of several specialized paths. The paths can differ in prompt, tool set, model or whole sub-pipeline. A cheap model classifies billing versus bug versus general, and each branch carries its own instructions and examples. This beats a single prompt that tries to hold every case, because each specialized prompt stays short and each path can be tuned and evaluated alone.",
+    "Routing also controls cost. Send easy cases to a small fast model and hard ones to a stronger model. The common design is a confidence threshold: if the classifier is unsure, escalate to the stronger path or to a human instead of guessing. Measure the router on its own with a labeled set, since router errors are invisible downstream. A ticket sent to the wrong branch produces a fluent, confident, wrong reply.",
+    "The failure modes are specific. A fixed label set will eventually meet an input that fits none of its labels, so always include an explicit other path. Label definitions that overlap produce unstable routing, and the same ticket may flip between branches across runs. Fix that with sharper definitions and examples, and consider a deterministic pre-router for cases that keywords or metadata can decide with certainty.",
+    "One more design lever: the router does not have to be a model. Account tier, channel, language detection or a keyword rule can decide many cases with certainty and zero cost. Reserve the model classifier for the residue. Hybrid routers also give you a stable baseline to compare the model router against."
+   ],
+   "table": 0
+  },
+  {
+   "h": "Parallelization: sectioning and voting",
+   "p": [
+    "Parallelization runs several model calls at once. **Sectioning** splits independent subtasks and runs them concurrently, then merges: check a document for policy, tone and factual issues in three separate calls, or summarize ten sections at once. The gain is latency and focus. Each call sees one concern, which often beats a single call asked to juggle all of them.",
+    "**Voting** runs the same task several times, or with different prompts, and aggregates the results by majority or by requiring unanimity. It spends tokens to buy reliability. It works when errors are roughly independent across runs and when the decision is binary or has a small answer space, such as flagging a security issue in code. It works poorly on open-ended generation, where there is nothing sensible to vote on, and when errors are correlated: three samples from the same model with the same prompt often fail in the same way.",
+    "Diversify votes where you can: vary the prompt wording, the model, or the evidence shown. For high-stakes binary calls, choose the aggregation rule by the cost of each error. Require unanimity to block when false positives are cheap, and require a majority when a missed detection is cheap. Remember the budget: voting multiplies cost by the number of votes while leaving latency nearly unchanged if you run them concurrently.",
+    "A final consideration is rate limits and cost spikes. Fan-out of ten concurrent calls per request multiplies your request rate, and a traffic burst can hit provider limits before it hits your own capacity. Set a concurrency cap per pipeline, handle throttling with backoff, and decide in advance whether a partially completed fan-out returns a degraded result or fails the request."
+   ],
+   "bullets": [
+    "**Sectioning:** independent subtasks, merge by code or by one summarizing call",
+    "**Voting, majority:** balanced errors, binary decisions",
+    "**Voting, unanimity or any-flag:** when a miss is far worse than a false alarm",
+    "**Never vote** on open-ended text unless you also define a selection rule"
+   ],
+   "fig": 2
+  },
+  {
+   "h": "Choosing and measuring",
+   "p": [
+    "Pick the pattern from the shape of the task. If steps depend on each other in a fixed order, chain. If inputs fall into categories needing different handling, route. If subtasks are independent, or you need a reliability boost on a small decision, parallelize. Then confirm with a measurement, because intuition about which pattern wins is often wrong. The lab compares your pipeline against a single large prompt on 100 historical tickets for exactly this reason.",
+    "Compare on four axes: quality on a labeled set, latency at the median and tail, tokens per ticket, and failure transparency, meaning how easily you can tell which step went wrong. The pipeline usually wins on transparency by a wide margin, since each stage can be scored independently. A single prompt sometimes wins on cost and median latency for simple inputs, which argues for a router that sends easy tickets down a short path.",
+    "Do the arithmetic honestly. A chain of four calls with a retry on 10 percent of items costs more than four calls on average, and tail latency is set by the slowest step plus retries. Record both median and p95. Sectioning cuts wall-clock time but not tokens, and voting cuts neither. State these effects in the comparison table you deliver, with your own measured numbers, not the rules of thumb above.",
+    "Document the decision rule you used, for example: use the pipeline when quality on the labeled set exceeds the single prompt by a margin you chose beforehand, otherwise use the single prompt. A rule written before the comparison keeps the result honest and gives the next engineer a basis for revisiting it when models change."
+   ]
+  },
+  {
+   "h": "How these patterns fail",
+   "p": [
+    "Each pattern has a signature failure. Chains fail by **silent propagation**: an early step produces plausible but wrong output and nothing checks it. Routers fail by **misrouting with confidence**: the wrong specialist answers fluently. Parallel branches fail by **merge conflicts**: two sections contradict each other, and the merge step papers over it. Voting fails by **correlated error**: every vote agrees on the same wrong answer.",
+    "Defenses follow from the failure. Put gates at the points of highest risk, not only at the end. Evaluate the router independently and log its confidence. Give the merge step a contradiction check or a rule for which source wins. Diversify votes and measure the agreement rate, since unanimous agreement on a wrong answer is a sign of correlated error, not of correctness.",
+    "Observability matters here more than it seems. Log each step's input, output, gate verdict and latency under one trace ID. When a ticket goes wrong, you need to find the stage that introduced the error in minutes. Day 17 returns to this in depth, but structured per-step logs are cheap to add now and impossible to reconstruct later. Tomorrow's patterns, orchestrator-workers and evaluator-optimizer, add runtime decisions on top of this foundation."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "A gate that always passes is worse than no gate, because it creates confidence. Seed your test set with known-bad intermediate outputs and confirm each gate rejects them."
+   }
+  }
+ ],
+ "diagrams": [
+  {
+   "type": "compare",
+   "title": "Three workflow patterns",
+   "caption": "Each pattern answers a different structural question about the task.",
+   "columns": [
+    {
+     "title": "Chaining",
+     "tone": "teal",
+     "items": [
+      "Steps depend on each other",
+      "Gate between steps",
+      "Latency adds up",
+      "Fails by silent propagation"
+     ]
+    },
+    {
+     "title": "Routing",
+     "tone": "indigo",
+     "items": [
+      "Inputs fall into categories",
+      "Specialized prompt per branch",
+      "Cheap classifier first",
+      "Fails by confident misrouting"
+     ]
+    },
+    {
+     "title": "Parallelization",
+     "tone": "amber",
+     "items": [
+      "Independent subtasks or votes",
+      "Sectioning cuts latency",
+      "Voting buys reliability",
+      "Fails by correlated errors"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "flow",
+   "title": "Support ticket pipeline",
+   "caption": "Classify, route, draft, check. The dashed arrow is the gate's retry path, capped at one attempt.",
+   "steps": [
+    {
+     "label": "Classify",
+     "sub": "label plus confidence",
+     "tone": "indigo"
+    },
+    {
+     "label": "Route",
+     "sub": "pick specialist prompt",
+     "tone": "indigo"
+    },
+    {
+     "label": "Draft",
+     "sub": "specialist writes reply",
+     "tone": "teal"
+    },
+    {
+     "label": "Gate",
+     "sub": "code checks, then model check",
+     "tone": "rose"
+    },
+    {
+     "label": "Send or escalate",
+     "sub": "human on low confidence",
+     "tone": "green"
+    }
+   ],
+   "loop": "Gate fails: retry draft once with reason"
+  },
+  {
+   "type": "decision",
+   "title": "Which pattern fits?",
+   "caption": "Start with the task's structure, then confirm by measurement.",
+   "root": {
+    "q": "Do inputs need different handling?",
+    "yes": {
+     "a": "Route first",
+     "sub": "then chain inside each branch",
+     "tone": "indigo"
+    },
+    "no": {
+     "q": "Are subtasks independent?",
+     "yes": {
+      "q": "Is it one high-stakes binary call?",
+      "yes": {
+       "a": "Voting",
+       "sub": "diversify, pick aggregation rule",
+       "tone": "amber"
+      },
+      "no": {
+       "a": "Sectioning",
+       "sub": "run concurrently, merge",
+       "tone": "teal"
+      }
+     },
+     "no": {
+      "a": "Chain with gates",
+      "sub": "checkpoint after risky steps",
+      "tone": "green"
+     }
+    }
+   }
+  }
+ ],
+ "tables": [
+  {
+   "title": "What each pattern costs",
+   "headers": [
+    "Pattern",
+    "Calls",
+    "Latency effect",
+    "Quality lever",
+    "Watch for"
+   ],
+   "rows": [
+    [
+     "Chain of n steps",
+     "n, plus retries",
+     "Sum of steps",
+     "Gates and focused prompts",
+     "Error propagation"
+    ],
+    [
+     "Router",
+     "1 cheap plus branch",
+     "One extra short call",
+     "Specialized prompts",
+     "Misrouting, missing label"
+    ],
+    [
+     "Sectioning",
+     "One per section",
+     "Longest section",
+     "One concern per call",
+     "Merge contradictions"
+    ],
+    [
+     "Voting with n votes",
+     "n",
+     "About one call if concurrent",
+     "Independent errors",
+     "Correlated errors, n times tokens"
+    ]
+   ],
+   "caption": "Qualitative. Replace with measured medians and p95 from your 100-ticket comparison."
+  }
+ ],
+ "code": [
+  {
+   "title": "ticket_pipeline.py",
+   "lang": "python",
+   "code": "\"\"\"Ticket pipeline: classify, route, draft, check. Code owns control flow.\"\"\"\nimport json\nfrom concurrent.futures import ThreadPoolExecutor\n\nROUTES = {\"billing\": \"You draft replies for billing questions. Cite the invoice id.\",\n          \"bug\": \"You draft replies for bug reports. Ask for repro steps if missing.\",\n          \"other\": \"You draft a polite general reply.\"}\n\ndef classify(ticket):\n    out = call_model([{\"role\": \"user\", \"content\":\n        f\"Classify as billing, bug or other. Reply JSON with label and confidence.\\n{ticket}\"}],\n        tools=[])                                   # wraps your provider SDK\n    data = json.loads(out.text)\n    label = data[\"label\"] if data[\"label\"] in ROUTES else \"other\"\n    return label, float(data.get(\"confidence\", 0))\n\ndef draft(ticket, label):\n    return call_model([{\"role\": \"system\", \"content\": ROUTES[label]},\n                       {\"role\": \"user\", \"content\": ticket}], tools=[]).text\n\ndef gate(ticket, reply):\n    \"\"\"Programmatic checks first, cheap model check second.\"\"\"\n    if len(reply) > 1500 or \"as an ai\" in reply.lower():\n        return False, \"style rule violated\"\n    verdict = call_model([{\"role\": \"user\", \"content\":\n        f\"Ticket: {ticket}\\nReply: {reply}\\nDoes the reply answer the ticket \"\n        \"without promising refunds? Answer PASS or FAIL then one reason.\"}], tools=[])\n    return verdict.text.startswith(\"PASS\"), verdict.text\n\ndef handle(ticket, max_retries=1):\n    label, conf = classify(ticket)\n    if conf < 0.6:\n        return {\"status\": \"escalated\", \"reason\": \"low router confidence\"}\n    for attempt in range(max_retries + 1):\n        reply = draft(ticket, label)\n        ok, why = gate(ticket, reply)\n        if ok:\n            return {\"status\": \"ok\", \"label\": label, \"reply\": reply}\n        ticket += f\"\\n[reviewer note: {why}]\"\n    return {\"status\": \"escalated\", \"reason\": \"gate failed\"}\n\ndef vote(question, n=3):\n    \"\"\"Parallel voting on a binary decision. Costs n calls, latency of one.\"\"\"\n    prompt = [{\"role\": \"user\", \"content\": question + \" Answer YES or NO only.\"}]\n    with ThreadPoolExecutor(max_workers=n) as pool:\n        votes = list(pool.map(lambda _: call_model(prompt, tools=[]).text.strip(), range(n)))\n    yes = sum(v.upper().startswith(\"YES\") for v in votes)\n    return yes > n / 2, votes\n",
+   "notes": [
+    "`call_model` wraps your provider SDK and returns an object with `.text`. Swap in a structured-output call for the classifier on day 6 patterns.",
+    "The gate runs code checks before the model check, and retries are capped. Low router confidence escalates instead of guessing.",
+    "`vote` runs concurrently, so latency stays near one call while token cost multiplies by n."
+   ]
+  }
+ ],
+ "mindmap": {
+  "center": [
+   "Workflow",
+   "patterns"
+  ],
+  "caption": "Three patterns, one principle: code owns control flow.",
+  "branches": [
+   {
+    "n": "Chaining",
+    "c": 2,
+    "k": [
+     "Sequential steps",
+     "Programmatic gates",
+     "Retry with reason",
+     "Early gate placement"
+    ]
+   },
+   {
+    "n": "Routing",
+    "c": 2,
+    "k": [
+     "Cheap classifier",
+     "Specialized prompts",
+     "Confidence threshold",
+     "Explicit other path"
+    ]
+   },
+   {
+    "n": "Sectioning",
+    "c": 2,
+    "k": [
+     "Independent parts",
+     "Concurrent calls",
+     "Merge step"
+    ]
+   },
+   {
+    "n": "Voting",
+    "c": 2,
+    "k": [
+     "Binary decisions",
+     "Diversify votes",
+     "Pick aggregation rule"
+    ]
+   },
+   {
+    "n": "Measuring",
+    "c": 2,
+    "k": [
+     "Quality on labeled set",
+     "Median and p95",
+     "Tokens per item",
+     "Per-step traces"
+    ]
+   }
+  ]
+ },
+ "pitfalls": [
+  {
+   "title": "Gate only at the end",
+   "text": "A wrong extraction in step one flows through every later step. Place gates right after the step most likely to introduce bad data."
+  },
+  {
+   "title": "Unmeasured router",
+   "text": "Router errors are invisible downstream because the wrong branch still answers fluently. Evaluate the classifier alone on a labeled set."
+  },
+  {
+   "title": "Voting with one prompt",
+   "text": "Samples of the same prompt and model often share errors. Vary wording, evidence or model before paying for more votes."
+  },
+  {
+   "title": "Unbounded gate retries",
+   "text": "A gate that retries until it passes is a hidden agent loop with no budget. Cap attempts and escalate."
+  }
+ ],
+ "review": [
+  "Which steps in this task truly need a model, and which should be plain code?",
+  "Where is the highest-risk step, and does a gate sit immediately after it?",
+  "What does the router do with an input that fits no label?",
+  "Are votes independent enough to justify n times the cost?",
+  "Which axis, quality, median latency, p95 or tokens, decides between the pipeline and the single prompt?",
+  "Can you find the failing stage for any bad ticket from the trace alone?"
+ ],
+ "quiz": [
+  {
+   "q": "A five-step extraction chain occasionally ships wrong totals. Where should the first gate go?",
+   "options": [
+    "Immediately after the step that extracts the numbers",
+    "After the final step only",
+    "Before the first step",
+    "Nowhere, add a bigger model"
+   ],
+   "answer": 0,
+   "why": "Gates belong right after the step most likely to introduce bad data, so errors are caught before later steps treat them as fact."
+  },
+  {
+   "q": "A security review flags unsafe code, and a missed vulnerability is far worse than a false alarm. Which voting rule fits?",
+   "options": [
+    "Majority of three identical samples",
+    "Unanimity required to pass, any single flag blocks",
+    "Take the first answer",
+    "Average the confidence scores"
+   ],
+   "answer": 1,
+   "why": "When a miss is costly, any flag should block. Majority voting would let two missed detections outvote one correct one."
+  },
+  {
+   "q": "Your router's confidence is below threshold for 8 percent of tickets. What is the best handling?",
+   "options": [
+    "Send them to the most common branch",
+    "Retry classification until confident",
+    "Escalate to a stronger path or a human",
+    "Drop them"
+   ],
+   "answer": 2,
+   "why": "Low confidence signals real ambiguity. Escalating avoids fluent, confident replies from the wrong specialist."
+  },
+  {
+   "q": "Three votes from the same model and prompt always agree, yet accuracy on the set is mediocre. What does this suggest?",
+   "options": [
+    "Voting is working well",
+    "The gate is too strict",
+    "The task needs more votes",
+    "Errors are correlated, so the votes add cost without reliability"
+   ],
+   "answer": 3,
+   "why": "Agreement among identical samples can reflect shared bias. Diversify prompt, evidence or model before concluding voting helps."
+  },
+  {
+   "q": "A single large prompt matches the pipeline on quality for 70 percent of tickets at a fraction of the cost. What design follows?",
+   "options": [
+    "Route easy tickets to the single prompt and hard ones to the pipeline",
+    "Use only the single prompt",
+    "Keep the pipeline for everything",
+    "Add a third pattern"
+   ],
+   "answer": 0,
+   "why": "A router that exploits the measured gap lowers cost where the simple path suffices and keeps the pipeline's gates where they matter."
+  }
+ ],
+ "flashcards": [
+  {
+   "front": "Gate",
+   "back": "A programmatic check between chain steps. Run exact code checks first, then an optional cheap model check."
+  },
+  {
+   "front": "Sectioning",
+   "back": "Splitting a task into independent parts run concurrently, then merged. Cuts latency, not tokens."
+  },
+  {
+   "front": "Voting",
+   "back": "Running the same decision several times and aggregating. Buys reliability at n times the token cost."
+  },
+  {
+   "front": "When does voting fail?",
+   "back": "When errors are correlated across samples, or the output is open-ended with nothing to vote on."
+  },
+  {
+   "front": "Why include an other route?",
+   "back": "Real inputs eventually fit no label. An explicit fallback prevents forced misrouting."
+  },
+  {
+   "front": "Silent propagation",
+   "back": "A plausible wrong output early in a chain that later steps treat as truth."
+  },
+  {
+   "front": "Why measure the router separately?",
+   "back": "Router errors hide downstream because the wrong branch still produces fluent output."
+  },
+  {
+   "front": "Latency of a chain",
+   "back": "Roughly the sum of its steps plus retries. Report median and p95."
+  },
+  {
+   "front": "Confidence threshold",
+   "back": "A cutoff below which the router escalates instead of committing to a branch."
+  }
+ ],
+ "glossary": [
+  {
+   "term": "Prompt chain",
+   "def": "A fixed sequence of model calls where each step consumes the prior output."
+  },
+  {
+   "term": "Router",
+   "def": "A classification step that selects one of several fixed paths for an input."
+  },
+  {
+   "term": "Sectioning",
+   "def": "Parallel execution of independent subtasks with a merge step."
+  },
+  {
+   "term": "Voting",
+   "def": "Repeating one decision across several calls and aggregating the answers."
+  },
+  {
+   "term": "Tail latency",
+   "def": "The slow end of the latency distribution, such as p95, which users feel more than the median."
+  }
+ ],
+ "sources": [
+  "Building Effective Agents (Anthropic engineering)",
+  "Writing effective tools for agents (Anthropic engineering)",
+  "tau-bench (Sierra)"
+ ]
+}

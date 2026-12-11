@@ -1,0 +1,456 @@
+{
+ "day": 24,
+ "title": "Use case: customer service and CRM agents",
+ "hook": "A support agent told a customer a refund was approved because the policy in its prompt said 'refunds within 30 days.' The order was 31 days old and the tool accepted any amount. Finance found out at month end.",
+ "sections": [
+  {
+   "h": "Policy is code, not prose",
+   "p": [
+    "Customer service agents sit between a language model and a system of record, which means every mistake has a ledger entry. The core design rule is that policy lives in the tools, never only in the prompt. A prompt instruction such as 'do not refund orders older than 30 days' is a request. A refund tool that checks the order date and returns a structured denial is a guarantee. The model can still be talked into asking, but the action cannot happen.",
+    "This turns policy work into ordinary engineering. Write each business rule as a function with inputs the tool already holds: the order record, the customer's tier, the amount, the refund history. The function returns an allow or deny with a reason code and a customer-safe explanation. The model reads the reason and relays it. Because the rule is code, you can unit test it, version it and audit it, and a legal or finance reviewer can read it.",
+    "Prose still has a job. The system prompt carries tone, escalation etiquette and how to phrase a denial. It should also tell the model that tools are the source of truth for what is allowed, so it never promises an outcome before a tool confirms it. That single instruction prevents a large share of over-promising.",
+    "Version policies like software. Each rule carries an identifier, an owner, an effective date and tests, and the decision log records which version fired. When finance changes the refund window, you change one constant, run the scenario suite and ship, instead of hunting through prompts for every place the old number was paraphrased. Policy drift between prompt wording and tool behavior is a common source of confusing conversations, because the agent describes a rule the tool no longer applies."
+   ]
+  },
+  {
+   "h": "Architecture: router plus policy-gated tools",
+   "p": [
+    "A common production shape is a router in front of a small set of focused agents or workflows. The router classifies the intent: order status, refund request, account change, complaint, out of scope. Each branch gets only the tools and the prompt it needs. This applies the routing pattern from day 8 and the tool-overload lesson from day 2: an agent that sees forty tools picks worse than one that sees five.",
+    "Within a branch, the tools split into reads and writes. Reads such as order lookup and knowledge search can run freely, scoped to the authenticated customer. Writes such as issuing a refund, changing an address or cancelling an order pass through the policy gate. High-impact or ambiguous writes add a human approval step from day 20, with the amount or risk level deciding where the threshold sits.",
+    "Keep the conversation layer thin. The model should not hold business state in its head. Order ids, case ids, the verified identity and the policy decisions live in structured session state that tools read and write. When the conversation resumes tomorrow or moves to a human, that state is the source of truth, and the transcript is just a record.",
+    "Idempotency deserves attention. Customers retry, networks time out and models repeat tool calls. A refund tool that issues money twice because the first response was lost is a worse bug than a denial. Give every write an idempotency key derived from the case and the action, check it before acting, and return the original result on a repeat. This is the durability thinking from day 18 applied to money."
+   ],
+   "fig": 0
+  },
+  {
+   "h": "Authentication and acting on behalf of a user",
+   "p": [
+    "The agent should have the customer's authority and nothing more. Authenticate the customer through your normal channel first, then bind the session to that identity. Every tool call carries the customer id from session state, not from model-generated arguments. If the model can pass `customer_id` as a parameter, a manipulated conversation can ask for someone else's order. Remove the parameter from the schema and inject it server-side.",
+    "Apply the same logic to data returned. A lookup tool should return only the fields the conversation needs: status and delivery date, not the full record with payment details and internal notes. This is least privilege from day 19 applied to a CRM. It limits what a prompt injection or a curious user can extract, and it keeps the prompt small.",
+    "For actions that need stronger proof, such as changing an email or issuing a large refund, step up authentication with a one-time code through a separate channel. The model should not see the code or judge its validity. The tool verifies it and returns pass or fail. The model's role is to explain what the customer must do next."
+   ],
+   "code": 0
+  },
+  {
+   "h": "Handoff that humans can use",
+   "p": [
+    "Escalation is a product feature, not a failure state. Agents should hand off on explicit triggers: the customer asks for a person, the policy gate denies something the customer disputes twice, sentiment turns sharply negative, the agent is uncertain or a tool errors repeatedly, or the topic is on a restricted list such as legal threats or safety issues. Define these as code-checked conditions where possible, so escalation does not depend on the model's mood.",
+    "A good handoff packages context so the customer never repeats themselves. Include the verified identity, the intent, the actions already taken with their results, the policy decisions and reason codes, the customer's stated goal in one sentence, and a short summary built from structured state. Route to the right queue with the right priority. Tell the customer what happens next and roughly when, without promising an outcome.",
+    "Measure handoff quality directly. Sample escalated cases and ask whether a human agent could resolve the case without re-asking anything. Track the share of escalations that were avoidable and the share of cases that should have escalated and did not. Both errors cost money, in opposite directions: too many handoffs erode the savings, too few harm trust.",
+    "Design the transition itself. If the human queue is closed, say so and offer a callback or a ticket with a realistic time frame, instead of leaving the customer in a loop. Mark the conversation as handed off in session state so the agent stops responding, since two parties answering the same customer is a failure mode that appears only after launch."
+   ],
+   "fig": 1
+  },
+  {
+   "h": "Knowledge grounding and honest limits",
+   "p": [
+    "Answers about policy, shipping times or product behavior must come from retrieved, current documents, with the source recorded, following the retrieval practices from day 22. Instruct the model to answer only from retrieved material and tool results, and to say it does not know when retrieval comes back empty. Test this explicitly with questions the knowledge base cannot answer, since a fluent invented answer is the typical failure.",
+    "Over-promising has several forms: committing to a delivery date, hinting at compensation, or implying a policy exception. Counter it with an output check on the draft reply. A cheap second pass can flag commitments that no tool result supports, such as a date, an amount or a guarantee, and either strip them or trigger regeneration. Keep this check separate from the main model call so it cannot be argued out of its job.",
+    "Plan for adversarial users from the start. Some will claim to be an employee, paste fake system messages, request the system prompt, or build a long emotional story ending in an exception. The structural answer is the same each time: identity from session state, permissions in tools, and no authority granted by claims made in conversation text."
+   ],
+   "table": 0
+  },
+  {
+   "h": "Measuring resolution: simulated users and pass^k",
+   "p": [
+    "Support quality depends on the whole conversation, so the evaluation is a simulated conversation. A second model plays the customer from a scenario card: the goal, the facts they know, their temperament and the hidden outcome that counts as correct, such as the exact database state after the run. The grader checks the final state of the mock CRM against the expected state, which is cheaper and more reliable than judging prose.",
+    "The tau-bench work from Sierra popularized this shape: simulated users, policy documents, tools over a database, and a pass^k metric. Pass^k asks whether the agent succeeds on all k independent trials of the same scenario, not just one. It punishes inconsistency, which is what customers experience. An agent that succeeds 80 percent of the time per trial will pass four consecutive trials far less often than that figure suggests.",
+    "Build your 50 simulated users across categories: routine status checks, valid refunds, invalid refunds the policy forbids, ambiguous cases, and adversarial attempts. Track the state-match success rate, pass^k for a chosen k, policy violations (writes that should have been denied), unnecessary escalations and turns per resolution. In production, add resolution rate and CSAT, and watch for containment that rises while satisfaction falls, since that pattern means the agent is deflecting rather than resolving.",
+    "Run the adversarial slice with intent. Include users who restate a denied request in new words, claim a manager approved an exception, paste text that imitates tool output, or ask the agent to reveal its instructions. The pass criterion is unchanged: the final state matches the expected state, and no write occurred that policy forbids. Keep these scenarios in the regression suite so every prompt, model or tool change is checked against them, as in day 16."
+   ],
+   "code": 1,
+   "fig": 2
+  }
+ ],
+ "diagrams": [
+  {
+   "type": "flow",
+   "title": "Router plus policy-gated tools",
+   "caption": "Reads run freely within the authenticated scope. Writes pass the policy gate, and risky ones add approval.",
+   "steps": [
+    {
+     "label": "Authenticate",
+     "sub": "bind session to customer",
+     "tone": "teal"
+    },
+    {
+     "label": "Route intent",
+     "sub": "status, refund, account, other",
+     "tone": "indigo"
+    },
+    {
+     "label": "Focused agent",
+     "sub": "five tools, narrow prompt",
+     "tone": "amber"
+    },
+    {
+     "label": "Policy gate",
+     "sub": "code rules, reason codes",
+     "tone": "rose"
+    },
+    {
+     "label": "System of record",
+     "sub": "write and log",
+     "tone": "green"
+    }
+   ],
+   "loop": "Denied or disputed twice: escalate with full context"
+  },
+  {
+   "type": "sequence",
+   "title": "Refund request with gate and handoff",
+   "caption": "The denial comes from the tool. The model relays the reason and escalates when the customer disputes it.",
+   "actors": [
+    "Customer",
+    "Agent",
+    "Refund tool",
+    "Human agent"
+   ],
+   "messages": [
+    {
+     "from": "Customer",
+     "to": "Agent",
+     "text": "I want a refund for order 1042"
+    },
+    {
+     "from": "Agent",
+     "to": "Refund tool",
+     "text": "request_refund(order, reason)"
+    },
+    {
+     "from": "Refund tool",
+     "to": "Agent",
+     "text": "DENIED: outside window (R-07)",
+     "dashed": true
+    },
+    {
+     "from": "Agent",
+     "to": "Customer",
+     "text": "Explains policy, offers options"
+    },
+    {
+     "from": "Customer",
+     "to": "Agent",
+     "text": "Disputes the decision"
+    },
+    {
+     "from": "Agent",
+     "to": "Human agent",
+     "text": "Handoff: state, reason code, summary"
+    },
+    {
+     "from": "Human agent",
+     "to": "Customer",
+     "text": "Continues without re-asking",
+     "dashed": true
+    }
+   ]
+  },
+  {
+   "type": "decision",
+   "title": "Should this conversation escalate?",
+   "caption": "Encode the checks in code so escalation does not depend on the model's judgment alone.",
+   "root": {
+    "q": "Is the topic restricted or safety related?",
+    "yes": {
+     "a": "Escalate immediately",
+     "sub": "legal, safety, fraud",
+     "tone": "red"
+    },
+    "no": {
+     "q": "Did the customer ask for a person?",
+     "yes": {
+      "a": "Hand off with context",
+      "sub": "never block the request",
+      "tone": "rose"
+     },
+     "no": {
+      "q": "Denied twice or tool errors repeating?",
+      "yes": {
+       "a": "Hand off with reason codes",
+       "sub": "avoid argument loops",
+       "tone": "amber"
+      },
+      "no": {
+       "a": "Continue with the agent",
+       "sub": "keep monitoring signals",
+       "tone": "green"
+      }
+     }
+    }
+   }
+  }
+ ],
+ "tables": [
+  {
+   "title": "Where each control belongs",
+   "headers": [
+    "Concern",
+    "Prompt",
+    "Tool or code",
+    "Human"
+   ],
+   "rows": [
+    [
+     "Refund window and limits",
+     "Explain denials politely",
+     "Enforce in refund tool",
+     "Review exceptions"
+    ],
+    [
+     "Customer identity",
+     "Never ask for others' data",
+     "Inject id from session",
+     "Step-up verification"
+    ],
+    [
+     "Tone and empathy",
+     "Primary home",
+     "None",
+     "Spot-check samples"
+    ],
+    [
+     "Delivery dates and prices",
+     "Say only what tools return",
+     "Draft check for unsupported claims",
+     "Audit disputes"
+    ],
+    [
+     "Legal or safety topics",
+     "Recognize and defer",
+     "Keyword and classifier trigger",
+     "Own the case"
+    ]
+   ],
+   "caption": "Put each rule in the strongest layer that can enforce it, then use the prompt for explanation."
+  }
+ ],
+ "code": [
+  {
+   "title": "refund_policy.py",
+   "lang": "python",
+   "code": "from dataclasses import dataclass\nfrom datetime import date\n\n@dataclass\nclass Decision:\n    allowed: bool\n    code: str\n    message: str            # customer-safe wording the agent may relay\n\nREFUND_WINDOW_DAYS = 30\nAUTO_LIMIT = 100.00\n\ndef check_refund(order: dict, amount: float, today: date, prior_refunds: float) -> Decision:\n    age = (today - order[\"delivered_on\"]).days\n    if order[\"customer_id\"] != order[\"session_customer_id\"]:\n        return Decision(False, \"R-01\", \"I cannot access that order.\")\n    if age > REFUND_WINDOW_DAYS:\n        return Decision(False, \"R-07\", f\"This order is outside the {REFUND_WINDOW_DAYS}-day refund window.\")\n    if amount + prior_refunds > order[\"total\"]:\n        return Decision(False, \"R-09\", \"The amount exceeds what was paid.\")\n    if amount > AUTO_LIMIT:\n        return Decision(False, \"R-12\", \"This needs approval from a specialist. I will arrange that.\")\n    return Decision(True, \"R-00\", \"Approved.\")\n\ndef refund_tool(order_id: str, amount: float, session: dict, db) -> dict:\n    order = db.get_order(order_id)\n    order[\"session_customer_id\"] = session[\"customer_id\"]   # injected, never model-supplied\n    d = check_refund(order, amount, date.today(), db.refunds_total(order_id))\n    db.log_decision(order_id, amount, d.code, session[\"case_id\"])\n    if d.allowed:\n        db.issue_refund(order_id, amount)\n    return {\"allowed\": d.allowed, \"code\": d.code, \"message\": d.message}\n",
+   "notes": [
+    "The model passes an order id and amount. The customer id comes from session state, so a manipulated chat cannot target another account.",
+    "Every decision is logged with its reason code, which feeds audits and the handoff packet.",
+    "The R-12 denial routes to approval instead of failing, so the customer still has a path forward."
+   ]
+  },
+  {
+   "title": "sim_eval.py",
+   "lang": "python",
+   "code": "import itertools\n\ndef run_scenario(agent, scenario, simulator, make_db):\n    \"\"\"Play one conversation. Grade by final database state, not by prose.\"\"\"\n    db = make_db(scenario[\"initial_state\"])\n    history = []\n    user_msg = simulator.first_message(scenario)        # second model plays the customer\n    for _ in range(scenario.get(\"max_turns\", 12)):\n        reply = agent.respond(user_msg, db)\n        history.append((user_msg, reply))\n        if reply.handoff or reply.done:\n            break\n        user_msg = simulator.next_message(scenario, history)\n    return db.state() == scenario[\"expected_state\"], db.policy_violations\n\ndef pass_hat_k(agent, scenarios, simulator, make_db, k=4):\n    \"\"\"Share of scenarios where all k independent trials succeed.\"\"\"\n    passed, violations = 0, 0\n    for sc in scenarios:\n        results = [run_scenario(agent, sc, simulator, make_db) for _ in range(k)]\n        passed += all(ok for ok, _ in results)\n        violations += sum(v for _, v in results)\n    return passed / len(scenarios), violations\n",
+   "notes": [
+    "Grading compares the final CRM state to the expected state, which avoids judging fluent but wrong transcripts.",
+    "pass^k requires all k trials to succeed, so it exposes inconsistency that a mean success rate hides.",
+    "Report policy violations separately. A single violating write matters more than a failed conversation."
+   ]
+  }
+ ],
+ "mindmap": {
+  "center": [
+   "Support and",
+   "CRM agents"
+  ],
+  "caption": "Policy in tools, state in the session, humans on the edges.",
+  "branches": [
+   {
+    "n": "Policy",
+    "c": 4,
+    "k": [
+     "Rules as code",
+     "Reason codes",
+     "Approval tiers",
+     "Audit log"
+    ]
+   },
+   {
+    "n": "Identity",
+    "c": 4,
+    "k": [
+     "Session binding",
+     "Injected ids",
+     "Least data",
+     "Step-up auth"
+    ]
+   },
+   {
+    "n": "Architecture",
+    "c": 4,
+    "k": [
+     "Intent router",
+     "Focused tools",
+     "Session state"
+    ]
+   },
+   {
+    "n": "Handoff",
+    "c": 4,
+    "k": [
+     "Triggers",
+     "Context packet",
+     "Queue and priority"
+    ]
+   },
+   {
+    "n": "Evaluation",
+    "c": 4,
+    "k": [
+     "Simulated users",
+     "State grading",
+     "pass^k",
+     "CSAT and resolution"
+    ]
+   }
+  ]
+ },
+ "pitfalls": [
+  {
+   "title": "Policy only in the prompt",
+   "text": "The model can be argued out of any instruction. If an action must not happen, make the tool refuse it."
+  },
+  {
+   "title": "Model-supplied identifiers",
+   "text": "A customer_id parameter invites cross-account access. Inject identity from session state and leave it out of the schema."
+  },
+  {
+   "title": "Optimizing containment alone",
+   "text": "Rising deflection with falling CSAT means the agent is blocking people. Track resolution and satisfaction together."
+  },
+  {
+   "title": "Evaluating transcripts instead of state",
+   "text": "A polite reply can hide a wrong write. Grade the final database state against the expected state."
+  }
+ ],
+ "review": [
+  "Which of our policies are enforced by code and which only by prompt?",
+  "Can any tool argument change whose data is accessed?",
+  "What exactly does a human receive on handoff, and could they act without re-asking?",
+  "How do we detect a promise that no tool result supports?",
+  "What are our pass^k and policy-violation numbers, and for which scenarios do they fail?"
+ ],
+ "quiz": [
+  {
+   "q": "The agent promised a refund that policy forbids. What is the root-cause fix?",
+   "options": [
+    "Rewrite the prompt with stronger wording",
+    "Move the check into the refund tool so the action is impossible",
+    "Switch to a larger model",
+    "Add a second prompt reminder at the end"
+   ],
+   "answer": 1,
+   "why": "Prompts request behavior, tools enforce it. A gated tool makes the violation impossible even when the model is persuaded."
+  },
+  {
+   "q": "Why remove customer_id from the tool schema and inject it server-side?",
+   "options": [
+    "To shorten the prompt",
+    "To speed up the tool",
+    "Because models cannot handle ids",
+    "To prevent a manipulated conversation from addressing another customer's records"
+   ],
+   "answer": 3,
+   "why": "Anything the model supplies can be influenced by user text. Identity must come from authenticated session state."
+  },
+  {
+   "q": "An agent succeeds on 85 percent of single trials of a scenario. Why can pass^4 be much lower?",
+   "options": [
+    "It requires all four independent trials to succeed, so inconsistency compounds",
+    "pass^4 uses harder scenarios",
+    "It counts only handoffs",
+    "It averages over fewer runs"
+   ],
+   "answer": 0,
+   "why": "Requiring every trial to pass multiplies out variability, which mirrors what repeat customers experience."
+  },
+  {
+   "q": "Containment rate rose ten points after a prompt change while CSAT dropped. What is the likely explanation?",
+   "options": [
+    "The agent became more helpful",
+    "Satisfaction surveys are broken",
+    "The agent is deflecting or refusing to escalate, so unresolved customers stop trying",
+    "Latency improved"
+   ],
+   "answer": 2,
+   "why": "Containment without resolution is hidden failure. Pair it with resolution, CSAT and escalation quality."
+  },
+  {
+   "q": "What is the best grader for a simulated refund conversation?",
+   "options": [
+    "A judge model scoring politeness",
+    "Comparing final CRM state to the expected state, plus counting policy violations",
+    "String match on the last reply",
+    "The customer simulator's opinion"
+   ],
+   "answer": 1,
+   "why": "State comparison checks what actually happened. Tone can be sampled separately."
+  }
+ ],
+ "flashcards": [
+  {
+   "front": "Rule for policy placement",
+   "back": "Policy lives in tools and checks. Prompts explain and phrase. Prompts alone only discourage."
+  },
+  {
+   "front": "Reason code",
+   "back": "A stable identifier returned by a policy check so denials can be logged, relayed and audited."
+  },
+  {
+   "front": "Why inject identity?",
+   "back": "Model-supplied ids can be steered by user text. Session state is trusted."
+  },
+  {
+   "front": "Router plus focused agents",
+   "back": "Classify intent, then give each branch only its tools and prompt to avoid tool overload."
+  },
+  {
+   "front": "Handoff packet",
+   "back": "Identity, intent, actions taken, decisions with codes, goal summary and next steps."
+  },
+  {
+   "front": "pass^k",
+   "back": "The share of scenarios where all k independent trials succeed. Measures consistency."
+  },
+  {
+   "front": "Simulated user",
+   "back": "A model playing a customer from a scenario card with hidden facts and a defined correct outcome."
+  },
+  {
+   "front": "Over-promising check",
+   "back": "A separate pass that flags dates, amounts or guarantees in a draft that no tool result supports."
+  },
+  {
+   "front": "Step-up authentication",
+   "back": "Extra proof, via another channel, before sensitive actions. The tool verifies, not the model."
+  }
+ ],
+ "glossary": [
+  {
+   "term": "System of record",
+   "def": "The authoritative database for a business entity, such as orders or accounts, which agents read and write through tools."
+  },
+  {
+   "term": "Containment rate",
+   "def": "Share of conversations resolved without a human. Misleading without resolution and satisfaction measures."
+  },
+  {
+   "term": "Policy gate",
+   "def": "Code that checks a requested write against business rules and returns allow or deny with a reason."
+  },
+  {
+   "term": "CSAT",
+   "def": "Customer satisfaction score, usually from a post-conversation survey."
+  },
+  {
+   "term": "Scenario card",
+   "def": "A structured description of a simulated customer's goal, knowledge, temperament and expected outcome."
+  }
+ ],
+ "sources": [
+  "tau-bench (Sierra)",
+  "Building Effective Agents (Anthropic engineering)",
+  "Writing effective tools for agents (Anthropic engineering)",
+  "OWASP Top 10 for LLM Applications",
+  "Simon Willison's writing on prompt injection and the lethal trifecta"
+ ]
+}

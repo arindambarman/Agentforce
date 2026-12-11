@@ -1,0 +1,478 @@
+{
+ "day": 6,
+ "title": "Structured outputs and error recovery",
+ "hook": "A nightly agent wrote a malformed date to a billing system, the API returned a 500 twice, and the retry logic replayed a payment. Three different failures got one response: try again. Each needed a different one.",
+ "sections": [
+  {
+   "h": "Make output machine-checkable",
+   "p": [
+    "Any agent output that code consumes, whether a final answer, a tool argument or a handoff to another agent, should have a schema. Free text that downstream code parses with regular expressions works until the first unusual phrasing, then fails silently. A schema turns a vague contract into one a validator can enforce, and it turns failures into events you can count, route and recover from instead of strings you discover in production.",
+    "There are three layers of enforcement, and they compose. **Constrained generation** restricts decoding so the output always matches a grammar or schema, where your provider supports it. **Tool-call schemas** make the model emit arguments in a declared shape. **Validation in your code** checks the parsed result against types and business rules. Constrained generation guarantees shape, not truth: a perfectly formed date can still be the wrong date, and a valid enum value can still be the wrong choice.",
+    "So validate on two levels. Syntactic validation asks whether the value parses and fits the schema. Semantic validation asks whether it makes sense in your domain: the end date follows the start date, the customer exists, the refund does not exceed the order total. Semantic checks catch the failures that matter most, and they are ordinary code you can unit test."
+   ]
+  },
+  {
+   "h": "Repair loops: feed the validator back",
+   "p": [
+    "When validation fails, the cheapest recovery is usually to tell the model what was wrong and ask again. A repair loop appends the failed output and the validator's message to the conversation and requests a corrected version. The message is the key ingredient. Pass the specific field, the rule it broke and a valid example, as you did for tool errors on day 2, so the model has what it needs to fix the problem rather than to retry blindly.",
+    "Bound the loop tightly, usually to one or two repairs. If a second attempt fails with the same error, a third rarely helps, and each attempt costs a full model call. Track repair counts as a metric. A rising repair rate after a prompt or model change is an early warning that something regressed, long before users notice.",
+    "Prefer repairing a narrow piece to regenerating everything. If one field of a large object failed, ask only for that field, or apply a deterministic fix where one exists, such as normalizing a date format in code. Use the model for judgment and code for mechanical cleanup. Also log the original and repaired outputs so you can find systematic schema problems, since a field that needs repair in a third of runs usually has a poor description."
+   ],
+   "fig": 0,
+   "code": 0
+  },
+  {
+   "h": "A taxonomy of errors",
+   "p": [
+    "Recovery starts with classification, because the right response depends on the kind of failure. **Transient** errors come from the environment: timeouts, rate limits, brief outages. The same call may succeed later, so the harness retries with backoff, and the model should usually never see them. **Input** errors come from the model's arguments: wrong type, missing field, unknown id. The model can fix them given good feedback. **Logic** errors come from a plan that cannot work: a precondition is false, a step contradicts another. Retrying does nothing, and the model must change strategy. **Policy** errors come from rules: permission denied, approval required, limit reached. The agent must stop or escalate.",
+    "Make the class explicit in your tool layer. Return a structured error with a class, a message written for the model and, for transient errors, a retry hint. Then the loop applies a different handler per class instead of a single generic retry. This is the table the lab asks you to build, and it prevents the opening story, where transient, input and policy failures all got the same treatment.",
+    "Beware the ambiguous middle. A 500 from a downstream service might be transient or might mean your input triggered a bug. Retry a small number of times, then reclassify as persistent and surface it with context. Never let classification depend on parsing English in an error string. Use status codes and exception types, and keep the mapping in one place."
+   ],
+   "fig": 1,
+   "table": 0
+  },
+  {
+   "h": "Retry, change strategy, or stop",
+   "p": [
+    "A retry repeats the same action expecting a different outcome. It is correct for transient failures and wrong for nearly everything else. Implement it in the harness with exponential backoff and jitter, a small maximum attempt count and a total time budget. Honor any retry-after signal the service provides. Retrying inside the harness also keeps noise out of the model's context, which matters because every failed attempt shown to the model becomes history it must reason about.",
+    "A **change of strategy** is the right response when the same approach has failed for a reason that will not go away. Give the model what it needs to pivot: a message that says this call failed for reason X, the previous approach is unlikely to work, consider alternatives such as Y. Combine this with the repeated-call detector from day 3, so an agent hammering a failing tool is interrupted rather than left to loop.",
+    "Idempotency determines whether retry is safe at all. Retrying a read is harmless. Retrying a write that may have partially succeeded can duplicate a payment or an email, as in the opening story. For mutating calls, send an idempotency key so the backend can recognize and collapse duplicates, or check state before retrying. If the backend offers no such protection, treat an ambiguous write failure as a stop, not a retry, and report it for a human to resolve."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "A timeout on a write does not tell you the write failed. Verify the state or use an idempotency key before retrying anything that sends, pays or deletes."
+   }
+  },
+  {
+   "h": "Fallbacks, escalation and graceful degradation",
+   "p": [
+    "When recovery within a step fails, widen the response. A **fallback** swaps in an alternative: a secondary data source, a cheaper approximate method, a smaller model for a formatting step. Define fallbacks per capability ahead of time, and make them visible in the output, since an answer built from a stale cache should say so.",
+    "**Escalation** hands the task to a human or a more capable process with enough context to continue. A good handoff message states the goal, what was tried, what failed and why, the current state of any partial changes and the decision needed. Escalation is a designed path, not an embarrassment. Agents that cannot escalate tend to fabricate, which is worse than failing. Day 20 covers approval and governance patterns in depth.",
+    "**Graceful degradation** means returning a partial but honest result. If four of five sub-lookups succeeded, report four and mark the fifth as unavailable rather than failing the whole request. Partial results need clear labeling so downstream code and users do not mistake them for complete ones. Decide per task which degradation is acceptable and which should halt, and write it down."
+   ],
+   "fig": 2
+  },
+  {
+   "h": "Circuit breakers and state after failure",
+   "p": [
+    "A circuit breaker stops calling a dependency that keeps failing. After a threshold of consecutive failures, the breaker opens and calls fail immediately with a clear message. After a cool-down it allows a trial call and closes again if that succeeds. For agents, the breaker can also disable the tool for the session and tell the model it is unavailable, so the model plans around the outage instead of retrying into it.",
+    "Think about state after a failure. A run that crashes in the middle of a multi-step write leaves the world half changed. Design for this by making steps idempotent, recording progress as you go, and writing compensating actions for steps that can be undone. Durable execution, the topic of day 18, builds on exactly this. Kleppmann's work on data-intensive systems is a good source for the underlying ideas about retries, idempotence and partial failure.",
+    "Finally, test recovery, because untested recovery code is usually broken code. Inject faults on purpose: timeouts, malformed arguments, empty results, rate limits. Assert on the behavior you specified for each class, not just that the run ends. A test that shows a transient fault is retried invisibly, an input fault reaches the model with a useful message and a policy fault stops the run is worth more than many happy path tests."
+   ]
+  },
+  {
+   "h": "Running the lab: fault injection and the policy table",
+   "p": [
+    "Wrap your day 3 loop so a fault injector can intercept tool calls. Configure it to produce each failure type at a chosen rate or on a chosen call: a timeout, a malformed argument from the model, an empty result, a rate limit response, a permission denial. Make injection deterministic with a seed so a failing test is reproducible.",
+    "Build the policy table with one row per failure type, listing its class, the handler, the maximum attempts, what the model sees, and the log event emitted. Then write a test per row. Prove that a flaky tool recovers invisibly, that a bad argument is repaired within the bound, and that a hard failure ends in escalation with a complete handoff message.",
+    "For the stretch goal, add a circuit breaker per tool and show in a test that after repeated failures the model is told the tool is disabled and the run continues using an alternative. Your deliverable is the test suite and the table, and the table should match the tests row for row."
+   ]
+  }
+ ],
+ "diagrams": [
+  {
+   "type": "sequence",
+   "title": "A bounded repair loop",
+   "caption": "The validator's message is the feedback. The loop ends after a small number of attempts.",
+   "actors": [
+    "Agent",
+    "Validator",
+    "Harness"
+   ],
+   "messages": [
+    {
+     "from": "Agent",
+     "to": "Validator",
+     "text": "output v1"
+    },
+    {
+     "from": "Validator",
+     "to": "Harness",
+     "text": "fail: end_date before start_date",
+     "dashed": true
+    },
+    {
+     "from": "Harness",
+     "to": "Agent",
+     "text": "error, rule and valid example"
+    },
+    {
+     "from": "Agent",
+     "to": "Validator",
+     "text": "output v2"
+    },
+    {
+     "from": "Validator",
+     "to": "Harness",
+     "text": "pass",
+     "dashed": true
+    },
+    {
+     "from": "Harness",
+     "to": "Harness",
+     "text": "log repair count, continue"
+    }
+   ]
+  },
+  {
+   "type": "decision",
+   "title": "What to do with a failure",
+   "caption": "Classify first. The class decides the handler.",
+   "root": {
+    "q": "Will the same call likely work later?",
+    "yes": {
+     "a": "Harness retries with backoff",
+     "sub": "model never sees it",
+     "tone": "teal"
+    },
+    "no": {
+     "q": "Can the model fix its own input?",
+     "yes": {
+      "a": "Return a teaching error",
+      "sub": "bounded repair loop",
+      "tone": "green"
+     },
+     "no": {
+      "q": "Is it a policy or permission stop?",
+      "yes": {
+       "a": "Stop and escalate",
+       "sub": "handoff with full context",
+       "tone": "rose"
+      },
+      "no": {
+       "a": "Change strategy or degrade",
+       "sub": "fallback, partial result",
+       "tone": "amber"
+      }
+     }
+    }
+   }
+  },
+  {
+   "type": "matrix",
+   "title": "Choosing a recovery by risk and cost",
+   "caption": "Retry is cheap but only safe for idempotent calls. Write failures with side effects need extra care.",
+   "xAxis": {
+    "label": "Side-effect risk",
+    "low": "read-only",
+    "high": "mutating"
+   },
+   "yAxis": {
+    "label": "Likelihood of success on retry",
+    "low": "unlikely",
+    "high": "likely"
+   },
+   "quadrants": {
+    "tl": {
+     "title": "Retry freely",
+     "note": "Transient read failures. Backoff with jitter inside the harness.",
+     "tone": "green"
+    },
+    "tr": {
+     "title": "Retry with idempotency",
+     "note": "Likely to succeed but mutating. Use idempotency keys or verify state first.",
+     "tone": "amber"
+    },
+    "bl": {
+     "title": "Change approach",
+     "note": "Reads that will keep failing. Pivot, fall back or report unavailability.",
+     "tone": "indigo"
+    },
+    "br": {
+     "title": "Stop and escalate",
+     "note": "Mutating and unlikely to work. Preserve state and hand to a human.",
+     "tone": "rose"
+    }
+   },
+   "points": [
+    {
+     "label": "Rate-limited search",
+     "x": 0.1,
+     "y": 0.85
+    },
+    {
+     "label": "Timed-out payment",
+     "x": 0.85,
+     "y": 0.7
+    },
+    {
+     "label": "Missing record",
+     "x": 0.15,
+     "y": 0.15
+    },
+    {
+     "label": "Denied delete",
+     "x": 0.9,
+     "y": 0.1
+    }
+   ]
+  }
+ ],
+ "tables": [
+  {
+   "title": "Recovery policy table",
+   "headers": [
+    "Error class",
+    "Example",
+    "Handler",
+    "Model sees it?"
+   ],
+   "rows": [
+    [
+     "Transient",
+     "Timeout, rate limit, brief 5xx",
+     "Harness retry with backoff and jitter",
+     "No, unless it persists"
+    ],
+    [
+     "Input",
+     "Bad date, unknown id",
+     "Teaching error and bounded repair",
+     "Yes, with field and valid example"
+    ],
+    [
+     "Logic",
+     "Precondition false, plan cannot work",
+     "Change strategy, replan",
+     "Yes, with the reason"
+    ],
+    [
+     "Policy",
+     "Permission denied, approval required",
+     "Stop or escalate",
+     "Yes, as a stop condition"
+    ],
+    [
+     "Ambiguous write",
+     "Timeout on a payment",
+     "Verify state, then decide",
+     "Yes, after verification"
+    ]
+   ],
+   "caption": "Every row needs a test. The table in your repo and the tests should match one for one."
+  }
+ ],
+ "code": [
+  {
+   "title": "recovery.py",
+   "lang": "python",
+   "code": "\"\"\"Error classification, harness-side retry and a bounded repair loop.\ncall_model wraps your provider SDK; validate returns None or an error string.\"\"\"\nimport random, time\n\nclass ToolError(Exception):\n    def __init__(self, kind, message):\n        super().__init__(message)\n        self.kind = kind          # transient | input | logic | policy\n\ndef call_with_retry(fn, args, attempts=3, base=0.2):\n    for i in range(attempts):\n        try:\n            return {\"ok\": True, \"value\": fn(**args)}\n        except ToolError as e:\n            if e.kind != \"transient\" or i == attempts - 1:\n                return {\"ok\": False, \"kind\": e.kind, \"message\": str(e)}\n            time.sleep(base * (2 ** i) * (0.5 + random.random()))   # backoff with jitter\n\ndef repair(messages, call_model, validate, max_repairs=2):\n    for attempt in range(max_repairs + 1):\n        reply = call_model(messages, tools=[])\n        problem = validate(reply.text)\n        if problem is None:\n            return reply.text, attempt\n        messages = messages + [\n            reply.as_message(),\n            {\"role\": \"user\", \"content\": f\"Validation failed: {problem}. Return a corrected version.\"},\n        ]\n    raise ValueError(f\"output still invalid after {max_repairs} repairs: {problem}\")\n\nif __name__ == \"__main__\":\n    calls = {\"n\": 0}\n    def flaky(x):\n        calls[\"n\"] += 1\n        if calls[\"n\"] < 3:\n            raise ToolError(\"transient\", \"timeout\")\n        return x * 2\n    print(call_with_retry(flaky, {\"x\": 21}, base=0.01), \"after\", calls[\"n\"], \"calls\")\n",
+   "notes": [
+    "Only transient errors retry. Other classes return a structured failure the loop can route.",
+    "The repair loop is bounded and returns the attempt count, so you can chart repair rate over time.",
+    "`call_model` stands for your SDK call. A mutating tool would also need an idempotency key, which this sketch omits."
+   ]
+  }
+ ],
+ "mindmap": {
+  "center": [
+   "Outputs and",
+   "recovery"
+  ],
+  "caption": "Validate, classify, then pick the handler that fits.",
+  "branches": [
+   {
+    "n": "Schemas",
+    "c": 1,
+    "k": [
+     "Constrained decoding",
+     "Tool arg schemas",
+     "Syntactic checks"
+    ]
+   },
+   {
+    "n": "Semantics",
+    "c": 1,
+    "k": [
+     "Domain rules",
+     "Cross-field checks",
+     "Unit tested"
+    ]
+   },
+   {
+    "n": "Error classes",
+    "c": 1,
+    "k": [
+     "Transient",
+     "Input and logic",
+     "Policy"
+    ]
+   },
+   {
+    "n": "Handlers",
+    "c": 1,
+    "k": [
+     "Backoff and jitter",
+     "Bounded repair",
+     "Change strategy"
+    ]
+   },
+   {
+    "n": "Escalation",
+    "c": 1,
+    "k": [
+     "Handoff message",
+     "Fallbacks",
+     "Partial results"
+    ]
+   },
+   {
+    "n": "Safety",
+    "c": 1,
+    "k": [
+     "Idempotency keys",
+     "Circuit breaker",
+     "Fault injection"
+    ]
+   }
+  ]
+ },
+ "pitfalls": [
+  {
+   "title": "One handler for every error",
+   "text": "Retrying input or policy failures wastes calls and can repeat side effects. Classify before you respond."
+  },
+  {
+   "title": "Retrying ambiguous writes",
+   "text": "A timeout does not prove failure. Without an idempotency key or a state check, retries can duplicate payments or emails."
+  },
+  {
+   "title": "Schema equals correctness",
+   "text": "A valid shape can hold wrong values. Add semantic validation for domain rules and cross-field constraints."
+  },
+  {
+   "title": "Showing the model every retry",
+   "text": "Transient noise fills the history and misleads planning. Retry inside the harness and surface only persistent failures."
+  }
+ ],
+ "review": [
+  "Which of our error paths currently share one generic handler?",
+  "Which mutating tools lack idempotency keys or state checks?",
+  "What does a handoff to a human contain, and who receives it?",
+  "How many repair attempts do we allow and what do we log?",
+  "Which failures do we inject in tests, and do the tests match our policy table?"
+ ],
+ "quiz": [
+  {
+   "q": "A tool call fails with a 500 twice, then succeeds. What should the model see?",
+   "options": [
+    "Both failures, so it can reason about them",
+    "Nothing, because transient retries belong in the harness",
+    "A warning in the system prompt",
+    "A request to retry manually"
+   ],
+   "answer": 1,
+   "why": "Showing transient noise bloats context and invites odd plans. Surface only persistent failures."
+  },
+  {
+   "q": "A payment call times out. No idempotency key exists. What is the safest handling?",
+   "options": [
+    "Retry immediately",
+    "Retry three times with backoff",
+    "Verify the payment state, and escalate if it cannot be verified",
+    "Tell the model it succeeded"
+   ],
+   "answer": 2,
+   "why": "A timeout on a write is ambiguous. Verification or an idempotency key makes retry safe, and otherwise a human decides."
+  },
+  {
+   "q": "Constrained decoding is on and outputs always parse, yet a field holds an end date before the start date. What is missing?",
+   "options": [
+    "A bigger model",
+    "A longer prompt",
+    "Lower temperature",
+    "Semantic validation of domain rules"
+   ],
+   "answer": 3,
+   "why": "Constrained decoding guarantees shape, not truth. Cross-field checks catch domain errors."
+  },
+  {
+   "q": "Repair attempts rise from 5 percent to 30 percent after a prompt change. How do you read this?",
+   "options": [
+    "A regression signal worth investigating",
+    "Normal variance",
+    "Proof the validator is too strict",
+    "A reason to raise the repair limit to ten"
+   ],
+   "answer": 0,
+   "why": "Repair rate is a leading indicator of drift. Examine which fields fail and why before widening limits."
+  },
+  {
+   "q": "A downstream API is down for ten minutes and the model keeps calling it. Which mechanism helps most?",
+   "options": [
+    "Longer timeouts",
+    "A larger turn cap",
+    "A circuit breaker that disables the tool and informs the model",
+    "Silent retries forever"
+   ],
+   "answer": 2,
+   "why": "A breaker fails fast and lets the model plan around the outage, saving turns and spend."
+  }
+ ],
+ "flashcards": [
+  {
+   "front": "Constrained generation",
+   "back": "Decoding limited so output always matches a schema. Guarantees shape, not correctness."
+  },
+  {
+   "front": "Syntactic versus semantic validation",
+   "back": "Syntactic: parses and fits the schema. Semantic: makes sense in your domain."
+  },
+  {
+   "front": "Transient error",
+   "back": "Environmental failure the same call may survive later. Retry in the harness."
+  },
+  {
+   "front": "Input error",
+   "back": "Bad arguments from the model. Return a teaching error and allow a bounded repair."
+  },
+  {
+   "front": "Policy error",
+   "back": "A rule-based stop such as permission denied. Stop or escalate, do not retry."
+  },
+  {
+   "front": "Idempotency key",
+   "back": "A token that lets a backend recognize and collapse duplicate requests."
+  },
+  {
+   "front": "Circuit breaker",
+   "back": "Stops calling a failing dependency after a threshold and retests after a cool-down."
+  },
+  {
+   "front": "Graceful degradation",
+   "back": "Returning a partial result that is clearly labeled as partial."
+  },
+  {
+   "front": "Good handoff message",
+   "back": "Goal, what was tried, why it failed, current state and the decision needed."
+  }
+ ],
+ "glossary": [
+  {
+   "term": "Repair loop",
+   "def": "Re-prompting with the validator's error so the model corrects its own output, within a small bound."
+  },
+  {
+   "term": "Backoff with jitter",
+   "def": "Increasing waits between retries with random variation to avoid synchronized retry storms."
+  },
+  {
+   "term": "Idempotency",
+   "def": "The property that repeating an operation has the same effect as doing it once."
+  },
+  {
+   "term": "Fault injection",
+   "def": "Deliberately producing failures in tests to verify recovery behavior."
+  },
+  {
+   "term": "Escalation",
+   "def": "Handing a task to a human or stronger process with the context needed to continue."
+  }
+ ],
+ "sources": [
+  "Building Effective Agents (Anthropic engineering)",
+  "Writing effective tools for agents (Anthropic engineering)",
+  "Designing Data-Intensive Applications (Kleppmann)",
+  "Model Context Protocol specification"
+ ]
+}

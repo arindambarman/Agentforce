@@ -1,0 +1,494 @@
+{
+ "day": 30,
+ "title": "Capstone defense and launch plan",
+ "hook": "Two teams built comparable agents. One presented a smooth demo and could not answer why they chose their architecture. The other showed a failed run on purpose, explained the control that now covers it, and named the metric that would stop their launch.",
+ "sections": [
+  {
+   "h": "A defense is an argument with evidence",
+   "p": [
+    "The review is not a product demo. It tests whether you understand your own system well enough to be trusted with it in production. The rubric says as much: communication carries a tenth of the grade, but architecture, evaluation and reliability are all assessed through what you can explain and defend. A panel scores the quality of your reasoning at least as much as the quality of your agent.",
+    "Frame the whole session as a single argument: **for this problem, this level of autonomy and this design are justified, here is the evidence they work, here is what can go wrong, and here is how we would find out and respond.** Every slide supports one of those four claims. A slide that does not belongs in the appendix.",
+    "Prepare with the hardening log from yesterday open beside you. It is your source of specifics: the failures found, the controls added, the numbers measured. Reviewers distinguish quickly between a team that has lived with its system and one that assembled slides from memory."
+   ]
+  },
+  {
+   "h": "Structuring fifteen minutes",
+   "p": [
+    "Fifteen minutes is tight, so budget it. Open with the **problem and the decision** in under two minutes: who needs this, what success means, why an agent and not a workflow. Spend the largest block on **architecture and trade-offs**, showing one diagram and naming the two or three choices where you considered alternatives, such as pattern, tool surface, model routing or memory. Then present **evidence**: the eval result with repeated trials, the cost and latency against budget, and the red-team and chaos summary. Reserve time for the **failure showcase** and the **launch plan**.",
+    "Lead with the result and place caveats beside it. 'The agent resolves most test tasks' invites doubt. 'pass^5 on the held-out set is X, the weakest slice is Y, and we mitigate it with approval on Z' shows control. Numbers need their denominators: trial count, set size and how the set was built.",
+    "Do not narrate the demo live unless it is short and rehearsed. Use a recorded or replayed run with a trace view, which survives network trouble and lets you point at the decisions that matter. Leave a few minutes unscheduled, because questions will run into your time.",
+    "Decide who speaks if you present as a pair, and who owns each class of question. Handoffs mid-answer look uncertain, so agree on a rule such as the person who built the component answers first. Put a one-page appendix in your pocket with the full eval table, the threat model and the cost breakdown, and open it only when asked. It shows depth without spending presentation time on it."
+   ],
+   "fig": 0,
+   "table": 0
+  },
+  {
+   "h": "Defending trade-offs under questioning",
+   "p": [
+    "Expect questions that probe each rubric area: why this pattern and not a simpler one, how you know the eval set represents real traffic, what an attacker would try first, what happens when the provider is down, what this costs at ten times the volume. Prepare a one-line answer and a one-line piece of evidence for each, in advance. If you cannot point to evidence, say so and say how you would get it.",
+    "Practice three moves. **Concede and bound**: when a reviewer finds a real weakness, agree plainly, state its blast radius and name the control or the plan. **Defer with a date**: if you do not know, say what you would measure and by when, rather than inventing an answer. **Reframe to the decision**: if a question challenges a choice, restate the alternatives you weighed and the criterion that decided it, such as reversibility or verifiability.",
+    "The quickest way to lose credibility is to defend a claim you cannot support. Do not cite benchmark scores or percentages you did not measure. Do not describe a control as complete when it was only prompted. Honest limits, stated early, make your strong claims more believable. Rehearse with a colleague who is told to interrupt, since real questioning rarely waits for your slide order."
+   ],
+   "fig": 1
+  },
+  {
+   "h": "Staged rollout: shadow, canary, general availability",
+   "p": [
+    "Launch in stages that each add exposure and each answer a different question. In **shadow mode** the agent runs on real inputs but its outputs are never shown or acted on, and humans keep doing the work. You learn whether production traffic matches your eval set, what the true cost and latency are, and how often the agent would have been wrong. Compare against the human outcome where one exists.",
+    "A **canary** exposes a small, low-risk slice of traffic to real effects, with a human approval step for consequential actions and a fast path back to the old process. Choose the slice for lower blast radius, such as internal users, a single region or the least sensitive request type, and keep it small enough that a failure is a story, not an incident. **General availability** widens exposure in steps, keeping the approval tiers that your risk analysis requires. Some actions may never leave approval, and that is a legitimate end state.",
+    "Define the **promotion criteria** for each stage in advance, with minimum sample sizes and a minimum time at stage, because a quiet day is not evidence. Hold when evidence is thin, advance when it meets criteria, and revert when a kill criterion trips. Days 18 to 20 supply the machinery: durable runs, approvals and audit."
+   ],
+   "fig": 2,
+   "code": 0
+  },
+  {
+   "h": "Success metrics and kill criteria",
+   "p": [
+    "Pick a small set of metrics that cover four angles: **outcome** (task success against the preset definition), **reliability** (pass^k on a rolling sample), **safety** (incidents, blocked actions, approval overrides) and **economics** (cost per successful task, latency percentiles). Add a **human signal** such as user corrections or escalation rate, because automatic graders miss what users notice. For each metric, record the baseline from your pre-launch evidence, the alert threshold and the owner.",
+    "**Kill criteria** are the conditions that stop or revert the rollout without a meeting. Today's quiz answer is precise: any predefined criterion, such as a safety incident, a cost overrun or a drop in pass^k below threshold. Write them before launch, sign them off with the business owner and wire them to the kill switch or flag. Decisions made during an incident, under pressure, tend to rationalize.",
+    "Separate three levels. **Kill** reverts or disables. **Hold** freezes at the current stage while you investigate. **Advance** promotes. The thresholds should leave room between them so noise does not flip decisions, and sample sizes should be large enough that a single bad run does not trigger a kill for a non-safety metric. Safety incidents are the exception: one confirmed incident can justify an immediate stop, and the criterion should say so."
+   ],
+   "table": 1
+  },
+  {
+   "h": "Ownership, on-call and continuous evals",
+   "p": [
+    "A launched agent needs a named **owner** who can change prompts and tools, an **on-call** rotation with a runbook, and a business sponsor who accepts the residual risk. Without these, the first real incident becomes a debate about whose problem it is. Write down who can pause the agent, who approves a prompt change and who communicates to users.",
+    "Treat every change to a prompt, tool, model or retrieval source as a release: run the eval suite, compare to baseline, stage it and keep the rollback ready. Models and providers change underneath you, so scheduled **continuous evals** matter. Sample real traces on a cadence, strip personal data, grade them against the rubric and watch for drift. A weekly regrade with an alert on a meaningful drop catches problems that unit tests never will, and every production failure should become a new eval case.",
+    "Plan for the long tail of operations: review a sample of transcripts regularly, track the cost trend, revisit the threat model when tools change and set a date to decide whether the agent still earns its autonomy. Some systems should move left on the autonomy ladder once the data shows a stable workflow underneath, as day 1 argued."
+   ],
+   "code": 1
+  },
+  {
+   "h": "Your 90-day plan",
+   "p": [
+    "The last deliverable is a plan for yourself. Commit to **three measurable goals** with dates, each tied to a skill from the course. Good goals name an artifact and a number you control, for example shipping one evaluated agent feature to a canary, building a regression eval set of a given size for a system you already own, or running a red-team session with a written threat model. Vague goals such as 'learn more about agents' cannot be checked.",
+    "Sequence them. Month one: apply the audit from day 1 and the eval habits from days 15 and 16 to something you already operate, because measurement makes every later change safer. Month two: add the production controls, meaning tracing, durable execution, budgets and approvals, to the system that matters most. Month three: take on one new capability, such as a multi-agent split or a voice front end, only if the metrics justify it.",
+    "Build in teaching and review. Explaining a day of this course to a colleague, as the stretch goal suggests, exposes the gaps in your understanding faster than rereading. Schedule a checkpoint at day 45 and day 90, compare against the goals and write down what you would change. The course ends here, and the practice of measuring, hardening and staging changes is what carries forward."
+   ]
+  }
+ ],
+ "diagrams": [
+  {
+   "type": "bars",
+   "title": "A 15-minute defense budget",
+   "caption": "Illustrative split. Spend the most time on architecture, evidence and the failure showcase, and keep questions as protected time.",
+   "unit": "minutes",
+   "illustrative": true,
+   "bars": [
+    {
+     "label": "Problem and decision",
+     "value": 2,
+     "tone": "teal"
+    },
+    {
+     "label": "Architecture and trade-offs",
+     "value": 4,
+     "tone": "indigo"
+    },
+    {
+     "label": "Evidence",
+     "value": 3,
+     "tone": "green"
+    },
+    {
+     "label": "Failure showcase",
+     "value": 2,
+     "tone": "rose"
+    },
+    {
+     "label": "Launch plan",
+     "value": 3,
+     "tone": "amber"
+    },
+    {
+     "label": "Buffer",
+     "value": 1,
+     "tone": "neutral"
+    }
+   ]
+  },
+  {
+   "type": "compare",
+   "title": "Weak versus strong defense",
+   "caption": "Strong defenses show control: evidence with denominators, bounded weaknesses and decisions with named criteria.",
+   "columns": [
+    {
+     "title": "Weak defense",
+     "tone": "red",
+     "items": [
+      "Opens with a feature tour",
+      "Quotes averages without trial counts",
+      "Claims no known weaknesses",
+      "Defends a control that was only prompted",
+      "Answers unknowns with confident guesses"
+     ]
+    },
+    {
+     "title": "Strong defense",
+     "tone": "green",
+     "items": [
+      "Opens with problem, decision and success definition",
+      "Shows pass^k, set size and the weakest slice",
+      "Presents a failure and the control that covers it",
+      "Separates code controls from prompt guidance",
+      "Defers unknowns with a measurement and a date"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "flow",
+   "title": "Staged rollout",
+   "caption": "Each stage answers a different question. The dashed path returns to the previous stage when a kill or hold criterion trips.",
+   "steps": [
+    {
+     "label": "Offline evals",
+     "sub": "pass^k, red team, chaos",
+     "tone": "teal"
+    },
+    {
+     "label": "Shadow mode",
+     "sub": "real inputs, no effects",
+     "tone": "indigo"
+    },
+    {
+     "label": "Canary",
+     "sub": "small slice, approvals on",
+     "tone": "amber"
+    },
+    {
+     "label": "Widening",
+     "sub": "steps up, tiers kept",
+     "tone": "accent"
+    },
+    {
+     "label": "General availability",
+     "sub": "continuous evals, on-call",
+     "tone": "green"
+    }
+   ],
+   "loop": "Kill or hold criterion trips: revert one stage"
+  }
+ ],
+ "tables": [
+  {
+   "title": "Defense questions and the evidence to bring",
+   "headers": [
+    "Likely question",
+    "Rubric area",
+    "Evidence to have ready",
+    "Weak answer"
+   ],
+   "rows": [
+    [
+     "Why an agent and not a workflow?",
+     "Problem fit",
+     "Task fit test, path variability data",
+     "It felt more flexible"
+    ],
+    [
+     "How do you know it works?",
+     "Evaluation",
+     "pass^k, set construction, slice results",
+     "It passed my demos"
+    ],
+    [
+     "What would an attacker try?",
+     "Reliability and safety",
+     "Threat model, red-team log, regression set",
+     "The prompt forbids it"
+    ],
+    [
+     "What if the provider fails?",
+     "Cost and operations",
+     "Chaos results, fallback and runbook",
+     "It has not happened"
+    ],
+    [
+     "What stops the launch?",
+     "Communication",
+     "Signed kill criteria wired to a switch",
+     "We will watch it"
+    ]
+   ],
+   "caption": "Write the answer and the artifact for each row before the review."
+  },
+  {
+   "title": "Rollout stage criteria (placeholders)",
+   "headers": [
+    "Stage",
+    "Exposure",
+    "Advance when",
+    "Revert when"
+   ],
+   "rows": [
+    [
+     "Shadow",
+     "No user effect",
+     "Match to human outcome meets floor on sufficient volume",
+     "Cost or pass^k outside limits"
+    ],
+    [
+     "Canary",
+     "Small low-risk slice",
+     "Clean period, success above floor, approvals stable",
+     "Any safety incident or cost overrun"
+    ],
+    [
+     "Widening",
+     "Stepwise increase",
+     "Each step holds metrics for its minimum time",
+     "Metric drop beyond margin"
+    ],
+    [
+     "General availability",
+     "Full scope",
+     "Continuous evals stable",
+     "Kill criterion trips"
+    ]
+   ],
+   "caption": "Set numbers from your own baseline and variance. The shape of the table matters more than these values."
+  }
+ ],
+ "code": [
+  {
+   "title": "rollout_gate.py",
+   "lang": "python",
+   "code": "from dataclasses import dataclass\n\n@dataclass\nclass Window:\n    runs: int\n    successes: int          # tasks meeting the success definition\n    safety_incidents: int\n    cost_usd: float\n    pass_k_sample: float    # pass^k on the rolling eval sample\n\n# Written and signed off BEFORE launch. Values here are placeholders.\nKILL = {\"safety_incidents\": 1, \"cost_per_run_usd\": 0.60, \"pass_k_floor\": 0.70}\nHOLD = {\"success_rate_floor\": 0.85, \"min_runs\": 200}\nADVANCE = {\"success_rate_floor\": 0.92, \"min_runs\": 500, \"days_clean\": 7}\n\ndef decide(w: Window, days_clean: int) -> tuple:\n    \"\"\"Return (action, reason). Kill criteria are checked first and cannot be waived here.\"\"\"\n    if w.safety_incidents >= KILL[\"safety_incidents\"]:\n        return \"KILL\", \"safety incident\"\n    if w.runs and w.cost_usd / w.runs > KILL[\"cost_per_run_usd\"]:\n        return \"KILL\", \"cost per run over limit\"\n    if w.pass_k_sample < KILL[\"pass_k_floor\"]:\n        return \"KILL\", \"pass^k below floor\"\n    if w.runs < HOLD[\"min_runs\"]:\n        return \"HOLD\", \"not enough runs to judge\"\n    rate = w.successes / w.runs\n    if rate < HOLD[\"success_rate_floor\"]:\n        return \"HOLD\", \"success rate %.2f under floor\" % rate\n    if rate >= ADVANCE[\"success_rate_floor\"] and w.runs >= ADVANCE[\"min_runs\"] \\\n            and days_clean >= ADVANCE[\"days_clean\"]:\n        return \"ADVANCE\", \"meets promotion criteria\"\n    return \"HOLD\", \"criteria not yet met\"\n\nif __name__ == \"__main__\":\n    print(decide(Window(520, 490, 0, 180.0, 0.82), days_clean=8))\n",
+   "notes": [
+    "Kill criteria run first and cannot be argued away inside the gate. Values shown are placeholders.",
+    "Minimum run counts and clean days prevent a lucky day from promoting a release.",
+    "Wire the KILL result to the same flag as the kill switch you drilled yesterday."
+   ]
+  },
+  {
+   "title": "continuous_regrade.py",
+   "lang": "python",
+   "code": "import json, random\n\ndef call_model(messages, tools=None):\n    \"\"\"Wraps your provider SDK. Returns text.\"\"\"\n    raise NotImplementedError\n\ndef sample_for_regrade(production_traces, n=50, seed=1):\n    \"\"\"Weekly job: sample real traces, strip PII upstream, grade, and compare to baseline.\"\"\"\n    rng = random.Random(seed)\n    return rng.sample(production_traces, min(n, len(production_traces)))\n\ndef grade(trace, rubric):\n    out = call_model([{\"role\": \"user\", \"content\":\n        \"Grade this agent trace against the rubric. Reply as JSON \"\n        \"{\\\"pass\\\": bool, \\\"reason\\\": str}.\\nRubric: \" + rubric + \"\\nTrace: \" + json.dumps(trace)}])\n    return json.loads(out)\n\ndef drift_report(traces, rubric, baseline_pass):\n    graded = [grade(t, rubric) for t in sample_for_regrade(traces)]\n    rate = sum(g[\"pass\"] for g in graded) / max(1, len(graded))\n    return {\"pass_rate\": rate, \"baseline\": baseline_pass, \"drop\": baseline_pass - rate,\n            \"alert\": baseline_pass - rate > 0.05,       # tune the margin from your own variance\n            \"failures\": [g[\"reason\"] for g in graded if not g[\"pass\"]][:5]}\n",
+   "notes": [
+    "call_model wraps your provider SDK. Strip personal data before traces reach the grader.",
+    "Calibrate the alert margin from the variance you measured in your own evals.",
+    "Feed each failing trace back into the eval set so the suite grows from real incidents."
+   ]
+  }
+ ],
+ "mindmap": {
+  "center": [
+   "Defense and",
+   "launch"
+  ],
+  "caption": "A defense argues the design. A launch plan limits the damage if you are wrong.",
+  "branches": [
+   {
+    "n": "Defense",
+    "c": 5,
+    "k": [
+     "One argument",
+     "Evidence first",
+     "Failure showcase",
+     "Honest limits"
+    ]
+   },
+   {
+    "n": "Questions",
+    "c": 5,
+    "k": [
+     "Concede and bound",
+     "Defer with a date",
+     "Reframe decisions",
+     "Rehearse"
+    ]
+   },
+   {
+    "n": "Rollout",
+    "c": 5,
+    "k": [
+     "Shadow mode",
+     "Canary",
+     "Widening",
+     "General availability"
+    ]
+   },
+   {
+    "n": "Kill criteria",
+    "c": 5,
+    "k": [
+     "Safety incident",
+     "Cost overrun",
+     "pass^k floor",
+     "Pre-signed"
+    ]
+   },
+   {
+    "n": "Operations",
+    "c": 5,
+    "k": [
+     "Named owner",
+     "On-call",
+     "Continuous evals",
+     "Release discipline"
+    ]
+   },
+   {
+    "n": "90 days",
+    "c": 5,
+    "k": [
+     "Three goals",
+     "Dated artifacts",
+     "Checkpoints",
+     "Teach someone"
+    ]
+   }
+  ]
+ },
+ "pitfalls": [
+  {
+   "title": "Demo-driven defense",
+   "text": "A smooth demo shows the happy path. Reviewers score evidence, trade-offs and honesty about limits."
+  },
+  {
+   "title": "Kill criteria written during an incident",
+   "text": "Pressure rationalizes. Write thresholds and responses before launch and wire them to a switch."
+  },
+  {
+   "title": "Promotion on thin data",
+   "text": "A quiet day is not evidence. Require minimum run counts and a minimum time at each stage."
+  },
+  {
+   "title": "No owner after launch",
+   "text": "Agents drift as models and data change. Name an owner, an on-call and a continuous eval cadence before going live."
+  }
+ ],
+ "review": [
+  "What are the two design decisions you would most expect a reviewer to challenge, and what evidence backs each?",
+  "Which metric would stop your launch, who signed it, and what does it trigger automatically?",
+  "What would shadow mode tell you that your offline eval set cannot?",
+  "Which action in your agent may never leave human approval, and why?",
+  "What are your three 90-day goals, and what artifact will show each is done?"
+ ],
+ "quiz": [
+  {
+   "q": "A reviewer finds a real weakness in your agent during the defense. What is the strongest response?",
+   "options": [
+    "Explain why it is unlikely to matter",
+    "Move on to the next slide",
+    "Promise to fix it after launch",
+    "Concede it, bound its blast radius and point to the control or the plan"
+   ],
+   "answer": 3,
+   "why": "Panels reward honesty with control. Concede and bound shows you understand the risk and have a response. Dismissal or deferral without a plan lowers trust."
+  },
+  {
+   "q": "Shadow mode shows your agent matches human outcomes at the preset floor, but only on a few days of low traffic. What do you do?",
+   "options": [
+    "Advance to canary since it met the floor",
+    "Hold until the run count and time at stage meet the criteria",
+    "Skip to general availability",
+    "Lower the floor to match results"
+   ],
+   "answer": 1,
+   "why": "Promotion needs enough volume and time. A small sample on quiet days cannot rule out failures in the rest of the traffic."
+  },
+  {
+   "q": "Which is a valid kill criterion?",
+   "options": [
+    "pass^k on the rolling sample drops below the signed floor, which flips the kill flag",
+    "Anyone feels uneasy about the agent",
+    "The weekly meeting decides",
+    "Costs look high this month"
+   ],
+   "answer": 0,
+   "why": "Kill criteria must be predefined, measurable and wired to an action. Vague or meeting-based triggers get negotiated in the moment."
+  },
+  {
+   "q": "Your canary is stable but the provider ships a new model version. What should happen before adopting it?",
+   "options": [
+    "Adopt it, vendors test their releases",
+    "Treat it as a release: run evals against baseline, stage it and keep rollback ready",
+    "Wait for the next quarterly review",
+    "Run it only in general availability"
+   ],
+   "answer": 1,
+   "why": "Any change to a model, prompt or tool can shift behavior. The same eval and staging discipline applies, and continuous evals catch drift between releases."
+  },
+  {
+   "q": "In the 90-day plan, which goal is best written?",
+   "options": [
+    "Become expert in agents",
+    "Read more papers on evaluation",
+    "By day 30 of the plan, ship a 100-case regression eval set for one agent I already operate and run it in CI",
+    "Try voice agents sometime"
+   ],
+   "answer": 2,
+   "why": "A good goal names an artifact, a number you control and a date, so progress can be checked. The others cannot be verified."
+  }
+ ],
+ "flashcards": [
+  {
+   "front": "Shadow mode",
+   "back": "The agent runs on real inputs with no user-visible effect, so you learn real cost, latency and error rate safely."
+  },
+  {
+   "front": "Canary",
+   "back": "A small, low-risk slice receives real effects with approvals on and a fast revert path."
+  },
+  {
+   "front": "Kill, hold, advance",
+   "back": "Kill reverts, hold freezes the stage, advance promotes. Thresholds are predefined and spaced to avoid noise."
+  },
+  {
+   "front": "Why predefine kill criteria?",
+   "back": "Decisions during incidents rationalize. Pre-signed thresholds wired to a switch act without debate."
+  },
+  {
+   "front": "Concede and bound",
+   "back": "Agree with a real weakness, state its blast radius and name the control or plan."
+  },
+  {
+   "front": "Failure showcase",
+   "back": "A deliberately presented failure with trace, root cause and the control or test that now covers it."
+  },
+  {
+   "front": "Continuous evals",
+   "back": "Scheduled regrading of sampled production traces against a baseline to catch drift."
+  },
+  {
+   "front": "Four metric angles",
+   "back": "Outcome, reliability, safety and economics, plus a human signal such as escalations."
+  },
+  {
+   "front": "Good 90-day goal",
+   "back": "Names an artifact, a number you control and a date."
+  }
+ ],
+ "glossary": [
+  {
+   "term": "Promotion criteria",
+   "def": "Predefined conditions, including minimum volume and time, that allow moving to the next rollout stage."
+  },
+  {
+   "term": "Kill criterion",
+   "def": "A predefined measurable condition that reverts or disables the agent automatically."
+  },
+  {
+   "term": "Shadow mode",
+   "def": "Running the agent on live inputs without acting on its outputs."
+  },
+  {
+   "term": "Drift",
+   "def": "Gradual change in agent quality as models, data or usage shift."
+  },
+  {
+   "term": "Residual risk",
+   "def": "Risk that remains after controls, accepted explicitly by a named sponsor."
+  }
+ ],
+ "sources": [
+  "Building Effective Agents (Anthropic engineering)",
+  "How we built our multi-agent research system (Anthropic engineering)",
+  "tau-bench: tool-agent-user interaction benchmark (Sierra)",
+  "OWASP Top 10 for LLM Applications",
+  "OpenTelemetry documentation"
+ ]
+}

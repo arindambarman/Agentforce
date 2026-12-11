@@ -1,0 +1,472 @@
+{
+ "day": 20,
+ "title": "Human-in-the-loop and governance",
+ "hook": "A team added a confirmation dialog to every agent action. Within two weeks reviewers were clicking approve in under a second, and a seeded bad refund sailed through. They had built a ritual, not a control.",
+ "sections": [
+  {
+   "h": "Approval is a control, so measure it",
+   "p": [
+    "Human-in-the-loop is usually presented as a safety feature. In practice it is a control with a measurable catch rate, a cost in reviewer time and a failure mode of its own: **rubber-stamping**. When people approve nearly everything, the gate adds latency and false assurance and catches nothing. A gate earns its place only if reviewers actually find bad actions at a rate you can estimate.",
+    "That reframes design. The question is not where to put an approval prompt. It is which decisions benefit from human judgment, what information a reviewer needs to exercise it, and how you will know the review works. Day 19 argued for structural controls that hold when the model is fooled. Human approval is one of them, but only when it is reserved for the cases where a person adds real information, such as context the system lacks, or accountability the business requires.",
+    "Governance sits around this. Auditors and security teams ask who authorized an action, what they saw when they did, and whether policy was applied consistently. The same artifacts that make review effective, namely concrete previews and recorded decisions, also answer those questions.",
+    "Consider who the reviewer is. An agent acting for one user can ask that user, who has the context and the standing to decide. An agent acting for a company may need a role such as a finance approver, and the agent's requester must not approve their own request. Separation of duties is a governance rule you can enforce in code, and auditors will ask whether you did."
+   ]
+  },
+  {
+   "h": "Risk tiers by reversibility and impact",
+   "p": [
+    "Classify each tool by two properties: **reversibility** (can the effect be undone cheaply?) and **impact** (how much harm or cost if it is wrong, including to third parties?). Reads of non-sensitive data need no gate. Reversible low-impact writes, such as drafting a document or adding an internal note, can run automatically with logging and an undo path. Irreversible or high-impact actions, such as sending external messages, moving money, deleting data or changing production, need an explicit approval.",
+    "A fourth tier matters: actions the agent should never take alone regardless of approval, such as changing its own permissions, disabling its own logging or approving its own requests. Enforce these as denied by policy, not as strongly worded prompt lines.",
+    "Tiers can depend on arguments as well as tool names. A refund under a small threshold may be auto-approved while a larger one routes to a person, and an email to an internal address may differ from one to an external domain. Encode the tier logic as data in a policy file that code evaluates, so changing a threshold is a reviewed configuration change instead of a code edit scattered across tools."
+   ],
+   "fig": 0,
+   "table": 0
+  },
+  {
+   "h": "Approval fatigue and how to reduce it",
+   "p": [
+    "Fatigue comes from volume and sameness. If every action prompts, people stop reading. The fixes reduce prompts and make the remaining ones distinctive. Move low-risk actions to the automatic tier. **Batch** related approvals into one decision, such as approving a set of ten similar record updates with a summary and a sample. Let users grant scoped, expiring permissions for a session, such as allowing writes to one project for an hour, instead of asking per call.",
+    "Make the interface do the reading. Lead with what will change and what is unusual, not with the model's reasoning. Highlight deviations from the norm: an amount far above recent history, a recipient never contacted before, a field outside the usual set. Default the safe choice, and make the approve action require more than a reflex click when risk is high, for example by asking the reviewer to type the amount or confirm the recipient.",
+    "Do not rely on the model's explanation as the primary evidence. The model's account of why it wants an action is a story it generated, and it can be persuasive and wrong, especially under injection. Show facts the harness computed or fetched directly: the actual diff, the actual recipient, the actual balance before and after.",
+    "Plan for the review queue as a product with its own service level. Set a target decision time per tier, route by availability and escalate when a request ages. If approvers are unavailable overnight, decide in advance whether the agent waits, narrows its task or fails safe. An unplanned queue backs up, people start approving in bulk to clear it, and the control degrades exactly when volume is highest."
+   ],
+   "fig": 1
+  },
+  {
+   "h": "Previews, diffs and what reviewers need",
+   "p": [
+    "A good preview answers three questions in seconds: what exactly will happen, to what, and what is different from before. For a record update, show a field-by-field diff. For a message, show the rendered text, the recipient and any attachments. For a deployment or a destructive command, show the resolved target, not the alias. Resolve everything before display, so the thing approved is the thing executed.",
+    "That last point has a security angle. Bind the approval to a hash of the exact payload. If the model or a retry changes the arguments after approval, the hash no longer matches and execution must be refused. Without binding, an attacker who can influence arguments between preview and execution defeats the gate, a time-of-check to time-of-use gap familiar from other systems.",
+    "Support three responses, not two: approve, reject with a reason, and edit then approve. Feed rejection reasons back as a signal. A cluster of rejections for the same cause is a free source of prompt, tool and policy improvements, and a sampled set of them becomes eval cases for days 15 and 16."
+   ],
+   "code": 0
+  },
+  {
+   "h": "Measuring whether review works",
+   "p": [
+    "Treat review as a system to be tested. Track **approval time** per tier, **approval rate**, **edit rate** and **reject rate**. Alone these are ambiguous: a high approval rate can mean a good agent or a sleeping reviewer. To separate the two, seed **canary actions**: known-bad proposals injected into the queue at a low rate, flagged internally. The share the reviewers catch is your measured **catch rate**, and the lab asks you to estimate it with five users.",
+    "Interpret results with care. Five users and a handful of canaries give a rough picture, not a precise rate, so look for large gaps rather than small differences. If catch rate is low, look at the interface before blaming the people: is the key fact visible, is the diff clear, are there too many prompts per hour? Rerun after each redesign.",
+    "Watch for drift over time. Reviewers get faster and less careful as an agent proves reliable. Re-seed canaries on a schedule, rotate who reviews what, and set a ceiling on prompts per reviewer per hour. Also capture the time between request and decision, since an approval queue that takes hours may push teams to bypass it."
+   ],
+   "fig": 2
+  },
+  {
+   "h": "Suspending a run for a human",
+   "p": [
+    "Approval turns the agent into a long-running, waiting process, so it inherits the durability requirements from day 18. When the agent proposes a gated action, persist the pending request with its payload hash, suspend the run without holding a worker, and resume when a decision arrives. Set an expiry on the request, because a decision made next week about a stale proposal is a hazard. On expiry, either cancel or re-propose with fresh data.",
+    "Decide what the agent does while waiting. Often the best design lets it continue other independent work and parks only the gated branch. When the answer is no, return the rejection and reason as a tool result so the model can adapt, escalate or stop, instead of retrying the same action in a different form.",
+    "Route requests to the right person. Approvers need authority over the action, access to the context and a way to delegate. Avoid sending approvals to a shared channel where everyone assumes someone else will look.",
+    "Test the suspend and resume path as seriously as the approval screen. Kill the worker while a request is pending, deliver a decision twice, deliver it after expiry and approve a request whose payload changed. Each case should end in a safe outcome and an audit record, and the day 18 chaos harness can drive all of them with a fake reviewer."
+   ]
+  },
+  {
+   "h": "Audit trails and policy as code",
+   "p": [
+    "An audit record for each gated action should capture the requester, the run id, the exact payload and its hash, the policy version that classified it, the approver, the time of decision, what the approver was shown, and the outcome. Store it append-only and separate from application logs, with retention set by your regulatory and contractual needs. Your day 17 traces supply the surrounding context. Check current legal and compliance requirements for your domain, since they vary and change.",
+    "Express policy as versioned data rather than prose: tiers per tool, argument thresholds, approver roles, expiry times and prohibited actions. Load it at startup, log the version on every decision and test it with unit tests, such as asserting that a refund above the threshold requires approval. Reviewable policy in version control gives auditors a history and gives engineers a safe way to change controls.",
+    "Close the loop with periodic governance reviews. Look at the distribution of tiers, the override and bypass events, the rejection reasons, and the canary catch rate. Promote an action to a lower tier only with evidence from this data, and demote quickly after any incident."
+   ]
+  }
+ ],
+ "diagrams": [
+  {
+   "type": "matrix",
+   "title": "Where approvals belong",
+   "caption": "Gate by reversibility and impact. Placements are illustrative for a support agent.",
+   "xAxis": {
+    "label": "Impact if wrong",
+    "low": "Small",
+    "high": "Large"
+   },
+   "yAxis": {
+    "label": "Reversibility",
+    "low": "Hard to undo",
+    "high": "Easy to undo"
+   },
+   "quadrants": {
+    "tl": {
+     "title": "Auto with undo",
+     "note": "Reversible and low impact. Run automatically, log, and offer undo.",
+     "tone": "green"
+    },
+    "tr": {
+     "title": "Auto with limits or sampling",
+     "note": "Reversible but costly if wrong. Cap volume and sample for review.",
+     "tone": "teal"
+    },
+    "bl": {
+     "title": "Approve with light preview",
+     "note": "Hard to undo but small. One-click approval with a clear diff.",
+     "tone": "amber"
+    },
+    "br": {
+     "title": "Approve with full review",
+     "note": "Irreversible and high impact. Typed confirmation, named approver, audit record.",
+     "tone": "rose"
+    }
+   },
+   "points": [
+    {
+     "label": "Add internal note",
+     "x": 0.1,
+     "y": 0.9
+    },
+    {
+     "label": "Draft email",
+     "x": 0.2,
+     "y": 0.8
+    },
+    {
+     "label": "Small refund",
+     "x": 0.25,
+     "y": 0.3
+    },
+    {
+     "label": "Send external email",
+     "x": 0.7,
+     "y": 0.2
+    },
+    {
+     "label": "Delete records",
+     "x": 0.9,
+     "y": 0.05
+    }
+   ]
+  },
+  {
+   "type": "sequence",
+   "title": "An approval round trip",
+   "caption": "The run suspends. Execution is bound to the hash of the approved payload.",
+   "actors": [
+    "Agent",
+    "Policy",
+    "Reviewer",
+    "Tool"
+   ],
+   "messages": [
+    {
+     "from": "Agent",
+     "to": "Policy",
+     "text": "propose refund(order, amount)"
+    },
+    {
+     "from": "Policy",
+     "to": "Policy",
+     "text": "classify tier, hash payload"
+    },
+    {
+     "from": "Policy",
+     "to": "Reviewer",
+     "text": "send preview and diff"
+    },
+    {
+     "from": "Reviewer",
+     "to": "Policy",
+     "text": "approve, edit or reject with reason"
+    },
+    {
+     "from": "Policy",
+     "to": "Tool",
+     "text": "execute if hash matches approval"
+    },
+    {
+     "from": "Tool",
+     "to": "Agent",
+     "text": "result or rejection reason"
+    }
+   ]
+  },
+  {
+   "type": "bars",
+   "title": "Catch rate by interface design",
+   "caption": "Illustrative outcome of a user test on seeded bad actions. Your numbers come from your own canaries.",
+   "unit": "% of canaries caught",
+   "illustrative": true,
+   "bars": [
+    {
+     "label": "Model's explanation only",
+     "value": 35,
+     "tone": "rose"
+    },
+    {
+     "label": "Raw JSON payload",
+     "value": 50,
+     "tone": "amber"
+    },
+    {
+     "label": "Rendered diff",
+     "value": 75,
+     "tone": "teal"
+    },
+    {
+     "label": "Diff plus anomaly flags",
+     "value": 88,
+     "tone": "green"
+    }
+   ]
+  }
+ ],
+ "tables": [
+  {
+   "title": "Review metrics and what they tell you",
+   "headers": [
+    "Metric",
+    "Reads as",
+    "Warning sign",
+    "First thing to try"
+   ],
+   "rows": [
+    [
+     "Approval time",
+     "Attention per decision",
+     "Median under a second on high-risk tier",
+     "Add typed confirmation, clearer diff"
+    ],
+    [
+     "Approval rate",
+     "Agent quality or rubber-stamping",
+     "Near 100 percent with low catch rate",
+     "Seed canaries, cut low-value prompts"
+    ],
+    [
+     "Edit rate",
+     "Proposals close but imperfect",
+     "Rising edits on one field",
+     "Fix tool schema or prompt for that field"
+    ],
+    [
+     "Reject reasons",
+     "Systematic agent errors",
+     "One reason dominates",
+     "Turn into eval cases and policy changes"
+    ],
+    [
+     "Canary catch rate",
+     "Real reviewer attention",
+     "Falling over weeks",
+     "Rotate reviewers, reduce volume per hour"
+    ]
+   ],
+   "caption": "Read these together. No single number tells you whether review is working."
+  }
+ ],
+ "code": [
+  {
+   "title": "approval_gate_wD.py",
+   "lang": "python",
+   "code": "import json, hashlib, time\n\nPOLICY = {\n    \"version\": \"2026-03-a\",\n    \"tiers\": {\n        \"read_record\": {\"tier\": \"auto\"},\n        \"add_note\": {\"tier\": \"auto_log\"},\n        \"refund\": {\"tier\": \"approve\", \"auto_below\": 25, \"expiry_s\": 3600},\n        \"delete_records\": {\"tier\": \"approve_strict\", \"expiry_s\": 900},\n        \"change_permissions\": {\"tier\": \"deny\"},\n    },\n}\n\ndef payload_hash(tool, args):\n    return hashlib.sha256(json.dumps([tool, args], sort_keys=True).encode()).hexdigest()\n\ndef classify(tool, args):\n    rule = POLICY[\"tiers\"].get(tool, {\"tier\": \"deny\"})        # default deny\n    if tool == \"refund\" and args[\"amount\"] < rule[\"auto_below\"]:\n        return \"auto_log\", rule\n    return rule[\"tier\"], rule\n\ndef request_approval(store, run_id, tool, args):\n    tier, rule = classify(tool, args)\n    if tier == \"deny\":\n        return {\"status\": \"denied\", \"reason\": \"blocked by policy\"}\n    if tier in (\"auto\", \"auto_log\"):\n        return {\"status\": \"approved\", \"tier\": tier}\n    h = payload_hash(tool, args)\n    store[h] = {\"run\": run_id, \"tool\": tool, \"args\": args, \"tier\": tier,\n                \"expires\": time.time() + rule[\"expiry_s\"], \"policy\": POLICY[\"version\"]}\n    return {\"status\": \"pending\", \"approval_id\": h}\n\ndef execute_if_approved(store, decisions, tool, args, registry):\n    h = payload_hash(tool, args)\n    d = decisions.get(h)\n    if not d or d[\"outcome\"] != \"approve\" or time.time() > store[h][\"expires\"]:\n        raise PermissionError(\"no valid approval for this exact payload\")\n    return registry[tool](**args)\n",
+   "notes": [
+    "Policy is data with a version, and the version is stored on each pending request for the audit trail.",
+    "Approval binds to the hash of tool and arguments, so a changed argument after approval fails closed.",
+    "Tools missing from the policy are denied by default. The run suspends on `pending` and resumes from the durable store, as in day 18."
+   ]
+  }
+ ],
+ "mindmap": {
+  "center": [
+   "Human in",
+   "the loop"
+  ],
+  "caption": "Gate where people add information, and measure whether they do.",
+  "branches": [
+   {
+    "n": "Risk tiers",
+    "c": 3,
+    "k": [
+     "Reversibility",
+     "Impact",
+     "Never-alone actions",
+     "Argument thresholds"
+    ]
+   },
+   {
+    "n": "Fatigue",
+    "c": 3,
+    "k": [
+     "Fewer prompts",
+     "Batching",
+     "Scoped grants",
+     "Safe default"
+    ]
+   },
+   {
+    "n": "Review UX",
+    "c": 3,
+    "k": [
+     "Concrete diff",
+     "Anomaly flags",
+     "Hash binding",
+     "Edit and reject"
+    ]
+   },
+   {
+    "n": "Measurement",
+    "c": 3,
+    "k": [
+     "Approval time",
+     "Canary actions",
+     "Catch rate",
+     "Reject reasons"
+    ]
+   },
+   {
+    "n": "Governance",
+    "c": 3,
+    "k": [
+     "Audit records",
+     "Policy as code",
+     "Retention",
+     "Periodic review"
+    ]
+   }
+  ]
+ },
+ "pitfalls": [
+  {
+   "title": "Prompt on every action",
+   "text": "Constant prompts train reflex clicking. Reserve approvals for decisions where a person adds information or accountability."
+  },
+  {
+   "title": "Showing the model's story",
+   "text": "A persuasive explanation is generated text. Show computed diffs and resolved facts as the primary evidence."
+  },
+  {
+   "title": "Approving a description, executing a payload",
+   "text": "If arguments can change after approval, the gate is bypassable. Bind approval to a hash of the exact payload."
+  },
+  {
+   "title": "No canaries",
+   "text": "Without seeded bad actions you cannot tell a good agent from a sleeping reviewer. Measure catch rate directly."
+  }
+ ],
+ "review": [
+  "Which tools sit in each tier, and what evidence supports their placement?",
+  "What does a reviewer see in the first two seconds, and is the risky fact in it?",
+  "How is approval bound to the exact payload, and what happens on expiry?",
+  "What is your canary catch rate, and how often do you re-measure it?",
+  "Which actions are denied outright, and where is that enforced?"
+ ],
+ "quiz": [
+  {
+   "q": "Reviewers approve 99 percent of requests in under two seconds. What is the best first response?",
+   "options": [
+    "Seed canary bad actions and measure catch rate before changing anything",
+    "Praise the reviewers for efficiency",
+    "Add a second approver to every request",
+    "Remove approvals entirely"
+   ],
+   "answer": 0,
+   "why": "A fast, high approval rate is ambiguous. Canaries tell you whether review has any detection value, which determines whether to redesign, reduce or remove prompts."
+  },
+  {
+   "q": "Which proposal should usually run without approval but with logging and undo?",
+   "options": [
+    "Wire transfer to a new payee",
+    "Adding an internal note to a ticket",
+    "Deleting a customer's records",
+    "Granting the agent admin rights"
+   ],
+   "answer": 1,
+   "why": "An internal note is reversible and low impact. The others are irreversible, high impact or denied outright."
+  },
+  {
+   "q": "An approval is stored as 'approved refund for order 123'. The agent then executes with a different amount. What control was missing?",
+   "options": [
+    "A longer expiry",
+    "A larger model",
+    "A louder alert",
+    "Binding the approval to a hash of the exact payload"
+   ],
+   "answer": 3,
+   "why": "Approvals must attach to the executed payload. A hash check makes any change after review fail closed."
+  },
+  {
+   "q": "Which interface change most likely raises catch rate on seeded bad actions?",
+   "options": [
+    "Showing the model's reasoning at the top",
+    "Making the approve button larger",
+    "Showing a rendered diff with anomaly flags and defaulting to reject on high risk",
+    "Sending approvals to a busy shared channel"
+   ],
+   "answer": 2,
+   "why": "Reviewers catch what is visible and concrete. Reasoning text can mislead, and a shared channel diffuses responsibility."
+  },
+  {
+   "q": "A request sits unanswered for three days and then a person approves it. What should the system do?",
+   "options": [
+    "Execute it, since approval is approval",
+    "Reject it silently",
+    "Refuse stale approvals past the expiry and re-propose with fresh data",
+    "Execute but notify the agent"
+   ],
+   "answer": 2,
+   "why": "World state changes while a request waits. Expiry forces a fresh check before an effect happens."
+  }
+ ],
+ "flashcards": [
+  {
+   "front": "Rubber-stamping",
+   "back": "Reviewers approving by reflex, so the gate adds delay and false assurance without catching errors."
+  },
+  {
+   "front": "Risk tiers",
+   "back": "Classification of actions by reversibility and impact into auto, auto with log and undo, approve and deny."
+  },
+  {
+   "front": "Canary action",
+   "back": "A known-bad proposal seeded into the review queue to measure real reviewer catch rate."
+  },
+  {
+   "front": "Hash-bound approval",
+   "back": "Approval tied to a digest of the exact tool and arguments, so later changes invalidate it."
+  },
+  {
+   "front": "Why not show the model's reasoning first?",
+   "back": "It is generated text and can be persuasive and wrong. Show computed diffs and resolved facts."
+  },
+  {
+   "front": "Approval batching",
+   "back": "Grouping similar approvals into one decision with a summary and sample to cut fatigue."
+  },
+  {
+   "front": "Never-alone actions",
+   "back": "Actions denied by policy regardless of approval, such as changing own permissions or logging."
+  },
+  {
+   "front": "Audit record contents",
+   "back": "Requester, run id, payload and hash, policy version, approver, what they saw, time and outcome."
+  },
+  {
+   "front": "Policy as code",
+   "back": "Tiers and thresholds in versioned data, evaluated by code and covered by tests."
+  }
+ ],
+ "glossary": [
+  {
+   "term": "Reversibility",
+   "def": "How cheaply an action's effect can be undone."
+  },
+  {
+   "term": "Approval fatigue",
+   "def": "Declining reviewer attention caused by high prompt volume and sameness."
+  },
+  {
+   "term": "Catch rate",
+   "def": "The share of seeded bad actions that reviewers reject or edit."
+  },
+  {
+   "term": "Time-of-check to time-of-use",
+   "def": "A gap between what was approved and what is executed, exploitable when payloads can change."
+  },
+  {
+   "term": "Audit trail",
+   "def": "An append-only record of who authorized what, with what information, under which policy version."
+  }
+ ],
+ "sources": [
+  "Building Effective Agents (Anthropic engineering)",
+  "OWASP Top 10 for LLM Applications",
+  "Writing effective tools for agents (Anthropic engineering)",
+  "OpenTelemetry documentation"
+ ]
+}

@@ -1,0 +1,447 @@
+{
+ "day": 18,
+ "title": "Reliability and durable execution",
+ "hook": "A research agent crashed on step 41 of 60 during a deploy. The retry restarted from scratch, re-sent 14 emails it had already sent, and burned the same budget twice. The model behaved perfectly. The harness had no memory.",
+ "sections": [
+  {
+   "h": "Why long runs break",
+   "p": [
+    "A short agent run finishes in seconds and can be retried from the top. A long run is different. It may take many minutes or hours, call dozens of tools, and touch the outside world along the way. Over that window, processes get killed by deploys, containers get rescheduled, providers return 5xx errors, tools hang, and users close tabs. The question is not whether a run will be interrupted. It is what happens to the work and the side effects when it is.",
+    "Restarting from scratch fails for two reasons. It repeats cost, and worse, it repeats **side effects**: the emails, charges, tickets and writes that already happened. An agent that is safe to run once is not automatically safe to run twice. Reliability work turns a run from a fragile process into a recoverable record, so that after any crash you can resume from the last known good point and prove that no action happened twice.",
+    "This day applies ordinary distributed-systems ideas to agent runs. None of it is new, which is the good news. Kleppmann's *Designing Data-Intensive Applications* covers logs, idempotence and exactly-once myths in depth, and the same reasoning transfers directly once you accept that a model call is just another unreliable remote operation.",
+    "Measure reliability as a rate, the way day 16 treats quality. Track the share of runs that complete after at least one interruption, the share that resume without duplicate effects, and the time from crash to resumed progress. Those three numbers tell you whether durability works in production or only in the design document. Tag resumed runs in your traces from day 17 so you can compare their cost and outcomes with uninterrupted runs."
+   ]
+  },
+  {
+   "h": "Idempotency and the exactly-once illusion",
+   "p": [
+    "Networks give you at-most-once or at-least-once delivery. Exactly-once is built on top by combining at-least-once retries with **idempotent** operations, meaning repeating the operation yields the same result as doing it once. A timeout is the classic trap: the caller cannot tell whether the request failed before or after taking effect. If the payment tool times out and you retry blindly, you may charge twice.",
+    "The standard fix is an **idempotency key**: a stable identifier the caller sends so the receiving service can deduplicate. Derive the key from the run id and the step, such as run id plus step index plus a hash of the arguments, so a retry of the same logical action reuses the same key and a different action gets a new one. Many payment and messaging APIs accept such keys, so check what your providers support rather than assuming.",
+    "When a downstream system has no idempotency support, build it on your side. Write an **outbox record** before the call (intent), perform the call, then mark the record done. On resume, a record in the intent state means you must check the target system for evidence the action happened before you repeat it. For tools that only read, retries are always safe, which is why classifying every tool as read, idempotent write or non-idempotent write is the first reliability step."
+   ],
+   "table": 0,
+   "callout": {
+    "kind": "warn",
+    "text": "A key built from the model's raw output text breaks the moment the model rephrases on retry. Derive keys from structured step identity and canonicalized arguments, never from free text."
+   }
+  },
+  {
+   "h": "Checkpointing and event-sourced runs",
+   "p": [
+    "A **checkpoint** persists enough state to continue a run. For an agent, that state is the message history, the step counter, accumulated budget usage and the outbox of side effects. You can snapshot this after every step, or you can store an **append-only event log** of everything that happened (model response received, tool call started, tool result recorded) and rebuild state by replaying it. Event sourcing costs more design effort but gives you replay, audit and debugging from the same data.",
+    "The ordering rule matters: persist the model's decision and the tool's intent **before** executing, and persist the result **immediately after**. If the process dies in between, resume sees an intent without a result and runs the recovery path for that tool class. If you only checkpoint after the result, a crash during a tool call leaves you unable to tell whether it ran.",
+    "On resume, do not call the model again for steps already recorded. Replay stored model responses and tool results to rebuild the message list, then continue from the first unrecorded step. This is deterministic because the model output is read from the log rather than regenerated. It also means a resumed run behaves exactly as the original did up to the crash, which makes failures reproducible."
+   ],
+   "fig": 0,
+   "code": 0
+  },
+  {
+   "h": "Durable engines versus homegrown",
+   "p": [
+    "Durable workflow engines persist each step, retry with backoff, support timers and signals, and resume after worker death by replaying history. They give you much of the section above for free, at the cost of a programming model with rules, such as keeping orchestration code deterministic and pushing nondeterminism like model calls and clock reads into recorded activities. Check the current documentation of any engine you evaluate, since models and limits differ.",
+    "A homegrown design using a database table for runs and an event table for steps is entirely reasonable for a single service with modest scale. You own the schema, the failure semantics and the debugging story. You also own the bugs: lease expiry, double-claimed runs, poison runs that crash every worker, and migrations of in-flight state.",
+    "Choose by the shape of your problem. If runs last minutes and you already run a queue and a database, build the small version. If runs last hours or days, wait on humans or timers, fan out to many subtasks, or need strong visibility into stuck runs, an engine pays for itself quickly. Either way, keep the agent loop itself an ordinary function that takes recorded history, so you can move between the two."
+   ],
+   "fig": 1
+  },
+  {
+   "h": "Timeouts, cancellation and zombie runs",
+   "p": [
+    "Every call needs a deadline. Set per-call timeouts on model requests and tool calls, and a wall-clock budget on the whole run. A hung tool without a timeout holds a worker forever. Distinguish **retryable** failures such as timeouts, rate limits and 5xx from **terminal** ones such as validation errors and permission denials, and retry only the first group, with exponential backoff and jitter and a small attempt cap.",
+    "Cancellation must be cooperative and visible. When a user cancels or a budget trips, the loop should stop at the next safe boundary, record the terminal status and release held resources, and a cancelled run must not execute queued tool calls from its last model response. Pass a cancellation signal into long tools so they can stop mid-flight, and make compensating actions explicit for writes that already happened.",
+    "A **zombie run** is a run recorded as active whose worker is gone. Prevent them with leases: a worker claims a run for a short period and renews it with heartbeats. If the lease expires, another worker may claim the run and resume it from its checkpoint. Fence the old worker by checking the lease before each side effect, because a slow, not dead, worker can wake up and act twice."
+   ],
+   "fig": 2
+  },
+  {
+   "h": "Failure semantics inside the loop",
+   "p": [
+    "Not all failures belong to the harness. Some should go back to the model as information. A tool that returns a validation error with a clear message lets the model fix its arguments, as day 6 covered. A tool that crashes with a transient error should be retried by the harness and invisible to the model. A tool that fails permanently should reach the model as a clear, final failure, so it can choose another route or stop and report.",
+    "Bound retries at every layer. If the harness retries three times and the model also retries the tool three times and the surrounding job queue retries the whole run three times, one bad dependency produces twenty-seven attempts. Pick one owner for each class of retry and document it. Add a **circuit breaker** around flaky dependencies so repeated failures stop calls for a cooling period instead of hammering a struggling service.",
+    "Finally, plan the degraded path. When the primary model is unavailable, decide whether to fail over to a second model, queue the run, or return an honest failure. Failover changes behavior, so test the fallback against your evals before you need it at 3 a.m."
+   ]
+  },
+  {
+   "h": "Chaos testing the resumable agent",
+   "p": [
+    "The lab asks you to kill the agent at random points and prove no duplicate side effects. Build a fake tool backend that records every effect with its idempotency key and fails the test if a key produces two effects. Run the agent against a scripted model so the run is deterministic, then inject a crash at a random step boundary, and also inside a tool call between intent and result, since the second is where bugs hide.",
+    "After each crash, start a fresh process, resume from storage, and assert three things: the final effects equal the effects of an uninterrupted run, no key was applied twice, and the resumed run reports the same terminal status. Loop this over many random seeds. A few hundred iterations typically find the ordering bugs that a handful of manual kills miss, though treat that as a rule of thumb for your own suite rather than a threshold.",
+    "Add the crash points you will not see in a laptop test: lease expiry during a slow tool, two workers claiming one run, a duplicate message from the queue, and a model response that arrives after cancellation. Each of these has caused real double-send incidents in systems with side effects, and each is cheap to simulate with the same fake backend."
+   ]
+  }
+ ],
+ "diagrams": [
+  {
+   "type": "sequence",
+   "title": "Crash between intent and result",
+   "caption": "Intent is logged before the call. On resume, the harness reconciles with the target before repeating the action.",
+   "actors": [
+    "Harness",
+    "Run log",
+    "Payment tool",
+    "Provider"
+   ],
+   "messages": [
+    {
+     "from": "Harness",
+     "to": "Run log",
+     "text": "append intent(step 7, key K)"
+    },
+    {
+     "from": "Harness",
+     "to": "Payment tool",
+     "text": "charge(amount, key K)"
+    },
+    {
+     "from": "Payment tool",
+     "to": "Provider",
+     "text": "POST charge, key K"
+    },
+    {
+     "from": "Harness",
+     "to": "Harness",
+     "text": "process crashes before result"
+    },
+    {
+     "from": "Harness",
+     "to": "Run log",
+     "text": "resume: read log, find intent only",
+     "dashed": true
+    },
+    {
+     "from": "Harness",
+     "to": "Payment tool",
+     "text": "retry charge(amount, key K)",
+     "dashed": true
+    },
+    {
+     "from": "Provider",
+     "to": "Payment tool",
+     "text": "duplicate key: return first result",
+     "dashed": true
+    },
+    {
+     "from": "Harness",
+     "to": "Run log",
+     "text": "append result(step 7)"
+    }
+   ]
+  },
+  {
+   "type": "layers",
+   "title": "A durable run, bottom to top",
+   "caption": "Each layer assumes the one below can fail. The loop stays a plain function over recorded history.",
+   "layers": [
+    {
+     "label": "Agent loop",
+     "sub": "pure function of recorded history",
+     "tone": "amber"
+    },
+    {
+     "label": "Guarded tools",
+     "sub": "idempotency keys, timeouts, outbox",
+     "tone": "rose"
+    },
+    {
+     "label": "Run supervisor",
+     "sub": "leases, heartbeats, cancel, retries",
+     "tone": "indigo"
+    },
+    {
+     "label": "Event log",
+     "sub": "append-only steps and results",
+     "tone": "teal"
+    },
+    {
+     "label": "Durable storage",
+     "sub": "database or workflow engine history",
+     "tone": "green"
+    }
+   ]
+  },
+  {
+   "type": "compare",
+   "title": "Homegrown or engine",
+   "caption": "Neither wins universally. Match the choice to run length, fan-out and how often runs wait.",
+   "columns": [
+    {
+     "title": "Homegrown tables and queue",
+     "tone": "teal",
+     "items": [
+      "Fastest to start for minute-long runs",
+      "You own schema and failure semantics",
+      "You own lease and double-claim bugs",
+      "Migrating in-flight runs is manual"
+     ]
+    },
+    {
+     "title": "Durable workflow engine",
+     "tone": "indigo",
+     "items": [
+      "Retries, timers and resume built in",
+      "Strong visibility into stuck runs",
+      "Determinism rules for orchestration code",
+      "Another system to run and learn"
+     ]
+    }
+   ]
+  }
+ ],
+ "tables": [
+  {
+   "title": "Tool classes and recovery policy",
+   "headers": [
+    "Tool class",
+    "Example",
+    "Retry on timeout",
+    "Recovery on resume"
+   ],
+   "rows": [
+    [
+     "Read only",
+     "Search, fetch record",
+     "Yes, freely",
+     "Rerun or reuse stored result"
+    ],
+    [
+     "Idempotent write",
+     "Set field to value, PUT with key",
+     "Yes, same key",
+     "Rerun with same key"
+    ],
+    [
+     "Keyed non-idempotent",
+     "Charge, send message with provider key",
+     "Yes, same key only",
+     "Resend with same key, provider dedupes"
+    ],
+    [
+     "Unkeyed non-idempotent",
+     "Legacy endpoint that appends",
+     "No",
+     "Check target for evidence, then act or escalate"
+    ]
+   ],
+   "caption": "Classify every tool once, store the class in its definition, and let the harness enforce the policy."
+  }
+ ],
+ "code": [
+  {
+   "title": "durable_run_wD.py",
+   "lang": "python",
+   "code": "import json, hashlib\n\nclass RunLog:\n    \"\"\"Append-only log. Back it with a database table in real use.\"\"\"\n    def __init__(self):\n        self.events = []\n    def append(self, kind, **data):\n        self.events.append({\"kind\": kind, **data})\n        return len(self.events) - 1\n    def results(self):\n        return {e[\"step\"]: e for e in self.events if e[\"kind\"] == \"result\"}\n    def intents(self):\n        return {e[\"step\"]: e for e in self.events if e[\"kind\"] == \"intent\"}\n\ndef idem_key(run_id, step, tool, args):\n    canon = json.dumps(args, sort_keys=True)\n    return hashlib.sha256(f\"{run_id}:{step}:{tool}:{canon}\".encode()).hexdigest()[:24]\n\ndef run(run_id, log, goal, tools, call_model, max_steps=30):\n    done = log.results()\n    pending = log.intents()\n    messages = [{\"role\": \"user\", \"content\": goal}]\n    for step in range(max_steps):\n        if step in done:                          # replay recorded step, no model call\n            messages += done[step][\"messages\"]\n            continue\n        reply = call_model(messages, list(tools))   # wraps your provider SDK\n        if not reply.tool_calls:\n            log.append(\"final\", step=step, text=reply.text)\n            return reply.text\n        out = []\n        for call in reply.tool_calls:\n            key = idem_key(run_id, step, call.name, call.args)\n            if step not in pending:\n                log.append(\"intent\", step=step, tool=call.name, key=key)\n            out.append(tools[call.name](key=key, **call.args))   # tool dedupes on key\n        msgs = [reply.as_message()] + out\n        log.append(\"result\", step=step, messages=msgs)\n        messages += msgs\n    raise RuntimeError(\"step budget exhausted\")\n",
+   "notes": [
+    "`call_model` wraps your provider SDK, and tools take the key as an argument so the backend can deduplicate.",
+    "Recorded steps are replayed from the log, so resume never re-calls the model for work already done. Message objects must be serialized to plain data in a real store.",
+    "A pending intent with no result means the tool may have run. The key makes the retry safe for keyed tools. Unkeyed tools need a reconcile check first."
+   ]
+  }
+ ],
+ "mindmap": {
+  "center": [
+   "Durable",
+   "agents"
+  ],
+  "caption": "Assume every step can be interrupted and every call can be repeated.",
+  "branches": [
+   {
+    "n": "Idempotency",
+    "c": 3,
+    "k": [
+     "Keys from step ID",
+     "Outbox records",
+     "Tool class policy",
+     "Reconcile on resume"
+    ]
+   },
+   {
+    "n": "Checkpoints",
+    "c": 3,
+    "k": [
+     "Intent before call",
+     "Result right after",
+     "Event log replay",
+     "No repeat model calls"
+    ]
+   },
+   {
+    "n": "Engines",
+    "c": 3,
+    "k": [
+     "Homegrown tables",
+     "Workflow engine",
+     "Determinism rules",
+     "Pick by run length"
+    ]
+   },
+   {
+    "n": "Time limits",
+    "c": 3,
+    "k": [
+     "Per-call timeouts",
+     "Cooperative cancel",
+     "Leases and fencing",
+     "Backoff with jitter"
+    ]
+   },
+   {
+    "n": "Chaos tests",
+    "c": 3,
+    "k": [
+     "Kill at random steps",
+     "Fake effect backend",
+     "Zero duplicate keys",
+     "Two-worker races"
+    ]
+   }
+  ]
+ },
+ "pitfalls": [
+  {
+   "title": "Checkpointing only after results",
+   "text": "A crash during a tool call leaves no record that it started, so resume cannot tell whether it ran. Log intent first."
+  },
+  {
+   "title": "Keys from model text",
+   "text": "Rephrased arguments yield new keys and defeat deduplication. Derive keys from step identity and canonical arguments."
+  },
+  {
+   "title": "Stacked retries",
+   "text": "Harness, model and queue each retry three times and one outage becomes twenty-seven attempts. Assign one owner per retry class."
+  },
+  {
+   "title": "Unfenced workers",
+   "text": "A slow worker whose lease expired can wake up and repeat side effects. Check the lease before each write."
+  }
+ ],
+ "review": [
+  "Which of your tools are read only, idempotent, keyed or unkeyed non-idempotent?",
+  "What exactly is persisted before and after each tool call?",
+  "Where does a resumed run get model outputs for already completed steps?",
+  "Who owns retries at each layer, and what are the attempt caps?",
+  "How would you know a run is a zombie, and what stops its old worker from acting?"
+ ],
+ "quiz": [
+  {
+   "q": "A tool call to send an email times out. The provider supports idempotency keys. What is the safest retry?",
+   "options": [
+    "Retry with a new random key so the provider treats it as fresh",
+    "Do not retry and mark the step failed",
+    "Retry with the same key derived from run id, step and canonical arguments",
+    "Ask the model to decide whether to resend"
+   ],
+   "answer": 2,
+   "why": "A stable key lets the provider return the first result if the original succeeded. A new key risks a duplicate and the model cannot know what happened."
+  },
+  {
+   "q": "Your harness logs the tool result right after each call but never logs intent. What failure can you not recover from?",
+   "options": [
+    "A model refusal",
+    "A crash after the tool took effect but before the result was stored",
+    "A slow tool",
+    "A prompt change between runs"
+   ],
+   "answer": 1,
+   "why": "Without an intent record you cannot tell whether the interrupted call ran, so a retry may duplicate it."
+  },
+  {
+   "q": "Runs last six hours, wait on human approvals, and fan out to many subtasks. What is the stronger default?",
+   "options": [
+    "A durable workflow engine",
+    "A single process with in-memory state",
+    "A cron job that restarts the run hourly",
+    "A bigger context window"
+   ],
+   "answer": 0,
+   "why": "Long waits, timers and fan-out are what engines handle well. In-memory state and blind restarts lose work and repeat side effects."
+  },
+  {
+   "q": "A worker pauses for a long garbage collection, its lease expires, a second worker resumes the run, then the first wakes up. What prevents double writes?",
+   "options": [
+    "A longer model timeout",
+    "Checking the lease or a fencing token before each side effect",
+    "Lowering temperature",
+    "Running only one worker"
+   ],
+   "answer": 1,
+   "why": "The old worker believes it still owns the run. A fence checked at each write rejects stale actors."
+  },
+  {
+   "q": "On resume, should the harness call the model again for steps that already have recorded results?",
+   "options": [
+    "Yes, to confirm the decision",
+    "Yes, because newer prompts are better",
+    "Only for the first step",
+    "No, replay stored responses and tool results and continue from the first unrecorded step"
+   ],
+   "answer": 3,
+   "why": "Regenerating may produce a different decision, which makes recorded side effects inconsistent with the replayed plan. Replay keeps the run deterministic."
+  }
+ ],
+ "flashcards": [
+  {
+   "front": "Idempotent operation",
+   "back": "Repeating it has the same effect as doing it once."
+  },
+  {
+   "front": "Idempotency key",
+   "back": "A stable identifier sent with a request so the receiver can deduplicate retries. Derive it from step identity."
+  },
+  {
+   "front": "Outbox record",
+   "back": "A stored intent written before a side effect, so recovery can detect actions that may have happened."
+  },
+  {
+   "front": "Event-sourced run",
+   "back": "State rebuilt by replaying an append-only log of model responses and tool results."
+  },
+  {
+   "front": "Persist order around a tool call",
+   "back": "Intent before the call, result immediately after."
+  },
+  {
+   "front": "Retryable versus terminal",
+   "back": "Timeouts, rate limits and 5xx are retryable. Validation errors and permission denials are terminal."
+  },
+  {
+   "front": "Zombie run",
+   "back": "A run marked active whose worker is gone. Prevent with leases and heartbeats."
+  },
+  {
+   "front": "Fencing",
+   "back": "Checking a current lease or token before a side effect so stale workers cannot act."
+  },
+  {
+   "front": "Circuit breaker",
+   "back": "Stops calls to a failing dependency for a cooling period to avoid hammering it."
+  }
+ ],
+ "glossary": [
+  {
+   "term": "At-least-once delivery",
+   "def": "A guarantee that a message or request arrives one or more times, so receivers must tolerate duplicates."
+  },
+  {
+   "term": "Checkpoint",
+   "def": "Persisted run state sufficient to continue after interruption."
+  },
+  {
+   "term": "Lease",
+   "def": "A time-limited claim on a run that a worker renews with heartbeats."
+  },
+  {
+   "term": "Compensating action",
+   "def": "An explicit operation that undoes or offsets an earlier side effect, such as a refund."
+  },
+  {
+   "term": "Poison run",
+   "def": "A run that crashes every worker that picks it up and needs quarantine."
+  }
+ ],
+ "sources": [
+  "Designing Data-Intensive Applications (Martin Kleppmann)",
+  "Building Effective Agents (Anthropic engineering)",
+  "Writing effective tools for agents (Anthropic engineering)",
+  "How we built our multi-agent research system (Anthropic engineering)"
+ ]
+}

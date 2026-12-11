@@ -1,0 +1,450 @@
+{
+ "day": 9,
+ "title": "Orchestrator-workers and evaluator-optimizer",
+ "hook": "A refactoring orchestrator split a rename across eight workers. Two of them edited the same file and the merge silently kept one version. The plan looked reasonable. Nothing in the code checked that subtasks were independent.",
+ "sections": [
+  {
+   "h": "Two patterns that add runtime decisions",
+   "p": [
+    "Yesterday's patterns fixed the shape of the work in advance. Two patterns relax that, each in a controlled way. **Orchestrator-workers** lets a model decide at run time how to split a task, then hands the pieces to workers. **Evaluator-optimizer** lets a model generate, a second call critique, and the loop repeat until the output passes or progress stalls. Both put more decisions in the model's hands than a chain, and both still keep code in charge of limits.",
+    "The distinction from a full agent is where the loop lives. An orchestrator plans once, or replans at defined points, and workers execute bounded subtasks. The evaluator loop has a fixed two-role structure with an explicit exit rule. Neither lets the model wander across an open tool set. That structure keeps them testable and predictable enough to ship before you reach the multi-agent material in days 11 and 12.",
+    "Use them when the subtask structure depends on the input, or when quality can improve through iteration and you can describe what better means. If a flowchart will do, use yesterday's patterns instead.",
+    "Both patterns appear in the lab. You will build a multi-file refactoring orchestrator first, because its failure modes are visible in a diff, and then a translation or writing task with a critic, because its quality is measurable on a rubric. Together they cover the two axes that matter: how work is divided, and how work is improved."
+   ],
+   "fig": 0
+  },
+  {
+   "h": "Dynamic decomposition",
+   "p": [
+    "The defining move of the orchestrator is **subtask discovery**: the number and content of subtasks come from the input. A refactor that touches three files needs three workers, and one that touches thirty needs a different plan. You cannot write that as a fixed chain, which is why it earns a model call. The orchestrator reads the task, inspects what it needs, and emits a plan in a schema.",
+    "Treat the plan as untrusted data until code validates it. Check that subtask count is under a cap, that file sets are disjoint where workers write, that every referenced file exists, and that dependencies form no cycle. The opening failure came from skipping the disjointness check. Validation costs a few lines and converts a class of silent corruption into an immediate, debuggable error.",
+    "Decide how plans change. A one-shot plan is simplest and cheapest, and it fails when a worker discovers that the plan was wrong. Allow the orchestrator to replan after results arrive, but bound it with a replan limit, and give it the failed worker's report rather than the full history. Day 10 covers replanning triggers in detail.",
+    "Give the orchestrator enough information to plan without reading everything. A file listing, symbol index or table of contents is usually enough to propose subtasks, and the workers read the details. An orchestrator that loads every file into its own context to plan is paying the cost the split was supposed to avoid, and it will plan worse as the context fills."
+   ],
+   "code": 0
+  },
+  {
+   "h": "Worker contracts and result schemas",
+   "p": [
+    "Workers are only as useful as the contract between them and the orchestrator. A contract states the input a worker receives, the tools it may use, the output schema it must return, and what counts as done or blocked. Write the worker's task so it is self-contained: workers do not share the orchestrator's context, and every fact they need must be in their brief.",
+    "Result schemas matter more than prose summaries. Return a status field with a small closed set of values (ok, blocked, bad output), a short summary, and the artifact, such as a diff. Closed status values let code branch on results without a model reading them. A summary the orchestrator must interpret reintroduces ambiguity, and long free-text returns inflate the orchestrator's context, which defeats one of the reasons for splitting the work.",
+    "Plan for partial failure. In a fan-out of eight, expect that sometimes one worker returns malformed output, one reports blocked, and one succeeds with a wrong result. Decide in advance whether the run fails, retries the worker once, or completes with the failures flagged for review. Day 12 expands this into full delegation contracts for subagents.",
+    "Test workers independently of the orchestrator. Feed each one a fixed brief and check its output against the schema and a reference. If a worker fails in isolation, no orchestration change will fix it. If workers pass alone and fail together, the defect is in the plan, the briefs or the merge, and your trace tells you which."
+   ],
+   "fig": 1,
+   "table": 0
+  },
+  {
+   "h": "The evaluator-optimizer loop",
+   "p": [
+    "One call produces a draft. A second call, the **evaluator**, scores it against a rubric and lists concrete issues. The generator revises using those issues. The loop repeats until a score threshold is met or an exit rule fires. It suits tasks with clear quality criteria that a first attempt rarely meets, such as translation with terminology requirements, or writing with a style guide.",
+    "The loop works only if the critic is better than a mirror. A critic that praises its own family of outputs is sycophantic and will pass weak drafts. Three habits help. Give the critic a **concrete rubric** with named dimensions and scoring anchors. Run it in an **independent context** with only the source, the draft and the rubric, not the generator's reasoning. Give it **permission to fail** the draft explicitly, and measure how often it does.",
+    "Where a deterministic check exists, use it in place of or alongside the model critic. Tests, linters, schema validators, term glossaries and length limits provide ground truth that opinion cannot. A hybrid works well: code checks first for hard constraints, then a model critique for qualities code cannot see. This mirrors yesterday's gate ordering.",
+    "Separate generation from evaluation by model as well when you can. A smaller or different model as critic costs less and brings different blind spots, though a critic weaker than the generator may miss subtle errors. Calibrate by seeding drafts with known defects and checking that the critic finds them. Report that detection rate next to the quality curve so readers can judge how much to trust it."
+   ],
+   "fig": 2
+  },
+  {
+   "h": "Exit criteria and diminishing returns",
+   "p": [
+    "Iteration does not improve quality forever. Expect the largest gain on the first revision, smaller gains next, and a plateau, sometimes followed by a decline as the generator over-corrects or starts introducing new errors while fixing flagged ones. This is why the lab asks you to plot quality score by iteration: the curve tells you where to stop, and it differs by task.",
+    "Set three exit rules and use all of them. A **threshold** exits when the score is good enough. A **max-iteration cap** bounds cost regardless of score. A **minimum-gain rule** exits when an iteration improves the score by less than a set margin. Track the best draft seen so far, since the final iteration is not always the best one, and return that instead of the last.",
+    "Check the evaluator against humans on a sample before trusting the curve. If the critic's scores do not correlate with human preference, the chart shows the critic's habits, not quality. Also watch for gaming: a generator that learns the rubric's wording can raise scores without improving the work, which is another reason to keep deterministic checks in the loop.",
+    "Cost control suggests one further rule: spend iterations where the rubric dimensions are failing, not everywhere. If only terminology fails, send the generator only the terminology issues. Narrow feedback produces narrow edits, which reduces the chance that a revision damages parts of the draft that already passed."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "A critic that never fails a draft is a very expensive no-op. Log the pass rate on iteration one. If it is near 100 percent, your rubric is too soft or the critic is leaning toward the generator."
+   }
+  },
+  {
+   "h": "Choosing, costing and failing",
+   "p": [
+    "The two patterns solve different problems. The orchestrator handles **unknown breadth**: how many pieces and which. The evaluator loop handles **unknown quality gap**: how many revisions this output needs. They combine well: an orchestrator can run an evaluator loop inside each worker, though cost multiplies quickly, so budget at both levels.",
+    "Cost scales with fan-out times worker size for the first, and with iterations times two calls for the second. Neither has a fixed price, so cap both and track spend per run. Latency follows the same logic: workers can run concurrently, but the evaluator loop is inherently sequential, so each iteration adds a full generate and critique round trip.",
+    "Failure signatures to watch: plans with overlapping or missing coverage, worker outputs that contradict one another, a critic that rubber-stamps, oscillation where fixing issue A reintroduces issue B, and scores that rise while human judgment falls. Log the plan, each worker result and every critique score with a shared run ID. That trace is how you separate a planning failure from an execution failure.",
+    "Before moving on, ask whether a simpler pattern would have worked. If the orchestrator always produces the same three subtasks, you have a chain. If the critic always passes on iteration one, you have a single call. The sign of a well-chosen pattern is that its dynamic part does real work in your traces. Tomorrow's day on planning and reflection examines the same question for agent loops."
+   ]
+  }
+ ],
+ "diagrams": [
+  {
+   "type": "sequence",
+   "title": "Orchestrator with validated plan",
+   "caption": "Code validates the plan before any worker runs, and aggregates closed-schema results afterward.",
+   "actors": [
+    "Orchestrator",
+    "Code",
+    "Worker A",
+    "Worker B"
+   ],
+   "messages": [
+    {
+     "from": "Orchestrator",
+     "to": "Code",
+     "text": "plan: subtasks and file sets"
+    },
+    {
+     "from": "Code",
+     "to": "Code",
+     "text": "check cap, disjoint files, files exist"
+    },
+    {
+     "from": "Code",
+     "to": "Worker A",
+     "text": "brief A, self-contained"
+    },
+    {
+     "from": "Code",
+     "to": "Worker B",
+     "text": "brief B, self-contained"
+    },
+    {
+     "from": "Worker A",
+     "to": "Code",
+     "text": "status ok, summary, diff",
+     "dashed": true
+    },
+    {
+     "from": "Worker B",
+     "to": "Code",
+     "text": "status blocked, reason",
+     "dashed": true
+    },
+    {
+     "from": "Code",
+     "to": "Orchestrator",
+     "text": "results plus failures for replan",
+     "dashed": true
+    }
+   ]
+  },
+  {
+   "type": "flow",
+   "title": "Evaluator-optimizer loop",
+   "caption": "Three exit rules bound the loop. Return the best draft seen, not necessarily the last.",
+   "steps": [
+    {
+     "label": "Generate",
+     "sub": "draft from source",
+     "tone": "teal"
+    },
+    {
+     "label": "Hard checks",
+     "sub": "tests, glossary, length",
+     "tone": "indigo"
+    },
+    {
+     "label": "Critique",
+     "sub": "rubric, fresh context",
+     "tone": "amber"
+    },
+    {
+     "label": "Exit check",
+     "sub": "threshold, cap, min gain",
+     "tone": "rose"
+    },
+    {
+     "label": "Return best draft",
+     "sub": "highest score so far",
+     "tone": "green"
+    }
+   ],
+   "loop": "Not done: revise with the critic's issues"
+  },
+  {
+   "type": "bars",
+   "title": "Typical shape of quality by iteration",
+   "caption": "Illustrative curve only. Measure your own task: the plateau and any decline decide your cap.",
+   "unit": "rubric score",
+   "illustrative": true,
+   "bars": [
+    {
+     "label": "Draft 0",
+     "value": 2.6,
+     "tone": "rose"
+    },
+    {
+     "label": "Revision 1",
+     "value": 3.7,
+     "tone": "amber"
+    },
+    {
+     "label": "Revision 2",
+     "value": 4.1,
+     "tone": "teal"
+    },
+    {
+     "label": "Revision 3",
+     "value": 4.2,
+     "tone": "teal"
+    },
+    {
+     "label": "Revision 4",
+     "value": 4.1,
+     "tone": "indigo"
+    }
+   ]
+  }
+ ],
+ "tables": [
+  {
+   "title": "Orchestrator-workers versus evaluator-optimizer",
+   "headers": [
+    "Dimension",
+    "Orchestrator-workers",
+    "Evaluator-optimizer"
+   ],
+   "rows": [
+    [
+     "Problem solved",
+     "Unknown breadth of subtasks",
+     "Unknown gap between draft and goal"
+    ],
+    [
+     "Who decides at run time",
+     "Orchestrator picks subtasks",
+     "Critic decides pass or revise"
+    ],
+    [
+     "Parallelism",
+     "Workers can run concurrently",
+     "Sequential by nature"
+    ],
+    [
+     "Cost driver",
+     "Fan-out times worker size",
+     "Iterations times two calls"
+    ],
+    [
+     "Signature failure",
+     "Overlapping or missing coverage",
+     "Sycophantic critic, plateau, oscillation"
+    ],
+    [
+     "Best control",
+     "Plan validation, closed result schemas",
+     "Rubric, ground-truth checks, three exit rules"
+    ]
+   ],
+   "caption": "Both keep code in charge of limits. Neither gives the model an open-ended tool loop."
+  }
+ ],
+ "code": [
+  {
+   "title": "patterns_runtime.py",
+   "lang": "python",
+   "code": "\"\"\"Orchestrator-workers and evaluator-optimizer, framework-free.\"\"\"\nimport json\n\ndef orchestrate(task, files, max_subtasks=8):\n    plan = json.loads(call_model([{\"role\": \"user\", \"content\":\n        \"Split this refactor into independent subtasks. Return JSON: \"\n        '[{\"id\": str, \"files\": [str], \"instruction\": str}].\\n'\n        f\"Task: {task}\\nFiles: {files}\"}], tools=[]).text)   # wraps your provider SDK\n    plan = plan[:max_subtasks]                            # cap fan-out\n    assert_disjoint(plan)                                 # code checks the plan\n    results = [run_worker(sub) for sub in plan]           # could run concurrently\n    failed = [r for r in results if r[\"status\"] != \"ok\"]\n    return {\"results\": results, \"needs_review\": failed}\n\ndef assert_disjoint(plan):\n    seen = set()\n    for sub in plan:\n        overlap = seen.intersection(sub[\"files\"])\n        if overlap:\n            raise ValueError(f\"subtasks share files: {sorted(overlap)}\")\n        seen.update(sub[\"files\"])\n\ndef run_worker(sub):\n    out = call_model([{\"role\": \"user\", \"content\":\n        f\"{sub['instruction']}\\nFiles: {sub['files']}\\n\"\n        'Reply JSON: {\"status\": \"ok\"|\"blocked\", \"summary\": str, \"diff\": str}'}],\n        tools=[])\n    try:\n        return {\"id\": sub[\"id\"], **json.loads(out.text)}\n    except json.JSONDecodeError:\n        return {\"id\": sub[\"id\"], \"status\": \"bad_output\", \"summary\": out.text[:200]}\n\nRUBRIC = \"Score 1-5 each: accuracy, fluency, terminology. Reply JSON with scores and issues.\"\n\ndef refine(source, generate, critique, threshold=4, max_iters=4, min_gain=0.3):\n    draft, history = generate(source, feedback=None), []\n    for i in range(max_iters):\n        review = critique(source, draft)                   # fresh context, rubric prompt\n        score = sum(review[\"scores\"].values()) / len(review[\"scores\"])\n        history.append(score)\n        if score >= threshold:\n            break\n        if len(history) > 1 and score - history[-2] < min_gain:\n            break                                          # diminishing returns\n        draft = generate(source, feedback=review[\"issues\"])\n    return draft, history\n",
+   "notes": [
+    "`call_model` wraps your provider SDK. `generate` and `critique` are callables you supply, so the loop is testable with stubs.",
+    "`assert_disjoint` is the code check the opening story lacked. Add existence and cycle checks the same way.",
+    "The minimum-gain rule and cap bound cost even when the critic keeps asking for changes."
+   ]
+  }
+ ],
+ "mindmap": {
+  "center": [
+   "Dynamic",
+   "patterns"
+  ],
+  "caption": "Runtime decisions with code-owned limits.",
+  "branches": [
+   {
+    "n": "Orchestrator",
+    "c": 2,
+    "k": [
+     "Subtask discovery",
+     "Plan validation",
+     "Replan limit",
+     "Self-contained briefs"
+    ]
+   },
+   {
+    "n": "Workers",
+    "c": 2,
+    "k": [
+     "Output schema",
+     "Closed status values",
+     "Partial failure policy"
+    ]
+   },
+   {
+    "n": "Evaluator",
+    "c": 2,
+    "k": [
+     "Concrete rubric",
+     "Independent context",
+     "Permission to fail",
+     "Hard checks first"
+    ]
+   },
+   {
+    "n": "Exit rules",
+    "c": 2,
+    "k": [
+     "Score threshold",
+     "Max iterations",
+     "Minimum gain",
+     "Return best draft"
+    ]
+   },
+   {
+    "n": "Risks",
+    "c": 2,
+    "k": [
+     "Overlapping plans",
+     "Sycophantic critic",
+     "Oscillation",
+     "Cost multiplication"
+    ]
+   }
+  ]
+ },
+ "pitfalls": [
+  {
+   "title": "Trusting the plan",
+   "text": "A model-written plan can overlap, miss files or cycle. Validate it in code before any worker runs."
+  },
+  {
+   "title": "Prose results from workers",
+   "text": "Free-text summaries force the orchestrator to interpret them and bloat its context. Use closed status values and small schemas."
+  },
+  {
+   "title": "Critic in the generator's context",
+   "text": "A critic that sees the generator's reasoning tends to agree with it. Give it the source, the draft and the rubric only."
+  },
+  {
+   "title": "Returning the last draft",
+   "text": "Quality can fall after the plateau. Keep the highest-scoring draft and return that."
+  }
+ ],
+ "review": [
+  "How does code verify the orchestrator's plan before workers run?",
+  "What does a worker know, and what must the brief tell it?",
+  "What is the critic's pass rate on the first draft, and what does that say about the rubric?",
+  "Which hard checks can replace or precede the model critic?",
+  "Where on your quality-by-iteration curve does the cap belong, and how did you decide?"
+ ],
+ "quiz": [
+  {
+   "q": "Two workers in a fan-out edit the same file and one change is lost. What is the most direct fix?",
+   "options": [
+    "Validate in code that the plan assigns disjoint file sets before running workers",
+    "Use a stronger model for the orchestrator",
+    "Ask the workers to coordinate through chat",
+    "Run the workers sequentially every time"
+   ],
+   "answer": 0,
+   "why": "The plan is untrusted model output. A disjointness check turns silent corruption into an immediate error, and concurrency can stay."
+  },
+  {
+   "q": "A critic passes 97 percent of first drafts, yet users complain about quality. What is the best response?",
+   "options": [
+    "Raise the iteration cap",
+    "Add more drafts per iteration",
+    "Tighten the rubric with anchors, isolate the critic's context and measure its agreement with humans",
+    "Remove the critic"
+   ],
+   "answer": 2,
+   "why": "A near-total pass rate suggests a soft or biased critic. A concrete rubric, independent context and human calibration restore its signal."
+  },
+  {
+   "q": "Your quality curve rises for two revisions, then flattens and dips. Which exit design handles this best?",
+   "options": [
+    "Run until the threshold is hit no matter what",
+    "Stop only when the critic is unhappy",
+    "A fixed single revision",
+    "Threshold, iteration cap and minimum-gain rule, returning the best draft seen"
+   ],
+   "answer": 3,
+   "why": "Combined rules bound cost and detect plateaus. Returning the best draft avoids shipping a regression from the final iteration."
+  },
+  {
+   "q": "Which task is the better fit for orchestrator-workers than for a fixed chain?",
+   "options": [
+    "Extract fields from a fixed-format invoice",
+    "Apply a style change across a repository where the affected files depend on the code found",
+    "Summarize one article",
+    "Classify a ticket"
+   ],
+   "answer": 1,
+   "why": "The number and content of subtasks depends on the input, so they cannot be written as a fixed flowchart in advance."
+  },
+  {
+   "q": "A refactor orchestrator replans after each worker failure and sometimes runs for fifty rounds. What control is missing?",
+   "options": [
+    "A larger context window",
+    "More workers",
+    "A replan limit and a policy that passes only the failed worker's report",
+    "A longer system prompt"
+   ],
+   "answer": 2,
+   "why": "Unbounded replanning is a hidden agent loop. Capping replans and narrowing the input keeps cost and drift under control."
+  }
+ ],
+ "flashcards": [
+  {
+   "front": "Orchestrator-workers",
+   "back": "A model plans subtasks at run time, workers execute them, code validates and aggregates results."
+  },
+  {
+   "front": "Evaluator-optimizer",
+   "back": "Generate, critique against a rubric, revise, repeat until an exit rule fires."
+  },
+  {
+   "front": "Subtask discovery",
+   "back": "The orchestrator deriving the number and content of subtasks from the input, which a fixed chain cannot do."
+  },
+  {
+   "front": "Worker contract",
+   "back": "Input, allowed tools, output schema and definition of done or blocked for a worker."
+  },
+  {
+   "front": "Closed status values",
+   "back": "A small fixed set such as ok, blocked and bad output, so code can branch without a model reading prose."
+  },
+  {
+   "front": "Sycophantic critic",
+   "back": "A critic that approves most drafts. Fix with a concrete rubric, independent context and permission to fail."
+  },
+  {
+   "front": "Three exit rules",
+   "back": "Score threshold, max-iteration cap and minimum-gain rule. Return the best draft seen."
+  },
+  {
+   "front": "Why prefer deterministic checks in the loop?",
+   "back": "Tests and validators give ground truth. Model opinion can drift or flatter."
+  },
+  {
+   "front": "Oscillation",
+   "back": "Fixing issue A reintroduces issue B, so scores bounce without converging."
+  }
+ ],
+ "glossary": [
+  {
+   "term": "Orchestrator",
+   "def": "A model call that decomposes a task into subtasks and coordinates their results, under code-enforced limits."
+  },
+  {
+   "term": "Worker",
+   "def": "A bounded model call or loop that executes one subtask from a self-contained brief."
+  },
+  {
+   "term": "Critic rubric",
+   "def": "Named scoring dimensions with anchors that make an evaluator's judgment concrete and comparable."
+  },
+  {
+   "term": "Minimum-gain rule",
+   "def": "An exit rule that stops iterating when an iteration improves the score by less than a set margin."
+  },
+  {
+   "term": "Fan-out",
+   "def": "The number of subtasks or workers launched from one orchestration step."
+  }
+ ],
+ "sources": [
+  "Building Effective Agents (Anthropic engineering)",
+  "How we built our multi-agent research system (Anthropic engineering)",
+  "Reflexion: Language Agents with Verbal Reinforcement Learning (Shinn et al., 2023)"
+ ]
+}

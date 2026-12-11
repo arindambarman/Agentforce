@@ -1,0 +1,441 @@
+{
+ "day": 7,
+ "title": "Week 1 build: research agent v1",
+ "hook": "A team demoed a research agent that cited sources fluently. A spot check found that a third of the quoted spans did not exist in any document. Nobody had defined, before building, what a correct citation meant.",
+ "sections": [
+  {
+   "h": "Why a capstone for the week",
+   "p": [
+    "Days 1 to 6 each added one piece: the autonomy decision, tool design, the loop, context policy, prompting and structured outputs. Pieces that work alone still fail together. A tool description that was fine in isolation competes with a long system prompt for attention. A context policy tuned on short runs breaks on a twelve-turn run. Today you integrate, and integration is where most real defects first appear.",
+    "The build is deliberately small: three tools, one corpus of 200 documents, answers with citations. The constraint is the point. A narrow scope lets you put the effort where practitioners usually skip it, which is measurement. You will write the success metrics before you write the agent, build a baseline that has no agent loop at all, and only then compare.",
+    "Treat the week as a vertical slice you will carry forward. The same question set returns on day 15 as the seed of your eval suite, and the same repository gains subagents, tracing and durability over the next three weeks. Decisions you make today about logging, IDs and budgets are cheaper to make now than to retrofit.",
+    "The integration risks are predictable. Tool results from a real corpus are messier than the toy examples used on day 2, so formats that looked fine now bury the useful line. Retries from day 6 interact with turn budgets, so a recovery loop can consume the budget meant for research. Prompts from day 5 meet documents that contain their own instructions. Expect to find at least one defect in each of these seams, and plan the week so that you have time to fix them."
+   ],
+   "fig": 0
+  },
+  {
+   "h": "Scope and the three tools",
+   "p": [
+    "Pick three tools and defend each. A typical set is `search_corpus(query, top_k)` returning document IDs with short snippets, `read_document(doc_id, start, length)` returning a bounded window of text, and `finish(answer, citations)` as a structured termination tool. The third tool is a design choice from day 6: forcing the final answer through a schema means the harness can validate citations before the run ends, and a malformed finish becomes a recoverable tool error instead of a bad output.",
+    "Search and read stay separate because they have different cost profiles. Search is cheap and returns many candidates. Reading is expensive in tokens. Splitting them lets the model scan snippets and spend context only on documents that look relevant, which is the context-economy argument from day 4. Return stable document IDs and character offsets so every claim can be traced to a span.",
+    "Cap everything. Limit search results to a small number, cap read windows, set a turn budget and a token budget, and make each limit produce a message the model can act on, such as a note that the window was truncated and how to request the next one. An unbounded read tool is the most common way a week-one agent blows its context window on the third question.",
+    "Choose the corpus with care. Two hundred documents of similar length and style make retrieval too easy. Mix document types and lengths, include a few near-duplicates with conflicting facts, and keep a handful of very long documents so the truncation path gets exercised. If you cannot share a real corpus, assemble one from public documentation and write the gold answers yourself."
+   ],
+   "bullets": [
+    "**Search:** returns IDs and snippets, never full documents",
+    "**Read:** bounded windows with offsets, truncation reported in the result",
+    "**Finish:** schema-validated answer plus a list of quote-level citations",
+    "**Budgets:** turn cap, token cap and a repeated-call detector from day 3"
+   ],
+   "code": 0
+  },
+  {
+   "h": "Define metrics before running anything",
+   "p": [
+    "The lab asks for three numbers: accuracy, citation precision and cost per answer. Define each precisely before the first run, because definitions chosen after seeing results drift toward whatever looks good. **Accuracy** is the share of questions whose final answer matches the gold answer under a stated grading rule. **Citation precision** is the share of emitted citations that both exist and support their claim. **Cost per answer** is total tokens, or dollars if you price them, averaged over all runs including failures.",
+    "Citation quality has two layers and they need different checkers. Existence is mechanical: the quoted span must appear in the cited document after whitespace normalization. Code can check that with certainty, and it catches fabricated IDs and altered quotes. Support is semantic: does the span actually justify the claim? That needs a grader, either a model with a narrow yes or no rubric or a human sample. Report the two separately, because a system can score perfectly on existence and badly on support by quoting real but irrelevant text.",
+    "Build the question set with variety on purpose. Include questions answerable from one document, questions that need two documents, questions whose answer is absent from the corpus, and a few where documents conflict. The unanswerable questions matter most: they test whether the agent says it does not know instead of manufacturing an answer with a plausible citation.",
+    "Write gold answers as short statements plus the gold spans that support them, not as free text. A grader can then check the claim against a fixed target, and your citation checker has a reference for what a good span looks like. Spend the effort here: fifty minutes on a good question set repays itself on every later day."
+   ],
+   "table": 0,
+   "fig": 1
+  },
+  {
+   "h": "The baseline comes first",
+   "p": [
+    "Before building the loop, build the cheapest thing that could work: retrieve the top few passages with a plain keyword or embedding search, put them in one prompt, and ask for an answer with citations. No loop, no tool choice. This is rung two on the autonomy ladder from day 1, and it is your control.",
+    "The comparison answers the question the memo process taught you to ask: what measured failure does the simpler design have? If the baseline scores close to the agent on single-document questions, the agent's advantage is confined to multi-hop and absent-answer questions, and you can say so with numbers. If the baseline wins on cost by a wide margin and loses on a minority of question types, a router that sends only hard questions to the agent may beat both.",
+    "Hold everything else constant. Same corpus, same question set, same grader, same model unless the model is the variable under test. Run each question several times, because agent variance means a single pass tells you little. Report the share of questions answered correctly on every trial alongside mean accuracy, since that second number is what users experience as reliability.",
+    "Log the baseline's retrieval recall separately: for each question, did the gold document appear in the retrieved passages at all? If recall is low, no agent loop will fix it unless the loop can search again with better queries, and that is precisely the capability the agent adds. If recall is already high, the agent's value is mostly in multi-hop reasoning and abstention, and you should expect a smaller gap."
+   ]
+  },
+  {
+   "h": "Running and reviewing failures",
+   "p": [
+    "After the first full run, resist the urge to tweak the prompt immediately. Sort failures into buckets first. Typical buckets are retrieval miss (the right document never appeared in search results), reading miss (the right document was opened but the model stopped before the relevant window), synthesis error (correct evidence, wrong conclusion), citation error (right answer, bad or missing span), budget exhaustion and tool misuse. Each bucket points at a different layer of the harness.",
+    "This is the failure review ritual from the lab. Read at least ten full transcripts, not summaries. For each failure, write one line naming the layer at fault and the smallest change that would fix it. Retrieval misses usually call for a better search tool or query guidance. Reading misses call for result formats that show where in a document a match sits. Synthesis errors may need a prompt rule or a verification step. Fix the highest-count bucket, rerun the whole set, and confirm the other buckets did not grow.",
+    "Keep a changelog with the metrics before and after each change. Prompt edits that help one bucket often hurt another, and without the table you will not notice."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "Freeze a small held-out slice of the question set before you start tuning. If scores rise on the tuning slice and stay flat on the held-out slice, you are overfitting to your own questions."
+   }
+  },
+  {
+   "h": "The design review and demo",
+   "p": [
+    "The deliverable includes a one-page review. Structure it around decisions, not features. State the task and the success criteria. Show the baseline versus agent table with accuracy, citation existence, citation support, mean tokens and mean turns. List the top three failure buckets with counts. Name what you would change next and what evidence would justify each change.",
+    "Prepare a demo script that includes a failure. Showing one question the agent answers well, one it abstains on correctly, and one it gets wrong, with the transcript explaining why, builds more trust than five successes. Audiences who ship LLM features recognize a curated demo immediately.",
+    "Close with the stretch that matters for the rest of the course: publish the question set as a reusable benchmark with gold answers and gold spans. Questions that were expensive to write are an asset. On day 15 you will reuse them to build graders and regression gates, and every later architecture change, from workflows next week to subagents the week after, will be judged against them.",
+    "Finally, record what you would not build yet. Memory across sessions, subagents, parallel search and automatic query rewriting are all reasonable next steps. Listing them with the failure bucket each would address, and the metric that would show improvement, turns the review into a roadmap and keeps the next three weeks honest."
+   ],
+   "code": 1
+  }
+ ],
+ "diagrams": [
+  {
+   "type": "flow",
+   "title": "Week 1 build order",
+   "caption": "Metrics and baseline come before the agent. The dashed arrow is the review loop that drives every change.",
+   "steps": [
+    {
+     "label": "Scope and tools",
+     "sub": "3 tools, 200 docs",
+     "tone": "teal"
+    },
+    {
+     "label": "Question set",
+     "sub": "25 questions, gold spans",
+     "tone": "teal"
+    },
+    {
+     "label": "Metrics",
+     "sub": "defined before any run",
+     "tone": "indigo"
+    },
+    {
+     "label": "Baseline",
+     "sub": "retrieve then answer",
+     "tone": "indigo"
+    },
+    {
+     "label": "Agent v1",
+     "sub": "loop, budgets, finish tool",
+     "tone": "amber"
+    },
+    {
+     "label": "Failure review",
+     "sub": "bucket, fix, rerun",
+     "tone": "rose"
+    }
+   ],
+   "loop": "Fix the largest failure bucket, then rerun everything"
+  },
+  {
+   "type": "sequence",
+   "title": "Verifying one cited answer",
+   "caption": "Existence is checked by code with certainty. Support is checked by a grader with a narrow rubric.",
+   "actors": [
+    "Agent",
+    "Harness",
+    "Corpus",
+    "Grader"
+   ],
+   "messages": [
+    {
+     "from": "Agent",
+     "to": "Harness",
+     "text": "finish(answer, citations)"
+    },
+    {
+     "from": "Harness",
+     "to": "Corpus",
+     "text": "fetch cited doc by ID"
+    },
+    {
+     "from": "Corpus",
+     "to": "Harness",
+     "text": "document text",
+     "dashed": true
+    },
+    {
+     "from": "Harness",
+     "to": "Harness",
+     "text": "quote found after normalizing?"
+    },
+    {
+     "from": "Harness",
+     "to": "Grader",
+     "text": "claim plus quote: supported?"
+    },
+    {
+     "from": "Grader",
+     "to": "Harness",
+     "text": "YES or NO",
+     "dashed": true
+    },
+    {
+     "from": "Harness",
+     "to": "Agent",
+     "text": "accept, or error to retry",
+     "dashed": true
+    }
+   ]
+  }
+ ],
+ "tables": [
+  {
+   "title": "Metrics to define before the first run",
+   "headers": [
+    "Metric",
+    "Definition",
+    "Checked by",
+    "Failure it catches"
+   ],
+   "rows": [
+    [
+     "Accuracy",
+     "Answer matches gold under a written rule",
+     "Exact match or rubric grader",
+     "Wrong or missing answers"
+    ],
+    [
+     "Citation existence",
+     "Quoted span appears in the cited document",
+     "Code, string match after normalizing",
+     "Invented IDs, altered quotes"
+    ],
+    [
+     "Citation support",
+     "Span justifies the claim it is attached to",
+     "Grader or human sample",
+     "Real but irrelevant quotes"
+    ],
+    [
+     "Abstention rate",
+     "Share of unanswerable questions declined",
+     "Gold label plus code",
+     "Confident answers with no evidence"
+    ],
+    [
+     "Cost per answer",
+     "Mean tokens or dollars over all runs",
+     "Usage logs",
+     "Runaway reads and long loops"
+    ],
+    [
+     "All-trials-correct",
+     "Questions right on every repeated trial",
+     "Aggregation over trials",
+     "Variance hidden by averages"
+    ]
+   ],
+   "caption": "Write these into the repository before running anything. Changing a definition after seeing results is a form of tuning."
+  }
+ ],
+ "code": [
+  {
+   "title": "citation_check.py",
+   "lang": "python",
+   "code": "\"\"\"Citation verifier: existence check in code, support check by a grader.\"\"\"\nimport re\n\ndef norm(s):\n    return re.sub(r\"\\s+\", \" \", s).strip().lower()\n\ndef verify_citation(answer_claim, cite, corpus):\n    \"\"\"cite = {\"doc_id\": str, \"quote\": str}. Returns (exists, supports).\"\"\"\n    doc = corpus.get(cite[\"doc_id\"])\n    if doc is None:\n        return False, False                      # invented document id\n    if norm(cite[\"quote\"]) not in norm(doc):\n        return False, False                      # invented or altered span\n    verdict = call_model(                        # wraps your provider SDK\n        [{\"role\": \"user\", \"content\":\n          f\"Claim: {answer_claim}\\nPassage: {cite['quote']}\\n\"\n          \"Does the passage directly support the claim? Reply YES or NO.\"}],\n        tools=[])\n    return True, verdict.text.strip().upper().startswith(\"YES\")\n\ndef score_answer(result, corpus):\n    checks = [verify_citation(result[\"claim\"], c, corpus)\n              for c in result[\"citations\"]]\n    n = len(checks) or 1\n    return {\n        \"citation_exists\": sum(e for e, _ in checks) / n,\n        \"citation_supports\": sum(s for _, s in checks) / n,\n    }\n",
+   "notes": [
+    "`call_model` wraps your provider SDK. Keep the support grader prompt narrow and binary so its own errors stay measurable.",
+    "Existence uses normalized substring matching. Decide in advance how to treat quotes that differ only by punctuation, and test the checker on hand-made bad citations."
+   ]
+  },
+  {
+   "title": "eval_harness.py",
+   "lang": "python",
+   "code": "\"\"\"Week 1 harness: run baseline and agent on the same question set, same grader.\"\"\"\nimport json, time\n\ndef run_eval(system, questions, trials=3):\n    rows = []\n    for q in questions:\n        for t in range(trials):\n            start = time.time()\n            out = system(q[\"question\"])           # returns answer, citations, usage\n            rows.append({\n                \"qid\": q[\"id\"], \"trial\": t,\n                \"correct\": grade(out[\"answer\"], q[\"gold\"]),\n                \"cite\": score_answer(out, CORPUS),\n                \"tokens\": out[\"usage\"][\"input\"] + out[\"usage\"][\"output\"],\n                \"turns\": out[\"usage\"].get(\"turns\", 1),\n                \"seconds\": time.time() - start,\n            })\n    return rows\n\ndef summarize(rows):\n    by_q = {}\n    for r in rows:\n        by_q.setdefault(r[\"qid\"], []).append(r[\"correct\"])\n    acc = sum(sum(v) / len(v) for v in by_q.values()) / len(by_q)\n    pass_all = sum(all(v) for v in by_q.values()) / len(by_q)   # pass^k style\n    return {\"accuracy\": acc, \"all_trials_correct\": pass_all,\n            \"mean_tokens\": sum(r[\"tokens\"] for r in rows) / len(rows)}\n\n# grade() and CORPUS are yours: exact match or a rubric grader for grade(),\n# a dict of doc_id -> text for CORPUS.\n",
+   "notes": [
+    "The same function runs baseline and agent, so the comparison cannot drift between systems.",
+    "`all_trials_correct` is the strict reliability view. Mean accuracy alone hides questions that flip between runs."
+   ]
+  }
+ ],
+ "mindmap": {
+  "center": [
+   "Week 1",
+   "Research agent"
+  ],
+  "caption": "How the week's pieces combine into one measured build.",
+  "branches": [
+   {
+    "n": "Scope",
+    "c": 1,
+    "k": [
+     "3 tools",
+     "200 documents",
+     "Cited answers"
+    ]
+   },
+   {
+    "n": "Metrics",
+    "c": 1,
+    "k": [
+     "Accuracy",
+     "Citation existence",
+     "Citation support",
+     "Cost per answer"
+    ]
+   },
+   {
+    "n": "Baseline",
+    "c": 1,
+    "k": [
+     "Retrieve then answer",
+     "Same grader",
+     "Same questions"
+    ]
+   },
+   {
+    "n": "Agent",
+    "c": 1,
+    "k": [
+     "Search and read",
+     "Finish schema",
+     "Budgets",
+     "Context policy"
+    ]
+   },
+   {
+    "n": "Review",
+    "c": 1,
+    "k": [
+     "Failure buckets",
+     "Read transcripts",
+     "Changelog",
+     "Held-out slice"
+    ]
+   }
+  ]
+ },
+ "pitfalls": [
+  {
+   "title": "Defining metrics after the run",
+   "text": "Choosing a grading rule once you have seen outputs biases it toward what already works. Write definitions first and commit them."
+  },
+  {
+   "title": "Only answerable questions",
+   "text": "A question set with no absent-answer cases cannot detect fabrication. Include questions the corpus cannot answer and score abstention."
+  },
+  {
+   "title": "Tuning on the whole set",
+   "text": "Every prompt edit tuned against all 25 questions leaks into your final numbers. Hold out a slice you never look at while iterating."
+  },
+  {
+   "title": "Averaging away variance",
+   "text": "Reporting mean accuracy from a single pass hides unstable questions. Run repeated trials and report how many questions pass every time."
+  }
+ ],
+ "review": [
+  "What does the baseline score by question type, and where does the agent actually beat it?",
+  "Which of the six failure buckets is largest, and which layer of the harness owns it?",
+  "How does the system behave when the answer is not in the corpus?",
+  "What would you need to see to move a question type from the agent path back to the baseline?",
+  "Which decisions made today (IDs, logging, budgets) will be expensive to change once you add subagents?"
+ ],
+ "quiz": [
+  {
+   "q": "Your agent scores 100 percent on citation existence but reviewers say many citations feel off. What is the likely cause?",
+   "options": [
+    "The existence checker has a bug that rejects valid quotes",
+    "The agent quotes real spans that do not support the attached claims",
+    "The corpus contains duplicate documents",
+    "The turn budget is too small"
+   ],
+   "answer": 1,
+   "why": "Existence only proves the span is in the document. Support is a separate semantic property, which is why you report and grade them separately."
+  },
+  {
+   "q": "The baseline (retrieve then answer) scores close to the agent on single-document questions and far below on multi-document questions. The best next step is:",
+   "options": [
+    "Drop the agent and ship the baseline",
+    "Raise the agent's turn budget",
+    "Add more tools to the baseline",
+    "Route single-document questions to the baseline and multi-document ones to the agent"
+   ],
+   "answer": 3,
+   "why": "A router exploits the measured gap, keeping cost low where the simple design suffices and paying for the loop only where it wins."
+  },
+  {
+   "q": "Why force the final answer through a `finish` tool with a schema?",
+   "options": [
+    "It lets the harness validate citations and return recoverable errors before the run ends",
+    "Models cannot stop without a tool call",
+    "It reduces token usage by half",
+    "It removes the need for a system prompt"
+   ],
+   "answer": 0,
+   "why": "Schema-validated termination turns a bad final answer into a retryable tool error, which is the day 6 error-recovery pattern applied to the end of the run."
+  },
+  {
+   "q": "After the first run, accuracy is 60 percent. What should you do first?",
+   "options": [
+    "Rewrite the system prompt with more rules",
+    "Switch to a larger model",
+    "Bucket failures by cause after reading full transcripts",
+    "Add a reflection step"
+   ],
+   "answer": 2,
+   "why": "Different buckets point at different layers. Without bucketing you may change the prompt when the real defect is search recall."
+  },
+  {
+   "q": "Which unit of evidence gives the most honest view of reliability for a 25-question set?",
+   "options": [
+    "The best single run",
+    "Accuracy on the questions you tuned against",
+    "Share of questions correct on every one of several trials",
+    "Mean accuracy from one pass"
+   ],
+   "answer": 2,
+   "why": "Agents vary run to run. All-trials-correct exposes unstable questions that a single-pass mean hides."
+  }
+ ],
+ "flashcards": [
+  {
+   "front": "Why build a baseline before the agent?",
+   "back": "It is the control. Without it you cannot say what measured failure justified the agent's extra cost and variance."
+  },
+  {
+   "front": "Citation existence versus support",
+   "back": "Existence: the quoted span is in the document, checked by code. Support: the span justifies the claim, checked by a grader or human."
+  },
+  {
+   "front": "Why separate search and read tools?",
+   "back": "Search is cheap and wide, read is expensive in tokens. Splitting lets the model scan snippets and spend context only where needed."
+  },
+  {
+   "front": "Purpose of a finish tool",
+   "back": "A schema-validated termination step so the harness can check citations and return a recoverable error."
+  },
+  {
+   "front": "Why include unanswerable questions?",
+   "back": "They test abstention. Without them you cannot detect fabricated answers with plausible citations."
+  },
+  {
+   "front": "Failure bucket",
+   "back": "A category of failure tied to a harness layer, such as retrieval miss, reading miss, synthesis error or citation error."
+  },
+  {
+   "front": "Held-out slice",
+   "back": "Questions you never inspect while tuning, used to detect overfitting to your own question set."
+  },
+  {
+   "front": "All-trials-correct",
+   "back": "Share of questions answered correctly on every repeated trial. A strict reliability measure."
+  },
+  {
+   "front": "What carries forward from this week?",
+   "back": "The repository, the question set and the logging conventions, which seed the eval suite on day 15."
+  }
+ ],
+ "glossary": [
+  {
+   "term": "Baseline",
+   "def": "The simplest system that could meet the goal, used as a control for judging added complexity."
+  },
+  {
+   "term": "Citation precision",
+   "def": "Share of emitted citations that both exist in the source and support their claim."
+  },
+  {
+   "term": "Abstention",
+   "def": "Declining to answer because the evidence is absent. A correct behavior on unanswerable questions."
+  },
+  {
+   "term": "Failure bucket",
+   "def": "A named category of failure used to prioritize fixes by harness layer."
+  },
+  {
+   "term": "Gold span",
+   "def": "The exact source passage that supports the reference answer, stored with each test question."
+  }
+ ],
+ "sources": [
+  "Building Effective Agents (Anthropic engineering)",
+  "Writing effective tools for agents (Anthropic engineering)",
+  "Effective context engineering for AI agents (Anthropic engineering)",
+  "tau-bench (Sierra)"
+ ]
+}

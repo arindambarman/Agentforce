@@ -1,0 +1,408 @@
+{
+ "day": 5,
+ "title": "Prompting for agents",
+ "hook": "A prompt grew to forty rules, each added after an incident. The agent still failed, now in new ways, because the rules contradicted each other and buried the two heuristics that mattered. The next incident called for deleting rules, not adding one.",
+ "sections": [
+  {
+   "h": "A system prompt is a policy, not a script",
+   "p": [
+    "Agent prompts differ from single-call prompts in one respect that changes everything: they run over many turns, in situations you cannot fully predict. A script that says what to do at each step works only if you know the steps, and if you know the steps you probably want a workflow from day 1. For an agent, the prompt is closer to a **policy**: it states the goal, the principles for deciding, the available means, and when to stop.",
+    "That framing explains most prompt failures. Rule-heavy prompts try to enumerate cases, and reality supplies case forty-one. Vague prompts such as be helpful and thorough leave the model to invent its own standards. The productive middle is the right **altitude**: specific enough to guide behavior, flexible enough to generalize. A heuristic like prefer the narrowest query that could answer the question generalizes. A rule like always search for the customer's surname first breaks on the first customer without one.",
+    "Treat prompts as one layer in the stack from day 1, not as the whole system. If a failure can be prevented by a tool constraint, a validator or a guard, prevent it there, since structure is enforced and prose is merely requested. Keep the prompt for the things only language can carry: judgment, priorities, tone and the definition of done."
+   ]
+  },
+  {
+   "h": "Structure, sections and altitude",
+   "p": [
+    "Organize the prompt into labeled sections so both the model and your reviewers can find things. A workable skeleton has: role and objective, context about the environment, tool guidance, working method, constraints, and output expectations. Use plain delimiters such as XML-style tags or markdown headings consistently. The specific delimiter matters less than keeping it stable and unambiguous across versions.",
+    "Put the most important, stable material where it will be read first and last, and keep examples tight. A few diverse, canonical examples teach format and judgment better than a long list of edge cases. Prefer examples that show reasoning about a hard decision over examples that merely show a happy path, and make sure they are not so specific that the model copies their surface form.",
+    "Order within the prompt deserves a test of its own. Models weigh instructions differently depending on position, and a constraint stated once near the top of a long prompt can lose to a more recent instruction near the bottom. When two sections could conflict, say which wins. A line such as safety constraints override speed preferences costs a dozen tokens and removes an argument the model would otherwise settle at random on each run.",
+    "Calibrate emphasis. Capital letters and absolute language such as never and always tend to cause over-application: the model applies the rule in situations where it does not fit, and ignores nuance. Explain the reason behind a constraint instead, because a model that knows why can handle the unlisted case. Reserve hard prohibitions for things you also enforce in code."
+   ],
+   "fig": 0
+  },
+  {
+   "h": "Teaching planning, effort and stopping",
+   "p": [
+    "Agents fail in two opposite ways on effort: they stop too early with a shallow answer, or they keep searching long after the answer is clear. Tell the model how effort should scale with the task. A simple factual lookup warrants a handful of tool calls. A comparison across several sources warrants more. A research survey warrants a structured plan. Giving explicit scaling guidance, even rough, beats leaving the model to guess, and multi-agent systems in particular overspend without it.",
+    "Define the stop criterion in observable terms. Done means the answer is supported by at least two retrieved sources, or the tests pass, or the form is complete. A criterion the agent can check turns finishing into a decision rather than a feeling. Pair it with a rule for what to do on impossible tasks: report what was tried, what is missing and what a human could do, rather than fabricating a result.",
+    "For problems where order matters, ask for a short plan before acting and a check against it after. A think-before-act habit reduces wasted calls, and a verify-after-act habit catches errors the tool results already contain. Keep both lightweight. A mandated ten-step ritual on every trivial request wastes tokens, so make the ritual conditional on task complexity."
+   ],
+   "fig": 1
+  },
+  {
+   "h": "Verification habits and tool guidance in the prompt",
+   "p": [
+    "Models often treat a tool result as ground truth, even when it signals a problem such as an empty list or a warning field. Teach the habit of reading results critically: check that the output answers the question asked, notice empty or truncated results, and compare against the success criterion before moving on. When verification is possible with a tool, such as running tests or re-reading a written file, instruct the model to use it and say what a pass looks like.",
+    "Tool guidance in the prompt complements the descriptions from day 2. Descriptions say what each tool does. The prompt says how tools relate: start with a broad search then narrow, prefer the cheap tool before the expensive one, never write before reading. This cross-tool knowledge has no good home in individual descriptions, so it belongs in the prompt. Keep it short, and move anything specific to one tool back into that tool's description.",
+    "Also tell the agent what a good final message contains. Agents tend to narrate their process when the reader wants the result. Specify the shape: the answer first, then the evidence or sources, then assumptions and open items. A consistent final format also makes outputs easier to grade automatically, which feeds the evals on days 15 and 16 and the structured outputs of day 6.",
+    "Include guidance on uncertainty and handoff. Say when the agent should ask a clarifying question, when it should proceed on a stated assumption, and when it should escalate. Without this, models tend to either ask too many questions or proceed silently on guesses. State the assumption in the output so a reviewer can check it."
+   ],
+   "table": 0
+  },
+  {
+   "h": "Prompts are code: versioning and testing",
+   "p": [
+    "A prompt change can alter behavior as much as a code change, and it is far harder to review by reading. Store prompts in version control, review diffs, and attach each change to evidence: which failure category it targets and which results moved. Keep a changelog with the date, the hypothesis and the eval outcome. The stretch task in the lab asks for exactly this, linked to eval results.",
+    "Test on a task set, not on the example that annoyed you. A fix that repairs one transcript can quietly break three others. Run each candidate prompt over the same tasks, several times each, and compare success rates with some awareness of noise. With small samples, a few points of difference may be luck, so treat close results as ties and prefer the simpler prompt.",
+    "Pin the model version in your records. A prompt tuned for one model snapshot can behave differently on the next, so rerun your task set on any model change. Expect that scaffolding added to compensate for an old model's weakness may be dead weight later, and prune it when evals show it no longer fires."
+   ]
+  },
+  {
+   "h": "Failure taxonomies beat more rules",
+   "p": [
+    "When an agent keeps failing, the instinct is to add a rule. The disciplined response is to read transcripts, group failures into categories, and fix the largest category with the smallest effective change. Categories might be: wrong tool choice, premature stop, ignored constraint, hallucinated identifier, excessive exploration, bad plan. Each category points to a different lever, and only some of the levers are in the prompt.",
+    "Wrong tool choice suggests a description fix. Hallucinated identifiers suggest tools that return ids in a reusable form, or a validator. Premature stopping suggests a clearer stop criterion or a verification step. Ignored constraints suggest moving the constraint earlier, restating it where it applies, or enforcing it in code. Excessive exploration suggests effort scaling guidance and a turn budget.",
+    "Rules that never fire are cost without benefit. Search transcripts for evidence that each rule changed behavior, and delete the ones that did not. A shorter prompt is cheaper, easier to reason about and leaves fewer contradictions, which is why the lab ends with a hand-built failure taxonomy rather than a longer prompt."
+   ],
+   "code": 0
+  },
+  {
+   "h": "Running the lab: minimal, rule-heavy, heuristic",
+   "p": [
+    "Write three versions of one agent prompt. The minimal version states the goal, tools and stop criterion in a few lines. The rule-heavy version adds every constraint you can think of as a separate rule. The heuristic version states principles with reasons and a few examples. Hold tools, model and tasks constant so only the prompt differs.",
+    "Run each on thirty tasks, then read the failures yourself before computing anything clever. Tag each failed run with a category, count them, and compare distributions across versions. You will often find that rule-heavy and heuristic prompts fail in different places, and that the minimal prompt is competitive on easy tasks and worse on ambiguous ones.",
+    "Write the report around the taxonomy, not the headline success rate. A table of failure categories by prompt version tells a reader what to fix next. Include one transcript per category, and finish with the single change you would make first and the evidence that supports it."
+   ]
+  }
+ ],
+ "diagrams": [
+  {
+   "type": "compare",
+   "title": "Three prompt styles",
+   "caption": "The lab compares these on the same thirty tasks. Predict the failure categories before you run.",
+   "columns": [
+    {
+     "title": "Minimal",
+     "tone": "teal",
+     "items": [
+      "Goal, tools, stop criterion",
+      "Cheap and easy to read",
+      "Model fills the gaps with its own norms",
+      "Often fine on easy tasks"
+     ]
+    },
+    {
+     "title": "Rule-heavy",
+     "tone": "rose",
+     "items": [
+      "One rule per past incident",
+      "Rules conflict and bury priorities",
+      "Over-applied absolutes",
+      "Brittle on the unlisted case"
+     ]
+    },
+    {
+     "title": "Heuristic",
+     "tone": "green",
+     "items": [
+      "Principles with reasons",
+      "A few diverse examples",
+      "Generalizes to unseen cases",
+      "Needs evals to prove it"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "decision",
+   "title": "Where should this behavior live?",
+   "caption": "Enforce what you can. Use the prompt only for what needs judgment.",
+   "root": {
+    "q": "Can code check or block it?",
+    "yes": {
+     "a": "Guard or validator",
+     "sub": "enforced, not requested",
+     "tone": "red"
+    },
+    "no": {
+     "q": "Is it specific to one tool?",
+     "yes": {
+      "a": "Tool description",
+      "sub": "read at selection time",
+      "tone": "teal"
+     },
+     "no": {
+      "q": "Does it need judgment across cases?",
+      "yes": {
+       "a": "Heuristic with a reason",
+       "sub": "plus one or two examples",
+       "tone": "green"
+      },
+      "no": {
+       "a": "Delete it",
+       "sub": "no evidence it changes behavior",
+       "tone": "neutral"
+      }
+     }
+    }
+   }
+  }
+ ],
+ "tables": [
+  {
+   "title": "Failure category to likely lever",
+   "headers": [
+    "Failure category",
+    "Typical cause",
+    "First lever to try"
+   ],
+   "rows": [
+    [
+     "Wrong tool chosen",
+     "Overlapping descriptions",
+     "Tool descriptions (day 2)"
+    ],
+    [
+     "Hallucinated identifier",
+     "Ids not returned in reusable form",
+     "Tool output and validation"
+    ],
+    [
+     "Stopped too early",
+     "No observable done criterion",
+     "Stop criterion and verify step"
+    ],
+    [
+     "Ignored constraint",
+     "Buried or stated once early",
+     "Move or restate, then enforce in code"
+    ],
+    [
+     "Endless exploration",
+     "No effort scaling",
+     "Effort guidance and turn budget"
+    ],
+    [
+     "Silent guess",
+     "No uncertainty policy",
+     "Ask, assume or escalate guidance"
+    ]
+   ],
+   "caption": "Fix the largest category first. Most categories are not prompt problems at all."
+  }
+ ],
+ "code": [
+  {
+   "title": "prompt_eval.py",
+   "lang": "python",
+   "code": "\"\"\"Compare prompt versions on a task set and tabulate hand-tagged failure categories.\nrun_agent wraps your loop from day 3; grade returns (passed, category_or_None).\"\"\"\nfrom collections import Counter\n\nPROMPTS = {\n    \"minimal\": \"Answer the user's question using the tools. Stop when two sources agree.\",\n    \"heuristic\": (\n        \"You research questions with tools. Start with one broad search, then narrow. \"\n        \"Scale effort to the question: a lookup needs few calls, a comparison needs more. \"\n        \"Stop when two independent sources support the answer, and say which. \"\n        \"If you cannot finish, report what you tried and what is missing instead of guessing.\"\n    ),\n}\n\ndef evaluate(prompt_name, tasks, run_agent, grade, trials=3):\n    passed, categories, total = 0, Counter(), 0\n    for task in tasks:\n        for _ in range(trials):           # repeat runs, results vary\n            transcript = run_agent(PROMPTS[prompt_name], task)\n            ok, category = grade(task, transcript)\n            total += 1\n            if ok:\n                passed += 1\n            else:\n                categories[category or \"untagged\"] += 1\n    return {\"prompt\": prompt_name, \"pass_rate\": passed / total, \"failures\": dict(categories)}\n\ndef report(results):\n    for r in results:\n        print(f\"{r['prompt']:10} pass={r['pass_rate']:.2f} failures={r['failures']}\")\n\nif __name__ == \"__main__\":\n    fake_run = lambda p, t: {\"answer\": t}\n    fake_grade = lambda t, tr: (len(t) % 2 == 0, \"premature_stop\")\n    report([evaluate(n, [\"ab\", \"abc\"], fake_run, fake_grade) for n in PROMPTS])\n",
+   "notes": [
+    "The grader returns a category for each failure so the report is a taxonomy rather than one number.",
+    "Trials repeat each task because single runs are noisy. Treat small differences as ties.",
+    "The fake runner at the bottom only checks the plumbing. Replace it with your real loop."
+   ]
+  }
+ ],
+ "mindmap": {
+  "center": [
+   "Prompting",
+   "agents"
+  ],
+  "caption": "Write policy at the right altitude, then test it like code.",
+  "branches": [
+   {
+    "n": "Altitude",
+    "c": 1,
+    "k": [
+     "Heuristics over rules",
+     "Give the reason",
+     "Avoid absolutes"
+    ]
+   },
+   {
+    "n": "Structure",
+    "c": 1,
+    "k": [
+     "Labeled sections",
+     "Stable delimiters",
+     "Few good examples"
+    ]
+   },
+   {
+    "n": "Behavior",
+    "c": 1,
+    "k": [
+     "Effort scaling",
+     "Observable stop",
+     "Verify after acting"
+    ]
+   },
+   {
+    "n": "Placement",
+    "c": 1,
+    "k": [
+     "Guard if enforceable",
+     "Tool description",
+     "Prompt for judgment"
+    ]
+   },
+   {
+    "n": "Process",
+    "c": 1,
+    "k": [
+     "Version control",
+     "Task-set testing",
+     "Pin model version"
+    ]
+   },
+   {
+    "n": "Diagnosis",
+    "c": 1,
+    "k": [
+     "Read transcripts",
+     "Failure categories",
+     "Delete dead rules"
+    ]
+   }
+  ]
+ },
+ "pitfalls": [
+  {
+   "title": "Rule per incident",
+   "text": "Each rule fixes one story and conflicts with others. Group failures and fix the category with one heuristic or a tool change."
+  },
+  {
+   "title": "Shouting absolutes",
+   "text": "Never and always language gets over-applied. Explain the reason and enforce real prohibitions in code."
+  },
+  {
+   "title": "Tuning on one transcript",
+   "text": "A fix for the case that annoyed you can break three others. Evaluate on a task set with repeated runs."
+  },
+  {
+   "title": "No stop criterion",
+   "text": "Without an observable definition of done, agents quit early or never. State what a finished answer looks like."
+  }
+ ],
+ "review": [
+  "Which rules in our prompt could be guards, validators or tool constraints instead?",
+  "Does every constraint carry a reason the model can generalize from?",
+  "What observable condition tells the agent it is finished?",
+  "Which rules have never changed behavior in a transcript?",
+  "What happens to our prompt results when the model version changes?"
+ ],
+ "quiz": [
+  {
+   "q": "Your prompt has forty rules and failures continue. What is the best next step?",
+   "options": [
+    "Add rules for the newest failures",
+    "Switch to all capitals for emphasis",
+    "Remove all rules at once",
+    "Read transcripts, group failures and fix the biggest category with one change"
+   ],
+   "answer": 3,
+   "why": "A failure taxonomy shows which lever matters. Rules that never fire should be deleted."
+  },
+  {
+   "q": "An agent must never delete production data. Where should this live?",
+   "options": [
+    "A permission or guard in code, with the reason also in the prompt",
+    "Only in the system prompt, in capitals",
+    "A repeated reminder every turn",
+    "A longer description on the read tool"
+   ],
+   "answer": 0,
+   "why": "A prohibition you must rely on should be enforced structurally. The prompt explains why for the cases around it."
+  },
+  {
+   "q": "Agents on simple lookups make twenty tool calls. Which prompt addition fits best?",
+   "options": [
+    "A ban on tool use",
+    "More examples of long tasks",
+    "Effort scaling guidance with examples by task size",
+    "A larger window"
+   ],
+   "answer": 2,
+   "why": "Models without effort guidance often overspend on easy tasks. Concrete scaling tells them what proportionate looks like."
+  },
+  {
+   "q": "Version B scores two points above version A on one run of thirty tasks. What do you conclude?",
+   "options": [
+    "B is better, ship it",
+    "A is better",
+    "Likely noise, so repeat the runs and prefer the simpler prompt if it remains close",
+    "Prompts cannot be compared"
+   ],
+   "answer": 2,
+   "why": "Agent runs vary. Small gaps on small samples are weak evidence."
+  },
+  {
+   "q": "Which instruction is better at the right altitude?",
+   "options": [
+    "Always call search with the surname",
+    "Use the narrowest query that could answer the question, and widen only if results are empty",
+    "Be thorough",
+    "Search many times"
+   ],
+   "answer": 1,
+   "why": "It states a principle with a condition, generalizes to unseen cases and is still concrete enough to guide behavior."
+  }
+ ],
+ "flashcards": [
+  {
+   "front": "Right altitude",
+   "back": "Instructions specific enough to guide behavior and general enough to cover unseen cases."
+  },
+  {
+   "front": "Policy versus script",
+   "back": "A policy states goals, principles and stop criteria. A script lists steps, which an agent often cannot know in advance."
+  },
+  {
+   "front": "Effort scaling",
+   "back": "Guidance on how many tool calls and how much planning each task size warrants."
+  },
+  {
+   "front": "Observable stop criterion",
+   "back": "A checkable definition of done, such as two sources agree or tests pass."
+  },
+  {
+   "front": "Where to put a behavior",
+   "back": "Guard if enforceable, tool description if tool-specific, prompt heuristic if it needs judgment."
+  },
+  {
+   "front": "Failure taxonomy",
+   "back": "Counted categories of failed runs that point to the right lever."
+  },
+  {
+   "front": "Why explain reasons?",
+   "back": "A model that knows why a rule exists can handle cases the rule did not list."
+  },
+  {
+   "front": "Prompt changelog",
+   "back": "Dated record of each change, its hypothesis and the eval result that justified it."
+  },
+  {
+   "front": "Dead rule",
+   "back": "A rule with no evidence of changing behavior. Delete it."
+  }
+ ],
+ "glossary": [
+  {
+   "term": "System prompt",
+   "def": "The standing instructions that frame role, rules and method for every turn of a run."
+  },
+  {
+   "term": "Altitude",
+   "def": "The level of specificity of an instruction, from brittle detail to vague generality."
+  },
+  {
+   "term": "Heuristic",
+   "def": "A rule of thumb with a reason, used to decide among options rather than to dictate steps."
+  },
+  {
+   "term": "Few-shot example",
+   "def": "A short demonstration in the prompt that conveys format or judgment."
+  },
+  {
+   "term": "Failure taxonomy",
+   "def": "A categorized count of how runs fail, used to prioritize fixes."
+  }
+ ],
+ "sources": [
+  "Building Effective Agents (Anthropic engineering)",
+  "Effective context engineering for AI agents (Anthropic engineering)",
+  "How we built our multi-agent research system (Anthropic engineering)",
+  "Writing effective tools for agents (Anthropic engineering)"
+ ]
+}

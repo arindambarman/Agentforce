@@ -1,0 +1,442 @@
+{
+ "day": 2,
+ "title": "Tool design and the agent-computer interface",
+ "hook": "An agent with a thin wrapper over every REST endpoint chained eleven calls to answer one question, then pasted a 4,000-row blob into its own context and lost the thread. The API was fine. The interface was built for programmers, not for a model.",
+ "sections": [
+  {
+   "h": "Tools are the interface your agent lives in",
+   "p": [
+    "A tool definition is the only documentation your model will ever read about an action. It sees a name, a description, a parameter schema and whatever the tool returns. It cannot skim your wiki, ask a colleague, or infer conventions from years of habit. So the quality of those four artifacts sets a ceiling on agent behavior that no system prompt can lift. Teams that tune prompts for weeks while leaving tools untouched are usually optimizing the wrong layer.",
+    "The useful mental model is an API for a new colleague who is capable, literal and has no institutional memory. You would not hand that colleague twenty raw endpoints and a Swagger dump. You would give them a few well-named operations, say what each is for, show an example, and make the dangerous ones hard to trigger by accident. This is the agent-computer interface, and it deserves the same design care as a human-facing UI.",
+    "Today's lab makes the claim testable. You will redesign a twenty-endpoint API into five tools, run the same twenty tasks against both versions, and compare success rate and tokens. Resist the urge to guess the winner. Consolidation often wins on tokens and turns, but it can lose when a merged tool becomes ambiguous, and only the measurement tells you which case you are in."
+   ]
+  },
+  {
+   "h": "Fewer, richer tools",
+   "p": [
+    "REST design pushes toward thin, resource-shaped endpoints: one to list users, one to list events, one to create an event. An agent that wants to schedule a meeting then has to call three or four of them, carry intermediate identifiers between turns, and decide the order itself. Every extra hop is a chance to choose wrongly and a round trip of latency. Consolidate around the **task the model is trying to finish**, so one `schedule_meeting` tool resolves attendees, checks availability and books the slot.",
+    "Consolidation has limits. A tool that takes fifteen parameters and branches internally on a mode flag is not richer, it is ambiguous, and the model will guess at combinations you never tested. Split when two behaviors have different risk, different required inputs, or different success criteria. A read-only search and a destructive delete should never share a tool, even if they touch the same resource.",
+    "A workable heuristic is to count how many tool calls a human expert would make for a typical task and aim near that number. Another is to read failed transcripts for chains of calls where the output of one is only ever the input of the next. Those chains are candidates for merging. Calls that the model genuinely needs to interleave with its own reasoning should stay separate."
+   ],
+   "bullets": [
+    "Merge call chains where intermediate results are never inspected",
+    "Keep read and write operations in separate tools",
+    "Prefer one tool per user-visible intent over one per endpoint",
+    "Keep the total tool count small enough that descriptions never overlap"
+   ],
+   "fig": 0
+  },
+  {
+   "h": "Names, descriptions and examples are the real API",
+   "p": [
+    "Treat the description as a mini prompt. State what the tool does, when to use it, when **not** to use it, and what it returns. Name parameters for meaning rather than for your database: `customer_email` beats `q`, and `start_date_iso` beats `s`. Where two tools sound alike, say in each description how it differs from the other. A single sentence of disambiguation often fixes a recurring wrong-tool failure faster than any prompt change.",
+    "Use enums and constrained types wherever the value set is finite. A free-text `status` field invites `Open`, `open`, `OPEN` and `opened`, while an enum of three strings leaves one valid answer. Add one or two short examples of realistic inputs in the description or schema for any parameter with a non-obvious format, such as date ranges or filter expressions. Examples carry format information that prose describes poorly.",
+    "Return identifiers the model can reuse, in the form it will need them. If the next tool wants an `order_id`, put `order_id` in the output under that exact key, and prefer human-readable names or short slugs over opaque UUIDs when the model has to reason about them. Models handle meaningful strings much better than long hashes, and a wrong digit in a copied UUID produces a confusing downstream error."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "Namespace related tools with a shared prefix, such as `crm_search` and `crm_update`. Prefix versus suffix naming can change selection accuracy, so test both on your own task set instead of copying a convention."
+   },
+   "table": 0
+  },
+  {
+   "h": "Poka-yoke: make misuse hard",
+   "p": [
+    "Poka-yoke is the manufacturing idea of designing a part so it can only be assembled correctly. For tools, the model will eventually pass a relative path, a wrong unit, or an id from the wrong table. Instead of warning against that in the prompt, change the tool so the mistake cannot happen. Require absolute paths and reject others with a precise message. Accept one currency unit. Validate that an `invoice_id` exists before acting on it.",
+    "Apply the same logic to risk. Make the safe path the default: a `dry_run` parameter that defaults to true, a `confirm` token that only a prior preview call returns, or a permission scope that limits writes to one project. Defaults matter because the model usually leaves optional parameters alone, so whatever you pick will run most of the time.",
+    "Treat validation errors as part of the interface. A message like `invalid input` teaches nothing. A message like `start_date must be ISO 8601, for example 2025-03-01; you sent 03/01/25` lets the model repair its next call without a human. Write errors in the second person to the model, name the offending field, and include a valid example or the list of allowed values."
+   ],
+   "code": 0
+  },
+  {
+   "h": "Responses that respect the context budget",
+   "p": [
+    "Everything a tool returns lands in context and is re-read on every later turn, so a careless response is a recurring tax. The common failure is dumping the raw payload: every field, every row, internal ids, timestamps and metadata nobody asked about. The model then spends attention on noise, and your token bill grows with every subsequent turn. Design responses as if each byte costs money, because it does.",
+    "Four techniques cover most cases. **Filter server-side** with parameters so the tool returns only matching rows. **Paginate** with a small default page and a clear cursor. **Truncate** with an explicit marker that says how much was cut and how to get the rest. **Offer a `response_format`** with a concise mode that returns names and key fields and a detailed mode that returns everything, so the model asks for depth only when it needs it.",
+    "Truncation needs care. Silent truncation is a trap, because the model assumes it saw everything and answers confidently from a partial list. Always return the total count and a note such as `showing 20 of 312; refine filters or pass cursor`. For search-like tools, return a compact summary plus identifiers for drill-down, which moves the agent toward just-in-time retrieval, the theme of day 4."
+   ],
+   "fig": 1
+  },
+  {
+   "h": "Errors that teach, and how to evaluate tools",
+   "p": [
+    "Separate errors the model can fix from errors it cannot. A malformed argument, an unknown id or an out-of-range date is fixable, so return a specific message and let the model retry. A downstream outage or a permissions failure is not fixable by rephrasing, so return a short statement of the situation and what to do next, such as stopping and reporting. Day 6 builds a full recovery taxonomy, but the habit starts here: every error string should answer what happened, what is valid, and what to try.",
+    "Evaluate tools the way you evaluate any interface, with tasks and transcripts. Build a set of realistic tasks that need several tool calls, run them, and record success, number of calls, tokens and the distribution of errors. Then read the transcripts. Repeated wrong-tool choices point to overlapping descriptions. Repeated invalid arguments point to a schema or example gap. Long runs of near-identical calls point to a missing consolidation or a response that does not give the model what it needs to proceed.",
+    "Use the model as a reviewer too. Paste a transcript of a failed run and ask what in the tool descriptions confused it. The answer is a hypothesis, not a verdict, so confirm by changing the description and re-running the task set. Iterate on one change at a time, otherwise you cannot attribute the improvement."
+   ],
+   "fig": 2
+  },
+  {
+   "h": "Running the lab: five tools from twenty endpoints",
+   "p": [
+    "Start by clustering the twenty endpoints by user intent rather than by resource. Write down the ten most common things someone would ask an agent to do with this API, and let those define your five tools. Keep a mapping table from each old endpoint to the new tool that covers it, so nothing is silently dropped.",
+    "Build both tool sets behind the same harness so only the interface differs. Hold the model, the prompt and the tasks constant, and run each task more than once, since agent runs vary. Report success rate, mean tool calls, mean total tokens and the count of tool errors. If the redesign wins on success but loses on tokens, look at response size first, because over-rich responses are the usual cause.",
+    "In the deliverable, include the before and after tool specs, the metrics table and two annotated transcripts, one where consolidation helped and one where it hurt or did nothing. The second transcript is the more valuable one, since it shows you where your intuition was wrong."
+   ]
+  }
+ ],
+ "diagrams": [
+  {
+   "type": "compare",
+   "title": "Thin endpoint wrappers versus task-shaped tools",
+   "caption": "The same scheduling job, exposed two ways. Count the decisions the model must make.",
+   "columns": [
+    {
+     "title": "Thin wrappers",
+     "tone": "rose",
+     "items": [
+      "list_users, list_events, create_event, get_room",
+      "Model chains four calls and carries ids between turns",
+      "Each hop is a chance to pick the wrong tool",
+      "Raw payloads fill context with unused fields",
+      "Easy to build, expensive to run"
+     ]
+    },
+    {
+     "title": "Task-shaped tools",
+     "tone": "green",
+     "items": [
+      "schedule_meeting resolves, checks and books",
+      "One call covers the common intent",
+      "Fewer turns, fewer places to go wrong",
+      "Concise response with ids for follow-ups",
+      "More design work, cheaper to run"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "decision",
+   "title": "A tool returned too much. What now?",
+   "caption": "Pick the cheapest fix that keeps the model informed.",
+   "root": {
+    "q": "Does the model need every row?",
+    "yes": {
+     "q": "Can it work in pages?",
+     "yes": {
+      "a": "Paginate with a cursor",
+      "sub": "small default page and total count",
+      "tone": "teal"
+     },
+     "no": {
+      "a": "Write to a file or store",
+      "sub": "return a handle and a summary",
+      "tone": "indigo"
+     }
+    },
+    "no": {
+     "q": "Can the server filter the rows?",
+     "yes": {
+      "a": "Add filter parameters",
+      "sub": "return only matches",
+      "tone": "green"
+     },
+     "no": {
+      "a": "Return a compact summary",
+      "sub": "ids for drill-down calls",
+      "tone": "amber"
+     }
+    }
+   }
+  },
+  {
+   "type": "flow",
+   "title": "The tool improvement loop",
+   "caption": "Change one thing per cycle and re-run the same task set so gains are attributable.",
+   "steps": [
+    {
+     "label": "Write tasks",
+     "sub": "realistic, multi-call",
+     "tone": "teal"
+    },
+    {
+     "label": "Run and record",
+     "sub": "success, calls, tokens",
+     "tone": "indigo"
+    },
+    {
+     "label": "Read transcripts",
+     "sub": "group failures by cause",
+     "tone": "amber"
+    },
+    {
+     "label": "Edit one thing",
+     "sub": "name, schema or response",
+     "tone": "rose"
+    },
+    {
+     "label": "Re-run and compare",
+     "sub": "same tasks, repeated",
+     "tone": "green"
+    }
+   ],
+   "loop": "Stop when remaining failures are model errors, not interface errors"
+  }
+ ],
+ "tables": [
+  {
+   "title": "Tool design levers and what they fix",
+   "headers": [
+    "Lever",
+    "Typical symptom it fixes",
+    "Cost of the lever"
+   ],
+   "rows": [
+    [
+     "Disambiguating description",
+     "Wrong tool chosen between similar tools",
+     "A few more tokens per tool"
+    ],
+    [
+     "Enum or constrained type",
+     "Inconsistent free-text values",
+     "Schema must be kept in sync with the backend"
+    ],
+    [
+     "Consolidation",
+     "Long chains of dependent calls",
+     "Harder to implement, risk of ambiguous modes"
+    ],
+    [
+     "Server-side filtering",
+     "Context flooded by large results",
+     "Backend work and a larger parameter surface"
+    ],
+    [
+     "Actionable error text",
+     "Repeated identical failing calls",
+     "Needs careful wording per error class"
+    ],
+    [
+     "Safe defaults",
+     "Accidental destructive actions",
+     "Extra confirmation step for legitimate writes"
+    ]
+   ],
+   "caption": "Start with descriptions and errors. They are the cheapest levers and usually the highest yield."
+  }
+ ],
+ "code": [
+  {
+   "title": "tools.py",
+   "lang": "python",
+   "code": "\"\"\"A task-shaped tool with a schema, safe defaults and teaching errors.\"\"\"\nimport json\n\nSEARCH_ORDERS_SCHEMA = {\n    \"name\": \"search_orders\",\n    \"description\": (\n        \"Find customer orders. Use for lookups by email or status. \"\n        \"Do not use to change orders; use update_order for that. \"\n        \"Returns up to `limit` orders plus the total match count.\"\n    ),\n    \"input_schema\": {\n        \"type\": \"object\",\n        \"properties\": {\n            \"customer_email\": {\"type\": \"string\", \"description\": \"e.g. ana@example.com\"},\n            \"status\": {\"type\": \"string\", \"enum\": [\"open\", \"shipped\", \"refunded\"]},\n            \"limit\": {\"type\": \"integer\", \"minimum\": 1, \"maximum\": 50, \"default\": 10},\n            \"response_format\": {\"type\": \"string\", \"enum\": [\"concise\", \"detailed\"], \"default\": \"concise\"},\n        },\n        \"required\": [\"customer_email\"],\n    },\n}\n\ndef search_orders(db, customer_email, status=None, limit=10, response_format=\"concise\"):\n    if \"@\" not in customer_email:\n        return {\"error\": f\"customer_email must look like name@domain.com; you sent {customer_email!r}\"}\n    rows = [o for o in db if o[\"email\"] == customer_email and (status is None or o[\"status\"] == status)]\n    page = rows[:limit]\n    if response_format == \"concise\":\n        page = [{\"order_id\": o[\"id\"], \"status\": o[\"status\"], \"total\": o[\"total\"]} for o in page]\n    note = \"\" if len(rows) <= limit else f\"showing {limit} of {len(rows)}; add status or lower limit\"\n    return {\"orders\": page, \"total_matches\": len(rows), \"note\": note}\n\nif __name__ == \"__main__\":\n    demo = [{\"id\": \"A1\", \"email\": \"ana@example.com\", \"status\": \"open\", \"total\": 40}]\n    print(json.dumps(search_orders(demo, \"ana@example.com\"), indent=1))\n    print(search_orders(demo, \"ana\"))\n",
+   "notes": [
+    "The schema layout follows the common JSON Schema shape most provider SDKs accept. Check your provider's exact tool format before copying it.",
+    "Every branch returns text the model can act on, including the total count that exposes truncation.",
+    "The description says when not to use the tool, which prevents the most common wrong-tool call."
+   ]
+  }
+ ],
+ "mindmap": {
+  "center": [
+   "Tool",
+   "design"
+  ],
+  "caption": "Tools are the interface. Design for a literal, capable colleague.",
+  "branches": [
+   {
+    "n": "Shape",
+    "c": 1,
+    "k": [
+     "Task-shaped tools",
+     "Merge call chains",
+     "Split by risk"
+    ]
+   },
+   {
+    "n": "Language",
+    "c": 1,
+    "k": [
+     "Clear names",
+     "Use and avoid notes",
+     "Examples and enums"
+    ]
+   },
+   {
+    "n": "Poka-yoke",
+    "c": 1,
+    "k": [
+     "Reject bad input",
+     "Safe defaults",
+     "Dry run first"
+    ]
+   },
+   {
+    "n": "Responses",
+    "c": 1,
+    "k": [
+     "Filter and paginate",
+     "Truncate loudly",
+     "Concise or detailed"
+    ]
+   },
+   {
+    "n": "Errors",
+    "c": 1,
+    "k": [
+     "Say what is valid",
+     "Fixable or not",
+     "Show an example"
+    ]
+   },
+   {
+    "n": "Evaluation",
+    "c": 1,
+    "k": [
+     "Task set",
+     "Read transcripts",
+     "One change per run"
+    ]
+   }
+  ]
+ },
+ "pitfalls": [
+  {
+   "title": "Wrapping the API one to one",
+   "text": "Endpoint-shaped tools force the model to orchestrate your backend. Design around intents and merge chains it never inspects."
+  },
+  {
+   "title": "Silent truncation",
+   "text": "A cut-off list with no marker reads as complete. Always return the total and say how to get the rest."
+  },
+  {
+   "title": "Overlapping descriptions",
+   "text": "Two tools that sound alike cause hesitation and wrong picks. Say in each one how it differs from the other."
+  },
+  {
+   "title": "Vague errors",
+   "text": "An error that says only that input was invalid produces repeated identical retries. Name the field and show a valid value."
+  }
+ ],
+ "review": [
+  "Which of our tools could a new colleague misuse from the description alone?",
+  "Where do transcripts show chains of calls whose intermediate results are never read?",
+  "What is the largest response any tool can return, and what happens to it?",
+  "Which write tools default to the safe behavior?",
+  "How would we know a description change helped rather than got lucky?"
+ ],
+ "quiz": [
+  {
+   "q": "A search tool sometimes returns 4,000 rows. What is the best first fix?",
+   "options": [
+    "Add server-side filters and pagination with a total count",
+    "Raise the context limit",
+    "Tell the model in the prompt to ignore extra rows",
+    "Switch to a larger model"
+   ],
+   "answer": 0,
+   "why": "Reducing what enters context is cheaper and more reliable than hoping the model copes. A total count keeps truncation visible."
+  },
+  {
+   "q": "Two tools, `find_customer` and `lookup_account`, are often confused. What helps most?",
+   "options": [
+    "Rename both to `search`",
+    "State in each description when to use it and how it differs from the other",
+    "Add a rule in the system prompt",
+    "Remove one tool at random"
+   ],
+   "answer": 1,
+   "why": "Disambiguation belongs next to the tool, where the model reads it at selection time. Evaluate the change on your task set."
+  },
+  {
+   "q": "A consolidated tool with a `mode` parameter and fifteen optional fields starts producing odd calls. Why?",
+   "options": [
+    "Models cannot handle optional parameters",
+    "Consolidation always hurts",
+    "The tool became ambiguous and invites untested combinations",
+    "The schema is too short"
+   ],
+   "answer": 2,
+   "why": "Merging helps when it follows one intent. Splitting by risk or required inputs restores clarity."
+  },
+  {
+   "q": "Which default best protects against accidental destructive actions?",
+   "options": [
+    "A warning in the system prompt",
+    "A longer tool description",
+    "A retry limit",
+    "A `dry_run` parameter that defaults to true"
+   ],
+   "answer": 3,
+   "why": "Models usually leave optional parameters alone, so the default is what runs. Structure beats exhortation."
+  },
+  {
+   "q": "After a description edit, success rises on your 20 tasks from one run each. What should you do before trusting it?",
+   "options": [
+    "Ship it",
+    "Edit three more things at once",
+    "Repeat the runs and read transcripts to confirm the cause",
+    "Delete the old tasks"
+   ],
+   "answer": 2,
+   "why": "Agent runs vary, so one pass is weak evidence. Repeat trials and change one thing at a time."
+  }
+ ],
+ "flashcards": [
+  {
+   "front": "Agent-computer interface",
+   "back": "The tool names, descriptions, schemas and responses that form the only surface the model uses to act."
+  },
+  {
+   "front": "Poka-yoke",
+   "back": "Design so misuse is hard or impossible: strict validation, safe defaults, scoped permissions."
+  },
+  {
+   "front": "Task-shaped tool",
+   "back": "A tool built around a user intent that may span several backend calls, instead of one endpoint."
+  },
+  {
+   "front": "Why name enum values?",
+   "back": "A finite set leaves one valid spelling and removes inconsistent free-text values."
+  },
+  {
+   "front": "response_format",
+   "back": "A parameter offering concise or detailed output so the model pays for depth only when needed."
+  },
+  {
+   "front": "Silent truncation",
+   "back": "Cutting a result without telling the model, which then answers confidently from partial data."
+  },
+  {
+   "front": "Actionable error",
+   "back": "Names the field, states what is valid, and shows an example so the next call can succeed."
+  },
+  {
+   "front": "When to split a tool",
+   "back": "When behaviors differ in risk, required inputs or success criteria, especially read versus write."
+  },
+  {
+   "front": "How to evaluate tools",
+   "back": "Run realistic multi-call tasks repeatedly, record success, calls and tokens, then read transcripts."
+  }
+ ],
+ "glossary": [
+  {
+   "term": "Tool schema",
+   "def": "The structured definition of a tool's name, description and parameters that the model reads."
+  },
+  {
+   "term": "Consolidation",
+   "def": "Merging several narrow operations into one tool shaped around a user intent."
+  },
+  {
+   "term": "Pagination",
+   "def": "Returning results in small pages with a cursor so large sets do not flood context."
+  },
+  {
+   "term": "Dry run",
+   "def": "A mode that previews an action's effect without performing it."
+  },
+  {
+   "term": "Namespacing",
+   "def": "Giving related tools a shared prefix so groups are easy to tell apart."
+  }
+ ],
+ "sources": [
+  "Writing effective tools for agents (Anthropic engineering)",
+  "Building Effective Agents (Anthropic engineering)",
+  "Model Context Protocol specification",
+  "ReAct: Synergizing Reasoning and Acting in Language Models (Yao et al., 2022)"
+ ]
+}

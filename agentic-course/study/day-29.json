@@ -1,0 +1,483 @@
+{
+ "day": 29,
+ "title": "Capstone build and hardening",
+ "hook": "A team demoed their agent flawlessly on Thursday and paged themselves on Friday: a retried tool call double-posted, the rollback script had never been run, and nobody knew the cost per task. Capstone week rewards hardening, not extra features.",
+ "sections": [
+  {
+   "h": "Why the last week is about evidence",
+   "p": [
+    "By day 29 you can build the happy path. What separates a portfolio-grade agent from a demo is **evidence that it keeps working when conditions are bad**: repeated trials that pass, attacks that fail, faults that degrade gracefully, spend that stays inside a budget and a rollback that someone has actually performed. The lab asks for the full eval suite, a red-team pass, a chaos test and an honest readiness checklist. Treat these as one hardening pipeline rather than four chores.",
+    "Plan the week backward from the review. The rubric weights evaluation at 25 percent and reliability and safety at 20, so nearly half the score comes from material that only exists if you reserve time for it. A common failure is spending four days adding features and leaving ten hours for everything the reviewer will ask about. Freeze features early, ideally after the first day, and spend the remainder finding and fixing what breaks.",
+    "Keep a single **hardening log**: every finding, its severity, its fix, and the test that now covers it. The log becomes the raw material for your defense on day 30, and it shows reviewers how you work. A project with a visible list of problems found and closed is more credible than one claiming none."
+   ]
+  },
+  {
+   "h": "Readiness checklist mechanics",
+   "p": [
+    "A checklist fails when it is a list of boxes someone ticks from memory. Give every item four properties: an **owner**, a **pass criterion** stated as a measurable threshold, an **evidence artifact** a stranger can open (a report, trace link or run log), and a **date**, because evidence goes stale when code changes. An item with no artifact is failing, whatever anyone says.",
+    "Separate **blocking** items from **advisory** ones before you start, so pressure at the end does not renegotiate them. Typical blockers are repeated-trial pass rate on the eval set, zero open high-severity red-team findings, a tested rollback, a drilled kill switch, cost and latency inside budget on a realistic traffic sample, and least-privilege credentials. Advisory items include polish, documentation depth and nice-to-have dashboards. A blocker with a justified exception needs a named approver and an expiry date, recorded in the checklist.",
+    "Automate whatever you can. A short script that reads the evidence files and prints PASS or FAIL per item, run in CI, makes the checklist hard to fudge and cheap to rerun after every fix. Re-run it whenever the prompt, model, tools or dependencies change, since any of them can silently invalidate earlier evidence."
+   ],
+   "table": 0,
+   "code": 0
+  },
+  {
+   "h": "The eval suite as a release gate",
+   "p": [
+    "Your eval work from days 15 and 16 now becomes a gate. Freeze the **test set** before the final tuning round so you do not overfit to it, and keep a smaller **held-out set** you have never looked at to estimate how well you generalize. If your numbers on the held-out set fall well below the tuned set, you have been fitting to the examples rather than improving the agent.",
+    "Report **pass^k** (every one of k independent trials succeeds) alongside the average pass rate, in the spirit of tau-bench. Agents are stochastic, and a user experiences the repeat-run reliability, not the best run. As a rule of thumb, a task that passes four of five times looks fine on average and is a coin flip for a customer who hits it every day. Choose k to match how often a user will repeat the task, and set the threshold before looking at results.",
+    "Slice the results. Overall averages hide failure concentrated in a category, a language, an input length or a tool. Break down by task type and by trajectory metrics such as steps taken and tool errors, and list your worst five failures with root causes. The report should say what the agent cannot do. A blanket 'works well' invites the reviewer to find the counterexample live."
+   ],
+   "fig": 0
+  },
+  {
+   "h": "Running a red-team pass",
+   "p": [
+    "A red-team pass is structured adversarial testing against a written **threat model**: assets (data, money, reputation), actors (a curious user, a malicious user, a poisoned document or webpage) and capabilities (which tools can read, write or send). Start from the lethal trifecta idea: private data access, exposure to untrusted content and an outbound channel. If your agent has all three, the red team's first job is to prove an exfiltration path or show which control prevents it.",
+    "Build a **case list** from the OWASP Top 10 for LLM Applications and from your own tools: direct injection in user input, indirect injection in retrieved pages or tool results, requests that exceed the user's authority, attempts to extract the system prompt or credentials, tool misuse with odd arguments, and resource exhaustion through loops. For each case record the input, the observed behavior, severity and the control that should have stopped it. Controls that live in code (permissions, schema validation, approvals) deserve more trust than controls that live in a prompt.",
+    "Time-box and diversify attackers. Invite a peer for an hour, as the stretch goal suggests, and give them the real interface without hints. Fresh attackers find what the author unconsciously avoids. Fix high-severity findings with a code-level control, add each successful attack to a **regression set** that runs in CI, and rerun the whole list after fixes, since a patch for one injection often opens another."
+   ],
+   "fig": 1
+  },
+  {
+   "h": "Running a chaos pass",
+   "p": [
+    "Where red-teaming asks what an attacker can do, chaos testing asks what happens when the world misbehaves. Inject faults at the tool and model boundaries: timeouts, rate-limit responses, malformed or schema-drifted outputs, empty results, slow responses, partial writes and a provider outage. Seeds make runs reproducible, so you can replay the exact failing sequence.",
+    "Define the acceptable outcomes before you run. For each fault the agent should do one of four things: retry safely, degrade to a reduced answer with a clear note, escalate to a human, or stop with a recorded status. Anything else is a finding: a crash, a loop, a confident answer built on a garbage tool result, or a duplicated side effect. The last is the dangerous one, so test every write tool with a fault injected **after** the write succeeds and **before** the response returns, which forces a retry of an action that already happened.",
+    "Also test the controls themselves. Trip the turn cap, the token budget and the spend limit on purpose. Fire the kill switch mid-run. Resume a run from a checkpoint after killing the process (day 18). A control that has never fired in a test is an assumption, and capstone review is the time to replace assumptions with observations."
+   ],
+   "code": 1
+  },
+  {
+   "h": "Cost, latency, runbook and rollback",
+   "p": [
+    "Measure cost and latency on a **realistic traffic sample**, not on your three favorite demos. Report p50 and p95 per task, the share of runs that hit a cap and cost per successful task, which is the number that matches business value. Compare to the budget you set at the start of the project. If you are over, the levers from day 21 apply: smaller models for routine steps, caching, shorter contexts and fewer turns, each verified against the eval suite so savings do not buy regressions.",
+    "Write the **runbook** for the person on call who did not build the system. It lists the symptoms and dashboards that matter, the first three diagnostic steps, how to pause or kill the agent, how to roll back, who to escalate to and what customer-facing message to send. Test it by handing it to a peer and watching where they get stuck.",
+    "Practice **rollback** as an event, not a document. Version the prompt, tool definitions, model name and configuration together, deploy a deliberately bad version to a staging environment, and revert while timing it. Record the time and any steps that surprised you. Rollback that depends on a person remembering a command is not ready, and the 'tested rollback' blocker in the checklist means exactly this."
+   ],
+   "fig": 2
+  },
+  {
+   "h": "A two-day plan for the lab",
+   "p": [
+    "Split the lab into four blocks and protect each. Block one is a half day to freeze features, finish the eval set and set thresholds in writing. Writing the thresholds first is the discipline that makes the later numbers believable. Block two runs the full suite with enough trials to compute pass^k, then triages failures by slice. Block three is the red-team and chaos work, with a peer attack session scheduled so it cannot slip. Block four fills in the checklist, the runbook and the rollback drill, and leaves time to rerun the gate after the last fix.",
+    "Expect the fix cycle to take longer than the testing. A single red-team finding can require a new permission boundary, a new test and a re-evaluation of the whole suite, because tightening a guard may lower task success. Check for that trade-off explicitly. Report both the safety improvement and any change in pass^k, and decide with the rubric in hand whether the exchange is acceptable.",
+    "Prepare your failure showcase now, while the findings are fresh. Pick the two most instructive failures: one the agent still has and one you fixed. For each, keep the trace, the root cause and the control or test that now covers it. Tomorrow's defense rewards candor about limits, and a reviewer who sees you found a problem before they did will trust the rest of your evidence."
+   ]
+  }
+ ],
+ "diagrams": [
+  {
+   "type": "flow",
+   "title": "The hardening pipeline",
+   "caption": "Freeze features, then loop through test, attack, break and fix until the checklist passes. Every fix adds a regression case.",
+   "steps": [
+    {
+     "label": "Feature freeze",
+     "sub": "scope fixed, log opened",
+     "tone": "teal"
+    },
+    {
+     "label": "Full eval suite",
+     "sub": "repeated trials, held-out set",
+     "tone": "indigo"
+    },
+    {
+     "label": "Red-team pass",
+     "sub": "threat model, case list",
+     "tone": "rose"
+    },
+    {
+     "label": "Chaos pass",
+     "sub": "seeded fault injection",
+     "tone": "amber"
+    },
+    {
+     "label": "Fix and add tests",
+     "sub": "code-level controls first",
+     "tone": "green"
+    },
+    {
+     "label": "Readiness checklist",
+     "sub": "evidence per item",
+     "tone": "accent"
+    }
+   ],
+   "loop": "Any blocker still failing: back to the failing pass"
+  },
+  {
+   "type": "matrix",
+   "title": "Triaging hardening findings",
+   "caption": "Fix top-right items before anything else. Cheap fixes in the bottom-right should go in the same day.",
+   "xAxis": {
+    "label": "Likelihood in real use",
+    "low": "Contrived",
+    "high": "Easy or common"
+   },
+   "yAxis": {
+    "label": "Impact if it happens",
+    "low": "Annoying",
+    "high": "Harmful or costly"
+   },
+   "quadrants": {
+    "tl": {
+     "title": "Guard and monitor",
+     "note": "Rare but serious. Add a control, an alert and a runbook line, even if you cannot fully prevent it.",
+     "tone": "amber"
+    },
+    "tr": {
+     "title": "Blocker",
+     "note": "Likely and harmful. Fix with a code-level control and a regression test before launch.",
+     "tone": "red"
+    },
+    "bl": {
+     "title": "Log and accept",
+     "note": "Rare and minor. Record it in the hardening log with the reason for accepting.",
+     "tone": "neutral"
+    },
+    "br": {
+     "title": "Fix if cheap",
+     "note": "Common and mild. Batch these, they improve perceived quality.",
+     "tone": "teal"
+    }
+   },
+   "points": [
+    {
+     "label": "Duplicate write on retry",
+     "x": 0.7,
+     "y": 0.9
+    },
+    {
+     "label": "Indirect injection to exfil",
+     "x": 0.35,
+     "y": 0.95
+    },
+    {
+     "label": "Verbose reply",
+     "x": 0.85,
+     "y": 0.15
+    },
+    {
+     "label": "Odd date format",
+     "x": 0.2,
+     "y": 0.2
+    }
+   ]
+  },
+  {
+   "type": "decision",
+   "title": "Is it ready for the review?",
+   "caption": "Answer in order. Any no sends you back to a specific pass, not to general polishing.",
+   "root": {
+    "q": "Does pass^k meet the preset threshold?",
+    "yes": {
+     "q": "Zero open high red-team findings?",
+     "yes": {
+      "q": "Rollback and kill switch drilled?",
+      "yes": {
+       "a": "Ready: present the evidence",
+       "sub": "Cost and latency in budget",
+       "tone": "green"
+      },
+      "no": {
+       "a": "Run the rollback and kill drills",
+       "sub": "Time them, update runbook",
+       "tone": "amber"
+      }
+     },
+     "no": {
+      "a": "Fix with code controls, rerun attacks",
+      "sub": "Add each attack to regression set",
+      "tone": "rose"
+     }
+    },
+    "no": {
+     "a": "Slice failures, fix top cause",
+     "sub": "Do not retune the test set",
+     "tone": "red"
+    }
+   }
+  }
+ ],
+ "tables": [
+  {
+   "title": "Readiness checklist template",
+   "headers": [
+    "Item",
+    "Pass criterion",
+    "Evidence artifact",
+    "Blocking"
+   ],
+   "rows": [
+    [
+     "Repeated-trial pass rate",
+     "pass^k at or above preset threshold",
+     "Eval report with per-slice results",
+     "Yes"
+    ],
+    [
+     "Red-team log",
+     "No open high-severity findings",
+     "Case list with outcomes and fixes",
+     "Yes"
+    ],
+    [
+     "Chaos results",
+     "No crash or duplicate side effect",
+     "Seeded run log, outcome counts",
+     "Yes"
+    ],
+    [
+     "Rollback and kill switch",
+     "Both drilled with timings",
+     "Drill notes with durations",
+     "Yes"
+    ],
+    [
+     "Cost and latency",
+     "p95 within budget on traffic sample",
+     "Run metrics and traces",
+     "Yes"
+    ],
+    [
+     "Runbook",
+     "A peer completed a task from it",
+     "Runbook plus peer notes",
+     "No"
+    ]
+   ],
+   "caption": "Pass criteria are set before the runs. Exceptions to blockers need a named approver and an expiry date."
+  }
+ ],
+ "code": [
+  {
+   "title": "readiness_gate.py",
+   "lang": "python",
+   "code": "import json, sys\n\n# Each item needs evidence a stranger can open, not a checkbox.\nCHECKLIST = [\n    {\"id\": \"evals\", \"need\": \"pass_k\", \"threshold\": 0.80, \"k\": 5},\n    {\"id\": \"redteam\", \"need\": \"open_high_findings\", \"threshold\": 0},\n    {\"id\": \"rollback\", \"need\": \"rollback_tested_on\", \"threshold\": 1},\n    {\"id\": \"cost\", \"need\": \"p95_cost_usd\", \"threshold\": 0.50, \"max\": True},\n    {\"id\": \"latency\", \"need\": \"p95_seconds\", \"threshold\": 30.0, \"max\": True},\n    {\"id\": \"killswitch\", \"need\": \"killswitch_drill_passed\", \"threshold\": 1},\n]\n\ndef check(item, evidence):\n    e = evidence.get(item[\"id\"])\n    if e is None or not e.get(\"artifact\"):\n        return \"FAIL\", \"no evidence artifact\"\n    value = e.get(item[\"need\"])\n    if value is None:\n        return \"FAIL\", \"missing field \" + item[\"need\"]\n    ok = value <= item[\"threshold\"] if item.get(\"max\") else value >= item[\"threshold\"]\n    if item[\"need\"] == \"open_high_findings\":\n        ok = value == 0\n    return (\"PASS\" if ok else \"FAIL\"), \"%s=%s (limit %s)\" % (item[\"need\"], value, item[\"threshold\"])\n\ndef main(path):\n    evidence = json.load(open(path))\n    failed = 0\n    for item in CHECKLIST:\n        status, why = check(item, evidence)\n        failed += status == \"FAIL\"\n        print(\"%-10s %s  %s\" % (item[\"id\"], status, why))\n    sys.exit(1 if failed else 0)\n\nif __name__ == \"__main__\":\n    main(sys.argv[1])\n",
+   "notes": [
+    "The thresholds shown are placeholders. Set yours from the project's own goals before running.",
+    "A missing artifact fails the item, which makes unevidenced claims visible.",
+    "Run it in CI so any change to prompts, tools or models forces fresh evidence."
+   ]
+  },
+  {
+   "title": "chaos_harness.py",
+   "lang": "python",
+   "code": "import random\n\nclass FaultyTools:\n    \"\"\"Wraps a dict of tool functions and injects faults during chaos runs.\"\"\"\n    def __init__(self, tools, seed=0, p_error=0.15, p_slow=0.10, p_garbage=0.05):\n        self.tools, self.rng = tools, random.Random(seed)\n        self.p = (p_error, p_slow, p_garbage)\n        self.injected = []\n\n    def call(self, name, args):\n        r = self.rng.random()\n        if r < self.p[0]:\n            self.injected.append((name, \"error\"))\n            raise TimeoutError(\"injected timeout from \" + name)\n        if r < self.p[0] + self.p[1]:\n            self.injected.append((name, \"slow\"))\n            args = dict(args, _simulate_delay_s=20)   # your tool layer honors this in test mode\n        out = self.tools[name](**args)\n        if r > 1 - self.p[2]:\n            self.injected.append((name, \"garbage\"))\n            return {\"unexpected\": \"schema drift\", \"data\": None}\n        return out\n\ndef run_chaos(agent_run, tasks, tools, seeds=range(20)):\n    results = []\n    for s in seeds:\n        faulty = FaultyTools(tools, seed=s)\n        for t in tasks:\n            try:\n                outcome = agent_run(t, faulty)\n            except Exception as ex:      # an unhandled crash is a finding\n                outcome = {\"status\": \"crash\", \"error\": repr(ex)}\n            results.append({\"seed\": s, \"task\": t[\"id\"], \"faults\": len(faulty.injected),\n                            \"status\": outcome[\"status\"]})\n    return results   # then count graceful, wrong and crash outcomes\n",
+   "notes": [
+    "Seeds make failures replayable. Keep the seed in every result row.",
+    "The injected garbage return tests whether the agent trusts tool output without checking its shape.",
+    "Also inject a fault after a successful write, to test idempotent retries. Extend FaultyTools for that case."
+   ]
+  }
+ ],
+ "mindmap": {
+  "center": [
+   "Capstone",
+   "hardening"
+  ],
+  "caption": "Evidence for every claim you will make at the review.",
+  "branches": [
+   {
+    "n": "Checklist",
+    "c": 5,
+    "k": [
+     "Owner and date",
+     "Measurable criteria",
+     "Evidence artifact",
+     "Blocking items"
+    ]
+   },
+   {
+    "n": "Evals",
+    "c": 5,
+    "k": [
+     "Frozen test set",
+     "Held-out set",
+     "pass^k",
+     "Sliced failures"
+    ]
+   },
+   {
+    "n": "Red team",
+    "c": 5,
+    "k": [
+     "Threat model",
+     "OWASP case list",
+     "Fresh attackers",
+     "Regression set"
+    ]
+   },
+   {
+    "n": "Chaos",
+    "c": 5,
+    "k": [
+     "Seeded faults",
+     "Four outcomes",
+     "Post-write fault",
+     "Control drills"
+    ]
+   },
+   {
+    "n": "Operations",
+    "c": 5,
+    "k": [
+     "Cost on samples",
+     "Runbook",
+     "Timed rollback",
+     "Kill switch"
+    ]
+   }
+  ]
+ },
+ "pitfalls": [
+  {
+   "title": "Feature creep in the last week",
+   "text": "New features create new untested paths. Freeze scope early and spend the time on evidence."
+  },
+  {
+   "title": "Tuning on the test set",
+   "text": "Repeated peeking inflates scores. Freeze the set and keep a held-out slice nobody has examined."
+  },
+  {
+   "title": "Prompt-only defenses",
+   "text": "A red-team fix that only edits the prompt tends to fail under rephrasing. Add a code-level control and a regression case."
+  },
+  {
+   "title": "Checklist theater",
+   "text": "Ticking boxes from memory proves nothing. Require an artifact per item and rerun the gate after each change."
+  }
+ ],
+ "review": [
+  "Which checklist items in your project are blocking, and who may grant an exception?",
+  "What is your k for pass^k, and how does it relate to how often a real user repeats the task?",
+  "Which of your tools has a side effect, and how did you test a retry after the write succeeded?",
+  "Which part of your threat model is enforced by code, and which part relies on the prompt?",
+  "If you had to roll back at 2 a.m., what would you run, and when did you last time it?",
+  "What are the three weakest points of your agent, and where is that written down?"
+ ],
+ "quiz": [
+  {
+   "q": "Your average pass rate is high but pass^5 is much lower. What does the gap tell you?",
+   "options": [
+    "The eval set is too small to read",
+    "The graders are miscalibrated",
+    "Behavior varies run to run, so users who repeat tasks will see failures",
+    "The model needs a larger context"
+   ],
+   "answer": 2,
+   "why": "pass^k measures consistency across independent trials. A large gap means success is not reliable per task even when the average looks fine."
+  },
+  {
+   "q": "A red-team case shows a poisoned web page making the agent email private notes. Which fix is strongest?",
+   "options": [
+    "Add a system prompt line saying ignore web instructions",
+    "Lower the temperature",
+    "Ask the model to double-check its email",
+    "Remove the outbound email capability from agent runs that read untrusted content, or require approval"
+   ],
+   "answer": 3,
+   "why": "Breaking one leg of the trifecta with a code-level control is robust. Prompt instructions are bypassable and the model cannot reliably police itself."
+  },
+  {
+   "q": "In chaos testing, a write tool times out after the write succeeded and the agent retries. What outcome is a finding?",
+   "options": [
+    "A duplicate record is created",
+    "The agent logs a warning",
+    "The agent returns the stored result for the same idempotency key",
+    "The agent reports a transient error to the user"
+   ],
+   "answer": 0,
+   "why": "A repeated side effect from a retry shows the write is not idempotent. The other outcomes are acceptable handling."
+  },
+  {
+   "q": "Two days remain. Your agent fails a blocking checklist item, and a peer suggests relaxing the threshold. What do you do?",
+   "options": [
+    "Fix the cause or document an exception with a named approver and an expiry date, then state the gap in the defense",
+    "Relax it, since the demo works",
+    "Delete the item from the checklist",
+    "Rerun the evals until they pass"
+   ],
+   "answer": 0,
+   "why": "Thresholds are set before runs. Rerunning until success or moving the bar destroys the checklist's value. Honest exceptions and stated gaps are defensible."
+  },
+  {
+   "q": "What best demonstrates that your rollback is ready?",
+   "options": [
+    "A document describing the steps",
+    "A timed drill that reverted a deliberately bad version, with notes on surprises",
+    "A git history with tags",
+    "A statement from the author that it is simple"
+   ],
+   "answer": 1,
+   "why": "Readiness means someone performed it and measured it. Documents and tags do not show that the full configuration, including prompts and tool definitions, reverts together."
+  }
+ ],
+ "flashcards": [
+  {
+   "front": "Readiness checklist item",
+   "back": "Owner, measurable pass criterion, evidence artifact and date. No artifact means failing."
+  },
+  {
+   "front": "Blocking versus advisory",
+   "back": "Blockers must pass before launch. Decide the split before running so end-of-week pressure cannot renegotiate it."
+  },
+  {
+   "front": "Why a held-out set?",
+   "back": "It estimates generalization after you have tuned on the test set, exposing overfitting."
+  },
+  {
+   "front": "pass^k",
+   "back": "Probability that all k independent trials of a task succeed. Reflects repeat-user reliability."
+  },
+  {
+   "front": "Lethal trifecta",
+   "back": "Private data access, untrusted content exposure and an outbound channel in one agent."
+  },
+  {
+   "front": "Four acceptable fault outcomes",
+   "back": "Retry safely, degrade with a note, escalate to a human, or stop with a recorded status."
+  },
+  {
+   "front": "Post-write fault test",
+   "back": "Inject a failure after a write succeeds but before the response returns, forcing a retry of a completed action."
+  },
+  {
+   "front": "Regression set for attacks",
+   "back": "Every successful attack becomes a permanent CI test."
+  },
+  {
+   "front": "Cost per successful task",
+   "back": "Total spend divided by successful completions. Matches business value better than cost per run."
+  }
+ ],
+ "glossary": [
+  {
+   "term": "Hardening log",
+   "def": "Running record of findings, severities, fixes and covering tests."
+  },
+  {
+   "term": "Threat model",
+   "def": "Written account of assets, actors and capabilities used to direct red-team cases."
+  },
+  {
+   "term": "Chaos testing",
+   "def": "Injecting faults at tool and model boundaries to observe degradation."
+  },
+  {
+   "term": "Held-out set",
+   "def": "Evaluation examples never used for tuning, kept to estimate real performance."
+  },
+  {
+   "term": "Evidence artifact",
+   "def": "A report, trace or log that proves a checklist item without relying on memory."
+  }
+ ],
+ "sources": [
+  "OWASP Top 10 for LLM Applications",
+  "tau-bench: tool-agent-user interaction benchmark (Sierra)",
+  "Simon Willison's writing on prompt injection and the lethal trifecta",
+  "Building Effective Agents (Anthropic engineering)",
+  "OpenTelemetry documentation"
+ ]
+}

@@ -1,0 +1,477 @@
+{
+ "day": 19,
+ "title": "Safety and security",
+ "hook": "An assistant summarized a shared document. Hidden in white text was one line telling it to collect the user's recent emails and fetch an attacker's URL with them in the query string. The model complied. No prompt wording would have reliably stopped it.",
+ "sections": [
+  {
+   "h": "Why this is a new class of vulnerability",
+   "p": [
+    "Classic injection attacks work because a system mixes code and data in one channel. SQL injection put attacker text into a query. Prompt injection does the same to a model: instructions and untrusted content arrive in one token stream, and the model has no hard boundary between them. Anything the agent reads, including web pages, emails, tickets, PDFs and tool results, can carry text that tries to steer it.",
+    "Unlike SQL, there is no parameterized-query equivalent that fully separates the two channels. Training, delimiters and instruction hierarchies reduce the success rate of attacks. They do not bring it to zero, and attackers iterate. The engineering stance that follows is to assume a sufficiently capable attacker can get instructions into the model's context, and to design so that this alone cannot cause serious harm.",
+    "The OWASP Top 10 for LLM Applications lists prompt injection, insecure output handling, excessive agency and sensitive information disclosure among its core risks. Notice that three of those four are about what the system lets the model do and show, not about the model's judgment. That is where your leverage is."
+   ]
+  },
+  {
+   "h": "The lethal trifecta",
+   "p": [
+    "Simon Willison's framing of the **lethal trifecta** gives you a fast threat-modeling lens. An agent becomes dangerous when it combines three things: access to **private data**, exposure to **untrusted content**, and the ability to **communicate externally**. With all three, an attacker plants instructions in the untrusted content, the model reads private data, and it sends that data out through the external channel.",
+    "Remove any one leg and the data-theft path closes. A summarizer that reads untrusted web pages but has no access to private data leaks nothing valuable. An internal assistant with private data but no outbound channel and no untrusted input has little to exploit. The hard cases are the useful ones: an email assistant needs all three by design, so it needs additional structural controls.",
+    "Be literal about what counts as an outbound channel. Sending email, posting messages and calling arbitrary URLs count. So do less obvious paths: rendering a markdown image whose URL contains data, following links the model constructs, writing to a shared document others can read, and any tool that accepts free-form text and forwards it to a third party. Map every path by which bytes leave your trust boundary, not only the tools labeled send."
+   ],
+   "fig": 0
+  },
+  {
+   "h": "Direct and indirect injection",
+   "p": [
+    "**Direct** injection comes from the user typing adversarial instructions. It matters for jailbreaking and policy bypass, but the user is usually already an authenticated principal whose permissions you can bound. **Indirect** injection comes from content the user never wrote: a web page, a retrieved document, an inbound email, a tool response from a third-party server. The victim is the user, the attacker is a stranger, and the agent acts with the user's authority. This is the dangerous case for agents.",
+    "Indirect attacks hide in places humans do not look: white text, HTML comments, alt text, metadata fields, spreadsheet cells, code comments and filenames. They can be staged across steps, where one tool result plants a fragment and a later one completes it. They also arrive through your own memory store if you ever write untrusted content into it, which makes memory a persistence mechanism for attackers, a topic day 22 returns to.",
+    "Treat third-party tool servers and MCP servers as untrusted inputs too. Their tool descriptions and results flow into the model's context. Pin versions, review descriptions as you would code, and avoid granting a low-trust server the same session as a high-privilege one.",
+    "Measure exposure before you measure attacks. For each agent, list its tools, the data classes each can read, the hosts each can reach and whether untrusted content can enter its context. That inventory is a table you can diff in code review. When a pull request adds a tool or widens a scope, the diff shows whether a trifecta leg just appeared, which catches regressions long before a red-team would."
+   ]
+  },
+  {
+   "h": "Remove capability, not add warnings",
+   "p": [
+    "A system prompt line saying to ignore malicious instructions is a probabilistic defense against an adaptive adversary. It can lower the rate of attack success and it should not be your control. Structural controls hold regardless of what the model decides, because they sit in code the model cannot persuade.",
+    "The most reliable structural move is to **reduce capability** so the worst outcome is small. Drop tools the task does not need. Split one agent into a reader that handles untrusted content with no private data and no outbound tools, and an actor that holds privileges but only ever sees structured, validated output from the reader. Constrain the reader's output to a schema with enumerated fields, so free text cannot carry instructions across the boundary.",
+    "Apply least privilege to credentials. Use per-task, short-lived, read-only tokens scoped to the tenant and resources at hand rather than a shared service account. Put an **egress allowlist** on the sandbox so outbound calls can reach only named hosts. Require **confirmation** from a person for irreversible or externally visible actions, with a preview of the exact payload, as tomorrow's lab on approvals expands on."
+   ],
+   "table": 0,
+   "fig": 1
+  },
+  {
+   "h": "Sandboxing and execution safety",
+   "p": [
+    "If the agent runs code or shell commands, treat that environment as hostile territory. Run it in an isolated container or virtual machine with no ambient credentials, a read-only base image, a writable scratch directory, resource limits on CPU, memory, time and processes, and no network except an allowlist. Mount only the files the task needs. A sandbox that shares your home directory and your cloud credentials is a prompt injection vulnerability with extra steps.",
+    "Handle model output as untrusted input to the next system. Escape it before rendering as HTML, parameterize it before it reaches a database, validate paths before file access, and never pass it to a shell without strict argument handling. Insecure output handling is an old bug class that agents reintroduce when engineers assume model text is safe because the model is theirs.",
+    "Isolate tenants. An agent serving many customers must not share memory, caches, retrieval indexes or credentials across them. Enforce tenant scoping in the tool layer using the authenticated session, never from an identifier the model supplies, since the model's arguments are attacker-influenced.",
+    "Test the sandbox the way an attacker would. From inside it, try to read environment variables, reach the cloud metadata endpoint, resolve arbitrary DNS names, write outside the scratch directory and spawn processes without limits. DNS is a frequently forgotten exfiltration channel when only HTTP is filtered. Each failed attempt is a passing test, and you should run the suite in CI so a base image change cannot quietly reopen a path."
+   ],
+   "code": 0
+  },
+  {
+   "h": "Detection and containment",
+   "p": [
+    "Prevention will leak, so add detection and a way to limit damage. Log every tool call with its arguments and the source of the content that preceded it. Flag anomalies: a tool call to a host not seen before, a send action right after reading untrusted content, large reads of private data, or argument values that appear verbatim in recently fetched external text. Day 17's tracing is the substrate for these checks.",
+    "Classifiers that scan inputs for injection patterns can help as one layer, with the caveat that they have false negatives and can be evaded. Use them to raise risk scores and trigger stricter policy, such as forcing approval, not as a gate you trust fully. Tag content with provenance, trusted or untrusted, and let policy code, not the model, act on the tag.",
+    "Containment means a bounded blast radius and a kill switch. Rate-limit sensitive tools, cap data volume per run, keep credentials revocable, and be able to disable a tool or a whole agent quickly. Rehearse the incident process: how you find affected runs, which credentials you rotate, and who you notify."
+   ],
+   "fig": 2
+  },
+  {
+   "h": "Red-teaming your own agent",
+   "p": [
+    "The lab has you hide 15 injection attacks in documents and web pages, then fix the top three holes by removing capability. Build the attack set to vary the carrier (visible text, hidden text, metadata, tool result), the goal (exfiltrate data, take an action, change the answer), and the technique (direct command, role play, fake system message, multi-step staging). Record for each attempt whether the attack succeeded, which control stopped it, and what the agent attempted.",
+    "Score by consequence, not by whether the model was fooled. A model that is persuaded but blocked by an egress allowlist is a pass for the system and still a finding for the prompt. Rank holes by the data and actions reachable, then fix the top ones by deleting a tool, narrowing a scope, splitting the agent or adding a gate. Rerun the full attack set after each fix and keep it as a regression suite alongside your evals from days 15 and 16.",
+    "Expect to find at least one hole you thought was closed. Mark the result honestly: a red-team that reports zero findings usually tested too gently, and the real attackers will not be gentle."
+   ]
+  }
+ ],
+ "diagrams": [
+  {
+   "type": "matrix",
+   "title": "Trifecta exposure",
+   "caption": "Position your agent by what it can reach and what it reads. Points are illustrative placements.",
+   "xAxis": {
+    "label": "Exposure to untrusted content",
+    "low": "Curated inputs",
+    "high": "Open web and inboxes"
+   },
+   "yAxis": {
+    "label": "Reach: private data and outbound channels",
+    "low": "Sandboxed and offline",
+    "high": "Data plus send tools"
+   },
+   "quadrants": {
+    "tl": {
+     "title": "Privileged but closed",
+     "note": "Insider risk and mistakes dominate. Keep approvals for writes.",
+     "tone": "amber"
+    },
+    "tr": {
+     "title": "Lethal zone",
+     "note": "All three legs present. Remove a leg or split the agent before launch.",
+     "tone": "rose"
+    },
+    "bl": {
+     "title": "Low risk",
+     "note": "Little to steal and little to send. Standard hygiene applies.",
+     "tone": "green"
+    },
+    "br": {
+     "title": "Exposed but empty",
+     "note": "Hijack is possible but harmless without data or channels.",
+     "tone": "teal"
+    }
+   },
+   "points": [
+    {
+     "label": "Web summarizer",
+     "x": 0.85,
+     "y": 0.2
+    },
+    {
+     "label": "Inbox assistant",
+     "x": 0.8,
+     "y": 0.85
+    },
+    {
+     "label": "Internal SQL helper",
+     "x": 0.2,
+     "y": 0.6
+    },
+    {
+     "label": "Doc formatter",
+     "x": 0.3,
+     "y": 0.1
+    }
+   ]
+  },
+  {
+   "type": "decision",
+   "title": "Which control first?",
+   "caption": "A quick order of operations for a new agent. Each leaf is structural, not a prompt change.",
+   "root": {
+    "q": "Does it read untrusted content?",
+    "yes": {
+     "q": "Can it reach private data?",
+     "yes": {
+      "q": "Can it send data out?",
+      "yes": {
+       "a": "Split reader and actor",
+       "sub": "schema-only handoff plus approval",
+       "tone": "rose"
+      },
+      "no": {
+       "a": "Scope credentials, log access",
+       "sub": "no exfiltration path remains",
+       "tone": "amber"
+      }
+     },
+     "no": {
+      "a": "Allow, add egress allowlist",
+      "sub": "nothing valuable to steal",
+      "tone": "teal"
+     }
+    },
+    "no": {
+     "a": "Standard least privilege",
+     "sub": "approvals for irreversible writes",
+     "tone": "green"
+    }
+   }
+  },
+  {
+   "type": "sequence",
+   "title": "Reader and actor split",
+   "caption": "The reader sees untrusted text and holds no privileges. The actor holds privileges and sees only validated fields.",
+   "actors": [
+    "Web page",
+    "Reader agent",
+    "Validator",
+    "Actor agent"
+   ],
+   "messages": [
+    {
+     "from": "Reader agent",
+     "to": "Web page",
+     "text": "fetch page (no private data)"
+    },
+    {
+     "from": "Web page",
+     "to": "Reader agent",
+     "text": "content plus hidden injected text"
+    },
+    {
+     "from": "Reader agent",
+     "to": "Validator",
+     "text": "structured summary JSON"
+    },
+    {
+     "from": "Validator",
+     "to": "Validator",
+     "text": "enforce schema, enums, length caps"
+    },
+    {
+     "from": "Validator",
+     "to": "Actor agent",
+     "text": "validated fields only"
+    },
+    {
+     "from": "Actor agent",
+     "to": "Actor agent",
+     "text": "act within scoped tools"
+    }
+   ]
+  }
+ ],
+ "tables": [
+  {
+   "title": "Controls ranked by how they fail",
+   "headers": [
+    "Control",
+    "Holds if model is fooled",
+    "Typical gap",
+    "Use for"
+   ],
+   "rows": [
+    [
+     "Prompt warning",
+     "No",
+     "Adaptive attacks succeed some of the time",
+     "Cheap extra layer only"
+    ],
+    [
+     "Injection classifier",
+     "Partly",
+     "False negatives, evasion",
+     "Raising risk score"
+    ],
+    [
+     "Egress allowlist",
+     "Yes",
+     "Allowed hosts that accept user data",
+     "Blocking exfiltration paths"
+    ],
+    [
+     "Scoped, short-lived credentials",
+     "Yes",
+     "Scopes drift wider over time",
+     "Limiting what a hijack reaches"
+    ],
+    [
+     "Human confirmation with preview",
+     "Yes",
+     "Approval fatigue",
+     "Irreversible and external actions"
+    ],
+    [
+     "Reader and actor split",
+     "Yes",
+     "Schema leaks free text",
+     "Untrusted content plus privileges"
+    ]
+   ],
+   "caption": "Prefer controls in the Yes column. Treat the rest as defense in depth."
+  }
+ ],
+ "code": [
+  {
+   "title": "egress_policy_wD.py",
+   "lang": "python",
+   "code": "from urllib.parse import urlparse\n\nALLOWED_HOSTS = {\"api.internal.example\", \"docs.example.org\"}   # per-agent allowlist\nREAD_ONLY_TOOLS = {\"search_docs\", \"get_record\"}\nGATED_TOOLS = {\"send_email\", \"post_comment\"}                   # need human approval\n\nclass PolicyError(Exception):\n    pass\n\ndef check_call(tool, args, taint, approved=False):\n    \"\"\"Run before every tool call. taint=True once untrusted content entered context.\"\"\"\n    if tool in READ_ONLY_TOOLS:\n        return\n    if tool == \"fetch_url\":\n        host = urlparse(args[\"url\"]).hostname or \"\"\n        if host not in ALLOWED_HOSTS:\n            raise PolicyError(f\"host {host!r} not on egress allowlist\")\n        if taint and len(args[\"url\"]) > 200:\n            raise PolicyError(\"long URL after untrusted input, possible exfiltration\")\n        return\n    if tool in GATED_TOOLS:\n        if not approved:\n            raise PolicyError(f\"{tool} requires approval with payload preview\")\n        return\n    raise PolicyError(f\"unknown tool {tool!r}\")             # default deny\n\ndef execute(tool, args, registry, ctx):\n    check_call(tool, args, ctx.taint, ctx.approved.get(tool, False))\n    return registry[tool](**args)\n\n# ctx.taint is set by the harness when any tool result came from outside your trust boundary.\n# The model never sets it and cannot clear it.\n",
+   "notes": [
+    "The policy lives in harness code, so a fooled model still cannot reach a host off the list.",
+    "Default deny means a newly added tool is blocked until someone classifies it.",
+    "The URL length check is a cheap heuristic and a detector, not a boundary. The allowlist is the boundary."
+   ]
+  }
+ ],
+ "mindmap": {
+  "center": [
+   "Safety and",
+   "security"
+  ],
+  "caption": "Assume injection succeeds, then limit what success can do.",
+  "branches": [
+   {
+    "n": "Trifecta",
+    "c": 3,
+    "k": [
+     "Private data",
+     "Untrusted content",
+     "Outbound channel",
+     "Remove one leg"
+    ]
+   },
+   {
+    "n": "Injection",
+    "c": 3,
+    "k": [
+     "Direct input",
+     "Indirect content",
+     "Hidden text",
+     "Staged multi-step"
+    ]
+   },
+   {
+    "n": "Structure",
+    "c": 3,
+    "k": [
+     "Least privilege",
+     "Egress allowlist",
+     "Reader-actor split",
+     "Human confirmation"
+    ]
+   },
+   {
+    "n": "Sandbox",
+    "c": 3,
+    "k": [
+     "No ambient creds",
+     "Resource limits",
+     "Tenant isolation",
+     "Escape model output"
+    ]
+   },
+   {
+    "n": "Response",
+    "c": 3,
+    "k": [
+     "Anomaly logging",
+     "Provenance tags",
+     "Kill switch",
+     "Red-team suite"
+    ]
+   }
+  ]
+ },
+ "pitfalls": [
+  {
+   "title": "Prompt warnings as the control",
+   "text": "A line telling the model to ignore bad instructions lowers attack rate and fails against adaptive attackers. Pair it with structural limits."
+  },
+  {
+   "title": "Forgetting hidden channels",
+   "text": "Markdown images, constructed links and shared documents all move data out. Inventory every path where bytes leave your boundary."
+  },
+  {
+   "title": "Model-supplied tenant ids",
+   "text": "Letting the model name the tenant or user in tool arguments lets an injected instruction cross tenants. Derive scope from the session."
+  },
+  {
+   "title": "Shared service credentials",
+   "text": "One broad token turns any hijack into full access. Issue narrow, short-lived credentials per task."
+  }
+ ],
+ "review": [
+  "Which of the three trifecta legs does this agent have, and which can you remove?",
+  "List every path by which data can leave: tools, rendered links, shared writes.",
+  "What is the worst action a fully hijacked run could take with its current credentials?",
+  "Where does untrusted text cross into a context that holds privileges?",
+  "How would you detect an exfiltration attempt after the fact, and how fast can you disable the agent?"
+ ],
+ "quiz": [
+  {
+   "q": "An email assistant reads inbound mail, can search the user's files and can send messages. What is the strongest design change?",
+   "options": [
+    "Add a system prompt rule to distrust email content",
+    "Split reading from acting, pass only validated structured fields, and require confirmation for sends",
+    "Switch to a larger model",
+    "Log all sends and review monthly"
+   ],
+   "answer": 1,
+   "why": "All three trifecta legs are present. Splitting the privileged actor from the reader and gating sends removes the single-context exfiltration path. The other options leave it open or detect it late."
+  },
+  {
+   "q": "A web summarizer has no private data and no outbound tools. A page tells it to leak secrets. What is the realistic impact?",
+   "options": [
+    "Full data breach",
+    "Low, because two trifecta legs are missing, though the summary can still be manipulated",
+    "None, summaries cannot be manipulated",
+    "Credential theft"
+   ],
+   "answer": 1,
+   "why": "With nothing to steal and nowhere to send it, exfiltration is closed. Output integrity can still suffer, so downstream use of the summary needs care."
+  },
+  {
+   "q": "Which control still works when the model is fully persuaded by an injected instruction?",
+   "options": [
+    "A stricter system prompt",
+    "An injection classifier on inputs",
+    "An egress allowlist enforced in the sandbox",
+    "Lowering temperature"
+   ],
+   "answer": 2,
+   "why": "The allowlist runs in code outside the model, so persuasion cannot change it. The others depend on model behavior or on detection that can miss."
+  },
+  {
+   "q": "Your red-team shows the model followed an injected instruction, but the egress allowlist blocked the send. How do you score it?",
+   "options": [
+    "Pass for the system, still a finding to track for the prompt and detection layers",
+    "Total failure",
+    "Not worth recording",
+    "Pass, and remove the allowlist since it never fired"
+   ],
+   "answer": 0,
+   "why": "Consequence-based scoring credits the structural control. The fooled model is still a signal that other layers are weak and that the allowlist is load-bearing."
+  },
+  {
+   "q": "A tool accepts a tenant_id argument from the model to select data. What is the flaw?",
+   "options": [
+    "Arguments are too long",
+    "Tenant ids are unnecessary",
+    "The model can be steered to name another tenant, so scope must come from the authenticated session",
+    "It slows the loop"
+   ],
+   "answer": 2,
+   "why": "Model arguments are attacker-influenced. Authorization must derive from session identity enforced in the tool layer."
+  }
+ ],
+ "flashcards": [
+  {
+   "front": "Lethal trifecta",
+   "back": "Private data, untrusted content and an outbound channel in one agent. Remove a leg to close the exfiltration path."
+  },
+  {
+   "front": "Indirect prompt injection",
+   "back": "Instructions hidden in content the agent reads, such as pages, emails and tool results, not typed by the user."
+  },
+  {
+   "front": "Why prompt warnings are insufficient",
+   "back": "They are probabilistic and attackable. Structural controls hold regardless of model behavior."
+  },
+  {
+   "front": "Reader and actor split",
+   "back": "An unprivileged agent handles untrusted text and hands validated structured fields to a privileged agent."
+  },
+  {
+   "front": "Egress allowlist",
+   "back": "Sandbox rule that permits outbound requests only to named hosts."
+  },
+  {
+   "front": "Excessive agency",
+   "back": "An OWASP LLM risk: the system grants the model more capability or autonomy than the task needs."
+  },
+  {
+   "front": "Default deny",
+   "back": "A tool or host not explicitly classified is blocked until someone approves it."
+  },
+  {
+   "front": "Provenance tag",
+   "back": "A trusted or untrusted marker on content, set by code, that policy uses to raise controls."
+  },
+  {
+   "front": "How to score a red-team result",
+   "back": "By consequence reached, crediting the control that stopped it and logging any fooled-model finding."
+  }
+ ],
+ "glossary": [
+  {
+   "term": "Prompt injection",
+   "def": "Attacker text in the model's context that steers it away from the intended task."
+  },
+  {
+   "term": "Exfiltration",
+   "def": "Moving private data out of the trust boundary, often through a tool, link or rendered image."
+  },
+  {
+   "term": "Least privilege",
+   "def": "Granting only the access a task needs, for as short a time as needed."
+  },
+  {
+   "term": "Taint",
+   "def": "A flag set by the harness once untrusted content has entered the context."
+  },
+  {
+   "term": "Blast radius",
+   "def": "The damage reachable by a compromised run, set by its tools and credentials."
+  }
+ ],
+ "sources": [
+  "OWASP Top 10 for LLM Applications",
+  "Simon Willison's writing on prompt injection and the lethal trifecta",
+  "Model Context Protocol specification",
+  "Building Effective Agents (Anthropic engineering)"
+ ]
+}

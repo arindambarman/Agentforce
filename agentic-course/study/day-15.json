@@ -1,0 +1,477 @@
+{
+ "day": 15,
+ "title": "Evals I: datasets and graders",
+ "hook": "A team swapped models after a benchmark win and saw support escalations rise within a week. Their eval set was fifteen hand-picked demo prompts, all of which the new model passed. Nothing in it resembled the long tail of real tickets.",
+ "sections": [
+  {
+   "h": "Why evals come before the next feature",
+   "p": [
+    "Every change to an agent, whether a prompt edit, a tool description, a model swap or a retrieval tweak, shifts behavior in ways you cannot predict by reading the diff. Without measurement, you ship on impressions, and impressions are dominated by the last few transcripts you read. An eval turns that into a number you can compare across versions.",
+    "Evals also change how a team works. Once a failing case exists, the argument shifts from opinion to reproduction. Product managers can file bugs as eval cases, engineers can fix them with a test that fails first, and regressions get caught before users find them. The cost of the first useful eval set is a few hours, and teams that skip it often pay that back many times in debugging by anecdote.",
+    "Start small. Twenty to fifty cases drawn from real usage will reveal large problems quickly, because early failures tend to be common and obvious. A big synthetic set generated from a prompt looks impressive and often measures the generator's imagination instead of your users. Grow the set when you find failures it did not cover.",
+    "Decide up front what a score will be used for. A number that gates a release needs a stricter instrument than one that feeds a weekly dashboard. Writing the decision rule first, for example block the merge if the regression suite drops by more than a stated margin, keeps the team from rationalizing a bad result after seeing it."
+   ]
+  },
+  {
+   "h": "Building the dataset from real work",
+   "p": [
+    "The best source of cases is production or production-like traffic: real support tickets, real pull requests, real search questions. Sample across the distribution rather than the interesting tail only, then add the failures people reported. For a pre-launch system, use internal dogfooding, historical records and bug trackers. Synthetic cases help fill gaps, such as rare categories or adversarial inputs, but label them by source so you can check that synthetic and real cases agree.",
+    "Each case needs an input, the environment state it runs against and a definition of success. Success can be an exact expected value, a set of required properties, a state check after the run, or a rubric for a judge. Write the success criterion before running the agent, so the case does not drift toward whatever the agent happened to do. Two reviewers who disagree about the expected result have found an ambiguous case, which is worth fixing.",
+    "Version everything: the cases, the environment snapshot and the grader code. An eval result is only comparable across runs if all three are pinned. Keep a held-out slice you never tune against, so improvements you measure on the development slice are checked on cases the prompt never saw.",
+    "Handle sensitive data deliberately. Production traces often contain personal or confidential information. Scrub or replace it before it enters a shared eval set, keep the mapping private and record who may access the raw data. An eval set that leaks customer records becomes its own incident."
+   ],
+   "fig": 0
+  },
+  {
+   "h": "Balanced sets and should-not-act cases",
+   "p": [
+    "A set where every case expects the agent to act teaches you to build an agent that always acts. Include **should-not-act** cases: a clean pull request that deserves no comments, a refund request that policy forbids, a question the knowledge base cannot answer. Without these, optimizing for the set makes the agent more aggressive, and aggression looks like improvement until real users meet it.",
+    "Balance across other axes too. Tag cases by category, difficulty and input size so you can slice results. An overall pass rate of 80 percent can hide a 30 percent rate on long inputs. Slices also tell you where to add cases: any slice with fewer than a handful of examples cannot support a conclusion.",
+    "Watch for contamination. If you tune prompts using failures from the set, those cases stop measuring generalization. Keep a small fresh sample from new production traffic each cycle and compare the two. A growing gap between dev and fresh scores is the signature of overfitting to your own tests.",
+    "Review the set itself on a schedule. Cases go stale as products, policies and tools change, and an outdated expectation produces a failure that looks like an agent regression. Assign an owner, date each case, and retire or update cases when the underlying policy changes."
+   ],
+   "table": 0
+  },
+  {
+   "h": "Three kinds of graders",
+   "p": [
+    "**Code-based graders** check outputs with deterministic logic: exact match, regex, schema validity, a unit test, or a state check on the system after the run, such as the right record changed and no other. They are fast, cheap and perfectly repeatable, so use them wherever the criterion can be written as code. For agents, state checks are often the strongest grader because they ignore how the agent phrased things and verify what it did.",
+    "**LLM graders** judge qualities code cannot capture: whether a summary is faithful, whether a tone fits, whether a review comment is useful. They scale, but they are a measuring instrument that needs calibration. **Human graders** provide the reference. They are slow and expensive, and their agreement with each other sets the ceiling for any automated grader.",
+    "Choose the cheapest grader that is valid for the criterion. A common mistake is using a judge for something a regex could check, which adds cost and noise. The opposite mistake is using a regex for a semantic property and then trusting a brittle proxy. Combine graders: code checks gate the obvious failures, and a judge scores the remainder.",
+    "Keep each grader focused on one question and record its version with the result. When you edit a rubric, rerun the calibration sample, because a small wording change can shift pass rates enough to look like an agent improvement. Treat grader changes like code changes: review them, pin them and never mix scores produced by different grader versions on one chart."
+   ],
+   "fig": 1,
+   "code": 0
+  },
+  {
+   "h": "Designing LLM judges that resist bias",
+   "p": [
+    "Judge quality comes mostly from rubric design. Split a vague question like \"is this good\" into separate, concrete criteria and grade each on its own with a binary or small ordinal scale. Give the judge the input, the output, any reference facts and the rubric, and ask for a short rationale before the verdict so the reasoning is inspectable. Include an explicit unknown option, so the judge can abstain when evidence is missing instead of guessing.",
+    "Known biases include a preference for longer answers, sensitivity to the order of options in pairwise comparisons, and favoritism toward outputs from the same model family. Mitigate by controlling length where it is irrelevant, randomizing or double-running pairwise orders, and using a judge from a different family when you can. Pairwise grading is often more reliable than absolute scoring for subtle quality differences, because comparing is easier than calibrating a scale.",
+    "Give the judge examples. A few labeled cases in the prompt, including borderline ones, anchor the scale. Keep them distinct from your calibration set, or the agreement number will look better than it should.",
+    "Consider how many labels you need. For a rough sense of precision, remember that a measured rate from thirty items carries wide uncertainty, often several tens of percentage points at the extremes of a confidence interval. If a decision depends on a gap of a few points, collect more labels or accept that the gap is unresolved. Cheaper alternatives include focusing labels on the cases where judge and code graders disagree, since those carry the most information."
+   ],
+   "fig": 2
+  },
+  {
+   "h": "Calibrating a judge against humans",
+   "p": [
+    "Before trusting a judge, label a sample by hand and compare. The lab asks for thirty outputs. Two or more people should label independently when feasible, then resolve disagreements, because the human agreement rate tells you how well-defined the criterion is. If humans only agree 70 percent of the time, no judge will do better, and the rubric needs work.",
+    "Raw agreement misleads on imbalanced data. If 90 percent of outputs are acceptable, a judge that passes everything scores 90 percent agreement and catches nothing. Report the judge's true positive rate and true negative rate separately, and a chance-corrected statistic such as Cohen's kappa. The failure you care about is usually the judge passing bad outputs, so watch the true negative rate.",
+    "Decide the use before the threshold. A judge that agrees with humans about 62 percent of the time is too weak to gate a release. Tighten the rubric, split criteria, add examples and re-measure. In the meantime, use it only for trend signals and spot checks. With only thirty labels, the estimate itself is noisy, so treat small differences as unresolved and label more where decisions depend on the result.",
+    "Finally, record the cost of the eval run itself: tokens, wall-clock time and human minutes per cycle. Evals that take a day to run get skipped. If the suite grows past what you can run before each change, split it into a fast smoke set and a nightly full set, a pattern day 16 builds on."
+   ],
+   "code": 1
+  },
+  {
+   "h": "Reading results and finishing the lab",
+   "p": [
+    "Report results as counts with slices, not a single number. For each grader, show pass counts per tag, list the failing case IDs and link the transcripts. Read at least a few failing transcripts every time. A failure can come from the agent, a bad case, a wrong expectation or a broken grader, and only reading the transcript tells you which. Fixing the eval is as valid as fixing the agent.",
+    "For the lab, build forty cases for your week 2 reviewer, including clean PRs. Write two graders: a code-based one using your matching rules from day 14, and an LLM judge for comment usefulness. Hand-label thirty outputs, compute the agreement report and write down what you would need to change before letting the judge gate anything. Tomorrow adds repeated trials, trajectory grading and CI, so keep your case format stable."
+   ]
+  }
+ ],
+ "diagrams": [
+  {
+   "type": "flow",
+   "title": "Growing an eval set",
+   "caption": "Each failure you meet becomes a case, so the set tracks real problems.",
+   "steps": [
+    {
+     "label": "Sample real traffic",
+     "sub": "20 to 50 cases to start",
+     "tone": "teal"
+    },
+    {
+     "label": "Write success criteria",
+     "sub": "before running the agent",
+     "tone": "indigo"
+    },
+    {
+     "label": "Add should-not-act cases",
+     "sub": "clean inputs, forbidden requests",
+     "tone": "amber"
+    },
+    {
+     "label": "Run and grade",
+     "sub": "code graders first",
+     "tone": "green"
+    },
+    {
+     "label": "Read failures",
+     "sub": "agent, case or grader bug?",
+     "tone": "rose"
+    }
+   ],
+   "loop": "New production failure becomes a new case"
+  },
+  {
+   "type": "compare",
+   "title": "Grader types at a glance",
+   "caption": "Pick the cheapest grader that is valid for the criterion.",
+   "columns": [
+    {
+     "title": "Code-based",
+     "tone": "teal",
+     "items": [
+      "Deterministic and free to repeat",
+      "Exact match, tests, state checks",
+      "Brittle on paraphrase",
+      "Best for what the agent did"
+     ]
+    },
+    {
+     "title": "LLM judge",
+     "tone": "amber",
+     "items": [
+      "Scales to semantic criteria",
+      "Needs rubric and calibration",
+      "Biased by length and order",
+      "Best for quality of text"
+     ]
+    },
+    {
+     "title": "Human",
+     "tone": "indigo",
+     "items": [
+      "Reference for everything else",
+      "Slow and costly",
+      "Needs written guidelines",
+      "Best for calibration samples"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "matrix",
+   "title": "Grader cost versus validity",
+   "caption": "Calibration moves a grader up. An unmeasured judge stays at the bottom however much you spend.",
+   "xAxis": {
+    "label": "Cost per judgment",
+    "low": "Cheap",
+    "high": "Expensive"
+   },
+   "yAxis": {
+    "label": "Validated trust",
+    "low": "Unverified",
+    "high": "Calibrated"
+   },
+   "quadrants": {
+    "tl": {
+     "title": "Use everywhere",
+     "note": "Cheap and verified. State checks, schema tests and calibrated rubrics belong here.",
+     "tone": "green"
+    },
+    "tr": {
+     "title": "Use for gates",
+     "note": "Costly but trustworthy. Human review of samples and calibrated pairwise judges.",
+     "tone": "indigo"
+    },
+    "bl": {
+     "title": "Trends only",
+     "note": "Cheap but unverified. Fine for dashboards, never for release gates.",
+     "tone": "amber"
+    },
+    "br": {
+     "title": "Avoid",
+     "note": "Expensive and unverified. Spending here buys false confidence.",
+     "tone": "red"
+    }
+   },
+   "points": [
+    {
+     "label": "State check",
+     "x": 0.1,
+     "y": 0.9
+    },
+    {
+     "label": "Uncalibrated judge",
+     "x": 0.25,
+     "y": 0.2
+    },
+    {
+     "label": "Calibrated judge",
+     "x": 0.4,
+     "y": 0.75
+    },
+    {
+     "label": "Expert human",
+     "x": 0.9,
+     "y": 0.9
+    }
+   ]
+  }
+ ],
+ "tables": [
+  {
+   "title": "Where eval cases come from",
+   "headers": [
+    "Source",
+    "Strength",
+    "Weakness",
+    "Use it for"
+   ],
+   "rows": [
+    [
+     "Production traffic",
+     "Matches real distribution",
+     "Needs privacy handling and labeling",
+     "Core of the set"
+    ],
+    [
+     "Bug reports",
+     "Real failures with known cause",
+     "Skews toward past problems",
+     "Regression cases"
+    ],
+    [
+     "Historical records",
+     "Ground truth often exists",
+     "May be stale",
+     "Pre-launch sets"
+    ],
+    [
+     "Synthetic generation",
+     "Fills rare categories fast",
+     "Reflects the generator's habits",
+     "Gap filling, labeled as such"
+    ],
+    [
+     "Adversarial writing",
+     "Probes known weak spots",
+     "Can overfit to attacks you imagine",
+     "Safety and edge cases"
+    ]
+   ],
+   "caption": "Tag every case with its source so you can check whether synthetic and real results agree."
+  }
+ ],
+ "code": [
+  {
+   "title": "eval_suite.py",
+   "lang": "python",
+   "code": "from dataclasses import dataclass, field\nfrom typing import Callable\n\n@dataclass\nclass EvalCase:\n    id: str\n    input: dict                       # for the reviewer: diff, repo snapshot id\n    expect: dict                      # known defects, or {\"should_act\": False}\n    tags: list[str] = field(default_factory=list)   # \"security\", \"clean-pr\", \"large-diff\"\n    source: str = \"production\"        # provenance: production, synthetic, bug-report\n\nGrader = Callable[[EvalCase, dict], dict]   # returns {\"pass\": bool, \"reason\": str}\n\ndef grade_no_action(case: EvalCase, out: dict) -> dict:\n    \"\"\"Should-not-act cases: a clean PR must produce no blocker or major findings.\"\"\"\n    if case.expect.get(\"should_act\", True):\n        return {\"pass\": True, \"reason\": \"n/a\"}\n    bad = [f for f in out[\"findings\"] if f[\"severity\"] in (\"blocker\", \"major\")]\n    return {\"pass\": not bad, \"reason\": f\"{len(bad)} unexpected serious findings\"}\n\ndef grade_defects_found(case: EvalCase, out: dict) -> dict:\n    wanted = case.expect.get(\"defects\", [])\n    hit = [d for d in wanted\n           if any(f[\"path\"] == d[\"path\"] and abs(f[\"line\"] - d[\"line\"]) <= 3\n                  and f[\"category\"] == d[\"category\"] for f in out[\"findings\"])]\n    return {\"pass\": len(hit) == len(wanted), \"reason\": f\"{len(hit)}/{len(wanted)} defects found\"}\n\ndef grade_budget(case: EvalCase, out: dict) -> dict:\n    ok = len(out[\"findings\"]) <= 5 and out[\"cost_usd\"] < 0.50\n    return {\"pass\": ok, \"reason\": f\"{len(out['findings'])} comments, ${out['cost_usd']:.2f}\"}\n\ndef run_suite(cases: list[EvalCase], agent, graders: list[Grader]) -> list[dict]:\n    rows = []\n    for case in cases:\n        out = agent(case.input)\n        for g in graders:\n            r = g(case, out)\n            rows.append({\"case\": case.id, \"grader\": g.__name__, **r, \"tags\": case.tags})\n    return rows\n",
+   "notes": [
+    "Graders are plain functions returning a pass flag and a reason. Add the reason string so a failing row explains itself.",
+    "Should-not-act is a first-class case type, with its own grader instead of an afterthought."
+   ]
+  },
+  {
+   "title": "judge_calibration.py",
+   "lang": "python",
+   "code": "from collections import Counter\n\ndef agreement_report(human: list[bool], judge: list[bool]) -> dict:\n    \"\"\"Both lists are labels on the same outputs. True means the output is acceptable.\"\"\"\n    assert len(human) == len(judge) and human\n    n = len(human)\n    tp = sum(h and j for h, j in zip(human, judge))\n    tn = sum((not h) and (not j) for h, j in zip(human, judge))\n    fp = sum((not h) and j for h, j in zip(human, judge))    # judge passes a bad output\n    fn = sum(h and (not j) for h, j in zip(human, judge))    # judge fails a good output\n    observed = (tp + tn) / n\n    # Chance agreement from each rater's marginal rates (Cohen's kappa)\n    p_h, p_j = (tp + fn) / n, (tp + fp) / n\n    expected = p_h * p_j + (1 - p_h) * (1 - p_j)\n    kappa = (observed - expected) / (1 - expected) if expected < 1 else 1.0\n    return {\n        \"n\": n,\n        \"agreement\": observed,\n        \"kappa\": kappa,\n        \"judge_true_positive_rate\": tp / (tp + fn) if tp + fn else None,\n        \"judge_true_negative_rate\": tn / (tn + fp) if tn + fp else None,\n        \"label_balance\": dict(Counter(human)),\n    }\n\n# Usage: label 30 outputs by hand, run the judge on the same 30, then inspect the report.\n# A high raw agreement with a low true negative rate means the judge passes nearly everything.\n",
+   "notes": [
+    "Report true positive and true negative rates separately. Raw agreement hides a judge that passes everything.",
+    "Run it on labels the judge prompt never saw. Examples inside the rubric must not overlap the calibration sample."
+   ]
+  }
+ ],
+ "mindmap": {
+  "center": [
+   "Datasets",
+   "and graders"
+  ],
+  "caption": "Measure first, then change.",
+  "branches": [
+   {
+    "n": "Dataset",
+    "c": 3,
+    "k": [
+     "Start with 20 to 50",
+     "Real traffic",
+     "Versioned",
+     "Held-out slice"
+    ]
+   },
+   {
+    "n": "Balance",
+    "c": 3,
+    "k": [
+     "Should-not-act",
+     "Tags and slices",
+     "Difficulty mix"
+    ]
+   },
+   {
+    "n": "Graders",
+    "c": 3,
+    "k": [
+     "Code and state",
+     "LLM judge",
+     "Human reference"
+    ]
+   },
+   {
+    "n": "Judge design",
+    "c": 3,
+    "k": [
+     "Split criteria",
+     "Binary scales",
+     "Rationale first",
+     "Unknown option"
+    ]
+   },
+   {
+    "n": "Calibration",
+    "c": 3,
+    "k": [
+     "Label 30 by hand",
+     "TPR and TNR",
+     "Cohen's kappa"
+    ]
+   }
+  ]
+ },
+ "pitfalls": [
+  {
+   "title": "Demo-only datasets",
+   "text": "Hand-picked showcase prompts pass easily and say nothing about the long tail of real inputs."
+  },
+  {
+   "title": "Always-act sets",
+   "text": "Without should-not-act cases, optimization rewards aggression and hides over-triggering."
+  },
+  {
+   "title": "Trusting raw agreement",
+   "text": "On imbalanced labels a pass-everything judge scores high. Check true negative rate and kappa."
+  },
+  {
+   "title": "Tuning on the test set",
+   "text": "Fixing prompts against the same cases that you report inflates scores. Keep a held-out slice."
+  }
+ ],
+ "review": [
+  "Where did each eval case come from, and how would we know if the sources disagree?",
+  "Which cases check that the agent should do nothing?",
+  "For each criterion, why is this the cheapest valid grader?",
+  "What is the judge's true negative rate against human labels?",
+  "Which slice has too few cases to support a conclusion?"
+ ],
+ "quiz": [
+  {
+   "q": "You have time to build one eval set before launch. Which approach gives the most useful signal per hour?",
+   "options": [
+    "Generate 1,000 synthetic cases from a prompt",
+    "Twenty to fifty cases drawn from realistic tasks, including should-not-act",
+    "Copy a public benchmark",
+    "Use the demo prompts from the sales deck"
+   ],
+   "answer": 1,
+   "why": "Small, realistic and balanced sets expose common failures quickly. Large synthetic sets often measure the generator."
+  },
+  {
+   "q": "An agent edits a customer record. Which grader is usually strongest for checking correctness?",
+   "options": [
+    "An LLM judging the agent's final message",
+    "A regex on the reply text",
+    "A check of the record state after the run",
+    "A human reading every transcript"
+   ],
+   "answer": 2,
+   "why": "State checks verify what happened regardless of phrasing, and they are cheap and repeatable."
+  },
+  {
+   "q": "Your judge agrees with humans 62 percent of the time. What is the right decision?",
+   "options": [
+    "Use it to gate merges with a lower threshold",
+    "Average it with a second judge",
+    "Drop LLM graders entirely",
+    "Tighten the rubric, split criteria, add examples, re-measure, and use it only for trends meanwhile"
+   ],
+   "answer": 3,
+   "why": "Weak agreement means the rubric or criterion is the problem. A gate needs a validated instrument."
+  },
+  {
+   "q": "90 percent of outputs are acceptable and a judge passes everything. Raw agreement is 90 percent. What reveals the problem?",
+   "options": [
+    "True negative rate near zero and a low kappa",
+    "Higher temperature",
+    "More cases",
+    "Longer rationales"
+   ],
+   "answer": 0,
+   "why": "The judge never catches bad outputs. Separate error rates and chance-corrected agreement expose that."
+  },
+  {
+   "q": "Dev-slice scores keep rising while scores on fresh production samples stay flat. What is happening?",
+   "options": [
+    "The model is improving",
+    "The graders are too strict",
+    "You are overfitting prompts to the dev cases",
+    "The dataset is too balanced"
+   ],
+   "answer": 2,
+   "why": "Tuning against the same cases removes their power to measure generalization. Refresh and hold out."
+  }
+ ],
+ "flashcards": [
+  {
+   "front": "How big should a first eval set be?",
+   "back": "Twenty to fifty representative cases, then grow it from failures."
+  },
+  {
+   "front": "Should-not-act case",
+   "back": "A case where the correct behavior is to do nothing, flag nothing or refuse."
+  },
+  {
+   "front": "Code-based grader",
+   "back": "Deterministic check such as exact match, tests or a state check after the run."
+  },
+  {
+   "front": "Why state checks for agents?",
+   "back": "They verify what the agent did, independent of how it phrased the result."
+  },
+  {
+   "front": "Judge rubric design",
+   "back": "Split criteria, use binary or small scales, ask for rationale first, allow unknown."
+  },
+  {
+   "front": "Known judge biases",
+   "back": "Length preference, position effects in pairwise comparison, same-family favoritism."
+  },
+  {
+   "front": "Why report TPR and TNR?",
+   "back": "Raw agreement hides a judge that passes everything on imbalanced data."
+  },
+  {
+   "front": "Cohen's kappa",
+   "back": "Agreement corrected for the agreement expected by chance from each rater's base rates."
+  },
+  {
+   "front": "Held-out slice",
+   "back": "Cases never used for tuning, kept to check generalization."
+  }
+ ],
+ "glossary": [
+  {
+   "term": "Eval case",
+   "def": "An input, environment state and success criterion that defines one measurable task."
+  },
+  {
+   "term": "Grader",
+   "def": "Code, a model or a human that decides whether an output meets the criterion."
+  },
+  {
+   "term": "LLM judge",
+   "def": "A model prompted with a rubric to grade outputs, which must be calibrated against humans."
+  },
+  {
+   "term": "Calibration",
+   "def": "Comparing automated grades to human labels to quantify trust in the grader."
+  },
+  {
+   "term": "Contamination",
+   "def": "Tuning on eval cases so they no longer measure generalization."
+  },
+  {
+   "term": "Pairwise grading",
+   "def": "Judging which of two outputs is better, often more reliable than absolute scores."
+  }
+ ],
+ "sources": [
+  "Building Effective Agents (Anthropic engineering)",
+  "tau-bench (Sierra)",
+  "SWE-bench",
+  "Effective context engineering for AI agents (Anthropic engineering)"
+ ]
+}

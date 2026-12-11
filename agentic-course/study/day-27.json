@@ -1,0 +1,512 @@
+{
+ "day": 27,
+ "title": "Use case: deep research and knowledge work",
+ "hook": "A research agent delivered a polished market brief with forty citations. A reviewer opened ten of them: three pages did not exist in the form described, and two said the opposite. The prose was flawless and the evidence was hollow.",
+ "sections": [
+  {
+   "h": "Why deep research is its own problem",
+   "p": [
+    "Deep research looks like a search task with a long answer, and that framing is what makes first builds fail. The output is a document that a person will act on, usually without rereading the sources. That moves the quality bar from fluency to **claim support**: does each statement in the brief follow from evidence the system actually retrieved? A model can write a convincing brief from weak or missing evidence, so fluency tells you nothing about quality.",
+    "The task shape also differs from the agents you built earlier. The path is unknown, the number of tool calls is large, the work parallelizes naturally, and the result is hard to verify with code. That last property is why the biggest risk, stated in today's quiz question, is confident synthesis from weak sources. The rest of the day treats that risk as the organizing constraint: every architectural choice either improves the evidence or lets you measure it.",
+    "Anthropic's engineering write-up on its multi-agent research system is the best public reference for the architecture. Read it with a skeptical eye for what it measures, because the interesting lessons concern effort control and evaluation, not the diagram."
+   ]
+  },
+  {
+   "h": "Lead plus parallel searchers",
+   "p": [
+    "The standard architecture has a **lead agent** that interprets the question, writes a plan and spawns several **searcher subagents**, each with a narrow goal and a fresh context. Searchers run in parallel, return compact notes, and the lead synthesizes. This is orchestrator-workers from day 9 and delegation contracts from day 12, applied to a task where breadth dominates.",
+    "Parallel searchers help for three reasons. Wall-clock time drops because independent branches run at once. Each searcher's context stays small, so a long reading session in one branch does not crowd out another (day 4). And separate contexts reduce anchoring: a searcher that has not seen the lead's hypothesis is less likely to look only for confirming pages. The cost is tokens. Multi-agent runs typically consume several times the tokens of a single chat turn as a rule of thumb, so the approach only pays off when the question is valuable enough and breadth actually helps.",
+    "The delegation contract carries the quality. A bad instruction such as 'research competitor pricing' produces duplicated work and gaps. A good one states the objective, the output format, which tools to use, the boundary against sibling tasks, and a stop condition. Searchers that cannot tell when they are done keep searching, so give each a call budget and a definition of enough."
+   ],
+   "bullets": [
+    "**Objective:** the one question this searcher answers, with the sibling tasks named so it avoids overlap",
+    "**Output format:** notes with claim, verbatim quote, URL, date and a confidence tag",
+    "**Tools and limits:** which search and fetch tools, the call cap, and what to do when a page is blocked",
+    "**Stop rule:** the evidence that counts as enough, or the signal to report a gap instead of guessing",
+    "**Escalation:** when to return early because the premise of the task looks wrong"
+   ],
+   "fig": 0
+  },
+  {
+   "h": "Planning and effort scaling",
+   "p": [
+    "Agents are poor at judging how hard a question is, so encode effort in the system. Have the lead classify the question first and attach budgets: a fact lookup gets one searcher and a handful of calls, a comparison gets a few searchers, an open-ended landscape question gets many. Without explicit scaling rules, models over-invest in easy questions and under-invest in hard ones, and your cost per brief becomes unpredictable.",
+    "Prefer **breadth first, then narrow**. Early queries should be short and broad, so the agent learns what the landscape contains before it commits. Agents often start with long, over-specific queries that return little, then flounder. A planning step that says 'survey first, then drill into the two most relevant areas' fixes this cheaply. Record the plan in a note store outside the context window, so a long run can recover it after compaction or a restart.",
+    "Know when to stop. Diminishing returns show up as new searches that return pages already seen, or notes that restate existing claims. Track the **marginal new-claim rate** per searcher and stop when it falls near zero. That signal is more honest than a fixed step count, and it feeds your cost reporting on day 21."
+   ],
+   "fig": 1
+  },
+  {
+   "h": "Source quality is a pipeline stage",
+   "p": [
+    "Search engines rank by relevance and popularity, which only loosely tracks reliability. SEO-optimized aggregators often outrank primary sources, and models tend to prefer a fluent summary over a dry original. Treat source quality as an explicit stage between retrieval and notes. Score each page on **authority** (who produced it and with what accountability), **independence** (is it a restatement of another source), **recency** (is the date appropriate for the claim) and **directness** (does it contain the evidence or only discuss it).",
+    "Independence is the dimension teams forget. Ten articles that all quote one press release are one source. Have the note store record the origin of each claim and count distinct origins when you decide whether a claim is corroborated. For high-stakes claims, require two independent origins or flag the claim as single-sourced in the brief.",
+    "Fetch the page rather than trusting the search snippet. Snippets are truncated, can be stale and are the cheapest place for an injection payload to hide. Everything fetched is untrusted data under the rules from day 19: it can inform the notes but must never change the agent's instructions or tool permissions."
+   ],
+   "fig": 2,
+   "callout": {
+    "kind": "warn",
+    "text": "A research agent reads attacker-controllable pages and writes to a report. Give searchers read-only tools and no access to private data, so a hostile page cannot combine reading, secrets and an outbound channel."
+   }
+  },
+  {
+   "h": "Synthesis with claim-level citations",
+   "p": [
+    "Citations at the end of a paragraph are not enough. Require **claim-level** citations: each factual sentence links to a note id, and each note holds the source URL, retrieval date and a verbatim quote. The lead should write only from notes. If the synthesis step can open the web itself, it will quietly add facts from model memory and attach a nearby citation.",
+    "Run a separate verification pass after drafting. Extract every claim, look up its cited notes, and have a grader judge whether the quote supports the claim as **supported**, **partial** or **unsupported**, with uncited claims counted separately. The result is your **claim support rate**, the headline metric for this day's lab. Use a different model or at least a different prompt from the writer, since a model grades its own work too generously.",
+    "Coverage is the second metric. Write the list of facts a good brief must contain before you run the system, from an expert or from a reference brief, and measure what fraction appears. Support without coverage rewards cautious briefs that say little. Coverage without support rewards confident fabrication. Report both."
+   ],
+   "table": 0,
+   "code": 1
+  },
+  {
+   "h": "Handling conflict, gaps and long runs",
+   "p": [
+    "Real sources disagree. A system that averages them or picks the first it found produces false certainty. Add a **contradiction pass** (today's stretch goal): cluster notes by topic, flag pairs whose claims conflict, and have the brief state the disagreement, the likely reason (different dates, definitions or methodologies) and which side has stronger evidence. A brief that says 'sources conflict on X' is more useful than one that quietly picks.",
+    "Admit gaps. Instruct the lead to list questions the evidence could not answer, and reward that behavior in the rubric. Otherwise the pressure to deliver a complete document pushes the model to fill holes with plausible text.",
+    "Long runs fail in mundane ways, so checkpoint after every searcher returns and persist notes and the plan (day 18). A run that dies at minute twenty should resume from saved notes, not restart. Cap total tokens and wall-clock time, return a partial brief with an honest status if a cap trips, and log every query, fetch and decision to a trace so a reviewer can follow how a claim got into the report."
+   ],
+   "code": 0
+  },
+  {
+   "h": "Preparing the lab: ten briefs and a rubric",
+   "p": [
+    "The lab asks for a two-page brief on a market question and a claim-support score over ten briefs. Choose ten questions that vary in difficulty and domain, include at least two with known disagreement in the literature, and write the coverage reference list for each before you run anything. Writing the reference after seeing output biases it toward whatever your system happened to find.",
+    "Grade in two layers. The automated verifier scores every claim, and you hand-label a sample of at least thirty claims across briefs to measure the verifier itself. If the grader and your labels disagree often, fix the grader prompt before you trust any number. Record agreement as a number you can report, because a claim support score from an uncalibrated grader is a guess with a decimal point.",
+    "Read the traces for your worst two briefs end to end. Typical findings are a searcher that stopped after one weak page, a note whose quote does not contain the claim, a lead that dropped a conflicting note during synthesis, and a fetch that returned a login wall the agent treated as content. Each finding maps to a fix in a specific stage, which is the advantage of building research as a pipeline with inspectable artifacts.",
+    "Finally, set a budget. Record tokens, tool calls and wall-clock time per brief, and report cost per supported claim rather than cost per brief. A cheaper system that supports fewer claims has not improved anything. That framing also prepares the cost conversation on day 21 and the capstone budget on day 29."
+   ]
+  }
+ ],
+ "diagrams": [
+  {
+   "type": "sequence",
+   "title": "Lead and parallel searchers",
+   "caption": "The lead plans and delegates with contracts. Searchers return notes with quotes. Only the lead writes, and only from notes.",
+   "actors": [
+    "User",
+    "Lead",
+    "Searchers",
+    "Verifier"
+   ],
+   "messages": [
+    {
+     "from": "User",
+     "to": "Lead",
+     "text": "Market question"
+    },
+    {
+     "from": "Lead",
+     "to": "Lead",
+     "text": "Classify effort, write plan",
+     "dashed": true
+    },
+    {
+     "from": "Lead",
+     "to": "Searchers",
+     "text": "Spawn with goal, format, stop rule"
+    },
+    {
+     "from": "Searchers",
+     "to": "Searchers",
+     "text": "Search broad, then narrow",
+     "dashed": true
+    },
+    {
+     "from": "Searchers",
+     "to": "Lead",
+     "text": "Notes: claim, quote, URL, date"
+    },
+    {
+     "from": "Lead",
+     "to": "Lead",
+     "text": "Draft from notes only",
+     "dashed": true
+    },
+    {
+     "from": "Lead",
+     "to": "Verifier",
+     "text": "Draft plus note store"
+    },
+    {
+     "from": "Verifier",
+     "to": "Lead",
+     "text": "Per-claim verdicts",
+     "dashed": true
+    },
+    {
+     "from": "Lead",
+     "to": "User",
+     "text": "Brief with gaps stated"
+    }
+   ]
+  },
+  {
+   "type": "decision",
+   "title": "Choosing effort for a question",
+   "caption": "Encode effort rules in the lead's prompt and in code budgets. The model alone tends to misjudge difficulty.",
+   "root": {
+    "q": "Is the answer one findable fact?",
+    "yes": {
+     "a": "One searcher, about 5 calls",
+     "sub": "Single source plus a check",
+     "tone": "green"
+    },
+    "no": {
+     "q": "Do sub-questions depend on each other?",
+     "yes": {
+      "a": "Sequential plan, 1 to 2 workers",
+      "sub": "Later steps need earlier findings",
+      "tone": "amber"
+     },
+     "no": {
+      "q": "Is the landscape wide or contested?",
+      "yes": {
+       "a": "Many searchers plus contradiction pass",
+       "sub": "High budget, high review",
+       "tone": "rose"
+      },
+      "no": {
+       "a": "3 to 4 parallel searchers",
+       "sub": "Compare, then synthesize",
+       "tone": "indigo"
+      }
+     }
+    }
+   }
+  },
+  {
+   "type": "matrix",
+   "title": "Scoring a source",
+   "caption": "Weight authority and independence together. A single authoritative origin repeated ten times still counts once.",
+   "xAxis": {
+    "label": "Independence",
+    "low": "Restates others",
+    "high": "Original evidence"
+   },
+   "yAxis": {
+    "label": "Authority",
+    "low": "Anonymous",
+    "high": "Accountable"
+   },
+   "quadrants": {
+    "tl": {
+     "title": "Authoritative echo",
+     "note": "Reputable outlet repeating a primary source. Useful for context, count with the original.",
+     "tone": "amber"
+    },
+    "tr": {
+     "title": "Primary and accountable",
+     "note": "Filings, papers, official data, first-hand reports. Cite these first.",
+     "tone": "green"
+    },
+    "bl": {
+     "title": "Noise",
+     "note": "Aggregators and anonymous reposts. Exclude or use only as leads.",
+     "tone": "red"
+    },
+    "br": {
+     "title": "Original but unverified",
+     "note": "Forum posts or personal blogs with first-hand claims. Corroborate before relying.",
+     "tone": "indigo"
+    }
+   },
+   "points": [
+    {
+     "label": "Regulatory filing",
+     "x": 0.9,
+     "y": 0.9
+    },
+    {
+     "label": "News recap",
+     "x": 0.2,
+     "y": 0.7
+    },
+    {
+     "label": "SEO listicle",
+     "x": 0.1,
+     "y": 0.15
+    },
+    {
+     "label": "Practitioner blog",
+     "x": 0.8,
+     "y": 0.35
+    }
+   ]
+  }
+ ],
+ "tables": [
+  {
+   "title": "Research quality metrics",
+   "headers": [
+    "Metric",
+    "What it catches",
+    "How to compute",
+    "Blind spot"
+   ],
+   "rows": [
+    [
+     "Claim support rate",
+     "Fabrication, misread sources",
+     "Supported claims over extracted claims",
+     "Says nothing about what is missing"
+    ],
+    [
+     "Coverage",
+     "Cautious, thin briefs",
+     "Reference facts present over reference facts listed",
+     "Needs a trusted reference list"
+    ],
+    [
+     "Source independence",
+     "Echo-chamber corroboration",
+     "Distinct origins per key claim",
+     "Hard to detect syndicated copy"
+    ],
+    [
+     "Citation validity",
+     "Dead or wrong links",
+     "Fetch each cited note and compare quote",
+     "Cannot judge the quote's relevance"
+    ],
+    [
+     "Cost per brief",
+     "Runaway breadth",
+     "Tokens and tool calls per run",
+     "Cheap and wrong still looks good"
+    ]
+   ],
+   "caption": "Track all five. Optimizing one alone has a predictable failure."
+  }
+ ],
+ "code": [
+  {
+   "title": "lead_and_searchers.py",
+   "lang": "python",
+   "code": "import json\nfrom concurrent.futures import ThreadPoolExecutor\n\ndef call_model(messages, tools=None):\n    \"\"\"Wraps your provider SDK. Returns the assistant text.\"\"\"\n    raise NotImplementedError\n\ndef plan(question):\n    out = call_model([{\"role\": \"user\", \"content\":\n        \"Split this question into 3 to 6 independent sub-questions. \"\n        \"Return JSON: {\\\"effort\\\": \\\"simple|moderate|complex\\\", \"\n        \"\\\"subtasks\\\": [{\\\"goal\\\": str, \\\"must_find\\\": str, \\\"stop_when\\\": str}]}\\n\" + question}])\n    return json.loads(out)\n\nBUDGET = {\"simple\": 1, \"moderate\": 3, \"complex\": 6}\n\ndef search_worker(task, search, fetch, max_calls=8):\n    notes, calls = [], 0\n    while calls < max_calls:\n        hits = search(task[\"goal\"], notes)\n        for h in hits[:3]:\n            calls += 1\n            page = fetch(h[\"url\"])\n            notes.append({\"url\": h[\"url\"], \"date\": page.get(\"date\"),\n                          \"quote\": page[\"best_quote\"], \"claim\": page[\"claim\"]})\n        if len(notes) >= 3:\n            break\n    return {\"task\": task[\"goal\"], \"notes\": notes, \"calls\": calls}\n\ndef run(question, search, fetch):\n    p = plan(question)\n    tasks = p[\"subtasks\"][: BUDGET[p[\"effort\"]] + 1]\n    with ThreadPoolExecutor(max_workers=len(tasks)) as pool:\n        results = list(pool.map(lambda t: search_worker(t, search, fetch), tasks))\n    return results  # the lead synthesizes from notes only, never from raw pages\n",
+   "notes": [
+    "call_model is a stand-in for your provider SDK. search and fetch are functions you supply.",
+    "Each searcher has its own call budget and returns notes with a verbatim quote, so the lead never sees raw pages.",
+    "The effort label caps the number of parallel tasks. Tune BUDGET with cost data from your own runs."
+   ]
+  },
+  {
+   "title": "claim_support.py",
+   "lang": "python",
+   "code": "import json\n\ndef call_model(messages, tools=None):\n    \"\"\"Wraps your provider SDK. Returns the assistant text.\"\"\"\n    raise NotImplementedError\n\ndef extract_claims(draft):\n    out = call_model([{\"role\": \"user\", \"content\":\n        \"List every factual claim in this brief as JSON \"\n        \"[{\\\"id\\\": int, \\\"text\\\": str, \\\"cites\\\": [str]}]. Skip opinions.\\n\" + draft}])\n    return json.loads(out)\n\ndef verify(claim, notes_by_url):\n    sources = [notes_by_url[u] for u in claim[\"cites\"] if u in notes_by_url]\n    if not sources:\n        return {\"id\": claim[\"id\"], \"verdict\": \"uncited\"}\n    prompt = (\"Claim: \" + claim[\"text\"] + \"\\nEvidence quotes:\\n\" +\n              \"\\n\".join(s[\"quote\"] for s in sources) +\n              \"\\nAnswer with one word: supported, partial, or unsupported.\")\n    return {\"id\": claim[\"id\"], \"verdict\": call_model([{\"role\": \"user\", \"content\": prompt}]).strip().lower()}\n\ndef support_rate(draft, notes):\n    by_url = {n[\"url\"]: n for n in notes}\n    verdicts = [verify(c, by_url) for c in extract_claims(draft)]\n    ok = sum(v[\"verdict\"] == \"supported\" for v in verdicts)\n    return ok / max(1, len(verdicts)), verdicts\n",
+   "notes": [
+    "Extraction and verification are separate calls so the grader sees only the claim and its quotes.",
+    "Uncited claims get their own verdict, which keeps them from hiding inside the unsupported bucket.",
+    "Calibrate the grader against 20 or more claims you labeled by hand before trusting the rate."
+   ]
+  }
+ ],
+ "mindmap": {
+  "center": [
+   "Deep",
+   "research"
+  ],
+  "caption": "Evidence quality drives everything else.",
+  "branches": [
+   {
+    "n": "Architecture",
+    "c": 4,
+    "k": [
+     "Lead agent",
+     "Parallel searchers",
+     "Note store",
+     "Effort budgets"
+    ]
+   },
+   {
+    "n": "Sources",
+    "c": 4,
+    "k": [
+     "Authority",
+     "Independence",
+     "Recency",
+     "Direct evidence"
+    ]
+   },
+   {
+    "n": "Synthesis",
+    "c": 4,
+    "k": [
+     "Notes only",
+     "Claim citations",
+     "Stated gaps",
+     "Contradictions"
+    ]
+   },
+   {
+    "n": "Evaluation",
+    "c": 4,
+    "k": [
+     "Support rate",
+     "Coverage",
+     "Citation validity",
+     "Cost per brief"
+    ]
+   },
+   {
+    "n": "Operations",
+    "c": 4,
+    "k": [
+     "Checkpoints",
+     "Token caps",
+     "Traces",
+     "Injection defense"
+    ]
+   }
+  ]
+ },
+ "pitfalls": [
+  {
+   "title": "Citations as decoration",
+   "text": "The model attaches a nearby URL to a claim from memory. Require verbatim quotes in notes and verify each claim against its quote."
+  },
+  {
+   "title": "Counting echoes as corroboration",
+   "text": "Ten pages restating one release are one source. Track claim origin and count distinct origins."
+  },
+  {
+   "title": "Fixed effort for every question",
+   "text": "Easy questions burn budget and hard ones get shallow answers. Classify effort first and attach explicit budgets."
+  },
+  {
+   "title": "Grading with the writer",
+   "text": "A model rates its own brief generously. Use a different prompt or model for verification and calibrate it on hand-labeled claims."
+  }
+ ],
+ "review": [
+  "Which parts of your research system are workflow and which are agent, and what evidence justifies the agent parts?",
+  "How does your system decide that a claim is corroborated, and what happens when two sources share an origin?",
+  "What would a hostile web page need to do to change your lead's behavior, and which control stops it?",
+  "How would you build the coverage reference list for a market you do not know well?",
+  "If the support rate is 80 percent, what do you do next: tune the writer, the searchers or the verifier, and how do you decide?"
+ ],
+ "quiz": [
+  {
+   "q": "Your briefs read well but reviewers find unsupported claims. Which change most directly addresses the cause?",
+   "options": [
+    "Use a larger model for the writer",
+    "Add more searchers to widen coverage",
+    "Ask the writer to add more citations",
+    "Restrict the writer to notes holding verbatim quotes, then verify each claim against them"
+   ],
+   "answer": 3,
+   "why": "Unsupported claims come from writing beyond the evidence. Forcing the writer onto quoted notes and verifying per claim closes that gap. More citations or a bigger model can increase fluent fabrication."
+  },
+  {
+   "q": "Why give each searcher a separate context instead of one long conversation?",
+   "options": [
+    "It guarantees lower total token cost",
+    "It keeps contexts small, runs branches in parallel and reduces anchoring on the lead's hypothesis",
+    "It removes the need for a delegation contract",
+    "It stops prompt injection entirely"
+   ],
+   "answer": 1,
+   "why": "Separate contexts help time, context hygiene and independence, but multi-agent runs usually cost more tokens overall, and injection still needs its own defenses."
+  },
+  {
+   "q": "Five articles support a key claim, and all quote the same press release. How should the brief treat it?",
+   "options": [
+    "Single-sourced, cite the origin and say so",
+    "Strongly corroborated by five sources",
+    "Unsupported, drop it",
+    "Corroborated if the articles are recent"
+   ],
+   "answer": 0,
+   "why": "Independence matters. Five restatements of one origin are one source, so the brief should be transparent about that."
+  },
+  {
+   "q": "A user asks a simple factual question and your system launches six searchers. What is the likeliest root cause?",
+   "options": [
+    "Search tool latency",
+    "The verifier is too strict",
+    "No effort classification or budget rule in the lead",
+    "Notes are too long"
+   ],
+   "answer": 2,
+   "why": "Models misjudge difficulty without explicit scaling rules. Classify effort and enforce budgets in code."
+  },
+  {
+   "q": "Your support rate is 95 percent but experts say the brief misses key facts. Which metric would have shown this?",
+   "options": [
+    "Citation validity",
+    "Cost per brief",
+    "Coverage against a reference fact list",
+    "Source independence"
+   ],
+   "answer": 2,
+   "why": "A cautious brief with few claims can be well supported and still thin. Coverage against a pre-written reference list measures what is missing."
+  }
+ ],
+ "flashcards": [
+  {
+   "front": "Claim support rate",
+   "back": "Share of extracted claims whose cited quotes support them, judged by a grader. Report uncited claims separately."
+  },
+  {
+   "front": "Why breadth first, then narrow?",
+   "back": "Short broad queries reveal the landscape. Over-specific opening queries return little and send the agent in circles."
+  },
+  {
+   "front": "What belongs in a note?",
+   "back": "Claim, verbatim quote, URL, retrieval date and origin. Enough for the verifier to check it without the page."
+  },
+  {
+   "front": "Effort scaling",
+   "back": "Classify question difficulty and attach budgets for searchers and calls, because models misjudge it."
+  },
+  {
+   "front": "Four source scores",
+   "back": "Authority, independence, recency and directness."
+  },
+  {
+   "front": "Why must the lead write only from notes?",
+   "back": "Open web access at synthesis lets model memory leak in with borrowed citations."
+  },
+  {
+   "front": "Marginal new-claim rate",
+   "back": "New distinct claims per additional search. Near zero means stop."
+  },
+  {
+   "front": "Contradiction pass",
+   "back": "Cluster notes, flag conflicting claims, and report the disagreement with likely cause."
+  },
+  {
+   "front": "Coverage",
+   "back": "Fraction of a pre-written reference fact list that appears in the brief. Guards against thin, cautious output."
+  }
+ ],
+ "glossary": [
+  {
+   "term": "Searcher subagent",
+   "def": "A worker with a narrow goal, fresh context and call budget that returns notes to the lead."
+  },
+  {
+   "term": "Note store",
+   "def": "Persistent record of plan and notes outside the context window, used for synthesis, resumption and audit."
+  },
+  {
+   "term": "Independence",
+   "def": "Whether a source provides its own evidence or restates another source."
+  },
+  {
+   "term": "Claim-level citation",
+   "def": "A link from each factual sentence to a specific note and quote, not a paragraph-level reference."
+  },
+  {
+   "term": "Single-sourced",
+   "def": "A claim with only one independent origin, flagged in the brief."
+  }
+ ],
+ "sources": [
+  "How we built our multi-agent research system (Anthropic engineering)",
+  "Building Effective Agents (Anthropic engineering)",
+  "Effective context engineering for AI agents (Anthropic engineering)",
+  "OWASP Top 10 for LLM Applications",
+  "Simon Willison's writing on prompt injection and the lethal trifecta"
+ ]
+}

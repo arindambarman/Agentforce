@@ -1,0 +1,452 @@
+{
+ "day": 3,
+ "title": "The agent loop from scratch",
+ "hook": "A framework upgrade changed how parallel tool results were ordered, and an agent that had worked for months began answering from the wrong lookup. Nobody on the team could read the loop that had been hiding inside the library.",
+ "sections": [
+  {
+   "h": "Why write the loop yourself",
+   "p": [
+    "The agent loop is about forty lines of code. Frameworks wrap it in graphs, callbacks and state objects, and those abstractions are worth using once you know what they hide. Until then, a bug in the loop looks like a bug in the model, and you will spend days tuning prompts to fix a harness problem. Writing it once, raw, gives you a model of the machine that makes every later framework legible and every later incident shorter.",
+    "The loop has one invariant worth stating up front: the **message list is the only state**. The model has no memory between calls. Everything it knows about what happened is in the messages you send, so the loop is really a controlled way of appending to that list and deciding when to stop. If you can print the list at any turn, you can reproduce any behavior. If you cannot, you cannot debug.",
+    "Today's lab asks for the loop in your language of choice, three tools (search, read file, calculator) and a spend guard that aborts and logs why. Keep it under one hundred lines with tests. Those tests are the deliverable that matters, because they let you refactor the harness later without fear."
+   ]
+  },
+  {
+   "h": "The loop, step by step",
+   "p": [
+    "Each iteration does five things. Send the messages and tool definitions to the model. Read the response and append the assistant message to the list **exactly as returned**, including any tool call blocks. Check why generation stopped. If the model asked for tools, execute each one and append the results as a single user-role message. Then go around again. If the model stopped because it finished its turn, return the text.",
+    "The stop reason is the control signal. Providers expose a field that distinguishes a normal end of turn from a tool request, from hitting the output token limit, from a stop sequence, or from a refusal. Branch on that field, not on whether the text looks final. A response cut off by the output limit mid tool call is a classic source of corrupted runs: the arguments are truncated, the call is invalid, and a naive loop executes garbage. Treat the output limit as an error state with its own handling, such as raising the limit or asking the model to continue.",
+    "Notice what the model does not do. It never runs a tool. It emits a structured request, your code decides whether to honor it, runs it, and reports the outcome. That gap is where all your safety lives: permission checks, argument validation, rate limits, logging and approval gates all sit between the request and the execution."
+   ],
+   "fig": 0,
+   "code": 0
+  },
+  {
+   "h": "Tool results and the pairing rule",
+   "p": [
+    "Every tool call the model emits carries an identifier, and every result you send back must reference that identifier. Providers enforce this pairing, and for good reason: the model needs an unambiguous record of what happened to each request. An orphaned call either triggers an API error or leaves the model guessing whether the action ran, which can lead it to repeat a side effect such as sending an email twice.",
+    "That rule has a practical consequence for failures. When a tool raises an exception, do not let it escape the loop. Catch it, convert it to an error result with the matching identifier, and send it back so the model can react. The same goes for a call you refuse on policy grounds: return a result that says it was denied and why. A skipped result is a protocol violation, while a denial is just information the model can use.",
+    "Return results as strings or structured content the model can read, and keep them small. Day 2 covered response design, and the loop is where it bites. A tool that returns two hundred thousand characters will not fail in your unit test, but it will exhaust the context window or your budget in production. Apply a hard cap on result size inside the loop as a backstop, with a clear truncation marker, even if individual tools also behave well."
+   ]
+  },
+  {
+   "h": "Parallel tool calls and ordering",
+   "p": [
+    "Models can request several independent tool calls in a single response. Handling them well pays off in latency, since three one second lookups run concurrently cost about one second instead of three. Run them with a thread pool or async tasks, collect the outcomes, then append one user message containing a result block for each call, matched by identifier.",
+    "Order and completeness matter more than speed. Providers may require that all results for one assistant turn arrive together in the next message, and they match by identifier rather than position, so build the result list from the original calls rather than from completion order. Also decide how to handle partial failure. If two of three calls succeed, return both successes and one error result. Do not abort the whole batch, because the model can often continue with what it has.",
+    "Parallelism has a cost in safety. Two calls that look independent can conflict, such as two writes to the same record. Mark tools as read-only or mutating in your registry and run mutating calls sequentially. Cap concurrency too, so a model that emits twenty calls cannot open twenty connections to a rate-limited backend."
+   ],
+   "fig": 1
+  },
+  {
+   "h": "Hard limits: turns, tokens, time and spend",
+   "p": [
+    "A loop without limits is a defect waiting for the right input. Four caps cover the failure space. **Turns** stops cycles of repeated calls. **Tokens** bounds per-call and cumulative usage. **Wall-clock time** protects interactive users and the worker that holds the run. **Spend** converts usage into money using your price table and aborts at a ceiling. Check all four at the top of every iteration, before the model call, so you never start an expensive request you have already decided not to afford.",
+    "Decide what each limit does when it fires. For a user-facing run, a graceful final call that asks the model to summarize progress and say what is unfinished is often better than a bare error. For a batch job, raise and fail loudly so monitoring catches it. In both cases write a structured log line recording which limit fired, the turn count and the totals. The lab asks for exactly this: abort at a spend ceiling and log why.",
+    "Add a repeated-call detector as a fifth guard. If the model issues the same tool with the same arguments three times, no new information is coming. Break the cycle by injecting a message that tells it the call has already been made and to try another approach, or stop the run. This catches the runaway loop from day 1 long before the turn cap does."
+   ],
+   "fig": 2,
+   "table": 0
+  },
+  {
+   "h": "Testing a loop that wraps a nondeterministic model",
+   "p": [
+    "You cannot unit test the model, but you can test everything else by replacing it. Inject the model call as a function, then feed the loop scripted responses: one that requests a tool, one that requests two in parallel, one that stops on the output limit, one that ends the turn. With a fake model, the loop becomes deterministic and fast, and you can assert on the exact message list it produces.",
+    "Write tests for the awkward paths first. A tool that raises. A tool that returns an oversized result. A model that requests an unknown tool name. A spend ceiling crossed mid run. Two parallel calls where one fails. Each of these has caused a real production incident somewhere, and each takes ten lines to cover. The hardest bugs to find later are the ones in the harness that look like model flakiness.",
+    "Finally, record real runs. Persist the full message list and the per-turn usage for every run, behind a flag if privacy requires it. A saved transcript is both a regression fixture and the raw material for the evals on days 15 and 16. Replay it through the fake model to reproduce a failure on your laptop."
+   ]
+  },
+  {
+   "h": "From forty lines to production",
+   "p": [
+    "Once the raw loop works, you can see what a framework would add: persistence, streaming, retries, tracing, human approval, and resumption after a crash. Each is a real need, and each is covered later, with durable execution on day 18 and observability on day 17. The point of building first is to adopt those features deliberately, knowing which behaviors you are delegating.",
+    "Streaming is the most common first extension. Stream text to the user as it arrives, but still assemble the full assistant message before executing tools, because tool arguments are only valid once complete. Surface tool progress to the interface so a slow call does not look like a hang. The stretch goal in the lab asks for this in a terminal UI.",
+    "Keep one rule as the loop grows: every behavior that changes the message list or decides to stop should be visible in the log. When a run goes wrong at turn eleven, you want to read what the model saw at turn eleven, what it asked for, what your code did about it, and which guard, if any, intervened."
+   ]
+  }
+ ],
+ "diagrams": [
+  {
+   "type": "sequence",
+   "title": "One iteration of the loop",
+   "caption": "The model proposes. The harness validates, executes and reports. Safety lives in the middle.",
+   "actors": [
+    "Harness",
+    "Model",
+    "Tool"
+   ],
+   "messages": [
+    {
+     "from": "Harness",
+     "to": "Model",
+     "text": "messages + tool definitions"
+    },
+    {
+     "from": "Model",
+     "to": "Harness",
+     "text": "stop_reason: tool request + call ids"
+    },
+    {
+     "from": "Harness",
+     "to": "Harness",
+     "text": "check limits, validate arguments"
+    },
+    {
+     "from": "Harness",
+     "to": "Tool",
+     "text": "execute call"
+    },
+    {
+     "from": "Tool",
+     "to": "Harness",
+     "text": "result or error",
+     "dashed": true
+    },
+    {
+     "from": "Harness",
+     "to": "Model",
+     "text": "tool results keyed by call id"
+    },
+    {
+     "from": "Model",
+     "to": "Harness",
+     "text": "end of turn + final text",
+     "dashed": true
+    }
+   ]
+  },
+  {
+   "type": "flow",
+   "title": "Handling parallel calls",
+   "caption": "Build results from the original call list, not from completion order, and send them in one message.",
+   "steps": [
+    {
+     "label": "Read tool calls",
+     "sub": "n calls, each with an id",
+     "tone": "teal"
+    },
+    {
+     "label": "Split by risk",
+     "sub": "read-only or mutating",
+     "tone": "indigo"
+    },
+    {
+     "label": "Run with a cap",
+     "sub": "reads parallel, writes serial",
+     "tone": "amber"
+    },
+    {
+     "label": "Catch failures",
+     "sub": "error result per call id",
+     "tone": "rose"
+    },
+    {
+     "label": "Append one message",
+     "sub": "results in original order",
+     "tone": "green"
+    }
+   ]
+  },
+  {
+   "type": "bars",
+   "title": "Why history cost grows with turns",
+   "caption": "Illustrative shape only. Each turn re-sends the whole history, so cumulative input tokens grow faster than the turn count.",
+   "unit": "relative input tokens",
+   "illustrative": true,
+   "bars": [
+    {
+     "label": "Turn 2",
+     "value": 3,
+     "tone": "teal"
+    },
+    {
+     "label": "Turn 4",
+     "value": 7,
+     "tone": "teal"
+    },
+    {
+     "label": "Turn 6",
+     "value": 12,
+     "tone": "indigo"
+    },
+    {
+     "label": "Turn 8",
+     "value": 18,
+     "tone": "amber"
+    },
+    {
+     "label": "Turn 10",
+     "value": 26,
+     "tone": "rose"
+    }
+   ]
+  }
+ ],
+ "tables": [
+  {
+   "title": "Guards and what each one catches",
+   "headers": [
+    "Guard",
+    "Checked when",
+    "Catches",
+    "On fire"
+   ],
+   "rows": [
+    [
+     "Turn cap",
+     "Top of each iteration",
+     "Cycles and endless exploration",
+     "Summarize or raise"
+    ],
+    [
+     "Token cap",
+     "Before each call, after usage",
+     "Oversized context and outputs",
+     "Compact or stop"
+    ],
+    [
+     "Wall-clock cap",
+     "Top of each iteration",
+     "Slow tools and stuck workers",
+     "Stop and report"
+    ],
+    [
+     "Spend ceiling",
+     "After each usage report",
+     "Runaway cost from long runs",
+     "Abort and log why"
+    ],
+    [
+     "Repeat detector",
+     "Before executing a call",
+     "Identical failing calls",
+     "Nudge or stop"
+    ]
+   ],
+   "caption": "Check limits before the model call, so you never start work you have already decided not to afford."
+  }
+ ],
+ "code": [
+  {
+   "title": "loop.py",
+   "lang": "python",
+   "code": "\"\"\"Agent loop from scratch. call_model wraps your provider SDK and returns an object with\n.stop_reason, .text, .tool_calls (each with id, name, args) and .usage (input/output tokens).\"\"\"\nimport json, time\n\nclass BudgetExceeded(Exception):\n    pass\n\ndef run(goal, tools, call_model, max_turns=12, max_seconds=120, max_usd=0.50, price=(3e-6, 15e-6)):\n    messages = [{\"role\": \"user\", \"content\": goal}]\n    spent, start, seen = 0.0, time.time(), {}\n    for turn in range(1, max_turns + 1):\n        if time.time() - start > max_seconds:\n            raise BudgetExceeded(f\"time limit at turn {turn}\")\n        if spent >= max_usd:\n            raise BudgetExceeded(f\"spend {spent:.4f} >= {max_usd} at turn {turn}\")\n        reply = call_model(messages, [t[\"schema\"] for t in tools.values()])\n        spent += reply.usage[\"input\"] * price[0] + reply.usage[\"output\"] * price[1]\n        messages.append(reply.as_message())          # append exactly as returned\n        if reply.stop_reason == \"max_tokens\":\n            raise RuntimeError(\"output truncated; tool args may be invalid\")\n        if not reply.tool_calls:\n            return reply.text, messages\n        results = []\n        for call in reply.tool_calls:\n            key = (call.name, json.dumps(call.args, sort_keys=True))\n            seen[key] = seen.get(key, 0) + 1\n            if call.name not in tools:\n                out = f\"error: unknown tool {call.name}; available: {sorted(tools)}\"\n            elif seen[key] > 2:\n                out = \"error: this exact call already ran twice; try a different approach\"\n            else:\n                try:\n                    out = str(tools[call.name][\"fn\"](**call.args))[:8000]\n                except Exception as exc:\n                    out = f\"error: {type(exc).__name__}: {exc}\"\n            results.append({\"type\": \"tool_result\", \"tool_use_id\": call.id, \"content\": out})\n        messages.append({\"role\": \"user\", \"content\": results})   # one message, all results\n    raise BudgetExceeded(\"turn limit reached\")\n",
+   "notes": [
+    "`call_model` is a stand-in for your provider SDK. The field names mirror a common tool-use message shape but check your provider's exact format.",
+    "Limits are checked before the model call. Exceptions from tools become error results so every call id gets a matching result.",
+    "Pass a scripted fake as `call_model` to test every branch without touching the network."
+   ]
+  }
+ ],
+ "mindmap": {
+  "center": [
+   "Agent",
+   "loop"
+  ],
+  "caption": "Messages are the state. Everything else is control.",
+  "branches": [
+   {
+    "n": "State",
+    "c": 1,
+    "k": [
+     "Message list only",
+     "Append as returned",
+     "Persist transcripts"
+    ]
+   },
+   {
+    "n": "Control",
+    "c": 1,
+    "k": [
+     "Stop reasons",
+     "Output limit case",
+     "Branch on the field"
+    ]
+   },
+   {
+    "n": "Results",
+    "c": 1,
+    "k": [
+     "Pair by call id",
+     "Errors as results",
+     "Cap result size"
+    ]
+   },
+   {
+    "n": "Parallel",
+    "c": 1,
+    "k": [
+     "Run reads together",
+     "Serialize writes",
+     "Cap concurrency"
+    ]
+   },
+   {
+    "n": "Limits",
+    "c": 1,
+    "k": [
+     "Turns and tokens",
+     "Time and spend",
+     "Repeat detector"
+    ]
+   },
+   {
+    "n": "Testing",
+    "c": 1,
+    "k": [
+     "Fake model",
+     "Awkward paths",
+     "Replay transcripts"
+    ]
+   }
+  ]
+ },
+ "pitfalls": [
+  {
+   "title": "Trusting text to detect the end",
+   "text": "Deciding the run is finished because the reply looks final ignores the stop reason. Branch on the field the provider gives you."
+  },
+  {
+   "title": "Letting exceptions escape",
+   "text": "An uncaught tool error leaves a call without a result and breaks the conversation. Convert every failure into an error result."
+  },
+  {
+   "title": "Result order by completion",
+   "text": "Appending results in the order tasks finish scrambles the match with call ids and confuses the model. Build from the original list."
+  },
+  {
+   "title": "Checking limits after the call",
+   "text": "A guard evaluated after an expensive request has already spent the money. Check before you call the model."
+  }
+ ],
+ "review": [
+  "What does our loop do when output is cut off mid tool call?",
+  "Which of our tools can run in parallel and which must be serial?",
+  "What happens to the run, and to the log, when the spend ceiling fires?",
+  "Can we replay a failed production run on a laptop from a saved transcript?",
+  "Where in the loop do permission checks and approvals sit?"
+ ],
+ "quiz": [
+  {
+   "q": "A model response ends with the output token limit in the middle of a tool call. What should the loop do?",
+   "options": [
+    "Execute the call with the partial arguments",
+    "Treat it as an error state and retry with a higher limit or a continuation",
+    "Ignore the call and return the text",
+    "Append nothing and loop again"
+   ],
+   "answer": 1,
+   "why": "Truncated arguments are unreliable, and executing them can cause wrong side effects. Handle the stop reason explicitly."
+  },
+  {
+   "q": "Three parallel calls return; the second raises an exception. Best handling?",
+   "options": [
+    "Abort the run",
+    "Drop the second call and send two results",
+    "Retry the whole batch silently",
+    "Send three results, with an error result for the second"
+   ],
+   "answer": 3,
+   "why": "Every call id needs a matching result, and the model can often proceed with partial success."
+  },
+  {
+   "q": "Why check spend before the model call rather than after?",
+   "options": [
+    "It is faster",
+    "The provider requires it",
+    "It avoids starting a request you already decided not to afford",
+    "It produces better logs"
+   ],
+   "answer": 2,
+   "why": "A post-call check lets one more expensive request run before the guard can act."
+  },
+  {
+   "q": "Two parallel calls both update the same customer record. What is the right design?",
+   "options": [
+    "Run mutating tools sequentially and only parallelize read-only ones",
+    "Run them concurrently and hope for the best",
+    "Remove parallelism from the whole loop",
+    "Ask the model to order them"
+   ],
+   "answer": 0,
+   "why": "Marking tools read-only or mutating lets you keep latency gains for reads while avoiding write conflicts."
+  },
+  {
+   "q": "Your loop passes its tests with a live model but breaks in production on rare paths. Most useful next step?",
+   "options": [
+    "Add more prompt instructions",
+    "Inject a scripted fake model and cover tool errors, oversize results and unknown tool names",
+    "Raise the turn limit",
+    "Use a larger model"
+   ],
+   "answer": 1,
+   "why": "A fake model makes harness paths deterministic, so rare failures become cheap unit tests."
+  }
+ ],
+ "flashcards": [
+  {
+   "front": "Loop invariant",
+   "back": "The message list is the only state. The model remembers nothing between calls."
+  },
+  {
+   "front": "Stop reason",
+   "back": "The provider field that says why generation ended: finished turn, tool request, output limit and others."
+  },
+  {
+   "front": "Pairing rule",
+   "back": "Every tool call id needs a result referencing that id, including errors and denials."
+  },
+  {
+   "front": "Where does safety live?",
+   "back": "Between the model's request and execution: validation, permissions, rate limits, approvals, logging."
+  },
+  {
+   "front": "Parallel results",
+   "back": "Return all results for a turn in one message, built from the original calls, matched by id."
+  },
+  {
+   "front": "Four hard limits",
+   "back": "Turns, tokens, wall-clock time and spend, checked before each model call."
+  },
+  {
+   "front": "Repeat detector",
+   "back": "Counts identical tool and argument pairs and intervenes after a small number of repeats."
+  },
+  {
+   "front": "Why a fake model?",
+   "back": "It makes the harness deterministic so every branch can be unit tested."
+  },
+  {
+   "front": "Result size cap",
+   "back": "A loop-level backstop that truncates oversized tool output with a marker."
+  }
+ ],
+ "glossary": [
+  {
+   "term": "Stop reason",
+   "def": "Provider metadata describing why the model stopped generating."
+  },
+  {
+   "term": "Tool result",
+   "def": "The message block that reports a tool's output or error back to the model by call id."
+  },
+  {
+   "term": "Budget guard",
+   "def": "A check that aborts a run when turns, tokens, time or spend pass a ceiling."
+  },
+  {
+   "term": "Transcript",
+   "def": "The saved message list and usage for a run, used for replay and evals."
+  },
+  {
+   "term": "Fake model",
+   "def": "A scripted stand-in for the model call used to test the harness deterministically."
+  }
+ ],
+ "sources": [
+  "Building Effective Agents (Anthropic engineering)",
+  "ReAct: Synergizing Reasoning and Acting in Language Models (Yao et al., 2022)",
+  "Writing effective tools for agents (Anthropic engineering)",
+  "OpenTelemetry documentation"
+ ]
+}

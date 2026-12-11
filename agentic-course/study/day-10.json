@@ -1,0 +1,458 @@
+{
+ "day": 10,
+ "title": "Planning and reflection",
+ "hook": "An agent given a twelve-step research task wrote a confident plan, then followed it for six steps after step three had returned an empty result. Reflection, when added, only produced a longer defense of the original answer.",
+ "sections": [
+  {
+   "h": "Three ways to structure thinking",
+   "p": [
+    "Agent loops differ mainly in when the model commits to a plan. **ReAct** interleaves reasoning and action: the model writes a short thought, takes one action, reads the observation, and thinks again, with no plan beyond the next step. **Plan-and-execute** writes a full plan first, then executes the steps, often with a cheaper or narrower model per step. **Reflection** adds a retrospective pass: after an attempt, the model critiques the outcome and tries again with that critique in hand.",
+    "These are not exclusive. A common production design plans coarsely, executes each step ReAct-style, replans when an observation contradicts the plan, and reflects after a failed attempt using an external signal. Today's job is to understand each mechanism well enough to know which parts earn their cost on your task.",
+    "Keep a skeptical frame. Visible reasoning text can look like planning without causing better behavior. The only reliable test is the lab's: same tasks, same tools, different architecture, with measured completion, steps and cost.",
+    "A related idea is extended thinking inside a single turn, where the model reasons before it acts. That improves each decision but does not change the loop's structure. The architectures here operate at the level of the whole run: what gets decided up front, what gets revisited, and what carries over between attempts. Keep the two levels separate when you debug, because a bad plan and a bad single decision need different fixes."
+   ],
+   "fig": 0
+  },
+  {
+   "h": "ReAct: strengths and costs",
+   "p": [
+    "The interleaved loop from Yao et al. matches what you built on day 3. Each observation feeds the next decision, so the agent adapts immediately when a tool returns something unexpected. That makes it robust on tasks where the path is unclear and cheap to start, since there is no planning step to write or maintain.",
+    "The costs are local myopia and token growth. With no global plan, the agent can wander, repeat searches with small variations, or drift from the original goal as the history grows. Each turn re-reads the full history, so long runs get expensive. The model also carries all intermediate reasoning in context, which is useful early and clutter later, a context-engineering problem you met on day 4.",
+    "ReAct works best on short and medium tasks with high uncertainty, such as exploring an unfamiliar codebase or answering a question whose evidence location is unknown. Pair it with a step budget, a repeated-call detector and a periodic reminder of the goal in the prompt so that drift stays visible.",
+    "A practical tactic is a scratch note the agent maintains: a short running summary of findings, open questions and next intent, rewritten each few turns and kept near the top of context. It recovers much of what an explicit plan offers, namely a compact statement of intent, without the brittleness of a fixed step list. It also survives context compaction better than raw thought text."
+   ],
+   "table": 0
+  },
+  {
+   "h": "Plan-and-execute and plan repair",
+   "p": [
+    "Plan-and-execute separates deciding from doing. A planner writes an ordered list of steps with an expected result for each. An executor performs steps in order. The benefits are structure and inspectability: you can show the plan to a human before it runs, estimate cost in advance, run independent steps in parallel, and use a smaller model for execution. The plan also acts as a compact summary of intent that survives context trimming.",
+    "The weakness is brittleness. A plan is written under uncertainty and the world rarely cooperates. If step three returns nothing and the executor mechanically continues to step four, the run produces garbage. The fix is **plan repair**: after each step compare the observation to the step's expected result and replan when they diverge. Writing an explicit `expect` field in each step is what makes the comparison possible, because it gives the trigger something to check against.",
+    "Define the trigger as a cheap, specific check. Three classes work well: a tool error or empty result, a contradiction between observation and expectation, and a budget threshold such as a step costing far more than planned. Avoid triggers based on the model's vague feeling that something is off. Limit replans with a cap, pass the completed work into the new plan so it repairs instead of restarting blind, and escalate to a human when the cap is hit.",
+    "Planning can also be partial. For tasks where the first three steps are obvious and the rest depend on what they find, plan only the near horizon and extend the plan as evidence arrives. This rolling horizon avoids writing steps you will almost certainly discard, and it keeps each plan short enough that a reviewer can actually read it."
+   ],
+   "fig": 1,
+   "code": 0
+  },
+  {
+   "h": "Reflection and the problem of missing signal",
+   "p": [
+    "Reflexion (Shinn et al., 2023) has an agent attempt a task, observe a failure, write a verbal lesson, and retry with that lesson in memory. It showed gains on tasks with clear feedback, such as code tasks with tests. The key ingredient is the external signal that tells the agent it failed and why.",
+    "Without that signal, reflection mostly fails. Ask a model to critique its own answer with no new information and it tends to re-justify the original, or to change it arbitrarily. It has no ground truth to push against, only its own prior output. Published work on self-correction and practitioner experience both point the same way: without external feedback it is unreliable, and it can reduce accuracy when the model talks itself out of a correct answer. This is the central trap of the day.",
+    "So ask of every reflection step: what new information does it receive? Test results, a retrieval that contradicts the claim, a schema validator, a human comment and a different model's independent critique all count. A prompt that says only to double-check your work does not. When no signal exists, spend the tokens on building a verifier or retrieving evidence, not on a longer thinking pass.",
+    "Store lessons as general rules tied to a cause, such as a particular source returning stale results for date-sensitive questions, not as narratives of what happened. Narratives bloat memory and rarely transfer. Prune lessons that no longer apply, and cap the memory so that a long retry sequence does not crowd out the task itself. Day 22 returns to memory design more broadly."
+   ],
+   "fig": 2,
+   "code": 1
+  },
+  {
+   "h": "Choosing an architecture",
+   "p": [
+    "Choose by task properties. High uncertainty and short horizon favors ReAct. Long horizon with predictable structure favors plan-and-execute, because the plan reduces drift and makes cost estimable. Tasks with a checker favor adding Reflexion-style retries. Tasks where a wrong action is expensive favor showing the plan for approval before execution, which plan-and-execute supports naturally.",
+    "Mixed designs are often best. A hybrid plans five to eight coarse steps, runs each step as a small ReAct loop with its own budget, and replans only on trigger. This keeps the global structure of a plan while retaining local adaptability. It also gives you natural checkpoints for logging, evaluation and human review, which later days on observability and durable execution rely on.",
+    "Measure rather than assume. The lab injects surprises into tasks, such as a tool returning an empty result or a document missing, then scores completion, steps and cost per architecture. Expect plan-and-execute to look better on clean tasks and ReAct to look better on surprising ones, with the replanning variant closing most of the gap. Your recommendation should state the task mix your conclusion depends on.",
+    "Cost deserves an explicit model. Write down the expected number of planner calls, executor steps, trigger checks and retries per run for each architecture, then compare with your measured totals. Large gaps between expected and measured counts usually reveal replan churn or a trigger that fires too often, and they are cheaper to find in a spreadsheet than in a production bill."
+   ]
+  },
+  {
+   "h": "Failure modes and how to detect them",
+   "p": [
+    "Each architecture fails distinctively. ReAct fails by **drift and loops**: repeated near-identical tool calls, or a gradual shift away from the goal. Detect with repeated-call counters and a goal-similarity check on the latest thought. Plan-and-execute fails by **stale plans**: continuing after the premise broke. Detect by logging expected versus observed for every step. Reflection fails by **self-confirmation**: the lesson restates the first answer. Detect by checking whether the retry's output differs from the previous attempt for any reason traceable to the evidence.",
+    "Planning adds its own cost layer: the planner call, plan storage and replans. Count these in your comparisons. A plan that takes a large model several seconds to write and rarely changes may still save money overall if execution is done by a small model. A plan that is rewritten three times per run probably costs more than ReAct would have.",
+    "Instrument decisions, not just calls. Log the plan version, the trigger that caused each replan, the evidence given to each reflection and whether the retry passed. A plan-diff view, the lab's stretch goal, shows at a glance what changed between versions and why. That view often exposes that the planner is rewriting the same bad step with different words, which points at a tool or context problem rather than a planning one.",
+    "Finish the lab with a recommendation framed as a rule, for example: use plan-and-execute with repair for tasks over eight steps with a checker, otherwise ReAct with a step budget. State the evidence for each clause, including which injected surprises hurt most, so the rule can be revisited when models or tools change."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "Write the expected result for each plan step before you run it. The expect field is the cheapest replan trigger you can build, and it doubles as a test oracle for the step."
+   }
+  }
+ ],
+ "diagrams": [
+  {
+   "type": "compare",
+   "title": "ReAct versus plan-and-execute",
+   "caption": "Same tools, different commitment point. Hybrids plan coarsely and run each step as a small ReAct loop.",
+   "columns": [
+    {
+     "title": "ReAct",
+     "tone": "amber",
+     "items": [
+      "Thought, action, observation each turn",
+      "No plan to maintain",
+      "Adapts instantly to surprises",
+      "Drifts and loops on long tasks",
+      "History grows every turn"
+     ]
+    },
+    {
+     "title": "Plan-and-execute",
+     "tone": "indigo",
+     "items": [
+      "Full plan written first",
+      "Plan reviewable before running",
+      "Cost estimable, steps parallelizable",
+      "Brittle when premises break",
+      "Needs repair when observations diverge"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "decision",
+   "title": "Should this step trigger a replan?",
+   "caption": "Cheap, specific triggers beat a vague sense that something is off.",
+   "root": {
+    "q": "Did the tool error or return nothing?",
+    "yes": {
+     "q": "Is the replan budget left?",
+     "yes": {
+      "a": "Replan with completed work",
+      "sub": "repair, do not restart",
+      "tone": "amber"
+     },
+     "no": {
+      "a": "Escalate to a human",
+      "sub": "stop spending",
+      "tone": "rose"
+     }
+    },
+    "no": {
+     "q": "Does the observation contradict expect?",
+     "yes": {
+      "a": "Replan with the evidence",
+      "sub": "within the replan cap",
+      "tone": "amber"
+     },
+     "no": {
+      "a": "Continue to next step",
+      "sub": "log expected versus observed",
+      "tone": "green"
+     }
+    }
+   }
+  },
+  {
+   "type": "sequence",
+   "title": "Reflection with a real signal",
+   "caption": "The checker, not the model, decides that the attempt failed and supplies the evidence for the lesson.",
+   "actors": [
+    "Agent",
+    "Checker",
+    "Memory"
+   ],
+   "messages": [
+    {
+     "from": "Agent",
+     "to": "Checker",
+     "text": "attempt 1 result"
+    },
+    {
+     "from": "Checker",
+     "to": "Agent",
+     "text": "FAIL: 2 tests, trace attached",
+     "dashed": true
+    },
+    {
+     "from": "Agent",
+     "to": "Memory",
+     "text": "lesson grounded in evidence"
+    },
+    {
+     "from": "Memory",
+     "to": "Agent",
+     "text": "lessons for attempt 2",
+     "dashed": true
+    },
+    {
+     "from": "Agent",
+     "to": "Checker",
+     "text": "attempt 2 result"
+    },
+    {
+     "from": "Checker",
+     "to": "Agent",
+     "text": "PASS",
+     "dashed": true
+    }
+   ]
+  }
+ ],
+ "tables": [
+  {
+   "title": "Architecture trade-offs",
+   "headers": [
+    "Architecture",
+    "Best for",
+    "Main cost",
+    "Typical failure",
+    "Detect with"
+   ],
+   "rows": [
+    [
+     "ReAct",
+     "Short, uncertain tasks",
+     "Tokens grow each turn",
+     "Drift, repeated calls",
+     "Repeat counter, goal check"
+    ],
+    [
+     "Plan-and-execute",
+     "Long, structured tasks",
+     "Planner calls, replans",
+     "Stale plan",
+     "Expected versus observed log"
+    ],
+    [
+     "Plan plus replan",
+     "Long tasks with surprises",
+     "Trigger checks",
+     "Replan churn",
+     "Replan count, plan diff"
+    ],
+    [
+     "Reflexion retry",
+     "Tasks with a checker",
+     "Extra attempts",
+     "Self-confirmation",
+     "Does retry change for a reason"
+    ],
+    [
+     "Self-critique only",
+     "Rarely worth it",
+     "Extra tokens",
+     "Re-justifies first answer",
+     "Compare with and without"
+    ]
+   ],
+   "caption": "Qualitative. Fill in measured completion, steps and cost from your 20-task bake-off."
+  }
+ ],
+ "code": [
+  {
+   "title": "plan_execute.py",
+   "lang": "python",
+   "code": "\"\"\"Plan-and-execute with a replanning trigger. ReAct is the same loop with plan=None.\"\"\"\nimport json\n\ndef make_plan(goal, notes=\"\"):\n    out = call_model([{\"role\": \"user\", \"content\":\n        \"Write a numbered plan as JSON: \"\n        '[{\"step\": int, \"action\": str, \"expect\": str}]. '\n        f\"Goal: {goal}\\nKnown so far: {notes}\"}], tools=[])      # wraps your provider SDK\n    return json.loads(out.text)\n\ndef run_step(step, tools, state):\n    out = call_model([{\"role\": \"user\", \"content\":\n        f\"Do this step with the tools: {step['action']}\\n\"\n        f\"Expected result: {step['expect']}\\nState: {json.dumps(state)[:2000]}\"}],\n        tools=tools)\n    return out                                                     # tool calls run in your harness\n\ndef surprised(step, observation):\n    \"\"\"Replan trigger: a cheap check, not a vague feeling.\"\"\"\n    verdict = call_model([{\"role\": \"user\", \"content\":\n        f\"Expected: {step['expect']}\\nObserved: {observation}\\n\"\n        \"Reply MATCH, PARTIAL or CONTRADICTS.\"}], tools=[]).text.strip().upper()\n    return verdict.startswith(\"CONTRADICTS\")\n\ndef plan_execute(goal, tools, max_replans=2, max_steps=20):\n    plan, state, replans, steps_run = make_plan(goal), {}, 0, 0\n    i = 0\n    while i < len(plan):\n        if steps_run >= max_steps:\n            raise RuntimeError(\"step budget exhausted\")\n        step = plan[i]\n        obs = run_step(step, tools, state)\n        steps_run += 1\n        state[f\"step_{step['step']}\"] = obs.text\n        if surprised(step, obs.text):\n            if replans >= max_replans:\n                raise RuntimeError(\"replan limit reached, escalate to a human\")\n            replans += 1\n            done = {k: v for k, v in state.items()}\n            plan = make_plan(goal, notes=json.dumps(done)[:3000])   # repair, do not restart blind\n            i = 0\n            continue\n        i += 1\n    return state\n",
+   "notes": [
+    "`call_model` wraps your provider SDK. Set `plan=None` handling to your ReAct loop from day 3 to compare architectures on one harness.",
+    "The `expect` field feeds the trigger. Replans receive completed state so the new plan repairs instead of restarting.",
+    "Both the replan cap and the step budget raise, so failures are visible in monitoring."
+   ]
+  },
+  {
+   "title": "reflexion_retry.py",
+   "lang": "python",
+   "code": "\"\"\"Reflexion-style retry: the reflection is grounded in an external signal.\"\"\"\ndef attempt_with_reflection(task, run_task, check, max_trials=3):\n    memory = []                                   # short lessons, not full transcripts\n    for trial in range(max_trials):\n        result = run_task(task, lessons=memory)\n        passed, evidence = check(result)          # tests, retrieved facts, schema validator\n        if passed:\n            return result, trial + 1\n        lesson = call_model([{\"role\": \"user\", \"content\":\n            f\"Task: {task}\\nYour attempt failed.\\nEvidence: {evidence}\\n\"\n            \"In two sentences, say what to do differently next time.\"}],\n            tools=[]).text\n        memory.append(lesson)\n    return None, max_trials\n",
+   "notes": [
+    "`check` returns evidence from tests, retrieval or a validator. Without it, this function degrades into self-critique.",
+    "Memory stores short lessons, not transcripts, which keeps retries cheap."
+   ]
+  }
+ ],
+ "mindmap": {
+  "center": [
+   "Planning &",
+   "reflection"
+  ],
+  "caption": "Where to commit, when to change course, and what to learn from failure.",
+  "branches": [
+   {
+    "n": "ReAct",
+    "c": 2,
+    "k": [
+     "Thought, act, observe",
+     "Adapts each turn",
+     "Drift and loops",
+     "Growing history"
+    ]
+   },
+   {
+    "n": "Plan-execute",
+    "c": 2,
+    "k": [
+     "Plan first",
+     "Expect per step",
+     "Parallel steps",
+     "Brittle plans"
+    ]
+   },
+   {
+    "n": "Replanning",
+    "c": 2,
+    "k": [
+     "Empty or error result",
+     "Contradicted expect",
+     "Replan cap",
+     "Repair, not restart"
+    ]
+   },
+   {
+    "n": "Reflection",
+    "c": 2,
+    "k": [
+     "Reflexion lessons",
+     "Needs external signal",
+     "Self-critique is weak"
+    ]
+   },
+   {
+    "n": "Measuring",
+    "c": 2,
+    "k": [
+     "Completion rate",
+     "Steps and cost",
+     "Injected surprises",
+     "Plan diffs"
+    ]
+   }
+  ]
+ },
+ "pitfalls": [
+  {
+   "title": "Plans with no expectations",
+   "text": "Steps without expected results give nothing to compare against, so surprises go undetected and the executor marches on."
+  },
+  {
+   "title": "Reflection without signal",
+   "text": "Asking a model to double-check itself tends to restate the first answer. Provide tests, retrieval or a validator, or skip the pass."
+  },
+  {
+   "title": "Restarting on every surprise",
+   "text": "Rebuilding the plan from scratch discards completed work and invites churn. Repair with completed state and cap replans."
+  },
+  {
+   "title": "Uncounted planner cost",
+   "text": "Planner calls and replans add tokens and latency. Include them in the cost per task or the comparison favors planning unfairly."
+  }
+ ],
+ "review": [
+  "What is the expected result for each step in this plan, and who checks it?",
+  "Which replan trigger fires first on your most common surprise?",
+  "What new information does each reflection step receive?",
+  "Where does ReAct drift on your task, and which detector catches it?",
+  "What task mix does your recommendation depend on, and how would it change on a different mix?"
+ ],
+ "quiz": [
+  {
+   "q": "An agent keeps executing a plan after step three returned empty results. What is the most direct fix?",
+   "options": [
+    "Use a larger model for execution",
+    "Add an expected result per step and a replan trigger on contradiction or empty output",
+    "Remove planning and use ReAct only",
+    "Shorten the plan"
+   ],
+   "answer": 1,
+   "why": "Without expectations to compare against, the executor cannot notice that the plan's premise broke. A cheap trigger makes the divergence visible."
+  },
+  {
+   "q": "You add a reflect-and-retry pass to a writing agent with no checker, and quality does not move. Why is this expected?",
+   "options": [
+    "Reflection needs a bigger context",
+    "The retry count was too low",
+    "The model has no new information, so it tends to re-justify its first answer",
+    "Writing tasks cannot be improved"
+   ],
+   "answer": 2,
+   "why": "Self-critique without external signal has nothing to push against. Add retrieval, a rubric grader with ground truth or a human."
+  },
+  {
+   "q": "A task is long, structured, and a wrong action is expensive. Which design fits best?",
+   "options": [
+    "Pure ReAct with no budget",
+    "A single call",
+    "Reflection only",
+    "Plan-and-execute with the plan shown for approval before running"
+   ],
+   "answer": 3,
+   "why": "A reviewable plan gives a natural approval point and lets you estimate cost before spending it."
+  },
+  {
+   "q": "Replans occur three times per run on average and each time rewrites the same failing step. What is the likely root cause?",
+   "options": [
+    "The planner is too small",
+    "A tool or context problem the planner cannot fix by rewording",
+    "The step budget is too high",
+    "The plan is too short"
+   ],
+   "answer": 1,
+   "why": "Churn on one step usually points to a broken tool, missing data or poor tool feedback. Inspect the plan diff and the failing observation."
+  },
+  {
+   "q": "Which signal makes Reflexion-style retries most useful?",
+   "options": [
+    "A test failure with a trace attached",
+    "The model's confidence statement",
+    "A longer thinking budget",
+    "Repeating the original prompt"
+   ],
+   "answer": 0,
+   "why": "Concrete external evidence lets the lesson target a real defect. Confidence and extra thinking add no new information."
+  }
+ ],
+ "flashcards": [
+  {
+   "front": "ReAct",
+   "back": "Interleaved thought, action, observation each turn, with no plan beyond the next step (Yao et al., 2022)."
+  },
+  {
+   "front": "Plan-and-execute",
+   "back": "A planner writes ordered steps with expected results, then an executor runs them with repair on divergence."
+  },
+  {
+   "front": "Plan repair",
+   "back": "Replanning after a surprise using completed work, rather than restarting from scratch."
+  },
+  {
+   "front": "Replan trigger",
+   "back": "A cheap, specific check such as empty result, contradiction with expect, or budget overrun."
+  },
+  {
+   "front": "Reflexion",
+   "back": "Retry loop where the agent stores a verbal lesson from a failed trial (Shinn et al., 2023)."
+  },
+  {
+   "front": "Why does self-critique often fail?",
+   "back": "No new information. The model re-justifies its first answer or changes it arbitrarily."
+  },
+  {
+   "front": "Signals that make reflection work",
+   "back": "Test results, retrieved contradicting facts, validators, human comments, an independent critic."
+  },
+  {
+   "front": "Hybrid design",
+   "back": "Plan coarsely, run each step as a small ReAct loop, replan on trigger."
+  },
+  {
+   "front": "Plan diff",
+   "back": "A view of what changed between plan versions and why. Exposes replan churn."
+  }
+ ],
+ "glossary": [
+  {
+   "term": "ReAct",
+   "def": "An agent pattern that interleaves reasoning text with tool actions and observations in one loop."
+  },
+  {
+   "term": "Plan-and-execute",
+   "def": "A pattern with a planning call that produces steps and an executor that carries them out."
+  },
+  {
+   "term": "Replan trigger",
+   "def": "A defined condition under which the agent revises its plan."
+  },
+  {
+   "term": "Reflexion",
+   "def": "A method where an agent learns from failed trials by storing short verbal lessons for later attempts."
+  },
+  {
+   "term": "External signal",
+   "def": "Ground-truth information from outside the model, such as tests or retrieved facts, that reflection can act on."
+  }
+ ],
+ "sources": [
+  "ReAct: Synergizing Reasoning and Acting in Language Models (Yao et al., 2022)",
+  "Reflexion: Language Agents with Verbal Reinforcement Learning (Shinn et al., 2023)",
+  "Building Effective Agents (Anthropic engineering)",
+  "Effective context engineering for AI agents (Anthropic engineering)"
+ ]
+}

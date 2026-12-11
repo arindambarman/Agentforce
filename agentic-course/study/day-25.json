@@ -1,0 +1,435 @@
+{
+ "day": 25,
+ "title": "Use case: data analyst agents",
+ "hook": "An analyst agent reported quarterly revenue that was 18 percent too high. The SQL ran, the chart was lovely, and a join on customers duplicated every order with two addresses. Nobody questioned a query that returned a number.",
+ "sections": [
+  {
+   "h": "Why SQL agents lose trust quietly",
+   "p": [
+    "Text-to-SQL looks like a solved demo and behaves like a minefield in production. A query that errors is safe, because it announces itself. The dangerous query executes cleanly and returns a plausible number computed from the wrong definition, the wrong join or the wrong filter. Finance teams forgive a refusal and never forgive a confident wrong total, so the design target is answers that are correct or visibly uncertain.",
+    "The failure classes are consistent across teams. **Metric ambiguity**: revenue might be gross, net of refunds, recognized or booked. **Schema linking errors**: the agent picks `created_at` when the question concerns `shipped_at`. **Join fan-out**: a one-to-many join multiplies rows before aggregation. **Filter omissions**: test accounts, cancelled orders and soft-deleted rows left in. **Time handling**: time zones, fiscal calendars and half-open date ranges.",
+    "Notice that most of these are knowledge problems, not syntax problems. The model writes fluent SQL. What it lacks is your company's definitions. The architecture below exists to supply those definitions, check the result against reality, and show the work so a human can catch what remains."
+   ]
+  },
+  {
+   "h": "The semantic layer comes first",
+   "p": [
+    "A **semantic layer** is a governed catalog of metrics, dimensions and joins: revenue is this expression over these tables with these filters, active user means this event within this window, and customers join to orders on this key. It fixes definitions once, so the agent stops guessing what revenue or active user means. Build it before you tune prompts, because every prompt improvement is capped by definition errors the prompt cannot fix.",
+    "You can implement it at several levels of effort. At the light end, a curated document of metric definitions and example queries retrieved into the prompt. In the middle, a set of **certified views** that already apply the right filters and joins, so the agent queries `analytics.orders_clean` rather than raw tables. At the heavy end, a metrics service where the agent requests a metric by name with dimensions and filters and the service generates the SQL. The heavier the layer, the fewer chances for the model to be wrong, and the less flexible the agent.",
+    "Choose by question distribution. If eighty percent of questions concern a dozen core metrics, serve those through certified definitions and let the agent write free-form SQL only for the long tail, with clear labeling that the answer is uncertified. This split keeps the common path accurate and the exploratory path honest."
+   ],
+   "fig": 0
+  },
+  {
+   "h": "Schema linking and tool design",
+   "p": [
+    "A real warehouse has thousands of tables, and the prompt cannot hold them. Give the agent a **schema browser** with tools to search tables by name and description, list columns with types and sample values, and show documented join paths. This is the agentic search idea from day 22 applied to metadata: the model narrows from a catalog to the few tables it needs rather than receiving everything.",
+    "Quality of metadata sets the ceiling. Column comments, descriptions of what a status code means, example values and notes on known traps such as 'this table contains test accounts' all help. As a rule of thumb, time spent writing column descriptions often returns more than the same time spent tuning prompts. Sample rows help the model see value formats, but mask sensitive columns before they ever enter a prompt.",
+    "Keep the toolset small and sharp: `search_schema`, `describe_table`, `run_sql`, `explain_sql` and a chart tool. The `run_sql` tool should return a bounded result: row count, column types, a capped sample of rows, and aggregate stats. Large result sets in context waste tokens and invite the model to compute by eye, which it does badly. If it needs an aggregate, it should ask the database.",
+    "Handle the conversation across turns. Follow-ups such as 'now by region' or 'exclude enterprise' depend on the previous query, so keep the last SQL and its metric definition in structured state and have the model modify that query instead of regenerating from scratch. Modification keeps filters stable and makes the difference between two answers explainable, which matters when someone asks why the number changed."
+   ]
+  },
+  {
+   "h": "Guardrails: read-only, bounded and explained",
+   "p": [
+    "Start with the database role. Connect with a read-only role that can see only approved schemas, with a statement timeout and a row or byte limit set at the database or proxy level. Enforce restrictions there, not only in a prompt or an application-level string check. A regex that blocks the word `DROP` is not a security control, and clever SQL finds ways around it. Parse the statement with a real SQL parser where you add application checks, and allow only a single `SELECT` statement.",
+    "Run `EXPLAIN` before execution. The plan reveals full scans on huge tables, missing join conditions and estimated row counts that are orders of magnitude off from what the question implies. A cartesian join shows up in the plan before it ties up the warehouse. Use the estimate to refuse or rewrite expensive queries, and use a cost ceiling to protect the shared warehouse budget, as in day 21.",
+    "Protect data as well as capacity. Row-level and column-level security must follow the asking user, not the agent's service account, otherwise the agent becomes a way to read what the user cannot. Mask personal data by default, and log every query with the user, the question, the SQL and the result size. These logs support audits, and they feed your error analysis.",
+    "Cost control deserves a line of its own. An analyst agent can issue many exploratory queries on a metered warehouse, and the loop will retry on any error. Cap queries per question, cache results of identical statements within a session and prefer sampled or pre-aggregated tables for exploration. Spend limits belong at the connection level, with the agent's turn cap as a second line."
+   ],
+   "fig": 1
+  },
+  {
+   "h": "Verification: sanity checks before answers",
+   "p": [
+    "Execution success proves almost nothing, so add checks that test the result. **Reconciliation**: compare the agent's total with a certified dashboard number for the same period, and flag a gap. **Invariants**: row counts after a join should not exceed the base table when the join should be one-to-one, percentages should lie between zero and one hundred, and a monthly sum should not exceed the annual figure. **Duplicate-key checks**: count distinct primary keys against rows to detect fan-out. **Plausibility**: compare the answer with the same metric last period and flag extreme swings for a second look.",
+    "A second pass can be a critic, a separate model call that reads the question, the SQL and the result summary and answers specific checklist questions: does the filter match the question's time range, are test accounts excluded, does the join key match the documented path. Give it a checklist, not an open invitation to approve. Also try running the query a second, independently generated way and compare answers. Disagreement is a strong signal to ask a clarifying question or to report uncertainty.",
+    "When the question is ambiguous, ask. 'Revenue' with three certified variants is a legitimate reason to pause and offer the options, or to answer with the default and state the definition used. The worst behavior is silent choice. Every answer should carry its metric definition, filters, time range and the SQL, so a reader can judge it in seconds.",
+    "Chart selection is a smaller version of the same problem. A deterministic mapping from result shape to chart type handles most cases: one metric over time becomes a line, a metric across categories becomes bars, and anything with more than a handful of categories becomes a sorted table. Let a critic review labels, units and axis starts only after the data is verified, since a beautiful chart of a wrong number is worse than a plain table of a right one."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "Show the SQL, the tables used and the metric definition with every number. Explanation is a verification feature: it moves error detection from the agent to the person who knows the business."
+   },
+   "code": 0
+  },
+  {
+   "h": "Building the gold set and reading the errors",
+   "p": [
+    "The lab asks for 30 business questions with gold answers. Write them with a domain expert, and cover the real distribution: simple aggregates, multi-table joins, time-window comparisons, ratios, top-N queries, questions needing a filter the user did not mention, and a few deliberately ambiguous or unanswerable ones. For each, store the gold SQL, the expected result and the metric definition. The unanswerable ones test whether the agent declines instead of fabricating.",
+    "Grade by **execution accuracy**: run the agent's SQL and the gold SQL, then compare result sets, normalizing column order, naming and numeric tolerance. Matching the SQL text is the wrong test, since many queries are equivalent, and a query can match text yet differ in result through a different warehouse state. Run each question several times, since variance is real, and report the mean and the worst case.",
+    "Then do the part that matters: classify every failure. Typical buckets are wrong metric, wrong table or column, join fan-out, missing filter, time-window error, formatting or rounding, and unnecessary refusal. The top two or three classes tell you where to invest: usually the semantic layer or the metadata, rarely the model. Re-run after each fix to confirm it worked and to catch regressions, the same loop as day 16.",
+    "Keep the gold set alive. Warehouse data changes, so store expected results with the snapshot date or freeze a test dataset, and review questions when metric definitions change. A gold set that silently drifts out of date will blame the agent for correct answers and reward it for stale ones. Version the set next to the semantic layer so both move together."
+   ],
+   "fig": 2,
+   "table": 0
+  }
+ ],
+ "diagrams": [
+  {
+   "type": "flow",
+   "title": "Schema-linked analyst pipeline",
+   "caption": "Definitions come from the semantic layer, checks come from the database and validators, and the explanation travels with the answer.",
+   "steps": [
+    {
+     "label": "Question",
+     "sub": "plus user identity",
+     "tone": "indigo"
+    },
+    {
+     "label": "Metric lookup",
+     "sub": "semantic layer first",
+     "tone": "teal"
+    },
+    {
+     "label": "Schema link",
+     "sub": "search, describe, join paths",
+     "tone": "teal"
+    },
+    {
+     "label": "Draft SQL",
+     "sub": "single SELECT",
+     "tone": "amber"
+    },
+    {
+     "label": "Validate and explain",
+     "sub": "parse, EXPLAIN, cost cap",
+     "tone": "rose"
+    },
+    {
+     "label": "Run and sanity-check",
+     "sub": "reconcile, invariants",
+     "tone": "green"
+    }
+   ],
+   "loop": "Check fails: revise the query or ask a clarifying question"
+  },
+  {
+   "type": "layers",
+   "title": "Defense in depth for SQL access",
+   "caption": "Each layer limits damage if the one above it is bypassed. The database enforces what prompts cannot.",
+   "layers": [
+    {
+     "label": "Answer with lineage",
+     "sub": "SQL, tables, metric definition, caveats",
+     "tone": "green"
+    },
+    {
+     "label": "Result checks",
+     "sub": "reconciliation, invariants, plausibility",
+     "tone": "amber"
+    },
+    {
+     "label": "Query validation",
+     "sub": "parser, single SELECT, EXPLAIN cost cap",
+     "tone": "indigo"
+    },
+    {
+     "label": "Read-only role",
+     "sub": "approved schemas, timeout, row limit",
+     "tone": "rose"
+    },
+    {
+     "label": "User-scoped security",
+     "sub": "row and column rules follow the asker",
+     "tone": "red"
+    }
+   ]
+  },
+  {
+   "type": "bars",
+   "title": "Error classes in a first gold-set run",
+   "caption": "Illustrative distribution. Your own classification will differ, but the top buckets usually point at metadata and definitions.",
+   "unit": "failed questions",
+   "illustrative": true,
+   "bars": [
+    {
+     "label": "Wrong metric definition",
+     "value": 7,
+     "tone": "rose"
+    },
+    {
+     "label": "Join fan-out",
+     "value": 4,
+     "tone": "amber"
+    },
+    {
+     "label": "Missing filter",
+     "value": 4,
+     "tone": "amber"
+    },
+    {
+     "label": "Wrong column or table",
+     "value": 3,
+     "tone": "indigo"
+    },
+    {
+     "label": "Time window error",
+     "value": 2,
+     "tone": "teal"
+    },
+    {
+     "label": "Needless refusal",
+     "value": 1,
+     "tone": "neutral"
+    }
+   ]
+  }
+ ],
+ "tables": [
+  {
+   "title": "Common SQL failures and detectors",
+   "headers": [
+    "Failure",
+    "How it appears",
+    "Detector"
+   ],
+   "rows": [
+    [
+     "Join fan-out",
+     "Totals too high, rows exceed base table",
+     "Compare row count and distinct keys before and after joins"
+    ],
+    [
+     "Wrong metric definition",
+     "Plausible but off from dashboards",
+     "Reconcile with certified metric for same period"
+    ],
+    [
+     "Missing exclusion filter",
+     "Test or cancelled records included",
+     "Use certified views, critic checklist"
+    ],
+    [
+     "Time window error",
+     "Off-by-one period or wrong time zone",
+     "Half-open ranges, explicit zone, sample date checks"
+    ],
+    [
+     "Hallucinated column",
+     "Query error or empty result",
+     "Validate identifiers against the catalog before running"
+    ]
+   ],
+   "caption": "Each failure has a cheap automated check. Wire them into the loop rather than relying on the prompt."
+  }
+ ],
+ "code": [
+  {
+   "title": "sql_guard.py",
+   "lang": "python",
+   "code": "import re\n\nFORBIDDEN = re.compile(r\"\\b(insert|update|delete|drop|alter|create|grant|truncate|merge|call)\\b\", re.I)\n\ndef validate_sql(sql: str, catalog: dict, max_rows=1000) -> tuple[bool, str]:\n    \"\"\"First-line checks. The read-only database role is the real control.\"\"\"\n    stmt = sql.strip().rstrip(\";\")\n    if \";\" in stmt:\n        return False, \"only one statement is allowed\"\n    if not re.match(r\"^(with|select)\\b\", stmt, re.I):\n        return False, \"query must start with SELECT or WITH\"\n    if FORBIDDEN.search(stmt):\n        return False, \"write or DDL keyword found\"\n    tables = re.findall(r\"\\b(?:from|join)\\s+([\\w.]+)\", stmt, re.I)\n    unknown = [t for t in tables if t not in catalog]\n    if unknown:\n        return False, f\"unknown tables: {unknown}; use search_schema\"\n    if not re.search(r\"\\blimit\\s+\\d+\", stmt, re.I):\n        stmt += f\" LIMIT {max_rows}\"\n    return True, stmt\n\ndef sanity_checks(result, question_meta) -> list[str]:\n    flags = []\n    if result.row_count == 0:\n        flags.append(\"empty result: check filters and date range\")\n    if question_meta.get(\"expects_percent\") and not all(0 <= v <= 100 for v in result.column(\"pct\")):\n        flags.append(\"percentage outside 0-100\")\n    ref = question_meta.get(\"reference_total\")\n    if ref and abs(result.total - ref) / ref > 0.02:\n        flags.append(f\"differs from certified total {ref} by more than 2 percent\")\n    return flags\n",
+   "notes": [
+    "These checks catch mistakes early and give the model an actionable error. They do not replace a read-only role, statement timeout and parser-based validation in production.",
+    "Unknown-table errors tell the agent to use the schema tool instead of guessing names.",
+    "The two percent tolerance is an example threshold. Set yours with the data owner."
+   ]
+  }
+ ],
+ "mindmap": {
+  "center": [
+   "Data analyst",
+   "agents"
+  ],
+  "caption": "Definitions first, verification second, explanation always.",
+  "branches": [
+   {
+    "n": "Semantic layer",
+    "c": 4,
+    "k": [
+     "Metric definitions",
+     "Certified views",
+     "Join paths"
+    ]
+   },
+   {
+    "n": "Schema linking",
+    "c": 4,
+    "k": [
+     "Search tables",
+     "Column docs",
+     "Sample values",
+     "Bounded results"
+    ]
+   },
+   {
+    "n": "Guardrails",
+    "c": 4,
+    "k": [
+     "Read-only role",
+     "Parser checks",
+     "EXPLAIN",
+     "User-scoped access"
+    ]
+   },
+   {
+    "n": "Verification",
+    "c": 4,
+    "k": [
+     "Reconciliation",
+     "Invariants",
+     "Critic checklist",
+     "Ask when ambiguous"
+    ]
+   },
+   {
+    "n": "Evaluation",
+    "c": 4,
+    "k": [
+     "Gold questions",
+     "Execution accuracy",
+     "Error classes"
+    ]
+   }
+  ]
+ },
+ "pitfalls": [
+  {
+   "title": "Trusting a query that ran",
+   "text": "Successful execution says nothing about correctness. Fan-out and wrong filters produce clean, wrong numbers."
+  },
+  {
+   "title": "Enforcing read-only in the prompt",
+   "text": "Write protection belongs in the database role. String filters are bypassable and prompts are suggestions."
+  },
+  {
+   "title": "Grading on SQL text",
+   "text": "Equivalent queries differ in text. Compare executed result sets with tolerance."
+  },
+  {
+   "title": "Silent definition choice",
+   "text": "When a term has several meanings, state the one used or ask. Hidden choices erode trust the first time someone reconciles."
+  }
+ ],
+ "review": [
+  "Which metrics are certified, and what does the agent do for questions outside them?",
+  "What role, timeout and limits does the agent's connection have, and who set them?",
+  "Which checks detect join fan-out before the answer is shown?",
+  "Whose permissions apply to a query: the user's or the service account's?",
+  "What are our top three error classes, and what change addresses each?"
+ ],
+ "quiz": [
+  {
+   "q": "The agent's revenue figure runs 18 percent above the dashboard, and the SQL executed successfully. Which cause should you check first?",
+   "options": [
+    "Chart rendering",
+    "Join fan-out or a differing metric definition",
+    "Token limits",
+    "Network latency"
+   ],
+   "answer": 1,
+   "why": "Fan-out and definition mismatches produce clean but inflated totals. Reconciling with the certified metric exposes them."
+  },
+  {
+   "q": "What is the strongest way to guarantee the agent cannot modify data?",
+   "options": [
+    "Instruct the model never to write",
+    "Block keywords with a regex only",
+    "Use a read-only database role with approved schemas, with parser checks as a secondary layer",
+    "Review queries weekly"
+   ],
+   "answer": 2,
+   "why": "The database enforces permissions regardless of what SQL the model emits. Application checks add early, friendly errors."
+  },
+  {
+   "q": "Why is execution accuracy preferred to SQL string match for grading?",
+   "options": [
+    "Different SQL can return identical results, and similar SQL can differ in outcome",
+    "It is cheaper",
+    "Models cannot produce matching strings",
+    "It avoids running the database"
+   ],
+   "answer": 0,
+   "why": "Results are what the business consumes. Normalized result comparison handles equivalent queries."
+  },
+  {
+   "q": "A user asks for 'active users' and the catalog has two certified definitions. Best behavior?",
+   "options": [
+    "Pick the larger number",
+    "Pick the first definition silently",
+    "Refuse to answer",
+    "Ask which one, or answer with the default and state it clearly"
+   ],
+   "answer": 3,
+   "why": "Ambiguity is a legitimate reason to clarify or disclose. Silent choices produce the mistrust that kills analyst tools."
+  },
+  {
+   "q": "The agent queries as a shared service account. What risk does this create?",
+   "options": [
+    "Slower queries",
+    "Users may read data they are not entitled to through the agent",
+    "Larger prompts",
+    "More tool calls"
+   ],
+   "answer": 1,
+   "why": "Row and column security must follow the asking user, or the agent becomes a path around access controls."
+  }
+ ],
+ "flashcards": [
+  {
+   "front": "Semantic layer",
+   "back": "A governed catalog of metrics, dimensions and joins that fixes definitions once for people and agents."
+  },
+  {
+   "front": "Certified view",
+   "back": "A curated table or view with correct filters and joins already applied, safe for agents to query."
+  },
+  {
+   "front": "Join fan-out",
+   "back": "A one-to-many join that multiplies rows before aggregation and inflates totals."
+  },
+  {
+   "front": "Execution accuracy",
+   "back": "Share of questions where the agent's query returns the same result set as the gold query."
+  },
+  {
+   "front": "Why run EXPLAIN first?",
+   "back": "The plan exposes full scans, missing join conditions and huge row estimates before the query runs."
+  },
+  {
+   "front": "Reconciliation check",
+   "back": "Comparing the agent's number to a certified source for the same period and flagging a gap."
+  },
+  {
+   "front": "Where to enforce read-only",
+   "back": "In the database role and proxy limits. Application checks are secondary."
+  },
+  {
+   "front": "Lineage in the answer",
+   "back": "Showing the SQL, tables, filters and metric definition so a reader can verify the number."
+  },
+  {
+   "front": "Unanswerable questions in the gold set",
+   "back": "Cases the agent should decline or clarify. They test against fabrication."
+  }
+ ],
+ "glossary": [
+  {
+   "term": "Schema linking",
+   "def": "Mapping words in a question to the right tables, columns and join paths."
+  },
+  {
+   "term": "Gold answer",
+   "def": "An expert-verified correct result for a test question, used to grade the agent."
+  },
+  {
+   "term": "Fan-out",
+   "def": "Row multiplication caused by joining on a non-unique key."
+  },
+  {
+   "term": "Statement timeout",
+   "def": "A database setting that cancels queries exceeding a time limit."
+  },
+  {
+   "term": "Metric definition",
+   "def": "The exact expression, filters and grain that define a business measure."
+  }
+ ],
+ "sources": [
+  "Building Effective Agents (Anthropic engineering)",
+  "Writing effective tools for agents (Anthropic engineering)",
+  "Effective context engineering for AI agents (Anthropic engineering)",
+  "OWASP Top 10 for LLM Applications",
+  "Designing Data-Intensive Applications (Kleppmann)"
+ ]
+}

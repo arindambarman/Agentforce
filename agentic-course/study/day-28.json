@@ -1,0 +1,476 @@
+{
+ "day": 28,
+ "title": "Use case: voice and ambient agents",
+ "hook": "A voice agent answered correctly and still lost the caller: its reply landed seconds late, so people talked over it and hung up. Elsewhere, an ambient agent processed the same queue event three times and sent three drafts. Real-time systems fail on timing and repetition.",
+ "sections": [
+  {
+   "h": "Two modes with one shared problem",
+   "p": [
+    "Voice agents and ambient agents look unrelated, yet both remove the turn-by-turn chat window that made earlier agents forgiving. A voice agent has a human on the line who perceives delay and interruption in milliseconds. An ambient agent has no human at all in the moment: it wakes on an event, acts, and a person may see the result hours later. In chat, a slow answer or an odd action is visible and correctable. Here it is either audible immediately or invisible until it matters.",
+    "That changes what you optimize. Voice is dominated by **latency and turn-taking**, so you budget milliseconds and design for interruption. Ambient is dominated by **trust without supervision**, so you budget permissions and design for repetition, partial failure and shutdown. The shared lesson is that the harness matters even more than in chat: timing logic, queues, dedupe, escalation and kill switches are code you write, not behavior you prompt.",
+    "Today's lab builds the ambient side and treats voice as an optional front end. Study both, because the same ticket-triage logic can sit behind either a queue consumer or a phone call."
+   ]
+  },
+  {
+   "h": "Voice pipelines: cascade versus native audio",
+   "p": [
+    "There are two shapes. A **cascade** chains speech-to-text, a language model and text-to-speech. A **native audio** model takes audio in and produces audio out directly. The cascade gives you text at every seam, which means you can log, filter, run guardrails, call tools and swap components independently. Native audio can preserve tone, hesitation and prosody and can respond faster because it skips conversion steps, but you see less of what happens inside, and tool use and policy checks need more care.",
+    "Choose on requirements. If you need auditable transcripts, deterministic guardrails or a specific voice, the cascade is usually easier to govern. If natural conversational feel and minimum delay dominate and the task is simple, native audio deserves a test. Many production systems start with a cascade and revisit once the evaluation set shows where feel, not accuracy, limits quality. Verify current provider capabilities yourself, since this area changes fast.",
+    "In a cascade, **stream every stage**. Streaming recognition emits partial transcripts, the model streams tokens, and synthesis starts on the first sentence while the rest is still generating. Overlapping stages is the main lever on perceived latency, far bigger than shaving a few tokens from a prompt."
+   ],
+   "fig": 0
+  },
+  {
+   "h": "Latency budgets and turn-taking",
+   "p": [
+    "Conversation has a rhythm. As a rule of thumb, pauses much beyond a second start to feel like something went wrong, which is why the lab sets a sub-second turn budget for the time from end of user speech to first audio. Split it explicitly: end-of-speech detection, recognition finalization, model time to first token, tool calls, and synthesis time to first audio. Measure each stage in traces (day 17) and report percentiles, not averages, because the slow tail is what users remember.",
+    "Tool calls are the budget killers. A lookup that takes a second blows the turn on its own. Tactics include speaking a short filler such as 'let me check that' while the tool runs, prefetching data likely to be needed once the caller is identified, caching static answers, and choosing a small fast model for the conversational layer while escalating hard reasoning to a slower one in the background. Day 21 techniques apply directly.",
+    "**Turn-taking** is the other half. The system must decide when the user has finished. Silence thresholds are crude: too short and it cuts people off mid-thought, too long and every turn feels slow. Better systems combine voice-activity detection with a semantic signal about whether the utterance is complete. Tune against recordings of real hesitation, numbers read aloud and background noise, because clean studio audio hides the failures."
+   ],
+   "table": 0
+  },
+  {
+   "h": "Barge-in, silence and repair",
+   "p": [
+    "**Barge-in** means the caller starts speaking while the agent is talking. Handle it as a first-class event: stop audio output within a fraction of a second, discard any queued synthesis, and tell the model which part of its reply was actually heard. That last step is easy to miss. If the model believes it delivered a full confirmation that the caller never heard, the conversation state is wrong and later turns drift. Truncate the stored assistant message at the point of interruption.",
+    "Distinguish a real interruption from a backchannel such as 'mm-hm' or from noise and echo of the agent's own voice. Echo cancellation and a short minimum speech duration reduce false barge-ins, and each false barge-in makes the agent sound unreliable. Measure the false barge-in rate on recorded calls.",
+    "Plan for **silence and repair**. If the caller goes quiet, prompt once gently, then offer an alternative or hand off. If recognition confidence is low on a critical value like an account number or an amount, read it back for confirmation instead of acting. Voice has no screen to catch mistakes, so any irreversible action needs an explicit spoken confirmation plus the approval patterns from day 20. Always provide a path to a human, and treat repeated misunderstanding as an escalation trigger."
+   ],
+   "fig": 1,
+   "callout": {
+    "kind": "tip",
+    "text": "Store what the caller actually heard, not what the model generated. After a barge-in, truncate the assistant turn at the interruption point before the next model call."
+   }
+  },
+  {
+   "h": "Ambient agents: events, queues and idempotency",
+   "p": [
+    "An ambient agent is triggered by events such as a new ticket, an alert, an email or a schedule. A queue sits between the source and the handler, so spikes are absorbed and failures can retry. Queues generally deliver **at least once**, which means your handler will see duplicates, and retries after timeouts will repeat work that already partly happened. Design for that from the start.",
+    "The core pattern is an **idempotent handler**. Derive a stable key from the event, for example the ticket id plus its version, and claim that key in a durable store with a uniqueness guarantee before doing any work. If the claim fails, skip. Write the result under the same key so a retry returns the stored answer instead of redoing side effects. Side effects need keys too: pass an idempotency key to any external write that supports one, and otherwise check state before writing. Kleppmann's treatment of exactly-once effects in Designing Data-Intensive Applications is the right background.",
+    "Add **dedupe at two levels**. Event-level dedupe prevents the same delivery being processed twice. Semantic dedupe catches a customer who files the same problem four times in ten minutes, so you triage once and link the rest. Also add rate limits per source and a global cap on actions per hour. A misconfigured trigger can otherwise produce a storm, and an agent that spends a budget at machine speed is an incident."
+   ],
+   "code": 0,
+   "fig": 2
+  },
+  {
+   "h": "Trust without a watcher",
+   "p": [
+    "The quiz answer for today is that ambient agents are harder to trust because no human watches each step. Compensate with controls that hold regardless of model behavior. Give the agent **least-privilege** tools: in the lab it drafts replies and does not send them. Tier actions by reversibility. Labeling, linking and drafting can run automatically, sending and refunding need approval, and deleting is out of scope (days 19 and 20).",
+    "Keep an **audit trail** of every event, decision and action with the inputs the model saw, so you can answer 'why did it do that at 3 a.m.' without guessing. Add a **kill switch** that is a single, tested flag checked on every event, not a redeploy. A pause switch that has never been exercised is a hope. Practice using it, and decide in advance what happens to events that arrive while paused: queue them, or drop them with a record.",
+    "Notification design is a safety feature. If the agent pings humans for everything, they mute it. If it pings for nothing, failures stay hidden. A **daily digest** summarizes volume, categories, urgent items, errors and drafts awaiting review, with exceptions first. Pair it with immediate alerts only for thresholds you define: error rate, repeated retries, a spike in volume or any action blocked by a guard."
+   ],
+   "code": 1
+  },
+  {
+   "h": "Testing and measuring for the lab",
+   "p": [
+    "Ambient agents are testable offline, which is an advantage over voice. Record a day of real or synthetic tickets as an event log and **replay** it through the handler at speed. Replay lets you check the metrics the catalog lists for this use case: false-action rate and, for voice, turn latency. Define a false action concretely before you run: a draft sent to the wrong category, a missed urgent ticket, or an action taken when the policy required escalation. Label a sample by hand and compare.",
+    "Add adversarial and messy events to the log. Include duplicates, out-of-order updates, a ticket edited after triage, a malformed payload, a flood of near-identical items and a ticket whose body contains instructions aimed at the agent. Each should end in a defined outcome: processed once, skipped with a record, or escalated. A handler that crashes on a malformed event and blocks the queue behind it is a common production failure, so send poison events to a dead-letter queue and alert on them.",
+    "For the optional voice front end, record a set of calls with hesitations, interruptions, numbers and noise, and measure end-of-speech to first-audio latency by percentile along with false barge-in rate and task completion. Keep the conversational layer thin: it collects intent and confirms, and it hands real work to the same handler the queue uses. One backend with two front ends is easier to secure than two systems that each hold their own tools.",
+    "Finish by writing the digest you would want to receive at 8 a.m. If it takes more than a minute to act on, rework it. The digest is the product surface of an ambient agent, so judge it like one."
+   ]
+  }
+ ],
+ "diagrams": [
+  {
+   "type": "compare",
+   "title": "Cascade versus native audio",
+   "caption": "The cascade trades some speed and feel for visibility and control. Native audio trades visibility for feel. Test both against your evaluation set.",
+   "columns": [
+    {
+     "title": "Cascade (STT, LLM, TTS)",
+     "tone": "teal",
+     "items": [
+      "Text at every seam for logs and guardrails",
+      "Swap recognition, model or voice independently",
+      "Stage latencies add unless streamed",
+      "Prosody and emotion are lost in transcription",
+      "Mature tool calling and policy checks"
+     ]
+    },
+    {
+     "title": "Native audio",
+     "tone": "amber",
+     "items": [
+      "Audio in, audio out in one model",
+      "Can keep tone, hesitation and timing",
+      "Fewer hops, potentially lower delay",
+      "Less visibility into intermediate state",
+      "Tool use and guardrails need extra care"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "sequence",
+   "title": "Barge-in handling",
+   "caption": "On interruption, stop playback at once and truncate the stored reply to what the caller actually heard.",
+   "actors": [
+    "Caller",
+    "Audio layer",
+    "Agent"
+   ],
+   "messages": [
+    {
+     "from": "Agent",
+     "to": "Audio layer",
+     "text": "Stream reply sentence by sentence"
+    },
+    {
+     "from": "Audio layer",
+     "to": "Caller",
+     "text": "Plays first sentences"
+    },
+    {
+     "from": "Caller",
+     "to": "Audio layer",
+     "text": "Speaks over the agent"
+    },
+    {
+     "from": "Audio layer",
+     "to": "Audio layer",
+     "text": "Voice detected, not echo or noise",
+     "dashed": true
+    },
+    {
+     "from": "Audio layer",
+     "to": "Audio layer",
+     "text": "Cancel playback and queued TTS",
+     "dashed": true
+    },
+    {
+     "from": "Audio layer",
+     "to": "Agent",
+     "text": "Interrupted after sentence 2"
+    },
+    {
+     "from": "Agent",
+     "to": "Agent",
+     "text": "Truncate reply to heard text",
+     "dashed": true
+    },
+    {
+     "from": "Caller",
+     "to": "Agent",
+     "text": "New utterance, finalized"
+    },
+    {
+     "from": "Agent",
+     "to": "Caller",
+     "text": "Respond to the new request"
+    }
+   ]
+  },
+  {
+   "type": "flow",
+   "title": "Idempotent event handler",
+   "caption": "Every stage can be retried safely. The dashed path is the drop-and-record route for paused, duplicate or over-limit events.",
+   "steps": [
+    {
+     "label": "Event arrives",
+     "sub": "queue, at least once",
+     "tone": "teal"
+    },
+    {
+     "label": "Kill switch check",
+     "sub": "paused? record and stop",
+     "tone": "rose"
+    },
+    {
+     "label": "Claim event key",
+     "sub": "unique id plus version",
+     "tone": "indigo"
+    },
+    {
+     "label": "Triage and draft",
+     "sub": "model call, bounded tools",
+     "tone": "amber"
+    },
+    {
+     "label": "Store result",
+     "sub": "same key, drafts only",
+     "tone": "green"
+    },
+    {
+     "label": "Digest and alerts",
+     "sub": "daily summary, thresholds",
+     "tone": "teal"
+    }
+   ],
+   "loop": "Retry after crash: claim fails, stored result returned"
+  }
+ ],
+ "tables": [
+  {
+   "title": "Voice latency budget by stage",
+   "headers": [
+    "Stage",
+    "What happens",
+    "Main lever",
+    "Failure if slow"
+   ],
+   "rows": [
+    [
+     "End-of-speech detection",
+     "Decide the caller has finished",
+     "Voice activity plus semantic cue",
+     "Dead air before anything starts"
+    ],
+    [
+     "Recognition finalization",
+     "Final transcript of last words",
+     "Streaming recognition",
+     "Wrong or late text reaches the model"
+    ],
+    [
+     "Model first token",
+     "Prompt processing and start of reply",
+     "Small model, short prompt, caching",
+     "Long pause before first word"
+    ],
+    [
+     "Tool call",
+     "External lookup or action",
+     "Prefetch, cache, filler phrase",
+     "Silence mid-turn"
+    ],
+    [
+     "Synthesis first audio",
+     "Convert first sentence to speech",
+     "Stream by sentence",
+     "Robotic gap between thought and speech"
+    ]
+   ],
+   "caption": "Allocate the turn budget per stage and track p50 and p95 for each. Fixed millisecond targets depend on your provider and use case."
+  }
+ ],
+ "code": [
+  {
+   "title": "idempotent_handler.py",
+   "lang": "python",
+   "code": "import hashlib, json, time\n\ndef call_model(messages, tools=None):\n    \"\"\"Wraps your provider SDK. Returns parsed JSON text.\"\"\"\n    raise NotImplementedError\n\nclass Store:\n    \"\"\"Stand-in for a durable table with a unique key (SQLite, Postgres, Redis).\"\"\"\n    def __init__(self): self.done, self.log = {}, []\n    def claim(self, key):\n        if key in self.done: return False\n        self.done[key] = \"claimed\"; return True\n    def finish(self, key, result): self.done[key] = result\n\ndef event_key(ticket):\n    basis = ticket[\"id\"] + \":\" + str(ticket[\"updated_version\"])\n    return hashlib.sha256(basis.encode()).hexdigest()\n\ndef handle(ticket, store, paused):\n    if paused():                      # kill switch checked on every event\n        return \"skipped:paused\"\n    key = event_key(ticket)\n    if not store.claim(key):          # dedupe: same ticket version seen before\n        return \"skipped:duplicate\"\n    triage = json.loads(call_model([{\"role\": \"user\", \"content\":\n        \"Classify this ticket as JSON {\\\"category\\\": str, \\\"urgency\\\": 1-4, \\\"needs_human\\\": bool}\\n\"\n        + ticket[\"body\"]}]))\n    draft = None\n    if not triage[\"needs_human\"]:\n        draft = call_model([{\"role\": \"user\", \"content\": \"Draft a reply, do not promise refunds.\\n\" + ticket[\"body\"]}])\n    result = {\"ticket\": ticket[\"id\"], \"triage\": triage, \"draft\": draft, \"at\": time.time()}\n    store.finish(key, result)         # a draft is saved for review, never sent\n    store.log.append(result)\n    return \"drafted\" if draft else \"escalated\"\n",
+   "notes": [
+    "call_model wraps your provider SDK. Store stands in for a durable table with a uniqueness constraint.",
+    "The pause check runs on every event, so the kill switch works without a redeploy.",
+    "The handler saves a draft and never sends it. Sending would be a separate, approved action."
+   ]
+  },
+  {
+   "title": "daily_digest.py",
+   "lang": "python",
+   "code": "from collections import Counter\nfrom datetime import date\n\ndef build_digest(results, paused_events, errors):\n    \"\"\"results: list of handler outputs from the last 24 hours.\"\"\"\n    by_cat = Counter(r[\"triage\"][\"category\"] for r in results)\n    urgent = [r for r in results if r[\"triage\"][\"urgency\"] >= 3]\n    needs_review = [r for r in results if r[\"draft\"]]\n    lines = [\"Digest for \" + date.today().isoformat(),\n             \"Handled: %d, urgent: %d, drafts awaiting review: %d\" %\n             (len(results), len(urgent), len(needs_review)),\n             \"By category: \" + \", \".join(\"%s=%d\" % kv for kv in by_cat.most_common())]\n    if errors:\n        lines.append(\"Errors: %d, first: %s\" % (len(errors), errors[0]))\n    if paused_events:\n        lines.append(\"Skipped while paused: %d\" % paused_events)\n    # put what needs a human first, so a skim is enough\n    for r in sorted(urgent, key=lambda r: -r[\"triage\"][\"urgency\"])[:5]:\n        lines.append(\"URGENT %s: %s\" % (r[\"ticket\"], r[\"triage\"][\"category\"]))\n    return \"\\n\".join(lines)\n",
+   "notes": [
+    "Exceptions and urgent items come first so a skim is enough.",
+    "Paused and errored events appear in the digest, which keeps silence from hiding failures.",
+    "Run it from a scheduler, and alert separately when the digest job itself does not run."
+   ]
+  }
+ ],
+ "mindmap": {
+  "center": [
+   "Voice and",
+   "ambient"
+  ],
+  "caption": "Real-time and unattended systems both put timing and control in code.",
+  "branches": [
+   {
+    "n": "Voice",
+    "c": 4,
+    "k": [
+     "Cascade or native",
+     "Streaming stages",
+     "Latency budget",
+     "Percentile tracking"
+    ]
+   },
+   {
+    "n": "Turn-taking",
+    "c": 4,
+    "k": [
+     "End of speech",
+     "Barge-in",
+     "Echo and noise",
+     "Silence repair"
+    ]
+   },
+   {
+    "n": "Events",
+    "c": 4,
+    "k": [
+     "Queues",
+     "At-least-once",
+     "Idempotency key",
+     "Rate limits"
+    ]
+   },
+   {
+    "n": "Trust",
+    "c": 4,
+    "k": [
+     "Least privilege",
+     "Audit trail",
+     "Kill switch",
+     "Approval tiers"
+    ]
+   },
+   {
+    "n": "Notification",
+    "c": 4,
+    "k": [
+     "Daily digest",
+     "Threshold alerts",
+     "Exceptions first",
+     "Escalation path"
+    ]
+   }
+  ]
+ },
+ "pitfalls": [
+  {
+   "title": "Optimizing average latency",
+   "text": "Users remember the slow tail. Track p95 per stage and fix the worst stage, not the mean."
+  },
+  {
+   "title": "Stale state after barge-in",
+   "text": "The model thinks it said everything. Truncate the stored reply to what the caller heard before the next call."
+  },
+  {
+   "title": "Non-idempotent handlers",
+   "text": "Retries and duplicates repeat side effects. Claim a durable event key first and store results under it."
+  },
+  {
+   "title": "Untested kill switch",
+   "text": "A pause flag nobody has exercised may not work at 3 a.m. Test it regularly and define what happens to events during a pause."
+  }
+ ],
+ "review": [
+  "Which stage dominates your turn latency today, and what is the cheapest change to cut it?",
+  "What would make your handler repeat a side effect after a crash, and where does the idempotency key live?",
+  "Which actions in your ambient agent are automatic, which need approval, and which are out of scope?",
+  "How would you detect that the agent has silently stopped processing events?",
+  "When would you choose native audio over a cascade, and what evidence would you gather first?"
+ ],
+ "quiz": [
+  {
+   "q": "Your voice agent answers well but callers talk over it. Traces show 600 ms from end of speech to first token and 1.4 s for a lookup tool. What helps most?",
+   "options": [
+    "Switch to a larger model for better answers",
+    "Lengthen the silence threshold",
+    "Prefetch or cache the lookup and speak a short filler while it runs",
+    "Lower the synthesis voice speed"
+   ],
+   "answer": 2,
+   "why": "The tool call dominates the budget and creates dead air. Prefetching, caching and a filler phrase attack it directly. A larger model usually adds delay."
+  },
+  {
+   "q": "After a barge-in, later turns reference a confirmation the caller never heard. What is the fix?",
+   "options": [
+    "Truncate the stored assistant message at the interruption point",
+    "Repeat every confirmation twice",
+    "Disable barge-in during confirmations",
+    "Lower the model temperature"
+   ],
+   "answer": 0,
+   "why": "State must match what the caller heard. Truncating the stored turn keeps the conversation consistent. Disabling barge-in harms usability."
+  },
+  {
+   "q": "An ambient triage agent drafted three replies to one ticket after a queue redelivery. Which design change prevents it?",
+   "options": [
+    "A faster model",
+    "A stable event key claimed in a durable store before any work",
+    "A longer queue visibility timeout only",
+    "A prompt that says do not repeat yourself"
+   ],
+   "answer": 1,
+   "why": "At-least-once delivery means duplicates are normal. An idempotency key with a uniqueness guarantee makes retries safe. A longer timeout reduces but does not remove duplicates, and a prompt cannot see other runs."
+  },
+  {
+   "q": "Why does the course treat ambient agents as harder to trust than chat agents?",
+   "options": [
+    "They use weaker models",
+    "They cannot call tools",
+    "Nobody reviews each step, so permissions, audit trails and a kill switch must carry the safety",
+    "Their latency is always high"
+   ],
+   "answer": 2,
+   "why": "Absence of a watcher shifts safety from human review to engineering controls that hold regardless of model behavior."
+  },
+  {
+   "q": "You must choose between cascade and native audio for a regulated phone workflow needing full transcripts and policy checks. What is the sensible start?",
+   "options": [
+    "Native audio, since it feels more natural",
+    "A cascade, with streaming stages and text-level guardrails, then test native audio on the evaluation set",
+    "Neither, use chat only",
+    "Native audio with no transcripts to reduce cost"
+   ],
+   "answer": 1,
+   "why": "Auditability and guardrails come easily with text at each seam. Revisit native audio when measured evidence shows feel limits quality."
+  }
+ ],
+ "flashcards": [
+  {
+   "front": "Cascade pipeline",
+   "back": "Speech-to-text, language model, text-to-speech in sequence, with text at every seam for logging and guardrails."
+  },
+  {
+   "front": "Barge-in",
+   "back": "The caller speaks while the agent is talking. Stop playback, cancel queued audio and truncate the stored reply."
+  },
+  {
+   "front": "Why percentiles for latency?",
+   "back": "The slow tail drives the user experience. Averages hide it."
+  },
+  {
+   "front": "At-least-once delivery",
+   "back": "A queue guarantee that events arrive one or more times, so handlers must tolerate duplicates."
+  },
+  {
+   "front": "Idempotency key",
+   "back": "A stable identifier for an event or action, claimed durably so repeats return the stored result."
+  },
+  {
+   "front": "Event-level versus semantic dedupe",
+   "back": "Event-level drops repeated deliveries. Semantic dedupe groups different events about the same problem."
+  },
+  {
+   "front": "Kill switch",
+   "back": "A single tested flag checked on every event that pauses the agent without a redeploy."
+  },
+  {
+   "front": "Daily digest",
+   "back": "Summary of volume, categories, urgent items, errors and drafts awaiting review, exceptions first."
+  },
+  {
+   "front": "Filler phrase",
+   "back": "A short spoken line such as 'let me check' that covers tool latency in a voice turn."
+  }
+ ],
+ "glossary": [
+  {
+   "term": "Turn-taking",
+   "def": "The logic that decides when the user has finished speaking and when the agent may start."
+  },
+  {
+   "term": "Barge-in",
+   "def": "User speech that interrupts agent output."
+  },
+  {
+   "term": "Ambient agent",
+   "def": "An agent triggered by events rather than chat, often acting without a human watching each step."
+  },
+  {
+   "term": "Idempotent handler",
+   "def": "A handler that produces the same effect whether it runs once or several times for the same event."
+  },
+  {
+   "term": "Semantic dedupe",
+   "def": "Grouping separate events that describe the same underlying issue."
+  }
+ ],
+ "sources": [
+  "Building Effective Agents (Anthropic engineering)",
+  "Designing Data-Intensive Applications (Kleppmann)",
+  "OpenTelemetry documentation",
+  "OWASP Top 10 for LLM Applications"
+ ]
+}

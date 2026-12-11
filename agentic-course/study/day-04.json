@@ -1,0 +1,467 @@
+{
+ "day": 4,
+ "title": "Context engineering",
+ "hook": "At turn 50 the agent forgot the constraint the user stated at turn 2 and quietly violated it. The window was not full. The model had so much irrelevant material in front of it that the one fact that mattered stopped being used.",
+ "sections": [
+  {
+   "h": "Context is an attention budget",
+   "p": [
+    "Prompt engineering asks how to word an instruction. Context engineering asks a broader question: of everything that could be in the window on this turn, what is the smallest set that makes the next decision correct? The window is finite, but the scarcer resource is attention. As context grows, the model has more material to relate to every other piece, and retrieval of a specific fact tends to get less reliable. Practitioners call the resulting degradation **context rot**.",
+    "Treat the window like memory in a constrained system. Every token you add competes with every other token for influence over the output. Irrelevant tool results, stale plans, duplicated instructions and abandoned explorations are not neutral. They dilute the signal and invite the model to anchor on the wrong thing. The goal is the minimum high-signal context, not the maximum that fits.",
+    "This matters more for agents than for single calls, because agents generate their own context. Each tool result, each intermediate thought and each retry is appended and then re-read on every later turn. Left alone, a long run buries its own goal under its own exhaust. Today's lab makes the effect visible: you chart context size per turn over sixty turns, add compaction at a threshold, and measure whether a late question that needs early facts still gets answered."
+   ]
+  },
+  {
+   "h": "Budgeting the window across its parts",
+   "p": [
+    "Context has four main consumers. The **system prompt** holds role, rules and heuristics, and rides on every turn. **Tool definitions** are easy to forget, yet a large tool set can consume thousands of tokens before the first user message. The **history** of messages grows with each turn. **Tool results** usually dominate by volume, because one file read or search can return more text than the whole conversation so far.",
+    "Write the budget down. Pick a target ceiling below the hard window limit, since quality tends to drop before the window is full, and allocate rough shares to each consumer. Then instrument the loop from day 3 to log the token count per component each turn. Without that chart you are guessing, and the usual surprise is that tool results account for most of the growth while the system prompt you spent a week tuning accounts for a small constant.",
+    "Prompt caching changes the economics of the stable parts. A system prompt and tool block that never change between turns can be cached by providers that support it, which cuts cost and latency on long runs. Order matters: keep stable content first and volatile content last, and avoid inserting timestamps or per-turn data near the top, since any change early in the prefix invalidates what follows. Day 21 covers this in detail.",
+    "Tool definitions deserve a second look because they are paid for on every turn of every run. If your agent has forty tools and uses six per task, route to a smaller set per task type, or load definitions on demand. This links back to day 2: fewer, clearer tools help selection accuracy and also shrink the fixed overhead that compaction can never remove."
+   ],
+   "fig": 0
+  },
+  {
+   "h": "Compaction: what to keep and what to cut",
+   "p": [
+    "Compaction replaces a long history with a shorter summary so the run can continue. The risk is lossy summaries that drop the one detail you needed later. Decide the policy by content type rather than asking a model to summarize everything. Keep **verbatim**: decisions and their reasons, user constraints, open questions, identifiers and the current plan. Summarize: exploration, raw tool output that has already been used, and dead ends.",
+    "Trigger compaction on a measured threshold, such as sixty percent of your target ceiling, rather than at the edge of the window. Compacting early leaves room to work, and compacting late risks failure in the middle of a step. Run the summarizer with an explicit template that names the fields to preserve, then store the result as a clearly marked message so later turns and humans can see what was condensed.",
+    "Verify compaction with a targeted test, as the lab does. Ask a question at the end of a long run that requires a fact from the beginning, and compare accuracy with and without compaction. If accuracy drops, inspect what the summary lost and add that class of information to the keep-verbatim list. Treat the compaction prompt as code: version it, and rerun the test whenever it changes."
+   ],
+   "table": 0,
+   "fig": 1
+  },
+  {
+   "h": "Clearing tool results and keeping notes outside the window",
+   "p": [
+    "The cheapest compaction is deleting tool output that has done its job. Once the model has read a search result and written down what it needs, the raw payload is dead weight. Replace old results with a short placeholder naming the tool, the arguments and a pointer to retrieve it again, and keep recent results intact. A rule such as clear results older than N turns, with N tuned on your task set, often cuts growth sharply with no loss in accuracy.",
+    "Structured notes extend the idea. Give the agent a scratchpad tool or a file where it records progress, decisions and next steps, and load that file back at the start of a new context. Notes persist across compaction and across entire sessions, so a long task can survive a window reset. They also make the agent's state inspectable by a human, which a hidden chain of thought does not.",
+    "Notes need discipline. Tell the agent what belongs in them, such as completed steps, discovered facts with sources, and the next action, and keep entries short. A notes file that grows without bound just moves the context problem somewhere else. Consider a fixed schema with sections, and have the agent rewrite sections rather than only append."
+   ],
+   "code": 0
+  },
+  {
+   "h": "Just-in-time retrieval and references",
+   "p": [
+    "Loading everything up front is the common instinct and often the wrong one. A preloaded corpus fills the window with material that may never matter, and it goes stale. The alternative is **just-in-time loading**: keep lightweight references such as file paths, ids, URLs and short descriptions in context, and give the agent tools to fetch the full content when a step needs it. Human analysts work this way, using folder names and file names to decide what to open.",
+    "References carry information in their structure. A path like `tests/billing/test_refunds.py` tells the model what the file probably contains before it reads a byte. Good naming and organization of the underlying data therefore act as context engineering. Design identifiers and summaries to be informative, and return them from search tools along with a short snippet so the model can choose what to open.",
+    "Just-in-time loading has costs. Each fetch adds a round trip, and an agent that explores aimlessly can burn turns and tokens. A hybrid often wins: load a small amount of high-value material up front, such as project conventions, and let the agent retrieve the rest. Measure both approaches on your task set instead of deciding by taste."
+   ]
+  },
+  {
+   "h": "Diagnosing context rot in a long run",
+   "p": [
+    "Symptoms of context problems resemble ordinary model errors, so you need a method. Typical signs are forgotten early constraints, repeated work the agent already did, contradictory statements across turns, and attention to stale instructions after the situation changed. Plot accuracy on a fixed probe question against the turn at which it is asked. A downward slope that tracks context size is a strong sign of rot rather than of task difficulty.",
+    "Run controlled comparisons. Take a failing long run, truncate the history to the relevant portion and see whether the same turn now succeeds. If it does, the cause is context volume, and your fix is one of clearing, compacting, noting or retrieving. If it still fails, the cause lies elsewhere, such as the tool design from day 2 or the prompt you will refine tomorrow.",
+    "Also check for poisoning and distraction. A wrong fact that entered early, such as a hallucinated identifier, gets re-read on every turn and reinforced. A very long block of irrelevant tool output can pull the model toward unrelated details. Compaction and clearing remove these, but only if you review what the summary preserved. A confident wrong summary is worse than a long honest history."
+   ]
+  },
+  {
+   "h": "Designing the policy for your lab",
+   "p": [
+    "Assemble the pieces into one written policy. State the ceiling, the thresholds, which content is kept verbatim, when old tool results are cleared, what the notes file contains, and which data is loaded just in time. A one page policy that a teammate can read and implement beats a clever mechanism nobody understands.",
+    "For the lab, build a sixty turn task that deliberately plants a few early facts and then generates bulky tool results. Run it three ways: no management, compaction at sixty percent, and compaction plus result clearing. Chart tokens per turn for each and ask the same late question each time. Report both the cost curve and the accuracy so the trade-off is explicit.",
+    "Expect a trade-off, not a free win. More aggressive clearing saves tokens but raises the chance of re-fetching something. Better summaries cost an extra model call. The deliverable is the budget chart and the policy, with a note on which setting you would ship and the evidence for it."
+   ],
+   "fig": 2
+  }
+ ],
+ "diagrams": [
+  {
+   "type": "layers",
+   "title": "Who spends the window",
+   "caption": "Top layers are stable and cacheable. Bottom layers grow every turn and need active management.",
+   "layers": [
+    {
+     "label": "System prompt",
+     "sub": "role, rules, heuristics (stable)",
+     "tone": "green"
+    },
+    {
+     "label": "Tool definitions",
+     "sub": "schemas and descriptions (stable)",
+     "tone": "teal"
+    },
+    {
+     "label": "Notes and memory",
+     "sub": "loaded at start, rewritten sparingly",
+     "tone": "indigo"
+    },
+    {
+     "label": "Conversation history",
+     "sub": "grows each turn",
+     "tone": "amber"
+    },
+    {
+     "label": "Tool results",
+     "sub": "usually the largest and fastest growing",
+     "tone": "rose"
+    }
+   ]
+  },
+  {
+   "type": "matrix",
+   "title": "Keep, summarize or drop",
+   "caption": "Classify content by how costly it is to lose and how large it is, then pick a treatment.",
+   "xAxis": {
+    "label": "Size of the content",
+    "low": "small",
+    "high": "large"
+   },
+   "yAxis": {
+    "label": "Cost of losing it",
+    "low": "cheap",
+    "high": "expensive"
+   },
+   "quadrants": {
+    "tl": {
+     "title": "Keep verbatim",
+     "note": "Constraints, decisions, ids, the current plan. Small and critical.",
+     "tone": "green"
+    },
+    "tr": {
+     "title": "Store externally",
+     "note": "Large and important: write to a file or note, keep a reference and a summary in context.",
+     "tone": "indigo"
+    },
+    "bl": {
+     "title": "Drop freely",
+     "note": "Chatter and acknowledgements. Remove with no replacement.",
+     "tone": "neutral"
+    },
+    "br": {
+     "title": "Summarize or clear",
+     "note": "Raw tool output and dead ends. Replace with a placeholder or short summary.",
+     "tone": "amber"
+    }
+   },
+   "points": [
+    {
+     "label": "User constraint",
+     "x": 0.1,
+     "y": 0.92
+    },
+    {
+     "label": "Current plan",
+     "x": 0.25,
+     "y": 0.8
+    },
+    {
+     "label": "Spec document",
+     "x": 0.85,
+     "y": 0.8
+    },
+    {
+     "label": "Search results",
+     "x": 0.8,
+     "y": 0.2
+    },
+    {
+     "label": "Failed attempt",
+     "x": 0.4,
+     "y": 0.15
+    }
+   ]
+  },
+  {
+   "type": "flow",
+   "title": "A compaction cycle",
+   "caption": "Measure, trigger, preserve, replace, then verify with a probe question.",
+   "steps": [
+    {
+     "label": "Measure tokens",
+     "sub": "per component, every turn",
+     "tone": "teal"
+    },
+    {
+     "label": "Cross threshold",
+     "sub": "for example 60 percent of ceiling",
+     "tone": "amber"
+    },
+    {
+     "label": "Extract must-keeps",
+     "sub": "decisions, ids, constraints",
+     "tone": "indigo"
+    },
+    {
+     "label": "Summarize the rest",
+     "sub": "templated, versioned prompt",
+     "tone": "rose"
+    },
+    {
+     "label": "Probe question",
+     "sub": "needs an early fact",
+     "tone": "green"
+    }
+   ],
+   "loop": "If the probe fails, add the lost fact type to the keep list"
+  }
+ ],
+ "tables": [
+  {
+   "title": "Context management techniques compared",
+   "headers": [
+    "Technique",
+    "What it removes",
+    "Main risk",
+    "Use when"
+   ],
+   "rows": [
+    [
+     "Result clearing",
+     "Stale tool output",
+     "Re-fetching what was cleared",
+     "Results are large and used once"
+    ],
+    [
+     "Compaction",
+     "Old history",
+     "Summary drops a needed fact",
+     "Run exceeds the ceiling"
+    ],
+    [
+     "Structured notes",
+     "Need to hold state in history",
+     "Notes grow or go stale",
+     "Task spans resets or sessions"
+    ],
+    [
+     "Just-in-time retrieval",
+     "Preloaded bulk data",
+     "Extra turns and aimless search",
+     "Corpus is large and mostly unused"
+    ],
+    [
+     "Sub-task isolation",
+     "Exploration from the main thread",
+     "Handoff loses detail",
+     "Searches generate heavy output"
+    ]
+   ],
+   "caption": "Techniques combine. Start with clearing and notes, which are cheap, before adding model-written summaries."
+  }
+ ],
+ "code": [
+  {
+   "title": "context_policy.py",
+   "lang": "python",
+   "code": "\"\"\"Result clearing plus threshold compaction. Message shapes are simplified.\ncall_model wraps your provider SDK; count_tokens is your tokenizer or an estimate.\"\"\"\nKEEP_RECENT = 6          # tool results newer than this many messages stay intact\nCEILING = 100_000        # your target ceiling, below the hard window limit\nTRIGGER = 0.60           # compact at 60 percent of the ceiling\n\nSUMMARY_PROMPT = (\n    \"Summarize the work so far. Preserve verbatim: user constraints, decisions with reasons, \"\n    \"open questions, identifiers, current plan. Condense exploration and dead ends.\"\n)\n\ndef clear_old_results(messages):\n    cutoff = len(messages) - KEEP_RECENT\n    out = []\n    for i, m in enumerate(messages):\n        if i < cutoff and m.get(\"kind\") == \"tool_result\":\n            ref = m.get(\"ref\", \"unknown\")\n            out.append({**m, \"content\": f\"[cleared tool result, re-run {ref} if needed]\"})\n        else:\n            out.append(m)\n    return out\n\ndef maybe_compact(messages, count_tokens, call_model):\n    messages = clear_old_results(messages)\n    if count_tokens(messages) < TRIGGER * CEILING:\n        return messages\n    head, tail = messages[:-KEEP_RECENT], messages[-KEEP_RECENT:]\n    summary = call_model(head + [{\"role\": \"user\", \"content\": SUMMARY_PROMPT}], tools=[])\n    note = {\"role\": \"user\", \"content\": \"[compacted history]\\n\" + summary.text}\n    return [messages[0], note] + tail     # keep the original goal message first\n\nif __name__ == \"__main__\":\n    msgs = [{\"role\": \"user\", \"content\": \"goal\"}] + [\n        {\"role\": \"user\", \"kind\": \"tool_result\", \"ref\": f\"search#{i}\", \"content\": \"x\" * 50} for i in range(10)]\n    cleared = clear_old_results(msgs)\n    print(sum(1 for m in cleared if m['content'].startswith('[cleared')), \"results cleared\")\n",
+   "notes": [
+    "The goal message stays first so the original task is never summarized away.",
+    "Cleared results leave a reference so the agent knows how to retrieve them again.",
+    "The summary is a marked message, so reviewers can see exactly where history was condensed."
+   ]
+  }
+ ],
+ "mindmap": {
+  "center": [
+   "Context",
+   "engineering"
+  ],
+  "caption": "Curate the smallest high-signal context for the next decision.",
+  "branches": [
+   {
+    "n": "Budget",
+    "c": 1,
+    "k": [
+     "Attention is scarce",
+     "Prompt and tools",
+     "History and results"
+    ]
+   },
+   {
+    "n": "Compaction",
+    "c": 1,
+    "k": [
+     "Keep verbatim list",
+     "Threshold trigger",
+     "Versioned prompt"
+    ]
+   },
+   {
+    "n": "Clearing",
+    "c": 1,
+    "k": [
+     "Drop used results",
+     "Leave a reference",
+     "Tune N on tasks"
+    ]
+   },
+   {
+    "n": "Notes",
+    "c": 1,
+    "k": [
+     "Scratchpad file",
+     "Fixed schema",
+     "Survives resets"
+    ]
+   },
+   {
+    "n": "Just in time",
+    "c": 1,
+    "k": [
+     "Hold references",
+     "Fetch on demand",
+     "Hybrid preload"
+    ]
+   },
+   {
+    "n": "Diagnosis",
+    "c": 1,
+    "k": [
+     "Probe question",
+     "Truncation test",
+     "Check poisoning"
+    ]
+   }
+  ]
+ },
+ "pitfalls": [
+  {
+   "title": "Maximal context",
+   "text": "Filling the window because it fits. More material dilutes attention. Aim for the minimum that supports the decision."
+  },
+  {
+   "title": "Summarizing everything",
+   "text": "A blanket summary drops identifiers and constraints. Define a keep-verbatim list by content type."
+  },
+  {
+   "title": "Compacting at the edge",
+   "text": "Waiting until the window is nearly full leaves no room to work and risks failing mid step. Trigger on a measured threshold."
+  },
+  {
+   "title": "Unbounded notes",
+   "text": "A scratchpad that only grows recreates the problem. Give it a schema and have the agent rewrite sections."
+  }
+ ],
+ "review": [
+  "Which component of our context grows fastest, and have we measured it?",
+  "What exactly do we keep verbatim at compaction, and why?",
+  "How do we know a compaction did not lose a needed fact?",
+  "Which data could be a reference loaded just in time instead of preloaded?",
+  "What does the agent write to its notes, and who reads them?"
+ ],
+ "quiz": [
+  {
+   "q": "Charting a long run shows most token growth comes from one component. Which is the likely culprit?",
+   "options": [
+    "The system prompt",
+    "Tool results",
+    "Tool names",
+    "The first user message"
+   ],
+   "answer": 1,
+   "why": "Tool results can return more text in one call than the whole conversation so far, and they persist in history."
+  },
+  {
+   "q": "Late in a long run the agent violates an early user constraint although the window is not full. Best first diagnostic?",
+   "options": [
+    "Switch to a larger model",
+    "Add five more rules to the prompt",
+    "Disable tools",
+    "Truncate history to the relevant portion and see if the same turn succeeds"
+   ],
+   "answer": 3,
+   "why": "If the truncated run succeeds, volume is the cause and context management is the fix."
+  },
+  {
+   "q": "You compact at sixty percent of ceiling and accuracy on a late probe question drops. What do you change?",
+   "options": [
+    "Add the lost class of fact to the keep-verbatim list and retest",
+    "Raise the threshold to ninety percent",
+    "Remove the probe",
+    "Summarize twice"
+   ],
+   "answer": 0,
+   "why": "Failures tell you what the summary dropped. Update the policy and rerun the same probe."
+  },
+  {
+   "q": "An agent must consult a 300-page handbook only occasionally. Which design fits?",
+   "options": [
+    "Preload the full handbook every run",
+    "Paste a summary and discard the source",
+    "Keep an index with short descriptions and a fetch tool for sections",
+    "Train on it"
+   ],
+   "answer": 2,
+   "why": "References plus on-demand loading keep context lean. Measure against a hybrid that preloads the few critical rules."
+  },
+  {
+   "q": "Why put a timestamp at the end of the prompt rather than the start when using prompt caching?",
+   "options": [
+    "Models ignore early text",
+    "Timestamps are not allowed in system prompts",
+    "It shortens the history",
+    "A change early in the prefix invalidates the cache for everything after it"
+   ],
+   "answer": 3,
+   "why": "Caching works on a stable prefix, so volatile data belongs after the stable content."
+  }
+ ],
+ "flashcards": [
+  {
+   "front": "Context rot",
+   "back": "Degraded recall and instruction following as the window fills with material, often before the hard limit."
+  },
+  {
+   "front": "Four consumers of context",
+   "back": "System prompt, tool definitions, message history and tool results."
+  },
+  {
+   "front": "Keep verbatim at compaction",
+   "back": "Decisions and reasons, constraints, open questions, identifiers, the current plan."
+  },
+  {
+   "front": "Summarize or clear",
+   "back": "Exploration, raw tool output already used, dead ends."
+  },
+  {
+   "front": "Result clearing",
+   "back": "Replacing old tool output with a placeholder and a reference so it can be re-fetched."
+  },
+  {
+   "front": "Structured notes",
+   "back": "An external scratchpad of progress and decisions that persists across compaction and sessions."
+  },
+  {
+   "front": "Just-in-time loading",
+   "back": "Holding lightweight references in context and fetching full content only when a step needs it."
+  },
+  {
+   "front": "Probe question",
+   "back": "A late question requiring an early fact, used to test whether context management lost information."
+  },
+  {
+   "front": "Cache-friendly ordering",
+   "back": "Stable content first, volatile content last, so the prefix stays valid."
+  }
+ ],
+ "glossary": [
+  {
+   "term": "Context window",
+   "def": "The maximum tokens the model can read in one call, including prompt, tools, history and results."
+  },
+  {
+   "term": "Compaction",
+   "def": "Replacing long history with a shorter summary to continue a run."
+  },
+  {
+   "term": "Context poisoning",
+   "def": "A wrong fact entering context early and being reinforced on later turns."
+  },
+  {
+   "term": "Scratchpad",
+   "def": "An agent-writable store for progress and decisions kept outside the window."
+  },
+  {
+   "term": "Prompt caching",
+   "def": "Provider feature that reuses a processed stable prefix across calls to cut cost and latency."
+  }
+ ],
+ "sources": [
+  "Effective context engineering for AI agents (Anthropic engineering)",
+  "Building Effective Agents (Anthropic engineering)",
+  "How we built our multi-agent research system (Anthropic engineering)",
+  "Model Context Protocol specification"
+ ]
+}

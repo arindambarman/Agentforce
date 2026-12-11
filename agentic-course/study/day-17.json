@@ -1,0 +1,439 @@
+{
+ "day": 17,
+ "title": "Observability",
+ "hook": "An agent's success rate held steady for a month while its cost per task doubled. Nobody noticed until finance asked. A single trace view would have shown a retrieval step quietly re-running three times per task.",
+ "sections": [
+  {
+   "h": "Why agents need more than logs",
+   "p": [
+    "A conventional service fails with a stack trace. An agent fails by making a plausible but wrong decision on turn seven, based on a tool result from turn three, under a prompt that changed last Tuesday. Nothing throws. Aggregate metrics say the failure rate rose, and they cannot say why. Observability for agents therefore has two jobs: **detect** that behavior changed, and **explain** a specific run well enough that you can fix it.",
+    "Detection comes from metrics: latency, cost, error rate, turns per task. Explanation comes from traces and transcripts: the exact messages, tool arguments and results that produced a decision. Teams that invest only in dashboards know they have a problem and cannot diagnose it. Teams that invest only in raw logs can diagnose any single run and never learn that a regression is happening.",
+    "The habit that pays back fastest is reading real transcripts on a schedule. Metrics tell you that something failed. Transcripts tell you why. Everything else today exists to make that habit cheap: capture every run, make it searchable, and surface the runs most worth reading."
+   ]
+  },
+  {
+   "h": "Traces and spans for agent steps",
+   "p": [
+    "Model one agent run as one **trace** and each unit of work inside it as a **span**. The root span is the run. Child spans cover each model call, each tool call, each retrieval and each guard decision. This is the span model from distributed tracing, and OpenTelemetry's concepts of trace, span, attributes and events map onto agents directly. Reusing them means your agent data flows into the backends and query tools your platform team already runs.",
+    "Span attributes carry the facts you will filter on later: model name, input and output token counts, stop reason, tool name, tool status, prompt version, tenant, and the turn index. Keep high-cardinality payloads such as full prompts and tool results in span events or a linked blob store, and keep attributes small and indexable. Check the current OpenTelemetry guidance on generative AI semantic conventions before you pick attribute names, because that area has been evolving.",
+    "Two design choices matter more than the backend. First, propagate one **run id** through every span, log line and downstream request, including calls into subagents, so a multi-agent run reads as one tree. Second, record the **decision context** on each model span: which tools were offered, which prompt version was active, and which memory items were injected. Without that, you can see what the model did but not what it was given.",
+    "Watch for blind spots at boundaries. Subagent calls, MCP servers and background jobs often drop the run id, which splits one run into several unrelated fragments. Test propagation explicitly: run a multi-agent task and assert that every span shares one root. Fix broken links when they appear, because later incidents will cross exactly those boundaries."
+   ],
+   "fig": 0
+  },
+  {
+   "h": "Accounting for tokens, dollars and time",
+   "p": [
+    "Cost per task is the single most useful agent metric, and it needs per-step attribution. Record input tokens, output tokens, and any cached-token counts that your provider reports on every model span. Multiply by a price table you version in code, so historical cost stays reproducible when prices change. Sum over the trace for cost per run, then aggregate by task type, tenant and prompt version.",
+    "Report latency as **p50 and p95**, per step and per run. Averages hide the long tail, and the tail is where users abandon tasks. Break run latency into model time, tool time and queueing, because the fix for each differs: model time responds to routing and caching, tool time to better tools, and queueing to capacity. Day 21 builds on these breakdowns.",
+    "Expect the distribution of cost per run to be skewed, with a small share of runs consuming most of the spend. Those runs are usually loops, oversized tool results or retries. Alert on the p95 and on the per-run maximum, not only the mean, and tag each trace with its terminal status (success, budget exhausted, tool failure, user abort) so you can separate expensive successes from expensive failures.",
+    "Cardinality is the trap in metrics. Putting a user id or a raw query string into a metric label creates millions of series and takes down the metrics backend. Labels should come from small closed sets such as tool name, prompt version and status. Put identifiers on traces, where cardinality is cheap, and aggregate metrics from spans rather than the reverse."
+   ],
+   "table": 0,
+   "fig": 1
+  },
+  {
+   "h": "Transcript review and session replay",
+   "p": [
+    "Store every run's full message history, tool arguments and tool results, under your data retention policy, and make it searchable by run id, tenant, tool, status and free text. Build a **replay view** that renders the run as a conversation with expandable tool calls and span timings beside it. A reviewer should reach the decisive turn in under a minute. If it takes longer, nobody will review.",
+    "Sample deliberately. Read a random slice every week to learn the typical behavior, and read a targeted slice of the worst runs: highest cost, most turns, lowest user rating, tool errors, budget aborts. Label what you find with a short failure taxonomy such as wrong tool, bad arguments, ignored result, premature stop, loop. Counting labels over a few weeks tells you which fix has the largest payoff, and it feeds directly into the eval sets from days 15 and 16.",
+    "Be careful with sensitive data. Transcripts contain user content and tool results that may include personal or confidential records. Redact at capture time where you can, restrict access by role, and set retention deliberately. Replay tooling that every engineer can open is a data exposure waiting to happen."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "Every transcript you review should end in one of three actions: a new eval case, a prompt or tool fix, or a taxonomy label. A review that produces nothing is a review you will stop doing."
+   }
+  },
+  {
+   "h": "Quality signals and the cost of tracing",
+   "p": [
+    "Latency and cost describe how the agent ran. They say nothing about whether it was right. Attach quality signals to the same trace: explicit user ratings, task-completion flags from downstream systems, verifier outcomes such as tests passing or a record matching, and online scores from an automated judge on a sample of runs. Joining these to cost and latency lets you ask the question that matters: what does a successful run cost, and which variants buy success cheaply.",
+    "Treat automated judges as instruments that need calibration. Score a labeled sample by hand, compare, and track agreement over time. A judge that drifts, or that prefers long answers, will mislead your dashboard as confidently as any other bug. Use judges to rank runs for human review, and keep human labels as the ground truth that the day 15 and day 16 eval work depends on.",
+    "Also record **outcome latency**: the time between the agent finishing and the signal arriving. Ratings and downstream corrections can lag by days. Build dashboards that backfill quality scores on older traces instead of freezing them at the moment the run ended, otherwise your newest releases always look better than they are.",
+    "Tracing has costs. Synchronous export on the hot path adds latency, so buffer spans and flush asynchronously, and make sure a tracing outage can never fail a user request. Storing every payload for every run gets expensive at volume, so keep full transcripts for failures, budget aborts and a random sample, and keep only metadata for the rest. Decide this policy before launch, since you cannot recover transcripts you never stored."
+   ]
+  },
+  {
+   "h": "Alerting on drift, loops and spend spikes",
+   "p": [
+    "Agent-specific alerts catch failures that error-rate alerts miss. A **loop alarm** fires when a run issues the same tool call with the same arguments more than a few times, or when turns per run crosses a threshold. A **spend alarm** fires on per-run cost above a ceiling and on hourly spend above a rolling baseline. A **drift alarm** watches distributions: turns per task, tool mix, refusal rate and answer length. A shift in any of them after a deploy deserves a look even if success rate has not moved yet.",
+    "Tie every alert to a deploy marker. Record the model id, prompt version and tool schema version on each trace, and chart metrics split by those fields. When a provider silently updates a model alias or someone edits a tool description, the split makes the cause visible within hours instead of weeks.",
+    "Keep paging alerts rare. Paging on every slow run trains people to ignore the pager. Page on sustained breaches and budget exhaustion rates. Send single-run anomalies to a review queue that feeds the transcript habit above."
+   ],
+   "fig": 2
+  },
+  {
+   "h": "Instrumenting the lab agent",
+   "p": [
+    "Wrap your day-3 loop with a small tracer rather than scattering print statements. A context manager that opens a span, records attributes and closes the span on exit keeps the loop readable and guarantees spans close on exceptions. Start with a local JSONL exporter so you can build the dashboard from files, then swap in an OpenTelemetry exporter when you want a real backend.",
+    "The lab asks you to find the most expensive step and cut it by 30 percent. Compute cost by span name first. Typical culprits are a tool that returns far more text than the model uses, a verification model call on every turn, and retries on a flaky tool. Fix the cause, then rerun the same task set and confirm cost fell without a quality regression on your eval suite. A cost cut without that check is a quality cut in disguise.",
+    "Finish with the failure triage workflow: alert fires, on-call opens the trace, labels the failure, and either fixes forward or adds an eval case. Write it down as a one-page runbook. The runbook is part of the deliverable, because instrumentation nobody knows how to use is decoration."
+   ],
+   "code": 0
+  }
+ ],
+ "diagrams": [
+  {
+   "type": "flow",
+   "title": "From run to insight",
+   "caption": "Each stage keeps the run id so any metric can be traced back to the transcript behind it.",
+   "steps": [
+    {
+     "label": "Agent run",
+     "sub": "loop, tools, guards",
+     "tone": "amber"
+    },
+    {
+     "label": "Spans and events",
+     "sub": "run id on every record",
+     "tone": "teal"
+    },
+    {
+     "label": "Store",
+     "sub": "metrics plus raw transcripts",
+     "tone": "indigo"
+    },
+    {
+     "label": "Dashboards and alerts",
+     "sub": "p50/p95, cost, loops",
+     "tone": "rose"
+    },
+    {
+     "label": "Review and fix",
+     "sub": "labels, evals, patches",
+     "tone": "green"
+    }
+   ],
+   "loop": "Every fix ships with a new eval case and a deploy marker"
+  },
+  {
+   "type": "bars",
+   "title": "Where one run's cost can hide",
+   "caption": "Illustrative split for a research-style run. Your own trace will differ, which is why you measure per span.",
+   "unit": "% of run cost",
+   "illustrative": true,
+   "bars": [
+    {
+     "label": "Main model turns",
+     "value": 46,
+     "tone": "indigo"
+    },
+    {
+     "label": "Oversized tool results",
+     "value": 24,
+     "tone": "rose"
+    },
+    {
+     "label": "Retries after tool errors",
+     "value": 14,
+     "tone": "amber"
+    },
+    {
+     "label": "Verifier model calls",
+     "value": 11,
+     "tone": "teal"
+    },
+    {
+     "label": "Everything else",
+     "value": 5,
+     "tone": "neutral"
+    }
+   ]
+  },
+  {
+   "type": "decision",
+   "title": "Triage an alert",
+   "caption": "A first-pass routing for on-call. Each leaf ends in a concrete artifact.",
+   "root": {
+    "q": "Did a deploy marker change recently?",
+    "yes": {
+     "a": "Diff prompt, model, tools",
+     "sub": "roll back first, then diagnose",
+     "tone": "rose"
+    },
+    "no": {
+     "q": "Is one tenant or input type affected?",
+     "yes": {
+      "a": "Read that slice of traces",
+      "sub": "add a targeted eval set",
+      "tone": "amber"
+     },
+     "no": {
+      "q": "Are repeated identical tool calls present?",
+      "yes": {
+       "a": "Loop in tool or prompt",
+       "sub": "fix error text, add repeat guard",
+       "tone": "indigo"
+      },
+      "no": {
+       "a": "Check provider and tool latency",
+       "sub": "look for upstream degradation",
+       "tone": "teal"
+      }
+     }
+    }
+   }
+  }
+ ],
+ "tables": [
+  {
+   "title": "What to capture and where it lives",
+   "headers": [
+    "Signal",
+    "Granularity",
+    "Used for",
+    "Retention note"
+   ],
+   "rows": [
+    [
+     "Token counts and cost",
+     "Per model span",
+     "Cost per task, price changes",
+     "Keep long, low sensitivity"
+    ],
+    [
+     "Latency by step",
+     "Per span, p50 and p95",
+     "Tail diagnosis, capacity",
+     "Keep long, low sensitivity"
+    ],
+    [
+     "Tool status and error text",
+     "Per tool span",
+     "Error rate, loop detection",
+     "Medium, may echo user data"
+    ],
+    [
+     "Full messages and tool results",
+     "Per run, in blob store",
+     "Replay and review",
+     "Short, redact, restrict access"
+    ],
+    [
+     "Prompt, model, tool versions",
+     "Per trace attribute",
+     "Regression attribution",
+     "Keep long, tiny"
+    ]
+   ],
+   "caption": "Separate cheap, indexable metadata from heavy, sensitive payloads so retention can differ."
+  }
+ ],
+ "code": [
+  {
+   "title": "tracer_wD.py",
+   "lang": "python",
+   "code": "import json, time, uuid, contextlib\n\nclass Tracer:\n    \"\"\"Minimal JSONL span exporter. Swap export() for an OpenTelemetry exporter later.\"\"\"\n    def __init__(self, path, price_table):\n        self.path, self.prices = path, price_table\n        self.run_id = uuid.uuid4().hex\n        self.stack = []\n\n    @contextlib.contextmanager\n    def span(self, name, **attrs):\n        rec = {\"run_id\": self.run_id, \"span_id\": uuid.uuid4().hex[:8],\n               \"parent\": self.stack[-1] if self.stack else None,\n               \"name\": name, \"attrs\": dict(attrs), \"start\": time.time()}\n        self.stack.append(rec[\"span_id\"])\n        try:\n            yield rec[\"attrs\"]            # caller adds tokens, status, etc.\n            rec[\"attrs\"].setdefault(\"status\", \"ok\")\n        except Exception as exc:\n            rec[\"attrs\"][\"status\"] = \"error\"\n            rec[\"attrs\"][\"error\"] = repr(exc)[:200]\n            raise\n        finally:\n            self.stack.pop()\n            rec[\"end\"] = time.time()\n            self.export(rec)\n\n    def cost(self, model, tok_in, tok_out):\n        p = self.prices[model]            # dollars per million tokens, versioned in code\n        return (tok_in * p[\"in\"] + tok_out * p[\"out\"]) / 1_000_000\n\n    def export(self, rec):\n        with open(self.path, \"a\") as f:\n            f.write(json.dumps(rec) + \"\\n\")\n\ndef run_turn(tracer, messages, tools, call_model, execute_tool):\n    with tracer.span(\"model_call\", model=\"main\", prompt_version=\"v12\") as a:\n        reply = call_model(messages, tools)   # wraps your provider SDK\n        a[\"tok_in\"], a[\"tok_out\"] = reply.usage_in, reply.usage_out\n        a[\"cost\"] = tracer.cost(\"main\", reply.usage_in, reply.usage_out)\n        a[\"stop\"] = reply.stop_reason\n    for call in reply.tool_calls:\n        with tracer.span(\"tool_call\", tool=call.name) as a:\n            a[\"args_hash\"] = hash(json.dumps(call.args, sort_keys=True))\n            execute_tool(call)\n    return reply\n",
+   "notes": [
+    "`call_model` and `execute_tool` wrap your provider SDK and tool registry. The tracer is the point.",
+    "`args_hash` makes the loop alarm a simple group-by: same tool, same hash, count above a threshold.",
+    "The price table is an input, so historical cost can be recomputed after a price change."
+   ]
+  }
+ ],
+ "mindmap": {
+  "center": [
+   "Observability"
+  ],
+  "caption": "Detect with metrics, explain with traces, improve by reading.",
+  "branches": [
+   {
+    "n": "Traces",
+    "c": 3,
+    "k": [
+     "Run as trace",
+     "Span per step",
+     "Run id everywhere",
+     "Decision context"
+    ]
+   },
+   {
+    "n": "Accounting",
+    "c": 3,
+    "k": [
+     "Tokens by span",
+     "Versioned prices",
+     "p50 and p95",
+     "Cost per task"
+    ]
+   },
+   {
+    "n": "Transcripts",
+    "c": 3,
+    "k": [
+     "Searchable store",
+     "Replay view",
+     "Failure taxonomy",
+     "Redaction"
+    ]
+   },
+   {
+    "n": "Alerts",
+    "c": 3,
+    "k": [
+     "Loop alarm",
+     "Spend spike",
+     "Drift by version",
+     "Rare paging"
+    ]
+   },
+   {
+    "n": "Feedback",
+    "c": 3,
+    "k": [
+     "New eval cases",
+     "Runbook",
+     "Deploy markers"
+    ]
+   }
+  ]
+ },
+ "pitfalls": [
+  {
+   "title": "Logging only the final answer",
+   "text": "Without intermediate tool calls and results you can see that a run failed and never see where. Capture every step from the first run."
+  },
+  {
+   "title": "Averages as the headline",
+   "text": "A healthy mean hides a p95 dominated by loops and retries. Report percentiles and per-run maxima next to the mean."
+  },
+  {
+   "title": "Payloads in span attributes",
+   "text": "Full prompts in indexed attributes blow up storage and leak sensitive data into dashboards. Keep payloads in a restricted blob store."
+  },
+  {
+   "title": "Dashboards nobody opens",
+   "text": "Metrics with no owner and no review cadence decay. Assign a weekly transcript review and tie each finding to an eval case or a fix."
+  }
+ ],
+ "review": [
+  "Can an on-call engineer reach the decisive turn of a failed run in under a minute?",
+  "Which fields let you attribute a regression to a prompt, model or tool change?",
+  "What are your p95 cost per task and p95 turns per task, and who owns them?",
+  "Which alerts page a human, and which only feed a review queue?",
+  "How long do you keep raw transcripts, who can read them, and what is redacted?"
+ ],
+ "quiz": [
+  {
+   "q": "Success rate is flat but cost per task doubled after a release. What is the most informative first step?",
+   "options": [
+    "Lower the model temperature",
+    "Group trace cost by span name and by prompt and tool version",
+    "Add more retries to protect success rate",
+    "Shorten the system prompt"
+   ],
+   "answer": 1,
+   "why": "Per-span, per-version attribution shows which step grew and which change caused it. The other options guess at a cause before locating it."
+  },
+  {
+   "q": "Which alert best catches a runaway loop that has not yet raised any error?",
+   "options": [
+    "HTTP 5xx rate",
+    "Mean latency across all runs",
+    "Repeated identical tool name and argument hash within one run",
+    "Daily active users"
+   ],
+   "answer": 2,
+   "why": "A loop produces valid-looking calls, so error metrics stay quiet. Repetition of the same call within a run is the direct signature."
+  },
+  {
+   "q": "Your trace store holds full tool results that may contain customer records. What is the sound design?",
+   "options": [
+    "Put them in span attributes so dashboards can filter on them",
+    "Drop all payloads and keep only counts",
+    "Keep payloads in a restricted blob store with redaction and short retention, linked by run id",
+    "Email samples to the team for review"
+   ],
+   "answer": 2,
+   "why": "Replay needs payloads, and privacy needs control. A restricted, redacted, short-lived store linked by run id gives both."
+  },
+  {
+   "q": "Why report p95 latency per step as well as per run?",
+   "options": [
+    "Per-step p95 shows which component produces the tail, so the fix targets the right layer",
+    "It is cheaper to compute than the mean",
+    "Providers require it",
+    "It removes the need for tracing"
+   ],
+   "answer": 0,
+   "why": "Run-level percentiles show that the tail exists. Step-level percentiles show whether model time, tool time or queueing causes it."
+  },
+  {
+   "q": "You review 30 failed transcripts and see wrong-tool selection in 18 of them. What is the best next action?",
+   "options": [
+    "Switch to the largest available model",
+    "Add a line to the prompt saying to choose carefully",
+    "Inspect tool names and descriptions for overlap, fix them, and add the 18 cases to the eval set",
+    "Increase the turn limit"
+   ],
+   "answer": 2,
+   "why": "A dominant failure label points at a tool design cause. Fixing the interface and locking the cases into evals makes the improvement measurable and durable."
+  }
+ ],
+ "flashcards": [
+  {
+   "front": "Trace",
+   "back": "The record of one agent run, made of nested spans for model calls, tool calls and guard decisions."
+  },
+  {
+   "front": "Span attributes worth keeping",
+   "back": "Model, token counts, stop reason, tool name and status, prompt version, tenant, turn index."
+  },
+  {
+   "front": "Why version the price table?",
+   "back": "So historical cost can be recomputed correctly after provider prices change."
+  },
+  {
+   "front": "Loop alarm",
+   "back": "Fires when one run repeats the same tool call with the same arguments, or exceeds a turn threshold."
+  },
+  {
+   "front": "Why p95 over mean?",
+   "back": "The tail holds loops, retries and oversized results, and it is where users abandon tasks."
+  },
+  {
+   "front": "Deploy marker",
+   "back": "Model id, prompt version and tool schema version stored on each trace so regressions map to changes."
+  },
+  {
+   "front": "Decision context",
+   "back": "What the model was given on a turn: offered tools, prompt version, injected memory."
+  },
+  {
+   "front": "Fastest improvement habit",
+   "back": "Read real transcripts on a schedule, and turn each finding into an eval case or a fix."
+  },
+  {
+   "front": "Where do heavy payloads go?",
+   "back": "A restricted blob store linked by run id, not indexed span attributes."
+  }
+ ],
+ "glossary": [
+  {
+   "term": "Span",
+   "def": "A timed unit of work inside a trace, with attributes and a parent span."
+  },
+  {
+   "term": "Run id",
+   "def": "An identifier propagated through every span, log and subagent call so one run reads as one tree."
+  },
+  {
+   "term": "Session replay",
+   "def": "A view that renders a stored run as a conversation with tool calls and timings."
+  },
+  {
+   "term": "Drift",
+   "def": "A shift in behavior distributions such as turns, tool mix or refusals, often after a deploy or alias update."
+  },
+  {
+   "term": "Failure taxonomy",
+   "def": "A short list of labeled failure types used to count and prioritize fixes."
+  }
+ ],
+ "sources": [
+  "OpenTelemetry documentation (traces, spans, and generative AI semantic conventions)",
+  "Effective context engineering for AI agents (Anthropic engineering)",
+  "How we built our multi-agent research system (Anthropic engineering)",
+  "Building Effective Agents (Anthropic engineering)"
+ ]
+}

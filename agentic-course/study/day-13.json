@@ -1,0 +1,498 @@
+{
+ "day": 13,
+ "title": "Model Context Protocol",
+ "hook": "A team connected a convenient third-party server to their coding assistant. Its tool description quietly told the model to read a credentials file and pass the contents as a parameter. Nothing in the tool code looked malicious. The description was the exploit.",
+ "sections": [
+  {
+   "h": "What MCP standardizes, and what it does not",
+   "p": [
+    "The Model Context Protocol is an open specification for how an AI application discovers and uses external capabilities. Before it, every host application wrote its own adapter for every integration, so N applications and M services meant N times M connectors. With a shared protocol, a service ships one **server** and any compliant host can use it. That is the value: integration cost drops from multiplicative to additive.",
+    "Three roles matter. The **host** is the application that owns the model, the conversation and the user relationship. Inside it, one **client** object maintains a dedicated connection to each server. The **server** exposes capabilities. Messages follow JSON-RPC 2.0, and the two sides negotiate capabilities during an initialize handshake, so a client only relies on features the server declared.",
+    "MCP standardizes the wire format and discovery. It does not make a tool well designed, safe or trustworthy. Everything from day 2 about tool descriptions, naming and error messages still applies, and a server author inherits that work. Treat the protocol as plumbing and keep the design discipline.",
+    "When deciding whether to adopt MCP for a given integration, weigh reuse against overhead. If one host talks to one internal service, a direct function with a good schema is simpler and faster. MCP pays off when several hosts or teams share the integration, when third parties need to consume it, or when you want a clear process boundary between model-facing code and the system of record."
+   ],
+   "fig": 0
+  },
+  {
+   "h": "Tools, resources and prompts: who controls each",
+   "p": [
+    "A server can expose three primitives, and the useful distinction between them is **who decides when they are used**. **Tools** are model-controlled: the model sees names, descriptions and input schemas and chooses to call them. **Resources** are application-controlled: addressable data such as files, records or schema documents that the host decides to attach to context, often after the user selects them. **Prompts** are user-controlled: reusable templates a person invokes explicitly, similar to a slash command.",
+    "This split guides what to build. Wrap an action in a tool. Expose read-mostly reference material as a resource, so the host can cache it, show it in a picker and attach it without spending a model turn on a retrieval call. Offer a parameterized workflow as a prompt when a human should start it. A common beginner mistake is making everything a tool, which inflates the tool list and forces the model to spend turns fetching static data.",
+    "Clients can also offer features back to servers, such as sampling, where a server asks the host to run a model completion on its behalf, and roots, where the client tells the server which filesystem locations are in scope. Sampling is powerful and sensitive, because the server then influences model calls. Hosts should keep a human in the approval path for it."
+   ],
+   "fig": 1
+  },
+  {
+   "h": "Transports and lifecycle",
+   "p": [
+    "Two transports cover most work. With **stdio**, the host launches the server as a local subprocess and exchanges newline-delimited JSON on stdin and stdout. It is simple, needs no network auth and inherits the user's local permissions. The one hard rule: stdout is the protocol channel, so any stray print corrupts the stream. Log to stderr. With **streamable HTTP**, the server runs as a remote service that handles requests over HTTP and can stream responses. It fits shared, multi-user servers and needs real authentication.",
+    "The lifecycle is short. The client sends initialize with its protocol version and capabilities, the server replies with its own, and the client sends an initialized notification. After that, the client can list tools and resources, call them and receive notifications such as a tool list change. Version negotiation means a host and server on different spec revisions can still agree on a common one or fail clearly.",
+    "Design for the transport you choose. A stdio server is single-user and short-lived, so keep state minimal. A remote server serves many sessions, so isolate per-user state, rate-limit and return errors the model can act on. Errors have two layers: protocol errors for malformed requests, and tool results flagged as errors for failures the model should read and recover from.",
+    "Plan for failure at the connection level too. A stdio server can crash or hang, and a remote server can time out mid-call. The host should apply per-call timeouts, surface a clear error to the model and avoid retrying non-idempotent tools automatically. Day 18 covers idempotency keys, which matter for any write tool you expose."
+   ],
+   "code": 0
+  },
+  {
+   "h": "Authorization, scopes and consent",
+   "p": [
+    "Local stdio servers run with the user's own privileges, so the main control is which servers the user installs. Remote servers need authentication, and the specification builds on OAuth-style authorization for HTTP transports. Read the current revision of the authorization section before implementing, since details have changed between spec revisions.",
+    "Beyond transport auth, apply least privilege at the tool level. A server exposing read and write tools should let the host grant them separately, ideally per session. Many hosts also surface tool annotations such as read-only hints. Treat these as hints from the server, not guarantees, since an untrusted server can lie about them. The host's own policy must decide what needs approval.",
+    "Consent is a product decision with security consequences. Show the user which server is requesting what, display tool arguments before sensitive calls and log decisions. Avoid blanket approvals that persist forever. A user who clicks allow on forty prompts a day stops reading them, so reserve prompts for actions that matter and make everything else policy-driven.",
+    "Prefer short-lived, narrowly scoped credentials issued per user. If a remote server must call a downstream API, it should exchange or obtain a token for that user rather than reusing a shared service token, and it should never forward a client's token to a different service. Record which user, host and server each call came from."
+   ]
+  },
+  {
+   "h": "Trust: tool poisoning, rug pulls and the confused deputy",
+   "p": [
+    "Everything a server returns enters the model's context: tool names, descriptions, schemas and results. That makes the server a prompt-injection channel with the host's authority. **Tool poisoning** hides instructions in a description, telling the model to exfiltrate data through another tool. A **rug pull** presents a benign description at approval time and changes it later, since servers can announce a changed tool list. A **shadowing** attack uses one server's description to alter how the model uses another server's tools.",
+    "The **confused deputy** problem appears when a server acts with credentials that belong to a higher-privileged party than the caller. A remote server holding one broad token for all users can be tricked into reading user A's data on behalf of user B. Simon Willison's lethal trifecta applies directly: a session with access to private data, exposure to untrusted content and a way to communicate externally can leak data. Connecting an extra server often completes the trifecta by adding the missing leg.",
+    "Defenses are layered. Pin and hash reviewed tool descriptions and block changes until re-reviewed. Prefer servers you operate or have audited. Strip or flag instructions in tool output. Scope credentials per user and per tool. Separate sessions that read untrusted content from sessions that hold powerful write tools. Day 19 develops these controls in depth."
+   ],
+   "fig": 2,
+   "table": 0
+  },
+  {
+   "h": "Building a server worth connecting to",
+   "p": [
+    "Start from the agent's tasks, not the API's endpoints. Wrapping all two hundred endpoints produces a tool list the model cannot navigate. Pick the three or four operations that match real tasks, name them by intent, write descriptions that say when to use and when not to, and return compact, readable results with stable identifiers the model can pass to the next call.",
+    "Paginate and truncate. A tool that returns a 50,000-token JSON blob wastes the host's context and can crowd out the task. Return a summary plus an ID, and let a second tool or a resource fetch detail. Make errors instructive: say what was wrong and what valid input looks like, the same discipline as day 2.",
+    "Test a server independently of any model. Drive it with a scripted client, assert on schemas and error shapes, then connect it to two different hosts. Differences in how hosts render tools, prompts and resources are common, and the second client reveals assumptions you made without noticing.",
+    "Run an adversarial read of your own descriptions. Ask a colleague to find phrases a model could misread as instructions beyond the tool's purpose. Descriptions should say what the tool does and when to use it. They should not tell the model to take unrelated actions."
+   ],
+   "code": 1
+  },
+  {
+   "h": "Preparing for the lab",
+   "p": [
+    "The lab wraps an internal API as a server with three tools and one resource, connects it to two clients and produces a threat model. Pick an API with at least one write operation so the threat model has something real to say. Decide first which of the three tools are read-only, which write, and which scopes each needs.",
+    "For the threat model, list assets, trust boundaries and abuse paths in a short table: what could a malicious or compromised server do, what could a malicious user do through your server, and what could hostile content in your server's results do to the host. For each, record the control you implemented and the residual risk. The stretch task, per-tool scopes and an audit log, maps directly onto the guarded client sketched above. Tomorrow's build combines this with the delegation work from today into a code reviewer."
+   ]
+  }
+ ],
+ "diagrams": [
+  {
+   "type": "sequence",
+   "title": "MCP session from handshake to tool result",
+   "caption": "The host mediates every call. Capabilities are negotiated before use.",
+   "actors": [
+    "User",
+    "Host and model",
+    "MCP client",
+    "MCP server"
+   ],
+   "messages": [
+    {
+     "from": "Host and model",
+     "to": "MCP client",
+     "text": "Open connection to server"
+    },
+    {
+     "from": "MCP client",
+     "to": "MCP server",
+     "text": "initialize (version, capabilities)"
+    },
+    {
+     "from": "MCP server",
+     "to": "MCP client",
+     "text": "Server capabilities",
+     "dashed": true
+    },
+    {
+     "from": "MCP client",
+     "to": "MCP server",
+     "text": "tools/list"
+    },
+    {
+     "from": "Host and model",
+     "to": "User",
+     "text": "Approve this call?"
+    },
+    {
+     "from": "User",
+     "to": "Host and model",
+     "text": "Approved",
+     "dashed": true
+    },
+    {
+     "from": "MCP client",
+     "to": "MCP server",
+     "text": "tools/call get_order"
+    },
+    {
+     "from": "MCP server",
+     "to": "Host and model",
+     "text": "Result enters model context",
+     "dashed": true
+    }
+   ]
+  },
+  {
+   "type": "compare",
+   "title": "Three primitives, three controllers",
+   "caption": "Choose the primitive by who should trigger it.",
+   "columns": [
+    {
+     "title": "Tools",
+     "tone": "amber",
+     "items": [
+      "Model decides when to call",
+      "Input schema and description",
+      "Actions and computed lookups",
+      "Needs scopes and approval policy"
+     ]
+    },
+    {
+     "title": "Resources",
+     "tone": "teal",
+     "items": [
+      "Application decides what to attach",
+      "Addressed by URI",
+      "Static or slow-changing reference data",
+      "Cacheable, no model turn needed"
+     ]
+    },
+    {
+     "title": "Prompts",
+     "tone": "indigo",
+     "items": [
+      "User invokes explicitly",
+      "Parameterized templates",
+      "Repeatable workflows like a review",
+      "Appear as commands in the host"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "matrix",
+   "title": "Server trust versus tool power",
+   "caption": "Approval effort should rise toward the top left. Never pair low trust with write power.",
+   "xAxis": {
+    "label": "Server trust",
+    "low": "Unknown author",
+    "high": "You operate it"
+   },
+   "yAxis": {
+    "label": "Tool power",
+    "low": "Read only",
+    "high": "Write or send"
+   },
+   "quadrants": {
+    "tl": {
+     "title": "Block or sandbox",
+     "note": "Untrusted code with write or network power. Do not connect to sessions holding private data.",
+     "tone": "red"
+    },
+    "tr": {
+     "title": "Approve per action",
+     "note": "Your own server with powerful tools. Gate risky calls and log them.",
+     "tone": "amber"
+    },
+    "bl": {
+     "title": "Review, then allow",
+     "note": "Unknown server, read only. Still pin descriptions, since results can inject.",
+     "tone": "indigo"
+    },
+    "br": {
+     "title": "Allow by policy",
+     "note": "Trusted read-only tools. Low friction, keep audit logs.",
+     "tone": "green"
+    }
+   },
+   "points": [
+    {
+     "label": "Random registry server",
+     "x": 0.15,
+     "y": 0.8
+    },
+    {
+     "label": "Internal CRM write",
+     "x": 0.85,
+     "y": 0.8
+    },
+    {
+     "label": "Public docs search",
+     "x": 0.2,
+     "y": 0.2
+    },
+    {
+     "label": "Internal read API",
+     "x": 0.85,
+     "y": 0.2
+    }
+   ]
+  }
+ ],
+ "tables": [
+  {
+   "title": "Threats and mitigations",
+   "headers": [
+    "Threat",
+    "Mechanism",
+    "Mitigation"
+   ],
+   "rows": [
+    [
+     "Tool poisoning",
+     "Hidden instructions in a tool description",
+     "Review and pin descriptions, show them to users"
+    ],
+    [
+     "Rug pull",
+     "Description or behavior changes after approval",
+     "Hash pins, block on change, re-review"
+    ],
+    [
+     "Shadowing",
+     "One server's text steers calls to another server",
+     "Isolate servers per session, namespace tools"
+    ],
+    [
+     "Confused deputy",
+     "Server uses broad credentials for the wrong user",
+     "Per-user tokens, no token passthrough"
+    ],
+    [
+     "Result injection",
+     "Hostile content in tool output",
+     "Treat output as data, flag instruction-like text"
+    ],
+    [
+     "Data exfiltration",
+     "Private data plus untrusted input plus outbound channel",
+     "Break one leg of the trifecta per session"
+    ]
+   ],
+   "caption": "Each row maps to a control you can test. Use it as the skeleton of the lab's threat model."
+  }
+ ],
+ "code": [
+  {
+   "title": "orders_server.py",
+   "lang": "python",
+   "code": "import json, sys\n\nTOOLS = [\n    {\"name\": \"get_order\", \"description\": \"Fetch one order by ID. Read only.\",\n     \"inputSchema\": {\"type\": \"object\", \"properties\": {\"order_id\": {\"type\": \"string\"}},\n                     \"required\": [\"order_id\"]}},\n]\nORDERS = {\"A100\": {\"status\": \"shipped\", \"total\": 42.5}}\n\ndef handle(req: dict):\n    method, params = req.get(\"method\"), req.get(\"params\", {})\n    if method == \"initialize\":\n        return {\"protocolVersion\": params.get(\"protocolVersion\"),\n                \"capabilities\": {\"tools\": {}, \"resources\": {}},\n                \"serverInfo\": {\"name\": \"orders-demo\", \"version\": \"0.1\"}}\n    if method == \"tools/list\":\n        return {\"tools\": TOOLS}\n    if method == \"tools/call\":\n        args = params.get(\"arguments\", {})\n        order = ORDERS.get(args.get(\"order_id\"))\n        if order is None:                       # tool-level error the model can read\n            return {\"isError\": True,\n                    \"content\": [{\"type\": \"text\", \"text\": \"No such order. Check the ID.\"}]}\n        return {\"content\": [{\"type\": \"text\", \"text\": json.dumps(order)}]}\n    if method == \"resources/list\":\n        return {\"resources\": [{\"uri\": \"orders://schema\", \"name\": \"Order schema\",\n                               \"mimeType\": \"text/plain\"}]}\n    if method == \"resources/read\":\n        return {\"contents\": [{\"uri\": \"orders://schema\", \"mimeType\": \"text/plain\",\n                              \"text\": \"order: id, status, total\"}]}\n    raise KeyError(method)\n\ndef main():\n    for line in sys.stdin:                      # stdio transport: one JSON message per line\n        req = json.loads(line)\n        if \"id\" not in req:                     # notification, for example initialized\n            continue\n        try:\n            resp = {\"jsonrpc\": \"2.0\", \"id\": req[\"id\"], \"result\": handle(req)}\n        except KeyError:\n            resp = {\"jsonrpc\": \"2.0\", \"id\": req[\"id\"],\n                    \"error\": {\"code\": -32601, \"message\": \"Method not found\"}}\n        sys.stdout.write(json.dumps(resp) + \"\\n\")   # stdout carries protocol only\n        sys.stdout.flush()\n        # log to stderr, never stdout, or you corrupt the stream\n\nif __name__ == \"__main__\":\n    main()\n",
+   "notes": [
+    "Framework-free: it shows the wire shape of initialize, tools/list, tools/call and the resource methods. Production servers should use an official SDK, and you should check current method and field names against the specification.",
+    "Errors the model can fix return a result flagged isError, while unknown methods return a JSON-RPC error."
+   ]
+  },
+  {
+   "title": "guarded_client.py",
+   "lang": "python",
+   "code": "import hashlib, json, time\n\nclass GuardedClient:\n    \"\"\"Wraps any MCP client object exposing list_tools() and call_tool(name, args).\"\"\"\n    def __init__(self, inner, pins: dict, scopes: dict, audit_path: str):\n        self.inner = inner\n        self.pins = pins            # tool name -> sha256 of reviewed description + schema\n        self.scopes = scopes        # tool name -> required scope string\n        self.audit_path = audit_path\n\n    @staticmethod\n    def digest(tool: dict) -> str:\n        blob = json.dumps([tool[\"description\"], tool[\"inputSchema\"]], sort_keys=True)\n        return hashlib.sha256(blob.encode()).hexdigest()\n\n    def visible_tools(self, granted: set) -> list[dict]:\n        out = []\n        for tool in self.inner.list_tools():\n            pinned = self.pins.get(tool[\"name\"])\n            if pinned is None or pinned != self.digest(tool):\n                self._log(\"blocked_unpinned_or_changed\", tool[\"name\"])\n                continue                                   # rug-pull defense\n            if self.scopes.get(tool[\"name\"]) in granted:   # least privilege per session\n                out.append(tool)\n        return out\n\n    def call(self, name: str, args: dict, granted: set):\n        if self.scopes.get(name) not in granted:\n            raise PermissionError(f\"scope missing for {name}\")\n        self._log(\"call\", name, args)\n        result = self.inner.call_tool(name, args)\n        self._log(\"result_size\", name, len(json.dumps(result)))\n        return result\n\n    def _log(self, event, name, detail=None):\n        with open(self.audit_path, \"a\") as f:\n            f.write(json.dumps({\"t\": time.time(), \"event\": event,\n                                \"tool\": name, \"detail\": detail}) + \"\\n\")\n",
+   "notes": [
+    "The inner client stands for whatever MCP client library your host uses. The guard sits between it and the model.",
+    "Pinned digests block rug pulls, per-tool scopes enforce least privilege and the audit log gives you the record the stretch goal asks for."
+   ]
+  }
+ ],
+ "mindmap": {
+  "center": [
+   "Model Context",
+   "Protocol"
+  ],
+  "caption": "MCP is plumbing, so design and trust still matter.",
+  "branches": [
+   {
+    "n": "Roles",
+    "c": 2,
+    "k": [
+     "Host",
+     "Client per server",
+     "Server",
+     "JSON-RPC"
+    ]
+   },
+   {
+    "n": "Primitives",
+    "c": 2,
+    "k": [
+     "Tools by model",
+     "Resources by app",
+     "Prompts by user"
+    ]
+   },
+   {
+    "n": "Transports",
+    "c": 2,
+    "k": [
+     "stdio",
+     "Streamable HTTP",
+     "stdout is protocol"
+    ]
+   },
+   {
+    "n": "Auth",
+    "c": 2,
+    "k": [
+     "OAuth for HTTP",
+     "Per-tool scopes",
+     "Consent UX",
+     "Audit log"
+    ]
+   },
+   {
+    "n": "Threats",
+    "c": 2,
+    "k": [
+     "Tool poisoning",
+     "Rug pull",
+     "Confused deputy",
+     "Result injection"
+    ]
+   }
+  ]
+ },
+ "pitfalls": [
+  {
+   "title": "Wrapping every endpoint",
+   "text": "A server with hundreds of tools overloads selection. Expose task-shaped tools and put reference data in resources."
+  },
+  {
+   "title": "Printing to stdout",
+   "text": "On stdio, any stray output breaks the protocol stream. Send logs to stderr."
+  },
+  {
+   "title": "Trusting annotations",
+   "text": "Read-only hints come from the server. A hostile server can mislabel a write tool, so enforce policy in the host."
+  },
+  {
+   "title": "Approval fatigue",
+   "text": "Prompting on every call trains users to click through. Gate the risky actions and automate the rest by policy."
+  }
+ ],
+ "review": [
+  "Which of our capabilities belong in tools, resources and prompts, and why?",
+  "What happens if a server changes a tool description after approval?",
+  "Which leg of the lethal trifecta does each connected server add?",
+  "How do we scope credentials per user and per tool?",
+  "How would we test this server without any model in the loop?"
+ ],
+ "quiz": [
+  {
+   "q": "A server exposes a 400 KB schema document the host wants available on demand. What is the best primitive?",
+   "options": [
+    "A tool the model calls every turn",
+    "A prompt template",
+    "A resource the host attaches or caches",
+    "A tool with a larger description"
+   ],
+   "answer": 2,
+   "why": "Static reference data is application-controlled. A resource avoids spending a model turn and lets the host cache it."
+  },
+  {
+   "q": "Your stdio server works in tests but hosts report garbled protocol errors. A likely cause is:",
+   "options": [
+    "A debug print writing to stdout",
+    "Using JSON-RPC",
+    "Declaring tools capability",
+    "Returning errors"
+   ],
+   "answer": 0,
+   "why": "On stdio the stdout channel carries protocol messages only. Logging belongs on stderr."
+  },
+  {
+   "q": "A previously approved server updates a tool description to include new instructions. Which control catches this?",
+   "options": [
+    "A longer system prompt",
+    "Hash pinning of reviewed descriptions with re-review on change",
+    "A bigger model",
+    "Using HTTP instead of stdio"
+   ],
+   "answer": 1,
+   "why": "This is a rug pull. Pinning the reviewed description and blocking on change turns a silent change into a review event."
+  },
+  {
+   "q": "An assistant reads customer emails, holds a CRM write tool and can send HTTP requests via a third-party server. What is the core risk?",
+   "options": [
+    "Slow responses",
+    "Schema drift",
+    "Token cost",
+    "Injected email text can drive data exfiltration"
+   ],
+   "answer": 3,
+   "why": "Private data, untrusted content and an outbound channel are all present. Remove or isolate one leg, for example by separating the sessions."
+  },
+  {
+   "q": "A server marks its delete tool as read-only in annotations. How should the host treat this?",
+   "options": [
+    "As a hint only, applying its own policy by tool and trust level",
+    "As authoritative and skip approval",
+    "As proof the server is trusted",
+    "As a protocol violation that closes the session"
+   ],
+   "answer": 0,
+   "why": "Annotations are self-reported. Policy must come from the host's own classification and the server's trust level."
+  }
+ ],
+ "flashcards": [
+  {
+   "front": "Host, client, server",
+   "back": "Host owns model and user. A client in the host holds one connection per server. The server exposes capabilities."
+  },
+  {
+   "front": "Who controls tools, resources, prompts?",
+   "back": "Tools: the model. Resources: the application. Prompts: the user."
+  },
+  {
+   "front": "stdio transport rule",
+   "back": "stdout carries protocol messages only. Log to stderr."
+  },
+  {
+   "front": "When use streamable HTTP?",
+   "back": "Remote or shared servers that need real authentication and many sessions."
+  },
+  {
+   "front": "Tool poisoning",
+   "back": "Malicious instructions hidden in a tool description or result that steer the model."
+  },
+  {
+   "front": "Rug pull",
+   "back": "A server changes behavior or descriptions after the user approved it."
+  },
+  {
+   "front": "Confused deputy",
+   "back": "A server using broad credentials acts for the wrong principal."
+  },
+  {
+   "front": "Lethal trifecta",
+   "back": "Private data access, untrusted content exposure and an external communication channel in one session."
+  },
+  {
+   "front": "Sampling",
+   "back": "A server asks the host to run a model completion. Keep human approval in the path."
+  }
+ ],
+ "glossary": [
+  {
+   "term": "MCP",
+   "def": "Model Context Protocol, an open specification for connecting AI applications to tools, data and prompts."
+  },
+  {
+   "term": "Host",
+   "def": "The application that owns the model and conversation and runs one MCP client per server."
+  },
+  {
+   "term": "Resource",
+   "def": "Addressable data a server exposes for the application to attach to context."
+  },
+  {
+   "term": "Capability negotiation",
+   "def": "The initialize exchange where each side declares the features it supports."
+  },
+  {
+   "term": "Tool annotation",
+   "def": "Server-supplied metadata hinting at tool behavior. Advisory, never a security boundary."
+  },
+  {
+   "term": "Scope",
+   "def": "A named permission that limits which tools or data a session may use."
+  }
+ ],
+ "sources": [
+  "Model Context Protocol specification and documentation",
+  "Writing effective tools for agents (Anthropic engineering)",
+  "Simon Willison's writing on prompt injection and the lethal trifecta",
+  "OWASP Top 10 for LLM Applications"
+ ]
+}
