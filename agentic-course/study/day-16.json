@@ -1,14 +1,15 @@
 {
  "day": 16,
  "title": "Evals II: trajectories, regressions and CI",
- "hook": "A prompt tweak raised the pass rate on a single run from 74 to 79 percent, and the team merged it. Rerunning the same code gave 71 to 80. The change was noise, and the real regression it introduced on refunds went unseen for two weeks.",
+ "hook": "A prompt tweak raised the pass rate by a few points on a single run, and the team merged it. Rerunning unchanged code moved the score by about as much. The gain was noise, and a real regression on refunds went unseen for two weeks.",
  "sections": [
   {
    "h": "Outcome and process metrics",
    "p": [
     "Yesterday's graders mostly judged the final answer or end state. That is the **outcome**. For agents, the **process** matters as well, because two runs can reach the same outcome at very different cost and risk. One run finds the order in two calls. Another makes eleven calls, touches a record it should not have and still ends in the right place. Outcome-only grading rewards both equally.",
     "Process metrics describe the trajectory: tool calls made, order, redundant calls, forbidden calls, turns used, tokens spent, retries after errors and whether the agent recovered from a failure sensibly. Some are constraints, such as never call the refund tool before verifying the order. Others are efficiency measures, such as turns and cost relative to a reference run.",
-    "Use outcome metrics to decide whether the agent works and process metrics to decide whether it works safely and affordably. When they disagree, investigate. A pass with a forbidden call is a latent incident. A fail with a clean trajectory often points at a bad case or grader."
+    "Use outcome metrics to decide whether the agent works and process metrics to decide whether it works safely and affordably. When they disagree, investigate. A pass with a forbidden call is a latent incident. A fail with a clean trajectory often points at a bad case or grader.",
+    "Cost and latency deserve first-class status as process metrics. Record them per case and compare against a baseline, because a change that holds accuracy while doubling tokens is a regression in a different currency. Day 21 returns to optimizing these, and the metrics you set up today supply the before-and-after numbers."
    ],
    "table": 0
   },
@@ -17,7 +18,8 @@
    "p": [
     "The tempting approach is to record the golden sequence of tool calls and require an exact match. It breaks the first time the agent finds a valid alternative path, and it punishes improvement. Prefer **property checks** over sequence matching: required calls occurred, forbidden calls did not, ordering constraints hold where they matter, the number of calls stayed under a budget, and arguments satisfy validation rules.",
     "Express each property as a small deterministic function over the transcript. Example properties for a support agent: a policy lookup precedes any refund, no tool was called with a customer ID other than the one in the ticket, and no tool call repeated with identical arguments after an error. These are cheap, explainable and stable across model versions.",
-    "Use a judge for what remains: whether the agent's reasoning at a decision point was sound, or whether a recovery was sensible. Feed it the relevant transcript excerpt and a narrow rubric. As with any judge, calibrate against human labels first. A trajectory judge reading forty turns is more error-prone than one reading three, so keep the question tight."
+    "Use a judge for what remains: whether the agent's reasoning at a decision point was sound, or whether a recovery was sensible. Feed it the relevant transcript excerpt and a narrow rubric. As with any judge, calibrate against human labels first. A trajectory judge reading forty turns is more error-prone than one reading three, so keep the question tight.",
+    "Store transcripts in a structured form from the start: one record per turn with the model output, each tool call with arguments, the result and timings. Property checks are then short functions over a list of records, and the same data feeds tracing on day 17. Retrofitting structure onto free-text logs is slow and error-prone."
    ],
    "fig": 0
   },
@@ -26,7 +28,8 @@
    "p": [
     "An agent that succeeds on a case 4 times in 5 has no single pass rate worth quoting from one run. Run each case several times, and report the distribution. Two summaries answer different questions. **pass@k** is the chance that at least one of k attempts succeeds, which suits settings where a retry or a human picking among candidates is acceptable. **pass^k** is the chance that all k attempts succeed, which suits settings where each interaction must work. The tau-bench benchmark popularized pass^k for customer-facing agents.",
     "The two diverge quickly. If trials were independent and each succeeded with probability p, pass@k would be one minus the chance that every trial fails, and pass^k would be p raised to the power k. At p of 0.8 and k of 5, pass@5 is near certainty while pass^5 is about one in three. Real trials are not independent, since some cases are systematically hard, so estimate both from observed counts per case, as in the code below.",
-    "Choose k from the product. A coding assistant where a developer reviews output and can retry tolerates lower consistency. A refund agent running unattended needs high pass^k, and a drop in it is a regression even if pass@1 holds. Report both with the number of trials, and list flaky cases separately, since a case that flips between pass and fail is a debugging target in its own right."
+    "Choose k from the product. A coding assistant where a developer reviews output and can retry tolerates lower consistency. A refund agent running unattended needs high pass^k, and a drop in it is a regression even if pass@1 holds. Report both with the number of trials, and list flaky cases separately, since a case that flips between pass and fail is a debugging target in its own right.",
+    "Choose the number of trials with a budget in mind. Three to five trials per case is a common starting point for a modest suite, and you can spend more on cases that show flakiness. Adaptive schemes help: run each case a few times, then add trials only for cases with mixed results, since consistently passing or failing cases gain little from extra runs."
    ],
    "code": 0,
    "fig": 1
@@ -36,7 +39,8 @@
    "p": [
     "Split your cases by purpose. A **regression suite** holds behaviors that already work and must keep working: fixed bugs, core flows and policy constraints. Its expected pass rate is near 100 percent, so any drop is a signal. A **capability suite** holds hard cases the agent does not yet solve reliably. Its pass rate starts low and is the place you measure progress.",
     "Keep them separate because they answer different questions and gate differently. Regression failures should block a merge. Capability movement informs prioritization and should not block anything. Mixing them produces a dashboard average that hides both a broken core flow and a real gain on hard problems.",
-    "Cases graduate. When the agent solves a capability case reliably over repeated trials, move it into the regression suite so it stays solved. Every production incident should produce a regression case before the fix ships, which makes the suite a record of lessons learned."
+    "Cases graduate. When the agent solves a capability case reliably over repeated trials, move it into the regression suite so it stays solved. Every production incident should produce a regression case before the fix ships, which makes the suite a record of lessons learned.",
+    "Add a small set of adversarial and safety regression cases early: prompt injection attempts, requests that should be refused and attempts to reach forbidden tools. These belong in the regression suite because a safety behavior that silently disappears is the most costly kind of regression. Day 19 expands this set."
    ],
    "fig": 2
   },
@@ -45,7 +49,8 @@
    "p": [
     "The point of CI integration is that nobody has to remember to run evals. Run a fast **smoke set** on every pull request, covering core flows with a small number of trials, and the full regression and capability suites nightly or on demand for risky changes such as model swaps. Pin the model version, the prompts, the tool definitions and the dataset by hash in the run record so any result can be reproduced.",
     "Model calls cost money and time, so budget the suite. Cache deterministic parts, run cases in parallel within rate limits and stop early when a run is clearly failing. Track the eval cost per run alongside the results. A suite that costs enough to make teams skip it has failed as a process, however good its metrics.",
-    "Publish results where reviewers already look: a PR comment with suite scores, the list of newly failing cases and links to their transcripts. The goal is that a reviewer can answer what changed and why in under a minute."
+    "Publish results where reviewers already look: a PR comment with suite scores, the list of newly failing cases and links to their transcripts. The goal is that a reviewer can answer what changed and why in under a minute.",
+    "Make the CI result actionable for someone who did not write the change. Include the diff in prompts or tools between baseline and candidate, the cases that flipped in each direction and the cost delta. A red cross with no evidence gets bypassed, while a short report with transcript links gets acted on."
    ],
    "code": 1
   },
@@ -54,7 +59,8 @@
    "p": [
     "A gate that blocks on a drop of three points is only meaningful if run-to-run noise is below three points. Measure noise directly: run unchanged code several times and record the spread of the suite score. Set the threshold above that spread, or increase trials until the spread shrinks. Without this step, a gate either blocks randomly, which trains people to rerun until green, or never fires.",
     "Look per case as well as in aggregate. Compare each case's pass rate against its baseline and flag cases that were reliable and are now failing, since an average can stay flat while one flow breaks and another improves. For small suites, the per-case view is often more informative than the mean.",
-    "Set a **flake budget**: the number of known flaky cases you tolerate, each with an owner and a deadline. Quarantine a flaky case rather than deleting it, and keep running it for information. Unowned flakes accumulate until the team stops believing the suite, and a suite nobody believes does not gate anything."
+    "Set a **flake budget**: the number of known flaky cases you tolerate, each with an owner and a deadline. Quarantine a flaky case rather than deleting it, and keep running it for information. Unowned flakes accumulate until the team stops believing the suite, and a suite nobody believes does not gate anything.",
+    "Revisit thresholds on a schedule. As the suite grows and the agent improves, noise shrinks and tolerances can tighten. As you add harder cases, the baseline may shift. Record each threshold change with a reason, so the history explains why a given merge was allowed."
    ]
   },
   {
