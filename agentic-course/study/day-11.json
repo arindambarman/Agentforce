@@ -1,0 +1,457 @@
+{
+ "day": 11,
+ "title": "Multi-agent topologies",
+ "hook": "A team split one coding task across five cooperating agents. Total token spend rose several-fold, two agents silently overwrote each other's assumptions, and the single-agent baseline, measured later, matched the quality.",
+ "sections": [
+  {
+   "h": "When one agent is enough",
+   "p": [
+    "Start from a hard default: use one agent. A single loop with good tools keeps all context in one place, has one trace to read and fails in ways you can reason about. Multi-agent systems add messages, duplicated context, coordination bugs and cost. Anthropic's write-up of its multi-agent research system reports that such systems use far more tokens than a single chat, and that they pay off on tasks where the value justifies it. Treat that as the bar.",
+    "Two problem shapes clear the bar. **Breadth-first work** has many independent directions to explore at once, such as researching a topic across many sources, where parallel agents cover ground a single context cannot. **Context overflow** describes tasks whose relevant material exceeds one window, so separate contexts each hold a slice. Both reward isolation and parallelism.",
+    "Tightly coupled work usually loses. Most coding tasks involve many interdependent edits that need a shared understanding of the code, so splitting them across agents invites inconsistent assumptions. If subtasks need to see each other's intermediate decisions constantly, the communication cost outweighs the parallel gain. The question for today is how to pick, and measure, a topology when you do need more than one agent.",
+    "Before reaching for any topology, exhaust the cheaper options. Better tools, tighter context management and a workflow pattern from this week solve many problems that look like they need more agents. Teams often add an agent to fix what is really a retrieval or tool-description defect, and the symptom moves rather than disappears."
+   ],
+   "fig": 0
+  },
+  {
+   "h": "The four topologies",
+   "p": [
+    "**Supervisor**: one agent receives the task, delegates to specialists and merges results. Control and context ownership are central, which makes behavior predictable and debugging easy, but the supervisor becomes a bottleneck and a single point of failure, and it must carry enough context to merge well.",
+    "**Hierarchy**: supervisors of supervisors. Large problems decompose recursively, which limits the number of workers any one agent coordinates. The price is depth: every level adds latency and loses detail in summarization, so information degrades as it travels up.",
+    "**Swarm or handoff**: peer agents pass control directly, each deciding who goes next. A triage agent hands a customer to billing, and billing hands to a refund agent. There is no central owner, so no bottleneck, but responsibility is diffuse and loops are possible, for example two agents handing a case back and forth.",
+    "**Blackboard**: agents read and write a shared store and react to changes, often through events. It decouples agents in time and suits asynchronous work, but shared state invites conflicting writes, stale reads and unclear ordering, so it needs schemas, versioning and ownership rules.",
+    "Real systems blend these shapes. A research product may use a supervisor with parallel workers, each of which runs its own small loop, with results posted to a shared store for a final writer. Draw the message flow for your own system before building and mark every arrow with what it carries. Arrows that carry full histories are the first place to look for savings."
+   ],
+   "fig": 1,
+   "table": 0
+  },
+  {
+   "h": "Coordination overhead",
+   "p": [
+    "Every inter-agent message costs tokens twice: once to write and once to read. Each agent also carries its own system prompt, tool definitions and relevant history, so adding agents multiplies fixed context. The course data cites a rule of thumb that multi-agent systems can cost several times to over ten times more than a single agent. Treat that as a prior and measure your own ratio.",
+    "Break overhead into four terms. **Fan-out cost**: the briefs sent to workers. **Duplicated context**: shared background repeated in each agent's window. **Merge cost**: the tokens the coordinator spends reading results. **Retry and failure cost**: worker failures that trigger reruns. A supervisor design pays heavily on the second and third, since specialists return results that the supervisor must read. A handoff design pays on the growing state that is carried forward and re-read at every hop.",
+    "Latency has its own arithmetic. Parallel workers cut wall-clock time to the slowest worker plus coordination, but handoff chains are sequential, so latency is the sum of the hops. A supervisor with parallel workers can be faster than a handoff chain even when it spends more tokens. Always report tokens, latency and success together, because optimizing any one alone gives misleading answers.",
+    "Cache behavior matters here too. Specialists that share a long common prefix, such as the same system instructions and tool definitions, can benefit from prompt caching on providers that support it, which softens the duplicated-context term. Verify that on your provider rather than assuming, and keep the shared prefix identical byte for byte so cache hits are possible."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "If your multi-agent version does not beat a well-built single agent on the same eval, you have bought complexity with nothing in return. Run that comparison before you design the topology."
+   },
+   "code": 0
+  },
+  {
+   "h": "Context, state and message design",
+   "p": [
+    "The central design decision is what crosses the boundary between agents. Sending full histories preserves information and explodes cost. Sending summaries is cheap and lossy: the receiver cannot recover what the sender omitted. The workable middle is a **structured message**: a goal, constraints, the specific inputs needed, an output schema and a budget. Day 12 develops this into delegation contracts.",
+    "State ownership prevents the worst coordination bugs. For every piece of shared state, name one writer. In a supervisor design the supervisor owns the plan and the merged result, and specialists own only their own outputs. In a blackboard design, partition keys by agent or use versioned writes with conflict detection. Where two agents must edit the same artifact, serialize them, since concurrent edits to one object are the multi-agent version of a race condition.",
+    "Isolation is a feature as well as a cost. A specialist with a narrow tool set and short context often performs better on its slice than a generalist juggling everything, and it limits blast radius: an agent without payment tools cannot make payments. Use topology to enforce least privilege, giving each agent only the tools its role needs, which pays off again on the security day.",
+    "Budgets should propagate. Give the supervisor a total token and step budget and divide it among workers in each brief, so that a runaway worker cannot spend the whole allowance. Workers report what they spent, and the supervisor decides whether to continue, merge what it has or stop. Without propagated budgets, a single confused worker can dominate the run's cost."
+   ],
+   "fig": 2
+  },
+  {
+   "h": "Choosing and measuring a topology",
+   "p": [
+    "Choose by the structure of the dependency graph. Independent subtasks with a clear merge suggest a supervisor. A natural sequence of expert stages with clear exit conditions suggests a handoff chain. Very large decomposable problems suggest a hierarchy, though many apparent needs for hierarchy are really needs for better context management. Event-driven, long-lived work with many producers suggests a blackboard.",
+    "The lab implements a supervisor and a handoff version of a travel planner and instruments both. Record per run: number of inter-agent messages, tokens by agent, wall-clock time, success under a rubric, and number of constraint conflicts in the final plan, such as a hotel booked on dates the flight does not match. Include a single-agent baseline in the table. Run several trials of each, as topologies differ in variance as well as in mean.",
+    "Expect trade-offs rather than a winner. A supervisor tends to produce more consistent merged plans at higher token cost, because it sees every part. A handoff tends to be cheaper per hop but accumulates drift, since each agent sees only what the previous one passed along. Your measured numbers decide the recommendation, and the stretch exercise of modeling your own system on a whiteboard with each topology is the quickest way to find where the real dependencies are.",
+    "Plan the comparison so it can fail. State beforehand the margin by which a multi-agent design must beat the single-agent baseline on success, and the maximum cost multiplier you will accept for it. Writing those thresholds down before the run makes the recommendation a result instead of a justification, and it gives you a clear rule if the numbers land close."
+   ]
+  },
+  {
+   "h": "Failure modes",
+   "p": [
+    "Four failures dominate. **Conflicting assumptions**: two agents commit to incompatible choices because neither saw the other's reasoning. **Message loss and drift**: a summary drops a constraint, and the downstream agent proceeds without it. **Loops and ping-pong**: agents hand a case back and forth, or a supervisor re-delegates the same subtask repeatedly. **Responsibility gaps**: each agent assumes another handled a check, so nobody did.",
+    "Defenses are structural. Pass constraints explicitly in every brief as a list the receiver must acknowledge in its result. Cap hops and delegations per run, and detect cycles by tracking which agent has handled which case. Assign every required check to a named owner and test that the check ran. Run a final validation step in code, not in an agent, that checks the merged output against hard constraints.",
+    "Observability is harder across agents. Give every message a run ID, a parent ID and an agent name so you can reconstruct who said what. Without that, a wrong final answer cannot be traced to its source. Day 17 covers tracing across agents. Today, add the identifiers to your messages from the start, because retrofitting them across a running system is painful."
+   ]
+  }
+ ],
+ "diagrams": [
+  {
+   "type": "decision",
+   "title": "Do you need more than one agent?",
+   "caption": "Most tasks exit at the first or second question. Measure a single-agent baseline either way.",
+   "root": {
+    "q": "Is the work breadth-first and parallelizable?",
+    "yes": {
+     "a": "Multi-agent can pay off",
+     "sub": "supervisor with parallel workers",
+     "tone": "indigo"
+    },
+    "no": {
+     "q": "Does the context exceed one window?",
+     "yes": {
+      "a": "Split by context slice",
+      "sub": "structured messages between agents",
+      "tone": "amber"
+     },
+     "no": {
+      "q": "Are subtasks tightly coupled?",
+      "yes": {
+       "a": "Stay with one agent",
+       "sub": "coupling makes coordination costly",
+       "tone": "green"
+      },
+      "no": {
+       "a": "Chain or router first",
+       "sub": "workflow patterns from day 8",
+       "tone": "teal"
+      }
+     }
+    }
+   }
+  },
+  {
+   "type": "matrix",
+   "title": "Topology trade-offs",
+   "caption": "Position is qualitative. Central control buys predictability and costs throughput.",
+   "xAxis": {
+    "label": "Coordination overhead",
+    "low": "Low",
+    "high": "High"
+   },
+   "yAxis": {
+    "label": "Central control",
+    "low": "Distributed",
+    "high": "Central"
+   },
+   "quadrants": {
+    "tl": {
+     "title": "Light and controlled",
+     "note": "Simple supervisor with few specialists. Predictable and easy to trace.",
+     "tone": "green"
+    },
+    "tr": {
+     "title": "Heavy and controlled",
+     "note": "Hierarchies. Handles scale but adds depth, latency and lossy summaries.",
+     "tone": "amber"
+    },
+    "bl": {
+     "title": "Light and free",
+     "note": "Handoff chains. Cheap per hop, with diffuse responsibility and loop risk.",
+     "tone": "teal"
+    },
+    "br": {
+     "title": "Heavy and free",
+     "note": "Swarms and blackboards with many agents. Flexible, hardest to debug and bound.",
+     "tone": "rose"
+    }
+   },
+   "points": [
+    {
+     "label": "Supervisor",
+     "x": 0.35,
+     "y": 0.8
+    },
+    {
+     "label": "Hierarchy",
+     "x": 0.75,
+     "y": 0.85
+    },
+    {
+     "label": "Handoff",
+     "x": 0.25,
+     "y": 0.25
+    },
+    {
+     "label": "Blackboard",
+     "x": 0.8,
+     "y": 0.2
+    }
+   ]
+  },
+  {
+   "type": "layers",
+   "title": "What crosses an agent boundary",
+   "caption": "Send the thin top layers by default. Add lower layers only when a measured failure demands them.",
+   "layers": [
+    {
+     "label": "Goal and constraints",
+     "sub": "explicit list the receiver must acknowledge",
+     "tone": "green"
+    },
+    {
+     "label": "Needed inputs",
+     "sub": "only the facts this agent requires",
+     "tone": "teal"
+    },
+    {
+     "label": "Output schema and budget",
+     "sub": "closed fields, token and step caps",
+     "tone": "indigo"
+    },
+    {
+     "label": "Shared state references",
+     "sub": "IDs into a store with one writer per key",
+     "tone": "amber"
+    },
+    {
+     "label": "Full history",
+     "sub": "last resort: costly and noisy",
+     "tone": "rose"
+    }
+   ]
+  }
+ ],
+ "tables": [
+  {
+   "title": "Topology comparison",
+   "headers": [
+    "Topology",
+    "Control",
+    "Strength",
+    "Main cost",
+    "Signature failure"
+   ],
+   "rows": [
+    [
+     "Supervisor",
+     "Central",
+     "Consistent merge, easy tracing",
+     "Bottleneck, merge tokens",
+     "Supervisor overload"
+    ],
+    [
+     "Hierarchy",
+     "Layered",
+     "Scales decomposition",
+     "Latency, lossy summaries",
+     "Detail lost on the way up"
+    ],
+    [
+     "Handoff or swarm",
+     "Distributed",
+     "Specialist stages, no bottleneck",
+     "Diffuse responsibility",
+     "Ping-pong loops, drift"
+    ],
+    [
+     "Blackboard",
+     "Shared state",
+     "Asynchronous, decoupled",
+     "Conflicting writes, ordering",
+     "Stale reads"
+    ]
+   ],
+   "caption": "Choose by the dependency graph of the work, then measure messages, tokens, latency and success."
+  }
+ ],
+ "code": [
+  {
+   "title": "topology_compare.py",
+   "lang": "python",
+   "code": "\"\"\"Supervisor versus handoff for a travel planner, with message and token accounting.\"\"\"\nimport json\nfrom dataclasses import dataclass, field\n\n@dataclass\nclass Meter:\n    messages: int = 0\n    tokens: int = 0\n    log: list = field(default_factory=list)\n\n    def record(self, src, dst, usage):\n        self.messages += 1\n        self.tokens += usage[\"input\"] + usage[\"output\"]\n        self.log.append((src, dst, usage))\n\nSPECIALISTS = {\"flights\": \"You search flights.\", \"hotels\": \"You find hotels.\",\n               \"activities\": \"You suggest activities.\"}\n\ndef ask(role, prompt, meter, src=\"supervisor\"):\n    out = call_model([{\"role\": \"system\", \"content\": SPECIALISTS.get(role, role)},\n                      {\"role\": \"user\", \"content\": prompt}], tools=[])   # wraps your SDK\n    meter.record(src, role, out.usage)\n    return out.text\n\ndef supervisor(request, meter):\n    \"\"\"Supervisor owns the plan. Specialists never talk to each other.\"\"\"\n    parts = {r: ask(r, f\"{request}\\nReturn a short, structured result.\", meter)\n             for r in SPECIALISTS}\n    final = ask(\"You merge results into one itinerary and flag conflicts.\",\n                json.dumps(parts), meter)\n    return final\n\ndef handoff(request, meter, order=(\"flights\", \"hotels\", \"activities\")):\n    \"\"\"Each agent receives the running state and passes it on. No central owner.\"\"\"\n    state = request\n    for role in order:\n        state = ask(role, f\"State so far:\\n{state}\\nAdd your part. Keep it compact.\",\n                    meter, src=\"previous\")\n    return state\n\nif __name__ == \"__main__\":\n    request = \"Three days in Lisbon in May, mid-range budget.\"\n    for name, fn in ((\"supervisor\", supervisor), (\"handoff\", handoff)):\n        m = Meter()\n        fn(request, m)\n        print(name, \"messages:\", m.messages, \"tokens:\", m.tokens)\n",
+   "notes": [
+    "`call_model` wraps your provider SDK and returns text and a usage dict. The meter makes message counts and tokens a first-class output.",
+    "Add a single-agent baseline to the same loop so the comparison table has a control row.",
+    "The supervisor owns the merge. The handoff carries state forward, so tokens per hop grow."
+   ]
+  }
+ ],
+ "mindmap": {
+  "center": [
+   "Multi-agent",
+   "topologies"
+  ],
+  "caption": "Four shapes, one question: is the coordination cost worth it?",
+  "branches": [
+   {
+    "n": "Default",
+    "c": 2,
+    "k": [
+     "One agent first",
+     "Single-agent baseline",
+     "Coupled work: one"
+    ]
+   },
+   {
+    "n": "Topologies",
+    "c": 2,
+    "k": [
+     "Supervisor",
+     "Hierarchy",
+     "Handoff swarm",
+     "Blackboard"
+    ]
+   },
+   {
+    "n": "Overhead",
+    "c": 2,
+    "k": [
+     "Fan-out briefs",
+     "Duplicated context",
+     "Merge reading",
+     "Retries"
+    ]
+   },
+   {
+    "n": "State",
+    "c": 2,
+    "k": [
+     "One writer per key",
+     "Structured messages",
+     "Serialize shared edits"
+    ]
+   },
+   {
+    "n": "Failures",
+    "c": 2,
+    "k": [
+     "Clashing assumptions",
+     "Dropped constraints",
+     "Ping-pong loops",
+     "Responsibility gaps"
+    ]
+   }
+  ]
+ },
+ "pitfalls": [
+  {
+   "title": "Skipping the single-agent baseline",
+   "text": "Without a control, you cannot tell whether extra agents added quality or only cost. Build the baseline first."
+  },
+  {
+   "title": "Full-history handoffs",
+   "text": "Passing every transcript preserves detail and multiplies tokens. Pass structured briefs and references to shared state."
+  },
+  {
+   "title": "Shared artifacts with two writers",
+   "text": "Concurrent edits to one object race. Name one writer per key or serialize the edits."
+  },
+  {
+   "title": "No cycle guard",
+   "text": "Handoff systems can ping-pong a case indefinitely. Cap hops and track which agent handled which case."
+  }
+ ],
+ "review": [
+  "Which part of this task is breadth-first or context-bound, and how do you know?",
+  "What does the single-agent baseline score on the same eval?",
+  "Who is the single writer for each piece of shared state?",
+  "What does each agent receive in its brief, and what is left out on purpose?",
+  "How would you find the agent responsible for a wrong final answer from the trace?"
+ ],
+ "quiz": [
+  {
+   "q": "A task splits cleanly into eight independent source searches with one merge step. Which topology fits best?",
+   "options": [
+    "Hierarchy three levels deep",
+    "Handoff chain across eight agents",
+    "Supervisor with parallel workers",
+    "Blackboard with free-form writes"
+   ],
+   "answer": 2,
+   "why": "Independent breadth-first work with a clear merge is the supervisor's strength. Parallel workers cut latency and the supervisor owns the merge."
+  },
+  {
+   "q": "A multi-agent coding system produces inconsistent edits across files. What is the most likely cause?",
+   "options": [
+    "The model is too small",
+    "Tightly coupled subtasks split across agents that did not share assumptions",
+    "Too few tools",
+    "The supervisor prompt is too short"
+   ],
+   "answer": 1,
+   "why": "Coding edits are interdependent. Splitting them across agents with separate contexts invites conflicting assumptions."
+  },
+  {
+   "q": "Handoff and supervisor versions both pass quality checks. The handoff costs less per run but drops constraints more often. What should drive your decision?",
+   "options": [
+    "Always pick the cheaper one",
+    "Compare constraint-violation cost against token savings from measured trials",
+    "Pick the one with more agents",
+    "Average the two designs"
+   ],
+   "answer": 1,
+   "why": "The topology choice is an economic one. Weigh the measured cost of dropped constraints against the token savings."
+  },
+  {
+   "q": "Two agents repeatedly pass the same case back to each other. Which control addresses this?",
+   "options": [
+    "A hop cap plus tracking which agent has handled the case",
+    "A larger context window",
+    "A longer system prompt",
+    "Switching to a blackboard"
+   ],
+   "answer": 0,
+   "why": "Ping-pong is a cycle. Hop caps and handled-by tracking bound it structurally instead of hoping the agents resolve it."
+  },
+  {
+   "q": "Which agent-to-agent message design best balances cost and information?",
+   "options": [
+    "Full conversation history",
+    "A one-line summary",
+    "A structured brief with goal, constraints, inputs, output schema and budget",
+    "No message, share a global memory"
+   ],
+   "answer": 2,
+   "why": "Structured briefs carry what the receiver needs and nothing more, and give you a contract to validate."
+  }
+ ],
+ "flashcards": [
+  {
+   "front": "Supervisor topology",
+   "back": "A central agent delegates to specialists and merges results. Predictable, but a bottleneck."
+  },
+  {
+   "front": "Hierarchy",
+   "back": "Supervisors of supervisors. Scales decomposition, adds latency and lossy summaries."
+  },
+  {
+   "front": "Handoff or swarm",
+   "back": "Peers pass control directly. No bottleneck, but diffuse responsibility and loop risk."
+  },
+  {
+   "front": "Blackboard",
+   "back": "Agents coordinate through a shared store and events. Needs schemas, versions and writer rules."
+  },
+  {
+   "front": "Two problem shapes where multi-agent can win",
+   "back": "Breadth-first work over independent sources, and tasks whose context exceeds one window."
+  },
+  {
+   "front": "Where multi-agent usually loses",
+   "back": "Tightly coupled work such as most coding, where agents need shared intermediate decisions."
+  },
+  {
+   "front": "Four overhead terms",
+   "back": "Fan-out briefs, duplicated context, merge reading and retries."
+  },
+  {
+   "front": "One writer per key",
+   "back": "Each piece of shared state has exactly one owner agent, preventing conflicting writes."
+  },
+  {
+   "front": "What to report per run",
+   "back": "Messages, tokens by agent, latency, success and constraint conflicts, against a single-agent baseline."
+  }
+ ],
+ "glossary": [
+  {
+   "term": "Topology",
+   "def": "The pattern of control and message flow among agents in a system."
+  },
+  {
+   "term": "Handoff",
+   "def": "Transferring control of a task from one agent to another, usually with state."
+  },
+  {
+   "term": "Blackboard",
+   "def": "A shared store that agents read from and write to, coordinating through its contents."
+  },
+  {
+   "term": "Coordination overhead",
+   "def": "Extra tokens, latency and failure surface introduced by communication among agents."
+  },
+  {
+   "term": "Structured brief",
+   "def": "A delegation message with goal, constraints, inputs, output schema and budget."
+  }
+ ],
+ "sources": [
+  "How we built our multi-agent research system (Anthropic engineering)",
+  "Building Effective Agents (Anthropic engineering)",
+  "Effective context engineering for AI agents (Anthropic engineering)",
+  "Model Context Protocol specification"
+ ]
+}
