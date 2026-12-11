@@ -23,5 +23,9 @@ for j in js:
 import subprocess
 days=json.loads(subprocess.check_output(['node','-e',"global.window={};require('../agentic-course/data.js');console.log(JSON.stringify(window.COURSE.days.map(d=>d.t)))"]))
 g={'themes':[{'id':k,'name':v} for k,v in sk['themes'].items()],'nodes':list(nodes.values()),'links':out,'journeys':js,'days':days[:30]}
+ap=[]
+for fn in sorted(glob.glob('data/appr-*.json')): ap+=json.load(open(fn))['approaches']
+g['approaches']=ap
+g['trainability']=json.load(open('data/trainability.json'))['nodes']
 json.dump(g,open('data/graph.json','w'),separators=(',',':'))
-print(len(nodes),'nodes',len(out),'links',len(days),'day titles')
+print(len(ap),'approaches');print(len(nodes),'nodes',len(out),'links',len(days),'day titles')

@@ -14,12 +14,12 @@
   const badge = (n) => `<span class="badge ev-${n.evidence}" title="${esc(EVD[n.evidence])}">${n.evidence}</span>`;
   const dayLine = (d) => `Day ${d}: ${esc(G.days[d - 1] || "")}`;
 
-  const NAV = [["home", "Overview"], ["graph", "Knowledge graph"], ["journeys", "Learning journeys"], ["bridge", "Bridge to agentic systems"], ["myths", "Myths and facts"], ["all", "All elements"]];
+  const NAV = [["home", "Overview"], ["graph", "Knowledge graph"], ["journeys", "Learning journeys"], ["train", "Training influence map"], ["approaches", "Approach library"], ["bridge", "Bridge to agentic systems"], ["myths", "Myths and facts"], ["all", "All elements"]];
   function renderRail(r) {
     const theme = localStorage.getItem("brain-theme");
     rail.className = "rail" + (rail.classList.contains("open") ? " open" : "");
     rail.innerHTML = `<a class="brand" href="#home"><b>Mind and memory</b><span>The human learning system</span></a><button class="menu-btn" id="menu">Menu</button>
-      <div class="collapsible"><nav class="nav" aria-label="Sections">${NAV.map(([k, t]) => `<a href="#${k}" ${r === k || (k === "journeys" && /^journey-/.test(r)) || (k === "all" && /^n-/.test(r)) ? 'aria-current="page"' : ""}>${t}</a>`).join("")}</nav>
+      <div class="collapsible"><nav class="nav" aria-label="Sections">${NAV.map(([k, t]) => `<a href="#${k}" ${r === k || (k === "journeys" && /^journey-/.test(r)) || (k === "train" && /^train-/.test(r)) || (k === "all" && /^n-/.test(r)) ? 'aria-current="page"' : ""}>${t}</a>`).join("")}</nav>
       <div><h4>Evidence levels</h4><div class="pchips">${EV.map((e) => `<span class="badge ev-${e}" title="${esc(EVD[e])}">${e}</span>`).join("")}</div></div>
       <p class="note">A study aid, not medical or clinical advice. The science keeps moving, so treat ratings as the current picture.</p>
       <button class="sw" id="sw">${theme === "dark" ? "Switch to light" : "Switch to dark"}</button></div>`;
@@ -41,12 +41,27 @@
   function graphPage(focus) {
     return graphShell(`<div class="eyebrow">Knowledge graph</div><h1>Every element and how it connects</h1><p class="lead">Search or tick elements in the list. Click a node for what it is, how it works and every relationship with its reason. Shift-click to compare several.</p>`);
   }
-  function graphShell(heroHtml) {
+  function graphShell(heroHtml, lens) {
     return `<div class="hero">${heroHtml}</div>
     <div class="gtools"><div class="gcombo"><input id="gq" type="search" placeholder="Search elements, then tick to select" aria-label="Search elements" autocomplete="off"><div class="gdrop" id="gdrop" hidden></div></div><button class="tl" id="gcount" type="button">Selected: 0</button><button class="tl" id="giso" type="button">Show only selection and neighbors</button><button class="tl on" id="glabels" type="button">Labels</button><button class="tl" id="gfull" type="button">Open full screen</button><button class="tl" id="greset" type="button">Show complete graph</button></div>
+    <div class="gfilters" id="glens"></div><div class="gfilters" id="glens2"></div>
     <div class="gfilters" id="gthemes"></div><div class="gfilters" id="gtypes"></div><div class="gfilters" id="gev"></div>
     <div class="gapp" id="gapp"><div class="gstage"><svg id="gsvg" role="group" aria-label="Knowledge graph"></svg><div class="gzoom"><button id="gz-in" aria-label="Zoom in">+</button><button id="gz-out" aria-label="Zoom out">−</button><button id="gz-fit">Fit</button></div></div><aside class="gpanel" id="gpanel" aria-live="polite"></aside></div>
     <div class="glegend"><span><svg><line x1="0" y1="4" x2="28" y2="4" stroke="currentColor" stroke-width="2"/></svg>Link</span><span><svg><line x1="0" y1="4" x2="28" y2="4" stroke="var(--accent)" stroke-width="2" stroke-dasharray="6 3"/></svg>Agentic analog</span><span><svg><line x1="0" y1="4" x2="28" y2="4" stroke="var(--ev-myth)" stroke-width="2" stroke-dasharray="2 3"/></svg>Impairs</span><span>Node size is the number of links. Dashed ring: contested or myth.</span></div>`;
+  }
+  function trainPage() {
+    return graphShell(`<div class="eyebrow">Training influence map</div><h1>Which elements can training reach?</h1><p class="lead">Choose one or more training approaches and the graph colours every element they can influence, from high to low, with red where an approach can work against it. Switch to Trainability to see which elements content can and cannot move.</p>`);
+  }
+  function approachesPage() {
+    const A = G.approaches, SC = BG.SC, groups = [...new Set(A.map((a) => a.group))];
+    const cell = (a, t) => { const ns = G.nodes.filter((n) => n.theme === t.id), es = a.effects.filter((e) => byId[e.node] && byId[e.node].theme === t.id), up = es.filter((e) => e.direction !== "may_impair"), bad = es.length - up.length; if (!es.length) return `<td class="mx0">·</td>`; const best = Math.max(0, ...up.map((e) => SC[e.strength])); return `<td class="mx${best}" title="${up.length} influenced, ${bad} may impair"><a href="#train-${a.id}">${up.length}${bad ? `<sup class="bad">−${bad}</sup>` : ""}</a></td>`; };
+    const covered = new Set(); A.forEach((a) => a.effects.forEach((e) => { if (e.direction !== "may_impair") covered.add(e.node); }));
+    const unc = G.nodes.filter((n) => ["direct", "indirect", "state"].includes((G.trainability[n.id] || {}).level) && !covered.has(n.id));
+    return `<div class="hero"><div class="eyebrow">Training content</div><h1>Approach library</h1><p class="lead">${A.length} kinds of training content, what each looks like, how to design it, and which elements of the human learning system it can influence. Open any approach in the influence map to see it coloured on the graph.</p></div>
+    <section class="blk"><h2>Approach by theme</h2><div class="scroll"><table class="mx"><thead><tr><th>Approach</th>${G.themes.map((t) => `<th title="${esc(t.name)}" style="--wc:${themeCol(t.id)}">${t.id}</th>`).join("")}</tr></thead><tbody>${A.map((a) => `<tr><th><a href="#train-${a.id}">${esc(a.name)}</a></th>${G.themes.map((t) => cell(a, t)).join("")}</tr>`).join("")}</tbody></table></div><p class="sub">Numbers are elements influenced in each theme, shade shows the strongest effect, red minus numbers are elements the approach may impair. ${G.themes.map((t) => t.id + " " + esc(t.name)).join(" · ")}.</p></section>
+    ${groups.map((g) => `<section class="blk"><h2>${esc(g)}</h2><div class="grid">${A.filter((a) => a.group === g).map((a) => `<div class="card"><h3>${esc(a.name)}</h3><span class="badge ev-${a.evidence}">${a.evidence}</span><p class="sub">${esc(a.description)}</p><h5 class="m">Example content</h5><ul class="sub">${a.examples.map((x) => `<li>${esc(x)}</li>`).join("")}</ul><div class="keep"><b>Watch out.</b> ${esc(a.watch_out)}</div><p><a class="btn primary" href="#train-${a.id}">Highlight in graph</a> <span class="m">${a.effects.length} elements mapped</span></p></div>`).join("")}</div></section>`).join("")}
+    <section class="blk"><h2>Trainable elements no approach reaches</h2>${unc.length ? `<div class="pchips">${unc.map((n) => `<a class="pchip" href="#n-${n.id}" style="--wc:${themeCol(n.theme)}">${esc(n.label)}</a>`).join("")}</div>` : `<p class="sub">Every directly, indirectly or state-trainable element is reached by at least one approach.</p>`}</section>
+    <div class="callout warn"><b>Influence is not rewiring.</b> These effects describe how content design changes attention, practice, motivation and habits. Strengths are qualitative and vary by learner, subject and context.</div>`;
   }
   function journeysPage() {
     return `<div class="hero"><div class="eyebrow">Guided paths</div><h1>Learning journeys</h1><p class="lead">Each journey walks a path through the graph, highlighting the elements in order with a short explanation at every step.</p></div><div class="grid">${G.journeys.map((j, i) => `<a class="card jcard" href="#journey-${j.id}"><span class="eyebrow">Journey ${i + 1} · ${j.steps.length} steps</span><h3>${esc(j.name)}</h3><p class="sub">${esc(j.blurb)}</p><ol>${j.steps.slice(0, 5).map((s) => `<li>${esc(byId[s.id].label)}</li>`).join("")}${j.steps.length > 5 ? "<li>...</li>" : ""}</ol></a>`).join("")}</div>`;
@@ -107,6 +122,7 @@
     <section class="blk"><h2>How it works</h2><div class="card"><p>${esc(n.explain)}</p></div></section>
     <section class="blk"><h2>What it means for learning</h2><div class="card"><p>${esc(n.for_learning)}</p><p class="sub"><b>Example.</b> ${esc(n.example)}</p></div>${n.caveat ? `<div class="keep"><b>Keep in mind.</b> ${esc(n.caveat)}</div>` : ""}</section>
     ${b ? `<section class="blk"><h2>${n.theme === "J" ? "Human parallel" : "Agentic systems parallel"}</h2><div class="bridgebox"><b>${esc(b.analog)}</b><span>${esc(b.mapping)}</span><span class="sub"><b>Where it breaks:</b> ${esc(b.limit)}</span>${(b.days || []).length ? `<span class="sub"><b>In the Agentic systems mastery course:</b> ${b.days.map(dayLine).join("; ")}</span>` : ""}</div></section>` : ""}
+    <section class="blk"><h2>Training influence</h2>${BG.trainBox(G, n, true)}</section>
     <section class="blk"><h2>Connected elements</h2><figure class="figure" style="margin:0"><div class="scroll">${mindmap(n)}</div><figcaption class="sub" style="padding:6px">Click any element to open its page. Hover a leaf to read why it connects.</figcaption></figure></section>
     <section class="blk"><h2>How it connects · ${L.length} link${L.length === 1 ? "" : "s"}</h2>${groups}</section>`;
   }
@@ -118,6 +134,8 @@
       let html, after = null, m;
       if (r === "home") html = home();
       else if (r === "graph") { html = graphPage(); after = () => BrainGraph.init(G, { focus: window.__bgFocus }); }
+      else if (r === "approaches") html = approachesPage();
+      else if ((m = /^train(?:-([\w-]+))?$/.exec(r))) { html = trainPage(); const ap = m[1] && G.approaches.some((a) => a.id === m[1]) ? [m[1]] : []; after = () => BrainGraph.init(G, { lens: "approach", ap }); }
       else if (r === "journeys") html = journeysPage();
       else if ((m = /^journey-(\w+)$/.exec(r))) { html = journeyPage(m[1]); const j = G.journeys.find((x) => x.id === m[1]); if (j) after = () => BrainGraph.init(G, { journey: j }); }
       else if (r === "bridge") html = bridgePage();

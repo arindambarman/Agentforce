@@ -13,7 +13,18 @@
   const SHORT = { part_of: "part of", supports: "supports", impairs: "impairs", requires: "requires", exploits: "exploits", debunks: "debunks", analog_of: "analog", precedes: "then" };
   const phrase = (l, a, b) => ({ part_of: `${a} is part of ${b}`, supports: `${a} supports ${b}`, impairs: `${a} impairs ${b}`, requires: `${a} requires ${b}`, exploits: `${a} exploits ${b}`, debunks: `${a} is contradicted by ${b}`, analog_of: `${a} has a rough agentic counterpart in ${b}`, precedes: `${a} comes before ${b}` }[l.type]);
   const GROUPS = { part_of: ["Is part of", "Has as parts"], supports: ["Supports", "Supported by"], impairs: ["Impairs", "Impaired by"], requires: ["Requires", "Needed by"], exploits: ["Strategies and mechanisms it exploits", "Strategies that exploit it"], debunks: ["Contradicted by", "Myths it contradicts"], analog_of: ["Agentic analog", "Human counterpart"], precedes: ["Leads to", "Comes after"] };
-  window.BG = { esc, themeCol, EV, EVD, LTN, SHORT, phrase, GROUPS, LT };
+  const TL = { direct: ["Directly trainable", "#059669", "Learner behaviour or skill that content and practice can build directly."], indirect: ["Indirectly influenced", "#0284c7", "Shifted through other elements or conditions rather than targeted itself."], state: ["Momentary state", "#d97706", "A short-lived condition that design can nudge but not lock in."], structural: ["Structural, not a content lever", "#64748b", "Brain structure or mechanism that training content cannot directly manipulate."], myth: ["Myth", "#dc2626", "A belief to correct, not a process to train."], analog: ["Agentic analog", "#7c3aed", "A design lever in agent systems, not a human trait."] };
+  const SC = { high: 3, medium: 2, low: 1 };
+  function effBy(G) { const m = {}; (G.approaches || []).forEach((a) => a.effects.forEach((e) => (m[e.node] = m[e.node] || []).push({ a, e }))); return m; }
+  function trainBox(G, n, link) {
+    const t = (G.trainability || {})[n.id]; if (!t) return "";
+    const L = TL[t.level] || TL.indirect, list = (effBy(G)[n.id] || []).slice().sort((x, y) => (x.e.direction === "may_impair") - (y.e.direction === "may_impair") || SC[y.e.strength] - SC[x.e.strength]);
+    let h = `<div class="trainbox"><h4>Can training influence this?</h4><div><span class="lvl" style="--lc:${L[1]}">${esc(L[0])}</span></div><p>${esc(t.note)}</p>`;
+    if (list.length) h += `<h4>Approaches that influence it · ${list.length}</h4>` + list.map(({ a, e }) => { const bad = e.direction === "may_impair"; return `<div class="rrow"><div>${link ? `<a class="pchip" href="#train-${a.id}">${esc(a.name)}</a>` : `<button class="pchip" data-ap="${a.id}">${esc(a.name)}</button>`}<span class="rrel${bad ? " bad" : ""}">${bad ? "may impair" : e.strength}</span></div><p>${esc(e.how)}</p></div>`; }).join("");
+    else h += `<p class="sub">No approach in the library is mapped to this element.</p>`;
+    return h + `</div>`;
+  }
+  window.BG = { esc, themeCol, EV, EVD, LTN, SHORT, phrase, GROUPS, LT, TL, SC, effBy, trainBox };
 
   window.BrainGraph = { init };
   function init(G, opts) {
@@ -30,6 +41,12 @@
     const state = { q: "", themes: new Set(G.themes.map((t) => t.id)), types: new Set(LT), evs: new Set(EV), isolate: false, labels: true };
     const sel = new Set(); let active = null, hover = null, emph = null, typeFocus = null, isoSet = null;
     const journey = opts.journey || null; let jstep = -1;
+    const APS = G.approaches || [], TR = G.trainability || {}, apById = {}; APS.forEach((a) => (apById[a.id] = a));
+    state.lens = opts.lens || "themes"; state.ap = new Set(opts.ap || []); state.lv = new Set(Object.keys(TL));
+    function computeInf() {
+      nodes.forEach((n) => { n._i = 0; n._bad = false; });
+      if (state.lens === "approach") APS.filter((a) => state.ap.has(a.id)).forEach((a) => a.effects.forEach((e) => { const n = byId[e.node]; if (!n) return; if (e.direction === "may_impair") n._bad = true; else n._i = Math.max(n._i, SC[e.strength]); }));
+    }
 
     // ---- layout
     const ids = G.themes.map((t) => t.id), ang = (i) => (i / ids.length) * Math.PI * 2 - Math.PI / 2;
@@ -83,8 +100,10 @@
         if (journey) dim = !jIds.includes(n.id);
         n.el.classList.toggle("dim", !!dim); n.el.classList.toggle("sel", sel.has(n.id)); n.el.classList.toggle("hit", matches(n));
         n.el.classList.toggle("jn", !!journey && jIds.includes(n.id));
+        const lensOn = state.lens !== "themes" && !journey; n.el.classList.toggle("lens", lensOn);
+        if (lensOn) { let v; if (state.lens === "approach") v = n._i ? String(n._i) : n._bad ? "x" : "0"; else { const lv = (TR[n.id] || {}).level; v = lv && state.lv.has(lv) ? lv : "0"; } n.el.setAttribute("data-inf", v); if (n._bad && n._i) n.el.setAttribute("data-bad", "1"); else n.el.removeAttribute("data-bad"); } else { n.el.removeAttribute("data-inf"); n.el.removeAttribute("data-bad"); }
         const em = emph && (n === emph.a || n === emph.b); n.el.classList.toggle("emph", !!em);
-        const lab = state.labels && (journey ? jIds.includes(n.id) : false) || state.labels && !journey && (showAll || topLabel(n) || sel.has(n.id) || matches(n) || (hasFocus && near.has(n.id)) || em || (journey && jIds.includes(n.id)));
+        const lab = state.labels && (journey ? jIds.includes(n.id) : false) || state.labels && !journey && (showAll || topLabel(n) || sel.has(n.id) || matches(n) || (hasFocus && near.has(n.id)) || em || (journey && jIds.includes(n.id))) || (state.labels && !journey && state.lens === "approach" && (n._i === 3 || n._bad));
         n.el.querySelector("text").style.display = lab ? "" : "none";
       });
       let onCount = 0; links.forEach((l) => { l._on = linkVisible(l) && focus.some((f) => l.s === f.id || l.t === f.id) && (!tf || l.type === tf); if (l._on) onCount++; });
@@ -122,7 +141,7 @@
       h += `<div class="pchips"><a class="btn" href="#n-${n.id}">Open full page with mind map</a></div>`;
       h += `<h4>How it works</h4><p>${esc(n.explain)}</p><h4>What it means for learning</h4><p>${esc(n.for_learning)}</p><h4>Example</h4><p>${esc(n.example)}</p>`;
       if (n.caveat) h += `<div class="keep"><b>Keep in mind.</b> ${esc(n.caveat)}</div>`;
-      h += bridgeBox(n);
+      h += bridgeBox(n) + trainBox(G, n);
       const L = adj[n.id], counts = {}; L.forEach((l) => (counts[l.type] = (counts[l.type] || 0) + 1));
       h += `<h4>How it connects · ${L.length} links</h4><p class="sub">The linked elements are highlighted in the graph. Hover a row to find its link.</p><div class="pchips"><button class="rsum${typeFocus ? "" : " on"}" data-tf="">All ${L.length}</button>${LT.filter((t) => counts[t]).map((t) => `<button class="rsum${typeFocus === t ? " on" : ""}" data-tf="${t}">${esc(LTN[t])} ${counts[t]}</button>`).join("")}</div>`;
       LT.forEach((t) => { if (typeFocus && typeFocus !== t) return; [[L.filter((l) => l.type === t && l.s === n.id), 0], [L.filter((l) => l.type === t && l.t === n.id), 1]].forEach(([rows, k]) => { if (!rows.length) return; h += `<details class="rgroup" ${rows.length <= 5 || typeFocus ? "open" : ""}><summary>${GROUPS[t][k]} <span class="m">${rows.length}</span></summary>${rows.map((l) => relRow(l, n)).join("")}</details>`; }); });
@@ -147,19 +166,47 @@
       h += `<h4>All steps</h4><ol class="jsteps">${J.steps.map((s, i) => `<li class="${i === jstep ? "cur" : ""}"><button data-jstep="${i}">${esc(byId[s.id].label)}</button></li>`).join("")}</ol><a class="btn" href="#journeys">All journeys</a>`;
       return h;
     }
+    const legendLens = () => state.lens === "approach"
+      ? `<div class="llegend"><span><i style="background:#0d9488"></i>High</span><span><i style="background:color-mix(in srgb,#0d9488 62%,var(--surface))"></i>Medium</span><span><i style="background:color-mix(in srgb,#0d9488 32%,var(--surface));border:1.5px solid #0d9488"></i>Low</span><span><i style="background:#dc2626"></i>May impair</span><span><i style="background:var(--surface2);border:1px solid var(--line)"></i>Not influenced</span></div>`
+      : `<div class="llegend">${Object.keys(TL).map((k) => `<span><i style="background:${TL[k][1]}"></i>${esc(TL[k][0])}</span>`).join("")}</div>`;
+    function coverage(sA) {
+      const inf = {}; sA.forEach((a) => a.effects.forEach((e) => { if (e.direction !== "may_impair") inf[e.node] = Math.max(inf[e.node] || 0, SC[e.strength]); }));
+      const rows = G.themes.map((t) => { const ns = nodes.filter((n) => n.theme === t.id), c = ns.filter((n) => inf[n.id]).length; return `<div class="cov"><span>${esc(t.name)}</span><div class="bar"><i style="width:${Math.round((c / ns.length) * 100)}%;background:${themeCol(t.id)}"></i></div><b>${c}/${ns.length}</b></div>`; }).join("");
+      const gaps = nodes.filter((n) => ["direct", "indirect", "state"].includes((TR[n.id] || {}).level) && !inf[n.id]).sort((a, b) => b.deg - a.deg).slice(0, 8);
+      const total = Object.keys(inf).length;
+      return `<h4>Coverage of this mix</h4><p class="sub">${total} of ${nodes.length} elements are strengthened by at least one selected approach.</p><div class="covs">${rows}</div>` + (gaps.length ? `<h4>Trainable elements this mix leaves out</h4><div class="pchips">${gaps.map(chip).join("")}</div>` : `<p class="sub">Every directly or indirectly trainable element is touched by this mix.</p>`);
+    }
+    function apBlock(a, open) {
+      const by = { high: [], medium: [], low: [], bad: [] }; a.effects.forEach((e) => (e.direction === "may_impair" ? by.bad : by[e.strength]).push(e));
+      const lab = { high: "High influence", medium: "Medium influence", low: "Low influence", bad: "May impair" };
+      const grp = ["high", "medium", "low", "bad"].filter((k) => by[k].length).map((k) => `<h5 class="${k === "bad" ? "bad" : ""}">${lab[k]} · ${by[k].length}</h5>` + by[k].map((e) => { const n = byId[e.node]; return n ? `<div class="rrow"><div><button class="pchip" data-id="${n.id}" style="--wc:${themeCol(n.theme)}">${esc(n.label)}</button></div><p>${esc(e.how)}</p></div>` : ""; }).join("")).join("");
+      return `<details class="apd" ${open ? "open" : ""}><summary><b>${esc(a.name)}</b> <span class="m">${esc(a.group)}</span> <span class="badge ev-${a.evidence}">${a.evidence}</span></summary><p>${esc(a.description)}</p><h5>Example training content</h5><ul>${a.examples.map((x) => `<li>${esc(x)}</li>`).join("")}</ul><h5>Design tips</h5><ul>${a.design_tips.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>${grp}<div class="keep"><b>Watch out.</b> ${esc(a.watch_out)}</div><a class="btn" href="#approaches">Approach library</a></details>`;
+    }
+    function lensPanel() {
+      if (state.lens === "approach") {
+        const sA = APS.filter((a) => state.ap.has(a.id));
+        if (!sA.length) return `<h3>Training approaches</h3><p class="sub">Pick one or more approaches above. Elements light up where that kind of training content can influence them. Darker means a stronger effect, red means the approach can work against it, grey elements are untouched.</p>${legendLens()}<div class="callout warn"><b>What "influence" means.</b> Training content shapes attention, practice, motivation and habits. It does not rewire brain regions directly, and effect sizes vary by learner and context.</div>`;
+        return `<span class="eyebrow">${sA.length} approach${sA.length > 1 ? "es" : ""} selected</span>${legendLens()}${sA.length > 1 ? coverage(sA) : ""}<h4>${sA.length > 1 ? "Each approach" : "Approach"}</h4>${sA.map((a) => apBlock(a, sA.length === 1)).join("")}${sA.length === 1 ? coverage(sA) : ""}`;
+      }
+      const cnt = {}; nodes.forEach((n) => { const l = (TR[n.id] || {}).level; cnt[l] = (cnt[l] || 0) + 1; });
+      return `<h3>Trainability</h3><p class="sub">Which elements can training content influence, and how? Toggle a level above to focus on it. Click any element for the specific note and the approaches that reach it.</p>${legendLens()}${Object.keys(TL).map((k) => `<div class="trow"><span class="lvl" style="--lc:${TL[k][1]}">${esc(TL[k][0])} · ${cnt[k] || 0}</span><p class="sub">${esc(TL[k][2])}</p></div>`).join("")}`;
+    }
     function showPanel() {
       const n = active && sel.has(active) ? byId[active] : null;
       if (!n && !sel.size) {
         if (journey) { panel.innerHTML = journeyPanel(); return; }
+        if (state.lens !== "themes" && APS.length) { panel.innerHTML = lensPanel(); return; }
         panel.innerHTML = `<h3>Explore the graph</h3><p class="sub">Click an element to see what it is, how it works, what it means for learning and every relationship with the reason. Shift-click to select several and see how they connect.</p><div class="stats"><div><b>${nodes.length}</b><span>elements</span></div><div><b>${links.length}</b><span>relationships</span></div><div><b>${G.themes.length}</b><span>themes</span></div></div><h4>Evidence levels</h4><div class="pchips">${EV.map((e) => `<span class="badge ev-${e}" title="${esc(EVD[e])}">${e}</span>`).join("")}</div><p class="sub">Dashed rings mark contested and myth elements. Evidence ratings reflect how the field currently sees each idea.</p><h4>Themes</h4><div class="pchips">${G.themes.map((t) => `<button class="pchip" data-theme="${t.id}" style="--wc:${themeCol(t.id)}">${esc(t.name)}</button>`).join("")}</div>`;
         return;
       }
       let head = ""; if (sel.size > 1) head = `<h4>${sel.size} elements selected</h4><div class="pchips">${[...sel].map((id) => `<span class="pchip" style="--wc:${themeCol(byId[id].theme)}"><button data-id="${id}" style="all:unset;cursor:pointer">${esc(byId[id].label)}</button> <button data-rm="${id}" aria-label="Remove" style="all:unset;cursor:pointer">×</button></span>`).join("")}</div>`;
-      panel.innerHTML = (journey ? `<button class="jctl" style="border:1px solid var(--line);border-radius:8px;padding:5px 12px;background:var(--surface2)" data-jback="1">Back to journey</button>` : "") + head + pairs() + detail(n || byId[[...sel][0]]);
+      panel.innerHTML = (state.lens !== "themes" && !journey ? `<button class="jctl" style="border:1px solid var(--line);border-radius:8px;padding:5px 12px;background:var(--surface2)" data-lback="1">Back to ${state.lens === "approach" ? "approach" : "trainability"} view</button>` : "") + (journey ? `<button class="jctl" style="border:1px solid var(--line);border-radius:8px;padding:5px 12px;background:var(--surface2)" data-jback="1">Back to journey</button>` : "") + head + pairs() + detail(n || byId[[...sel][0]]);
     }
     panel.onclick = (e) => {
       const t = e.target;
       let b;
+      if (t.closest("[data-lback]")) { sel.clear(); active = null; syncChecks(); computeIso(); showPanel(); refresh(); return; }
+      if ((b = t.closest("[data-ap]"))) { state.lens = "approach"; state.ap = new Set([b.dataset.ap]); sel.clear(); active = null; syncChecks(); computeIso(); computeInf(); drawLens(); showPanel(); refresh(); return; }
       if ((b = t.closest("[data-tf]"))) { typeFocus = b.dataset.tf || null; emph = null; computeIso(); showPanel(); refresh(); return; }
       if ((b = t.closest("[data-rm]"))) { sel.delete(b.dataset.rm); if (active === b.dataset.rm) active = [...sel].pop() || null; syncChecks(); computeIso(); showPanel(); refresh(); return; }
       if ((b = t.closest("[data-theme]"))) { state.themes = new Set([b.dataset.theme]); syncFilters(); computeIso(); refresh(); fit(); return; }
@@ -195,14 +242,32 @@
     document.addEventListener("click", (e) => { if (alive() && !e.target.closest(".gcombo")) drop.hidden = true; });
     q.addEventListener("keydown", (e) => { if (e.key === "Escape") { drop.hidden = true; q.blur(); } });
 
+    // ---- lens controls
+    const lensBox = document.getElementById("glens"), lensSub = document.getElementById("glens2");
+    function drawLens() {
+      if (!lensBox || !APS.length || journey) return;
+      lensBox.innerHTML = `<span class="m">Colour nodes by</span>` + [["themes", "Theme"], ["approach", "Training approach"], ["train", "Trainability"]].map(([k, t]) => `<button class="pchip" data-lens="${k}" aria-pressed="${state.lens === k}">${t}</button>`).join("");
+      let h = "";
+      if (state.lens === "approach") { [...new Set(APS.map((a) => a.group))].forEach((g) => { h += `<div class="lgrp"><span class="m">${esc(g)}</span>` + APS.filter((a) => a.group === g).map((a) => `<button class="pchip sm" data-apc="${a.id}" aria-pressed="${state.ap.has(a.id)}" title="${esc(a.description)}">${esc(a.name)}</button>`).join("") + `</div>`; }); h += `<div class="lgrp"><button class="pchip sm" data-apclear="1">Clear selection</button></div>`; }
+      else if (state.lens === "train") h = `<div class="lgrp"><span class="m">Levels</span>` + Object.keys(TL).map((k) => `<button class="pchip" data-lv="${k}" aria-pressed="${state.lv.has(k)}" style="--wc:${TL[k][1]}">${esc(TL[k][0])}</button>`).join("") + `</div>`;
+      lensSub.innerHTML = h; ["gthemes", "gtypes", "gev"].forEach((i) => { const e = document.getElementById(i); if (e) e.style.display = state.lens === "themes" ? "" : "none"; });
+    }
+    function lensChanged() { computeInf(); drawLens(); if (!sel.size) showPanel(); refresh(); }
+    [lensBox, lensSub].forEach((f) => f && f.addEventListener("click", (e) => {
+      const b = e.target.closest("button"); if (!b) return;
+      if (b.dataset.lens) { state.lens = b.dataset.lens; sel.clear(); active = null; syncChecks(); computeIso(); showPanel(); }
+      else if (b.dataset.apc) tog(state.ap, b.dataset.apc); else if (b.dataset.apclear) state.ap.clear(); else if (b.dataset.lv) tog(state.lv, b.dataset.lv);
+      lensChanged();
+    }));
+
     // ---- filter chips
     const fTheme = document.getElementById("gthemes"), fType = document.getElementById("gtypes"), fEv = document.getElementById("gev");
+    const tog = (set, v) => (set.has(v) ? set.delete(v) : set.add(v));
     function syncFilters() {
       fTheme.innerHTML = `<span class="m">Themes</span>` + G.themes.map((t) => `<button class="pchip${state.themes.has(t.id) ? "" : " off"}" data-t="${t.id}" aria-pressed="${state.themes.has(t.id)}" style="--wc:${themeCol(t.id)}">${esc(t.name)}</button>`).join("");
       fType.innerHTML = `<span class="m">Relationships</span>` + LT.map((t) => `<button class="pchip${state.types.has(t) ? "" : " off"}" data-lt="${t}" aria-pressed="${state.types.has(t)}">${esc(LTN[t])}</button>`).join("");
       fEv.innerHTML = `<span class="m">Evidence</span>` + EV.map((e) => `<button class="pchip${state.evs.has(e) ? "" : " off"}" data-ev="${e}" aria-pressed="${state.evs.has(e)}" style="--wc:var(--ev-${e})">${e}</button>`).join("") + `<button class="pchip" data-allf="1">Reset filters</button>`;
     }
-    const tog = (set, v) => (set.has(v) ? set.delete(v) : set.add(v));
     [fTheme, fType, fEv].forEach((f) => f.addEventListener("click", (e) => {
       const b = e.target.closest("button"); if (!b) return;
       if (b.dataset.t) tog(state.themes, b.dataset.t); else if (b.dataset.lt) tog(state.types, b.dataset.lt); else if (b.dataset.ev) tog(state.evs, b.dataset.ev);
@@ -233,10 +298,10 @@
     window.addEventListener("resize", () => alive() && fit());
     document.getElementById("glabels").onclick = (e) => { state.labels = !state.labels; e.target.classList.toggle("on", state.labels); refresh(); };
 
-    syncFilters(); syncChecks(); showPanel(); fit();
+    computeInf(); drawLens(); syncFilters(); syncChecks(); showPanel(); fit();
     if (journey) goStep(0);
     if (opts.focus && byId[opts.focus]) setTimeout(() => alive() && setSel(byId[opts.focus], false, true), 50);
-    window.__bg = { select: (id) => setSel(byId[id], false, true), add: (id) => setSel(byId[id], true, false), step: goStep, count: nodes.length, sel: () => sel.size, state: () => ({ jstep, sel: [...sel] }) };
+    window.__bg = { lens: (k, aps) => { state.lens = k; if (aps) state.ap = new Set(aps); lensChanged(); showPanel(); }, select: (id) => setSel(byId[id], false, true), add: (id) => setSel(byId[id], true, false), step: goStep, count: nodes.length, sel: () => sel.size, state: () => ({ jstep, sel: [...sel] }) };
     return window.__bg;
   }
 })();

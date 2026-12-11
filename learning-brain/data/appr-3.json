@@ -1,0 +1,137 @@
+{
+  "approaches": [
+    {
+      "id": "coaching-feedback",
+      "name": "Expert coaching and rubric feedback",
+      "group": "Social and coaching",
+      "description": "Learners receive specific, criterion-referenced comments on their actual work from an expert, mentor or structured rubric, ideally with a chance to revise. The feedback names what was done well, where the work diverges from the standard, and what to do next.",
+      "examples": [
+        "A senior engineer reviews a junior's pull request using a rubric for correctness, readability and testing, then re-reviews the revision.",
+        "Call-center agents get scored recordings of their own calls with timestamped comments against a five-criterion quality rubric.",
+        "A data analyst submits a draft dashboard, receives annotated feedback on three priorities, and resubmits within a week."
+      ],
+      "design_tips": [
+        "Focus comments on the task and the gap to the standard, and give a concrete next step rather than a grade alone.",
+        "Deliver feedback soon enough to be useful but leave room for the learner to attempt a revision, which is where much of the benefit arises.",
+        "Share the rubric before the work starts, and limit each round to a few priorities to avoid overloading the learner."
+      ],
+      "effects": [
+        { "node": "feedback", "strength": "high", "direction": "strengthens", "how": "Specific, task-focused comments with a next step tell the learner how current performance differs from the target so errors can be corrected." },
+        { "node": "deliberate-practice", "strength": "medium", "direction": "strengthens", "how": "An expert coach identifies the learner's weak sub-skills and sets targeted exercises with immediate correction, which is the coaching component of deliberate practice." },
+        { "node": "metacognition", "strength": "medium", "direction": "strengthens", "how": "Comparing own judgments with expert and rubric criteria helps learners notice where their self-assessment was off and calibrate it." },
+        { "node": "self-efficacy", "strength": "medium", "direction": "strengthens", "how": "Credible feedback that shows concrete progress and an achievable next step supports mastery experiences that raise belief in one's own competence." },
+        { "node": "retrieval", "strength": "low", "direction": "strengthens", "how": "Feedback after an attempt corrects wrong answers and confirms right ones, so later retrieval of the corrected material is more likely to succeed." },
+        { "node": "social-learning", "strength": "medium", "direction": "strengthens", "how": "Working with an expert lets the learner observe how a skilled practitioner judges quality and adopt the standards and reasoning they model." },
+        { "node": "schema", "strength": "low", "direction": "strengthens", "how": "Expert explanations of why work is good or flawed help learners build and refine mental models of what quality looks like in the domain." },
+        { "node": "transfer-of-learning", "strength": "low", "direction": "strengthens", "how": "Feedback that states the underlying principle rather than only the fix gives learners something to apply to new tasks, although transfer is not guaranteed." },
+        { "node": "expertise", "strength": "low", "direction": "strengthens", "how": "Over long periods, repeated expert correction on authentic tasks is one route through which learners acquire the domain judgment of experts." },
+        { "node": "dopamine-and-reward-prediction-error", "strength": "low", "direction": "strengthens", "how": "Feedback that differs from what the learner expected may act as a prediction-error signal that updates their model, a plausible but indirect link in humans." },
+        { "node": "cognitive-load", "strength": "low", "direction": "may_impair", "how": "Long feedback lists covering many issues at once can overload working memory so that the learner acts on few of them." },
+        { "node": "test-anxiety", "strength": "low", "direction": "may_impair", "how": "Evaluative, high-stakes or person-focused feedback can raise threat and worry, which can interfere with performance and with using the comments." },
+        { "node": "intrinsic-motivation", "strength": "low", "direction": "may_impair", "how": "Feedback perceived as controlling or as judging the person rather than the work can reduce the sense of autonomy that supports intrinsic motivation." }
+      ],
+      "watch_out": "Feedback effects vary widely: meta-analyses find some feedback interventions have little or even negative effects, particularly when comments are vague, focus on the person, or come with no chance to act on them. Coaching also depends on expert availability and quality, and rubrics applied mechanically can narrow attention to what is easy to score.",
+      "evidence": "strong"
+    },
+    {
+      "id": "reflection-prompts",
+      "name": "Reflection and calibration prompts",
+      "group": "Practice design",
+      "description": "Structured questions that ask learners to look back on what they did, explain why it worked or failed, and judge how well they know the material. Calibration versions ask them to predict their performance and then compare it with the actual result.",
+      "examples": [
+        "After each incident drill, engineers answer: what did I expect, what happened, and what will I do differently next time?",
+        "Before a certification practice test, learners rate confidence per topic, then compare those ratings with their scores by topic.",
+        "A weekly learning log asks managers to explain in their own words one decision and the principle behind it."
+      ],
+      "design_tips": [
+        "Ask for specific, answerable prompts tied to a concrete task rather than open requests to reflect, and require a written or spoken response.",
+        "Have learners predict their score before feedback and compare it afterward, and use delayed rather than immediate judgments of learning when possible.",
+        "Pair reflection with a follow-up action such as choosing what to practice next, so that insight changes behavior."
+      ],
+      "effects": [
+        { "node": "metacognition", "strength": "high", "direction": "strengthens", "how": "Prompts to monitor understanding and compare predicted with actual performance give learners the information they need to judge what they know and plan study." },
+        { "node": "self-explanation", "strength": "medium", "direction": "strengthens", "how": "Asking learners to explain why a step or decision was right prompts them to generate inferences and connect it to what they already know." },
+        { "node": "elaboration", "strength": "medium", "direction": "strengthens", "how": "Questions such as why and how-does-this-relate ask learners to link new material to prior knowledge, which creates more retrieval routes." },
+        { "node": "retrieval", "strength": "medium", "direction": "strengthens", "how": "Recalling and writing down what happened and what was learned without notes works as a form of free recall that strengthens those memories." },
+        { "node": "retrieval-practice", "strength": "low", "direction": "strengthens", "how": "Free-recall reflection prompts can double as retrieval practice when learners answer from memory before looking back at materials." },
+        { "node": "transfer-of-learning", "strength": "medium", "direction": "strengthens", "how": "Asking learners to state the general principle behind an experience and where else it applies supports abstraction that can carry to new situations." },
+        { "node": "self-efficacy", "strength": "low", "direction": "strengthens", "how": "Accurate review of what improved and why can give learners credible evidence of progress, though inflated or vague self-praise does not." },
+        { "node": "executive-function", "strength": "low", "direction": "strengthens", "how": "Planning, monitoring and adjusting strategies in response to prompts exercise goal setting and self-regulation in the task at hand, without implying general improvements." },
+        { "node": "prefrontal-cortex", "strength": "low", "direction": "strengthens", "how": "Deliberate self-monitoring and planning draw on prefrontal control processes during the task, which says nothing about lasting structural change." },
+        { "node": "emotion-regulation", "strength": "low", "direction": "strengthens", "how": "Reappraising a mistake as information about strategy rather than ability can reduce its emotional sting and make it easier to keep practicing." },
+        { "node": "mind-wandering", "strength": "low", "direction": "strengthens", "how": "Focused prompts give the learner a defined thing to think about and may reduce unproductive drift, though unstructured reflection time may invite it." },
+        { "node": "cognitive-load", "strength": "low", "direction": "may_impair", "how": "Elaborate reflection tasks added while the learner is still handling new, complex material can compete for limited working memory." },
+        { "node": "agent-self-critique", "strength": "low", "direction": "strengthens", "how": "The human prompt-and-review cycle parallels an agent critiquing its own output, and designers can borrow its structure of draft, critique and revise." }
+      ],
+      "watch_out": "Reflection helps only if it is accurate: novices often overestimate their knowledge, and fluent or familiar material produces illusions of knowing, so unguided self-ratings can mislead. Generic, mandatory reflection can become a box-ticking exercise with little benefit, and reported gains vary across studies.",
+      "evidence": "strong"
+    },
+    {
+      "id": "curiosity-hooks",
+      "name": "Curiosity hooks and prediction prompts",
+      "group": "Content format",
+      "description": "Content that opens with a puzzle, surprising result or question the learner cannot yet answer, and asks them to commit to a guess before the explanation. The aim is to create a felt gap in knowledge that the following material fills.",
+      "examples": [
+        "A security module starts with a real breach timeline and asks learners to predict which control failed first.",
+        "Before a statistics lesson, learners guess whether a counterintuitive A/B test result is real, then see the analysis.",
+        "A product training clip pauses mid-demo and asks what the user will click next, then reveals the answer."
+      ],
+      "design_tips": [
+        "Pose a question that matches what learners almost know, since curiosity tends to be highest for gaps that feel closable, and make sure the answer follows soon.",
+        "Ask for a prediction or committed guess before the reveal, then show the correct answer with feedback so that errors are corrected.",
+        "Connect the hook directly to the target concept so that attention goes to the learning content rather than to an entertaining side detail."
+      ],
+      "effects": [
+        { "node": "curiosity", "strength": "medium", "direction": "strengthens", "how": "A knowledge gap framed as a specific unanswered question can raise the learner's desire to find the answer, though individual interest in the topic matters a great deal." },
+        { "node": "attention", "strength": "medium", "direction": "strengthens", "how": "A surprising or unresolved question captures and orients attention toward the upcoming explanation." },
+        { "node": "encoding", "strength": "medium", "direction": "strengthens", "how": "Some studies find information that answers a question the learner was curious about is remembered better, which suggests deeper encoding when curiosity is engaged." },
+        { "node": "generation-effect", "strength": "medium", "direction": "strengthens", "how": "Committing to a guess before seeing the answer involves producing the response, and even wrong guesses can improve later memory for the correct answer." },
+        { "node": "retrieval", "strength": "low", "direction": "strengthens", "how": "Prediction prompts require the learner to pull up prior knowledge to make a guess, which activates relevant memories before new material arrives." },
+        { "node": "feedback", "strength": "medium", "direction": "strengthens", "how": "The reveal after a prediction acts as immediate corrective feedback delivered at a moment when the learner wants to know the answer." },
+        { "node": "predictive-coding", "strength": "low", "direction": "strengthens", "how": "Making an explicit prediction and seeing it violated parallels the idea that mismatches between expected and actual input drive updating, a framework that is itself debated." },
+        { "node": "dopamine-and-reward-prediction-error", "strength": "low", "direction": "strengthens", "how": "Violated expectations and resolved uncertainty may engage dopamine-related reward signals, but evidence that this explains learning gains from hooks is indirect." },
+        { "node": "intrinsic-motivation", "strength": "medium", "direction": "strengthens", "how": "Questions that let learners feel they are discovering an answer support interest in the topic itself rather than in external rewards." },
+        { "node": "schema", "strength": "low", "direction": "strengthens", "how": "Surfacing a prior belief and then contradicting it can prompt revision of an existing mental model, though misconceptions can persist without clear explanation." },
+        { "node": "arousal", "strength": "low", "direction": "strengthens", "how": "Novel or surprising openings raise alertness briefly, which can help engagement but is a short-lived state." },
+        { "node": "cognitive-load", "strength": "low", "direction": "may_impair", "how": "Decorative or sensational hooks unrelated to the concept add extraneous processing and can distract from the target learning." },
+        { "node": "mind-wandering", "strength": "low", "direction": "strengthens", "how": "A question the learner wants answered gives them a reason to stay on task, which may reduce attention lapses during the explanation." }
+      ],
+      "watch_out": "Research on curiosity and learning is promising but still emerging, and much of it uses trivia questions in lab settings, so effects on complex workplace skills are less certain. Curiosity is a state that depends on prior knowledge and personal interest, and a hook that is too hard, too easy or unrelated to the content can fail or distract from it.",
+      "evidence": "emerging"
+    },
+    {
+      "id": "gamified-challenges",
+      "name": "Gamified challenges and progress tracking",
+      "group": "Context and pacing",
+      "description": "Game-like elements such as points, badges, levels, leaderboards, streaks and visible progress bars are layered on top of learning tasks, often with timed or tiered challenges. They aim to increase participation and persistence rather than to teach content on their own.",
+      "examples": [
+        "A compliance course awards badges for completing scenario challenges and shows a progress bar through each module.",
+        "A sales team earns weekly streaks for finishing short product quizzes, with an optional team leaderboard.",
+        "Developers work through tiered coding challenges that unlock harder levels once earlier ones are passed."
+      ],
+      "design_tips": [
+        "Tie points and progress to meaningful mastery milestones and informative feedback, not to mere clicks or time spent.",
+        "Make competitive elements such as leaderboards optional or team-based, and offer cooperative or personal-best goals for learners who find ranking discouraging.",
+        "Set challenge levels so that tasks are achievable with effort, and measure learning outcomes rather than only engagement to check whether the game layer helps."
+      ],
+      "effects": [
+        { "node": "intrinsic-motivation", "strength": "medium", "direction": "may_impair", "how": "Under some conditions, tangible or controlling rewards such as points for completion can shift the reason for acting from interest to the reward and reduce later voluntary engagement." },
+        { "node": "dopamine-and-reward-prediction-error", "strength": "low", "direction": "strengthens", "how": "Unexpected rewards and clear progress cues may engage reward-learning signals, though links from game elements to learning outcomes in humans are indirect." },
+        { "node": "self-efficacy", "strength": "medium", "direction": "strengthens", "how": "Visible progress through graded levels gives repeated mastery experiences that can raise confidence, provided challenges are achievable." },
+        { "node": "feedback", "strength": "medium", "direction": "strengthens", "how": "Scores, levels and progress bars give frequent, immediate performance information, which helps only if it conveys what to improve." },
+        { "node": "flow-state", "strength": "low", "direction": "strengthens", "how": "Clear goals, instant feedback and difficulty matched to skill are conditions associated with flow, although flow is a state design can encourage but not guarantee." },
+        { "node": "spaced-practice", "strength": "low", "direction": "strengthens", "how": "Streaks and recurring daily or weekly challenges can prompt learners to return repeatedly, which spreads practice over time." },
+        { "node": "retrieval-practice", "strength": "low", "direction": "strengthens", "how": "When challenges are built from quiz-style tasks, gameplay can motivate extra retrieval attempts, but the benefit comes from the retrieval itself." },
+        { "node": "deliberate-practice", "strength": "low", "direction": "strengthens", "how": "Tiered levels can break skills into progressively harder tasks with feedback, resembling deliberate practice if difficulty is set by the learner's current weaknesses." },
+        { "node": "desirable-difficulties", "strength": "low", "direction": "strengthens", "how": "Escalating challenge levels can keep tasks effortful, but game mechanics that reward speed or easy wins can remove useful difficulty instead." },
+        { "node": "social-learning", "strength": "low", "direction": "strengthens", "how": "Team challenges and shared boards let learners see peers' approaches and encourage helping, although they also invite social comparison." },
+        { "node": "test-anxiety", "strength": "medium", "direction": "may_impair", "how": "Public rankings and timed competition can increase evaluation pressure and worry in some learners, which can undermine performance." },
+        { "node": "cognitive-load", "strength": "low", "direction": "may_impair", "how": "Complex rules, animations and scoring systems add extraneous demands that can compete with processing of the actual content." },
+        { "node": "task-switching-cost", "strength": "low", "direction": "may_impair", "how": "Frequent notifications and points pop-ups interrupt the task and can incur the cost of switching back to it." },
+        { "node": "executive-function", "strength": "low", "direction": "strengthens", "how": "Visible goals and tracked progress can support planning and persistence by making next steps and remaining work explicit." }
+      ],
+      "watch_out": "Meta-analyses report average positive effects on engagement and some outcomes, but results are mixed and often depend on the context, design and comparison group, and novelty effects can fade. Extrinsic rewards can undermine intrinsic motivation in some conditions, and leaderboards can demotivate lower-ranked learners.",
+      "evidence": "contested"
+    }
+  ]
+}

@@ -1,0 +1,476 @@
+{
+  "approaches": [
+    {
+      "id": "microlearning-spaced-pushes",
+      "name": "Spaced micro-lessons",
+      "group": "Context and pacing",
+      "description": "Short, single-objective lessons of a few minutes, delivered across days or weeks and often pushed to the learner by email, chat or app. The value comes mainly from the spacing and the focused scope, not from the brevity alone.",
+      "examples": [
+        "Three-minute daily email lessons on one SQL join pattern, each repeated in later weeks",
+        "Weekly chat-bot nudge with one phishing-spotting scenario and a one-line explanation of the right answer",
+        "Mobile micro-lessons on a single compliance rule, reappearing after one day, one week and one month"
+      ],
+      "design_tips": [
+        "Schedule repeats at widening gaps and ask for an answer each time, rather than only re-presenting the content",
+        "Keep each lesson to one objective and link it to a larger map so fragments build an organized whole",
+        "Let learners choose delivery times and cap frequency, because untimed pushes interrupt other work"
+      ],
+      "effects": [
+        {
+          "node": "spaced-practice",
+          "strength": "high",
+          "direction": "strengthens",
+          "how": "Delivering the same material in several short sessions separated by days or weeks is a direct implementation of distributed practice."
+        },
+        {
+          "node": "forgetting-curve",
+          "strength": "high",
+          "direction": "strengthens",
+          "how": "Each scheduled revisit arrives as the trace is weakening, which tends to flatten later forgetting for that item."
+        },
+        {
+          "node": "retrieval-practice",
+          "strength": "medium",
+          "direction": "strengthens",
+          "how": "When each push ends in a question or recall prompt, the repeat becomes an act of retrieval; a push that only shows content does not."
+        },
+        {
+          "node": "cognitive-load",
+          "strength": "medium",
+          "direction": "strengthens",
+          "how": "A single small objective per lesson keeps the number of new elements within what working memory can handle at once."
+        },
+        {
+          "node": "working-memory",
+          "strength": "medium",
+          "direction": "strengthens",
+          "how": "Limiting each lesson to a few new items respects the small capacity of working memory during encoding."
+        },
+        {
+          "node": "chunking",
+          "strength": "low",
+          "direction": "strengthens",
+          "how": "Repeated, tightly scoped units can help learners package a procedure into a larger chunk, though the lesson size itself does not create chunks."
+        },
+        {
+          "node": "synaptic-consolidation",
+          "strength": "low",
+          "direction": "strengthens",
+          "how": "Gaps between sessions leave time for cellular consolidation to run between exposures, an indirect benefit that the schedule permits rather than controls."
+        },
+        {
+          "node": "sleep",
+          "strength": "low",
+          "direction": "strengthens",
+          "how": "Sessions spread over several days mean that nights of sleep fall between exposures, which can support consolidation, though the design does not control sleep quality."
+        },
+        {
+          "node": "prospective-memory",
+          "strength": "low",
+          "direction": "strengthens",
+          "how": "Timed pushes act as external cues that remind learners to apply a new habit at the moment it is relevant."
+        },
+        {
+          "node": "intrinsic-motivation",
+          "strength": "low",
+          "direction": "strengthens",
+          "how": "Low time cost and visible progress can lower the barrier to starting, but frequent pushes can also feel controlling and reduce autonomy."
+        },
+        {
+          "node": "task-switching-cost",
+          "strength": "medium",
+          "direction": "may_impair",
+          "how": "Unscheduled notifications pull attention away from the current task, and the return to it carries a switching cost for both the work and the lesson."
+        },
+        {
+          "node": "transfer-of-learning",
+          "strength": "low",
+          "direction": "may_impair",
+          "how": "Isolated fragments practiced out of any work context may yield knowledge that is hard to integrate into a larger task unless the lessons are explicitly connected."
+        }
+      ],
+      "watch_out": "Spacing is well supported, but the micro format is not an active ingredient by itself: short lessons that are only read once add little, and fragmenting a complex skill into disconnected bits can hinder integration. Optimal gaps depend on how long the knowledge must last, and long-term effects in real workplaces are less well studied than lab results.",
+      "evidence": "strong"
+    },
+    {
+      "id": "retrieval-quizzes",
+      "name": "Retrieval quizzes and flashcards",
+      "group": "Practice design",
+      "description": "Low-stakes questions, flashcards and recall prompts that ask learners to produce an answer from memory before seeing the correct one. Answers are followed by corrective feedback and the items are revisited over time.",
+      "examples": [
+        "End-of-module free-recall questions on incident response steps, with model answers shown after the learner commits",
+        "Flashcard deck of API error codes and fixes, with items resurfacing on a widening schedule",
+        "Weekly five-question quiz mixing topics from earlier onboarding modules, ungraded and with explanatory feedback"
+      ],
+      "design_tips": [
+        "Prefer recall or short-answer prompts over recognition when the goal is later recall, and give feedback after each attempt",
+        "Keep stakes low and framed as practice, so quizzes do not trigger evaluative anxiety",
+        "Return to items across several sessions and mix topics, aiming for successful but effortful retrieval"
+      ],
+      "effects": [
+        {
+          "node": "retrieval-practice",
+          "strength": "high",
+          "direction": "strengthens",
+          "how": "Answering from memory is the practice itself, and it produces the testing effect: better later retention than restudying the same time."
+        },
+        {
+          "node": "retrieval",
+          "strength": "high",
+          "direction": "strengthens",
+          "how": "Each successful recall rehearses the retrieval route to the item, making it easier to access in the future."
+        },
+        {
+          "node": "forgetting-curve",
+          "strength": "high",
+          "direction": "strengthens",
+          "how": "A successful retrieval slows the decay of that item more than additional re-exposure does, especially when attempts are spaced."
+        },
+        {
+          "node": "spaced-practice",
+          "strength": "medium",
+          "direction": "strengthens",
+          "how": "Quiz and flashcard systems make it simple to reschedule items at increasing intervals, which combines the benefits of spacing with retrieval."
+        },
+        {
+          "node": "feedback",
+          "strength": "high",
+          "direction": "strengthens",
+          "how": "Showing the correct answer after an attempt corrects errors and, especially when the learner was confident and wrong, supports updating the memory."
+        },
+        {
+          "node": "metacognition",
+          "strength": "medium",
+          "direction": "strengthens",
+          "how": "Failed or hesitant recall gives learners honest evidence about what they do not know, which corrects the illusion of knowing from rereading."
+        },
+        {
+          "node": "desirable-difficulties",
+          "strength": "medium",
+          "direction": "strengthens",
+          "how": "Recall without cues is effortful, and that effort is the mechanism, provided that learners succeed often enough to benefit."
+        },
+        {
+          "node": "interleaving",
+          "strength": "low",
+          "direction": "strengthens",
+          "how": "Quizzes that mix topics force learners to identify which knowledge applies, though quizzes by topic block do not do this."
+        },
+        {
+          "node": "interference",
+          "strength": "low",
+          "direction": "strengthens",
+          "how": "Practicing discrimination between similar items, such as confusable terms, can reduce confusion between them, but only if the cards contrast them."
+        },
+        {
+          "node": "self-efficacy",
+          "strength": "low",
+          "direction": "strengthens",
+          "how": "Repeated successful recall gives learners concrete evidence of progress, which can support their belief in their ability to learn the material."
+        },
+        {
+          "node": "test-anxiety",
+          "strength": "medium",
+          "direction": "may_impair",
+          "how": "Graded, timed or publicly ranked quizzes can raise evaluative threat in anxious learners and reduce the working memory available for recall."
+        },
+        {
+          "node": "transfer-of-learning",
+          "strength": "low",
+          "direction": "may_impair",
+          "how": "Practice with isolated fact cards may yield knowledge that is good for the same cue but not for new problem types unless the questions vary and require application."
+        }
+      ],
+      "watch_out": "The testing effect is robust for retention, but benefits are smaller for complex material and rely on feedback and reasonable success rates; unrewarded, very hard retrieval can discourage. Flashcards can promote isolated facts and fluent recall of cards without understanding, so they should support rather than replace application practice.",
+      "evidence": "established"
+    },
+    {
+      "id": "worked-examples-faded",
+      "name": "Worked examples, then faded guidance",
+      "group": "Practice design",
+      "description": "Learners first study fully solved problems with each step explained, then complete examples in which steps are progressively removed, and finally solve whole problems alone. The aim is to build a usable solution schema while limiting the load imposed on novices.",
+      "examples": [
+        "Annotated, fully solved SQL query-optimization cases, then cases with the final steps left for the learner to complete",
+        "Step-by-step walkthrough of a code review of a small pull request, followed by partial reviews to finish",
+        "Financial model built in full with commentary, then repeat builds with the assumptions or formulas progressively removed"
+      ],
+      "design_tips": [
+        "Ask learners to explain why each step is taken, using prompts, and vary the surface features of the examples so the structure shows through",
+        "Fade guidance as competence grows, and drop it sooner for learners with prior knowledge",
+        "Place related text, diagrams and labels together so learners do not hunt for matching information"
+      ],
+      "effects": [
+        {
+          "node": "worked-examples",
+          "strength": "high",
+          "direction": "strengthens",
+          "how": "Studying solved problems is the technique itself and tends to outperform unguided problem solving for novices in well-structured domains."
+        },
+        {
+          "node": "cognitive-load",
+          "strength": "high",
+          "direction": "strengthens",
+          "how": "Showing the solution path removes the search burden of means-ends analysis, freeing capacity for learning the underlying procedure."
+        },
+        {
+          "node": "working-memory",
+          "strength": "medium",
+          "direction": "strengthens",
+          "how": "By supplying the intermediate steps, the example keeps the number of simultaneous elements the learner must juggle within a manageable range."
+        },
+        {
+          "node": "schema",
+          "strength": "high",
+          "direction": "strengthens",
+          "how": "Seeing solution structure across several examples helps learners abstract a pattern they can later retrieve and apply to similar problems."
+        },
+        {
+          "node": "self-explanation",
+          "strength": "medium",
+          "direction": "strengthens",
+          "how": "Prompts that ask why a step works push learners to link steps to principles, and this is where worked examples gain much of their benefit."
+        },
+        {
+          "node": "expertise",
+          "strength": "low",
+          "direction": "strengthens",
+          "how": "Exposure to many solved cases supports the build-up of the pattern knowledge characteristic of experts, but this takes extended time and practice."
+        },
+        {
+          "node": "transfer-of-learning",
+          "strength": "medium",
+          "direction": "strengthens",
+          "how": "Varied examples that highlight deep structure improve the chance of applying the procedure to new problems, though far transfer remains difficult."
+        },
+        {
+          "node": "automaticity",
+          "strength": "low",
+          "direction": "strengthens",
+          "how": "Faded completion tasks give repeated, supported practice with a procedure, which is a path toward fluency that still requires many further repetitions."
+        },
+        {
+          "node": "self-efficacy",
+          "strength": "medium",
+          "direction": "strengthens",
+          "how": "A structure of guided success followed by gradual independence lets novices experience competence before facing a full problem."
+        },
+        {
+          "node": "generation-effect",
+          "strength": "low",
+          "direction": "strengthens",
+          "how": "The completion problems in the faded phase require learners to produce the missing steps, which adds a modest generation benefit."
+        },
+        {
+          "node": "desirable-difficulties",
+          "strength": "low",
+          "direction": "may_impair",
+          "how": "Lowering difficulty early can reduce the productive effort that harder, less-guided practice provides, so the approach trades some difficulty for early efficiency."
+        },
+        {
+          "node": "metacognition",
+          "strength": "low",
+          "direction": "may_impair",
+          "how": "Passive reading of a clean solution can produce an illusion of understanding, because following a step is easier than generating it."
+        }
+      ],
+      "watch_out": "The benefit reverses for learners with substantial prior knowledge, where redundant guidance can hurt (the expertise reversal effect), and is best documented in structured domains such as mathematics, science and programming. Passive reading of examples, with no explanation or later problem solving, gives weaker results.",
+      "evidence": "established"
+    },
+    {
+      "id": "scenario-simulations",
+      "name": "Scenario simulations with feedback",
+      "group": "Practice design",
+      "description": "Learners make decisions in realistic, branching or interactive situations, such as a customer escalation or a system outage, and receive consequences and explanatory feedback. The practice is intended to bring training conditions closer to the conditions of later use.",
+      "examples": [
+        "Branching simulation of a production outage in which learners pick diagnostic steps and see consequences",
+        "Role-play bot acting as an upset client, with a debrief on the learner's wording and choices",
+        "Interactive audit scenario where learners decide which transactions to escalate, then compare against expert reasoning"
+      ],
+      "design_tips": [
+        "Make the decisions and cues match the real job, and vary scenarios so learners practice applying principles rather than recognizing one story",
+        "Give specific feedback explaining why a choice led to its outcome, and let learners retry after reflecting",
+        "Begin with simpler scenarios or hints for novices, and keep fidelity only as high as the learning goal needs"
+      ],
+      "effects": [
+        {
+          "node": "transfer-of-learning",
+          "strength": "high",
+          "direction": "strengthens",
+          "how": "Practicing decisions under conditions that resemble the job raises the overlap between learning and use, which supports transfer when scenarios are varied."
+        },
+        {
+          "node": "feedback",
+          "strength": "high",
+          "direction": "strengthens",
+          "how": "The simulation shows the consequences of each decision and can add explanation, giving the learner information about both outcome and reasoning."
+        },
+        {
+          "node": "deliberate-practice",
+          "strength": "medium",
+          "direction": "strengthens",
+          "how": "Repeatable scenarios with targeted feedback fit the practice-with-feedback pattern of skill building, though the evidence for expert performance gains is debated."
+        },
+        {
+          "node": "context-dependent-memory",
+          "strength": "low",
+          "direction": "strengthens",
+          "how": "Training in a setting that resembles the workplace may supply cues that are present again later, though the size of such effects is uncertain."
+        },
+        {
+          "node": "retrieval-practice",
+          "strength": "medium",
+          "direction": "strengthens",
+          "how": "Deciding what to do requires bringing relevant knowledge to mind without prompts, which exercises retrieval in an applied form."
+        },
+        {
+          "node": "executive-function",
+          "strength": "medium",
+          "direction": "strengthens",
+          "how": "Scenarios demand planning, holding goals, and weighing options under constraints, which exercises these skills in a task-specific way."
+        },
+        {
+          "node": "expertise",
+          "strength": "medium",
+          "direction": "strengthens",
+          "how": "Many varied cases build pattern recognition and judgement over time, although a single simulation course does not make an expert."
+        },
+        {
+          "node": "procedural-memory",
+          "strength": "medium",
+          "direction": "strengthens",
+          "how": "Repeating a sequence of actions in an interactive setting supports learning of the procedure itself, particularly when the interface matches real tools."
+        },
+        {
+          "node": "self-efficacy",
+          "strength": "medium",
+          "direction": "strengthens",
+          "how": "Succeeding in realistic but safe practice gives mastery experiences that can raise confidence for real situations, provided the difficulty is calibrated."
+        },
+        {
+          "node": "extinction-learning",
+          "strength": "low",
+          "direction": "strengthens",
+          "how": "In exposure-style simulations, repeated safe practice of feared situations can reduce fear responses, which is evidence-based mainly in clinical settings and less tested in workplace training."
+        },
+        {
+          "node": "stress-response",
+          "strength": "low",
+          "direction": "strengthens",
+          "how": "Practice with moderate time pressure can familiarize learners with demands of the job so the real event is less novel, but this effect is modest and indirect."
+        },
+        {
+          "node": "cognitive-load",
+          "strength": "medium",
+          "direction": "may_impair",
+          "how": "Rich, realistic scenarios with many cues impose a high load on novices, and unguided exploration can leave little capacity for learning the underlying principles."
+        },
+        {
+          "node": "test-anxiety",
+          "strength": "low",
+          "direction": "may_impair",
+          "how": "When simulations are scored or observed, evaluation concern can rise and interfere with performance and learning in anxious learners."
+        }
+      ],
+      "watch_out": "High fidelity is not the same as high learning: novices often learn more from guided, simplified scenarios, and unguided discovery in simulations tends to be inefficient. Gains on the simulator do not automatically carry over to the job, and quality depends on feedback and debriefing more than on the technology.",
+      "evidence": "strong"
+    },
+    {
+      "id": "narrative-case-stories",
+      "name": "Narrative cases and stories",
+      "group": "Content format",
+      "description": "Training content told as a story or a real case with characters, events and consequences, such as an incident postmortem told as a timeline. Stories package facts into a causal sequence that people find easy to follow and recall.",
+      "examples": [
+        "Postmortem of a real data breach told chronologically, with the decisions of each person at each point",
+        "Customer story that follows one client's problem from first call to resolution, illustrating the support process",
+        "Case about a project that failed because of one skipped review, ending with questions for discussion"
+      ],
+      "design_tips": [
+        "Make the story carry the target principles through its causal structure, and cut vivid but irrelevant details that distract from them",
+        "Stop at decision points and ask learners to predict or explain what happens next before revealing the outcome",
+        "Follow the story with a step that abstracts the lesson, and use several cases so learners do not tie the principle to one story"
+      ],
+      "effects": [
+        {
+          "node": "episodic-memory",
+          "strength": "medium",
+          "direction": "strengthens",
+          "how": "A story gives events a who, what, where and when structure that matches how episodes are stored, which makes the content easier to reconstruct."
+        },
+        {
+          "node": "encoding",
+          "strength": "medium",
+          "direction": "strengthens",
+          "how": "Causal and temporal links between events give learners ready-made relations to attach new facts to, and this supports deeper processing."
+        },
+        {
+          "node": "schema",
+          "strength": "medium",
+          "direction": "strengthens",
+          "how": "Cases that show a recurring situation type help learners build a framework for similar future events, particularly when several cases are compared."
+        },
+        {
+          "node": "attention",
+          "strength": "medium",
+          "direction": "strengthens",
+          "how": "A narrative with tension and characters can hold attention more easily than a list of facts, but engaging details that are off-topic can also divert it."
+        },
+        {
+          "node": "curiosity",
+          "strength": "low",
+          "direction": "strengthens",
+          "how": "Withholding the outcome of a case until learners predict it opens an information gap, which tends to prompt interest, though evidence on curiosity effects is still developing."
+        },
+        {
+          "node": "emotional-memory",
+          "strength": "low",
+          "direction": "strengthens",
+          "how": "Stories with consequences for people can evoke emotion, and emotional events tend to be remembered better, though training stories rarely approach real emotional intensity."
+        },
+        {
+          "node": "emotional-tagging",
+          "strength": "low",
+          "direction": "strengthens",
+          "how": "Emotionally salient story moments may receive preferential consolidation, an indirect effect that content can invite but not guarantee."
+        },
+        {
+          "node": "dopamine-and-reward-prediction-error",
+          "strength": "low",
+          "direction": "strengthens",
+          "how": "Plot surprises and asking learners to predict outcomes create prediction errors that may modulate learning, but this link in human training is only indirectly supported."
+        },
+        {
+          "node": "intrinsic-motivation",
+          "strength": "low",
+          "direction": "strengthens",
+          "how": "Relevant, real stories can make the purpose of a skill concrete, which can raise learners' interest in the topic."
+        },
+        {
+          "node": "social-learning",
+          "strength": "medium",
+          "direction": "strengthens",
+          "how": "Stories of colleagues' decisions let learners learn from others' experience vicariously and give a shared reference for discussion."
+        },
+        {
+          "node": "elaboration",
+          "strength": "low",
+          "direction": "strengthens",
+          "how": "Discussion questions after a case invite learners to connect it with their own experience, which is a form of elaboration, though the story itself does not guarantee it."
+        },
+        {
+          "node": "transfer-of-learning",
+          "strength": "low",
+          "direction": "may_impair",
+          "how": "Learners may remember the vivid story but tie the lesson to its surface details, so it fails to carry over to situations that look different."
+        },
+        {
+          "node": "cognitive-load",
+          "strength": "low",
+          "direction": "may_impair",
+          "how": "Seductive but irrelevant details in an engaging story add extraneous processing and can draw attention away from the principle being taught."
+        }
+      ],
+      "watch_out": "Narrative aids comprehension and recall of the story itself, but the evidence that it improves learning of abstract or technical principles is mixed, and gains depend on tying the story tightly to the objectives. Hindsight bias in postmortems, where outcomes seem obvious in retrospect, and a single memorable case can mislead learners about how typical it is.",
+      "evidence": "emerging"
+    }
+  ]
+}
