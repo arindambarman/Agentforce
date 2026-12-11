@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Connecting the two knowledge graphs: six ideas, illustrated</title>
+<meta name="claude:search" content="A visual explainer with six mockups showing how an agentic systems course graph and a human learning science graph could be connected: two-way links, a shared concept map, a lens, a course design check, an agent design checklist and a combined explorer. Scroll through illustrated cards; the data is illustrative.">
+<style>
+:root{--bg:#f6f4f9;--s:#fff;--s2:#efeaf5;--ink:#1d1626;--mu:#5d526b;--ln:#ddd5e6;--ag:#0e7490;--hu:#6d28d9;--ok:#15803d;--bad:#b91c1c;--wa:#b45309}
+@media(prefers-color-scheme:dark){:root{--bg:#130e1a;--s:#1c1526;--s2:#261d33;--ink:#efe9f5;--mu:#b3a6c2;--ln:#382c48;--ag:#38bdd8;--hu:#b794f6;--ok:#4ade80;--bad:#f87171;--wa:#f0a64a}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+main{max-width:1060px;margin:0 auto;padding:28px 18px 70px}
+h1{font-size:2rem;line-height:1.15;margin:.2em 0}h2{font-size:1.35rem;margin:0 0 4px}h3{font-size:1rem;margin:0 0 6px}
+.eb{font:600 12px ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--mu)}
+.lead{color:var(--mu);max-width:70ch}.sec{margin:38px 0;padding-top:8px}
+.num{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--hu);color:#fff;font-weight:700;margin-right:8px}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font:600 12px ui-monospace,monospace;border:1px solid var(--ln);background:var(--s2)}
+.eff{color:var(--mu);font-size:14px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}@media(max-width:760px){.row{grid-template-columns:1fr}}
+.card{background:var(--s);border:1px solid var(--ln);border-radius:14px;padding:14px 16px}
+.app{border-top:5px solid var(--ag)}.app.hu{border-top-color:var(--hu)}
+.tag{font:600 11px ui-monospace,monospace;text-transform:uppercase;letter-spacing:.07em;color:var(--ag)}.tag.hu{color:var(--hu)}
+.bx{border:1px dashed var(--hu);border-radius:10px;padding:8px 10px;background:color-mix(in srgb,var(--hu) 8%,var(--s));font-size:14px;margin-top:8px}
+.bx.ag{border-color:var(--ag);background:color-mix(in srgb,var(--ag) 8%,var(--s))}
+.bx>b{display:block}.bx small{display:block;color:var(--mu)}
+svg{width:100%;height:auto;display:block}svg text{font:12px system-ui,sans-serif;fill:var(--ink)}
+.fig{background:var(--s);border:1px solid var(--ln);border-radius:14px;padding:10px}
+.cap{font-size:13px;color:var(--mu);margin:6px 2px 0}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{border:1px solid var(--ln);padding:6px 9px;text-align:left;vertical-align:top}th{background:var(--s2)}
+code,pre{font:12.5px ui-monospace,monospace}pre{background:var(--s2);border-radius:10px;padding:10px;overflow:auto;margin:0}
+.note{border-left:4px solid var(--wa);background:color-mix(in srgb,var(--wa) 10%,var(--s));padding:8px 12px;border-radius:8px;font-size:14px;margin-top:10px}
+.day{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:6px;font-size:11px;font-weight:600;border:1px solid var(--ln);background:var(--s)}
+.bar{height:10px;border-radius:5px;background:var(--s2);overflow:hidden}.bar i{display:block;height:100%}
+.cov{display:grid;grid-template-columns:150px 1fr 44px;gap:8px;align-items:center;font-size:13px;margin:3px 0}
+.chip{display:inline-block;border:1px solid var(--ln);border-radius:99px;padding:1px 9px;font-size:12.5px;margin:2px 3px 2px 0;background:var(--s)}
+.chip.g{background:color-mix(in srgb,var(--ok) 18%,var(--s));border-color:var(--ok)}.chip.r{background:color-mix(in srgb,var(--bad) 14%,var(--s));border-color:var(--bad)}
+.input{border:1px solid var(--ln);border-radius:10px;padding:10px;background:var(--s2);font-size:14px}
+.ladder{display:grid;gap:8px}.step{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start}
+.step b.n{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--ag);color:#fff;font-size:13px}
+.ok{color:var(--ok);font-weight:600}.bd{color:var(--bad);font-weight:600}
+</style></head><body><main>
+<div class="eb">Design ideas</div>
+<h1>How the two knowledge graphs can be connected</h1>
+<p class="lead">The agentic systems course graph and the Mind and memory graph. Each section below mocks up one idea so you can see how it would look and what it would do. All data in the mockups is illustrative, not final content.</p>
+
+<div class="fig"><svg viewBox="0 0 900 200" role="img" aria-label="Build order: shared concept map first, then two-way links and the course design check, then lenses, checklist and combined explorer">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#888"/></marker></defs>
+<rect x="10" y="70" width="200" height="60" rx="12" fill="var(--hu)"/><text x="110" y="95" text-anchor="middle" style="fill:#fff;font-weight:700">2 Shared concept map</text><text x="110" y="114" text-anchor="middle" style="fill:#fff">the foundation</text>
+<rect x="290" y="20" width="200" height="60" rx="12" fill="var(--ag)"/><text x="390" y="45" text-anchor="middle" style="fill:#fff;font-weight:700">1 Two-way links</text><text x="390" y="64" text-anchor="middle" style="fill:#fff">readers see it</text>
+<rect x="290" y="120" width="200" height="60" rx="12" fill="var(--ag)"/><text x="390" y="145" text-anchor="middle" style="fill:#fff;font-weight:700">4 Course design check</text><text x="390" y="164" text-anchor="middle" style="fill:#fff">the practical payoff</text>
+<rect x="580" y="20" width="150" height="40" rx="10" fill="var(--s2)" stroke="var(--ln)"/><text x="655" y="45" text-anchor="middle">3 Lens on agent graph</text>
+<rect x="580" y="80" width="150" height="40" rx="10" fill="var(--s2)" stroke="var(--ln)"/><text x="655" y="105" text-anchor="middle">5 Design checklist</text>
+<rect x="580" y="140" width="150" height="40" rx="10" fill="var(--s2)" stroke="var(--ln)"/><text x="655" y="165" text-anchor="middle">6 Combined explorer</text>
+<g stroke="#888" stroke-width="2" fill="none" marker-end="url(#a)"><path d="M210 90L290 55"/><path d="M210 110L290 145"/><path d="M490 50L580 40"/><path d="M490 150L580 160"/><path d="M490 60L580 98"/></g>
+<text x="740" y="195" style="font-size:12px;fill:var(--mu)">later, once 1, 2 and 4 exist</text></svg>
+<p class="cap">Idea 2 is the shared foundation. Ideas 1 and 4 deliver the visible and practical value. Ideas 3, 5 and 6 build on them.</p></div>
+
+<!-- 1 -->
+<section class="sec"><h2><span class="num">1</span>Two-way bridge links</h2><p class="lead">A reader of either app can jump to the matching idea in the other. Same content as today, now clickable in both directions.</p>
+<div class="row">
+<div class="card app"><div class="tag">Agentic course · element page</div><h3>Context window</h3><p style="margin:0;font-size:14px">The limited set of tokens the model can attend to in one call.</p>
+<div class="bx"><b>Human parallel: working memory</b>A small, limited store used to hold and manipulate what you are thinking about now.<small><b>Where it breaks:</b> a context window is not a person's attention, it holds exact text and has no fatigue.</small><a href="#" onclick="return false"><b>Open in Mind and memory →</b></a></div></div>
+<div class="card app hu"><div class="tag hu">Mind and memory · element page</div><h3>Working memory</h3><p style="margin:0;font-size:14px">The system that holds a few items in mind while you work with them.</p>
+<div class="bx ag"><b>Agentic systems parallel: context window</b>Limited capacity, so what you put in it matters.<small><b>In the course:</b> Day 6 Context engineering · Day 9 Memory architectures</small><a href="#" onclick="return false"><b>Open Day 6 study guide →</b></a></div></div></div>
+<div class="fig" style="margin-top:12px"><svg viewBox="0 0 900 90"><rect x="40" y="20" width="250" height="50" rx="10" fill="var(--ag)"/><text x="165" y="50" text-anchor="middle" style="fill:#fff;font-weight:700">Context window</text><rect x="610" y="20" width="250" height="50" rx="10" fill="var(--hu)"/><text x="735" y="50" text-anchor="middle" style="fill:#fff;font-weight:700">Working memory</text><path d="M295 38H605" stroke="var(--ln)" stroke-width="3" marker-end="url(#a)"/><path d="M605 58H295" stroke="var(--ln)" stroke-width="3" marker-end="url(#a)"/><text x="450" y="30" text-anchor="middle" style="fill:var(--mu)">analog_of</text><text x="450" y="76" text-anchor="middle" style="fill:var(--mu)">human parallel + course days</text></svg></div>
+<p class="eff"><b>Effort:</b> small. It reuses existing bridge data plus link wiring.</p></section>
+
+<!-- 2 -->
+<section class="sec"><h2><span class="num">2</span>A shared concept map</h2><p class="lead">One reviewed file pairs agentic elements with human-learning nodes. Both apps read it, so every link and "where it breaks" note is written once.</p>
+<div class="fig"><svg viewBox="0 0 900 330">
+<text x="120" y="18" style="font-weight:700;fill:var(--ag)">Agentic course elements</text><text x="640" y="18" style="font-weight:700;fill:var(--hu)">Human learning nodes</text>
+<g id="L"></g></svg>
+<p class="cap">Line style shows the mapping type: solid analog, dashed design lever, dotted contrast.</p></div>
+<div class="row" style="margin-top:12px"><div class="card"><h3>What one row holds</h3><pre>{
+ "agent": "memory-consolidation-job",
+ "human": "systems-consolidation",
+ "type": "analog",
+ "mapping": "Move useful items from short-term logs into long-term store",
+ "breaks": "Agents do not replay or sleep; a job is explicit code",
+ "days": [9, 21]
+}</pre></div>
+<div class="card"><h3>Mapping types</h3><p style="margin:0"><span class="pill">analog</span> similar role in the system<br><span class="pill">design lever</span> a human-science finding that suggests an agent design choice<br><span class="pill">contrast</span> where the two differ on purpose, so readers do not over-apply the analogy</p></div></div>
+<p class="eff"><b>Effort:</b> medium. Grow from 14 to about 40 reviewed pairs.</p></section>
+
+<!-- 3 -->
+<section class="sec"><h2><span class="num">3</span>A human-learning lens on the agentic graph</h2><p class="lead">On the agentic course graph, a new colour mode lights up the elements that have a human parallel. Clicking one explains the design takeaway from learning science.</p>
+<div class="row"><div class="fig"><svg viewBox="0 0 440 300" id="G3"></svg><p class="cap">Violet nodes have a human parallel. Grey nodes do not.</p></div>
+<div class="card app"><div class="eb">Colour nodes by: Week · <b>Human parallel</b></div><h3 style="margin-top:8px">Memory tiering</h3><p style="margin:0;font-size:14px">Recent context kept in a prompt, older facts in a retrievable store.</p>
+<div class="bx"><b>Parallel: working vs long-term memory</b>People rely on a small active store and a large long-term one, and retrieval is cue dependent.<small><b>Design takeaway:</b> write retrieval cues (good descriptions, tags) at save time, not only at read time.</small><small><b>Where it breaks:</b> a vector store does not forget or reshape its content by itself.</small></div>
+<p style="margin:8px 0 0;font-size:13px">Related learning nodes: <span class="chip" style="border-color:var(--hu)">Working memory</span><span class="chip" style="border-color:var(--hu)">Retrieval cues</span><span class="chip" style="border-color:var(--hu)">Consolidation</span></p></div></div>
+<p class="eff"><b>Effort:</b> medium. It is the same lens mechanism we already built for training approaches.</p></section>
+
+<!-- 4 -->
+<section class="sec"><h2><span class="num">4</span>Course design check: tag the 30 days with learning approaches</h2><p class="lead">Each study day is tagged with the training approaches it uses. The Training influence map then shows which learning nodes the whole course reaches and which it misses.</p>
+<div class="card"><h3>Step 1. Tag days</h3>
+<table><tr><th>Day</th><th>Topic</th><th>Approaches used</th></tr>
+<tr><td>5</td><td>Agent memory</td><td><span class="chip">Retrieval quizzes</span><span class="chip">Concept maps</span></td></tr>
+<tr><td>12</td><td>Build a tool-using agent</td><td><span class="chip">Hands-on labs</span><span class="chip">Worked examples, faded</span></td></tr>
+<tr><td>18</td><td>Failure analysis</td><td><span class="chip">Scenario simulations</span><span class="chip">Reflection prompts</span></td></tr>
+<tr><td>25</td><td>Capstone</td><td><span class="chip">Hands-on labs</span><span class="chip">Expert feedback</span></td></tr></table>
+<p style="margin:8px 0 4px;font-size:13px;color:var(--mu)">Spaced across the 30 days (illustrative):</p><div id="strip"></div></div>
+<div class="row" style="margin-top:12px"><div class="card"><h3>Step 2. See what the course reaches</h3>
+<div class="cov"><span>Memory processes</span><div class="bar"><i style="width:78%;background:var(--ok)"></i></div><b>7/9</b></div>
+<div class="cov"><span>Learning strategies</span><div class="bar"><i style="width:70%;background:var(--ok)"></i></div><b>7/10</b></div>
+<div class="cov"><span>Attention</span><div class="bar"><i style="width:50%;background:var(--wa)"></i></div><b>4/8</b></div>
+<div class="cov"><span>Emotion and motivation</span><div class="bar"><i style="width:25%;background:var(--bad)"></i></div><b>2/8</b></div>
+<div class="cov"><span>Body and context</span><div class="bar"><i style="width:10%;background:var(--bad)"></i></div><b>1/10</b></div></div>
+<div class="card"><h3>Step 3. Gaps and suggestions</h3><p style="margin:0 0 6px;font-size:14px">Not reached by any tagged day:</p><span class="chip r">Interleaving</span><span class="chip r">Curiosity</span><span class="chip r">Sleep and consolidation</span>
+<div class="bx"><b>Suggestion</b>Add interleaved problem sets to Days 14 and 22, and a prediction prompt at the start of Day 8.<small>Based on the approach library, not a guarantee of outcomes.</small></div></div></div>
+<div class="card" style="margin-top:12px"><h3>Learner view: "How to study this day"</h3><p style="margin:0;font-size:14px">Day 5 · 1. Predict before reading: write what you expect memory to do. 2. Read with the concept map. 3. Close the page and answer three recall questions tomorrow, then again in a week.</p></div>
+<p class="eff"><b>Effort:</b> medium. The tagging is my judgement and would need your review.</p></section>
+
+<!-- 5 -->
+<section class="sec"><h2><span class="num">5</span>Agent design checklist from the brain</h2><p class="lead">Describe an agent, get a table of its components, the human parallel, the known weakness on the human side, and where the analogy stops.</p>
+<div class="input"><b>Input:</b> A support agent with a rolling chat history, a vector store of past tickets, a planner that drafts steps, and a self-review step before replying.</div>
+<div class="fig" style="margin-top:10px;overflow:auto"><table>
+<tr><th>Component</th><th>Human parallel</th><th>Known weakness there</th><th>Design prompt</th><th>Where the analogy breaks</th></tr>
+<tr><td>Rolling chat history</td><td>Working memory</td><td>Capacity limits, interference</td><td>What is the minimum needed in context?</td><td>Exact text recall, no fatigue</td></tr>
+<tr><td>Vector store</td><td>Long-term memory</td><td>Cue-dependent retrieval</td><td>Are saved items findable from likely queries?</td><td>No forgetting or reshaping</td></tr>
+<tr><td>Planner</td><td>Executive control</td><td>Overconfidence in plans</td><td>Is there a check against reality?</td><td>No goals of its own</td></tr>
+<tr><td>Self-review</td><td>Metacognition</td><td>Poor calibration</td><td>Does review use new evidence or just rereading?</td><td>Can repeat its own error</td></tr></table></div>
+<div class="note"><b>Honesty built in.</b> Every row carries its break note, so the tool teaches when not to use the analogy.</div>
+<p class="eff"><b>Effort:</b> larger. Needs the shared concept map first and a simple form. It would be rule-based, not an AI call, so it stays predictable.</p></section>
+
+<!-- 6 -->
+<section class="sec"><h2><span class="num">6</span>One combined explorer</h2><p class="lead">Both graphs in one view. Two colour families, with the bridge edges drawn between them.</p>
+<div class="fig"><svg viewBox="0 0 900 360" id="G6"></svg><p class="cap">Teal: agentic elements. Violet: human learning nodes. Dashed lines: bridge edges from the shared concept map.</p></div>
+<div class="note"><b>Trade-off.</b> Hundreds of nodes in one picture are hard to read. I would build 1, 2 and 4 first and add this only if people ask to see both at once.</div>
+<p class="eff"><b>Effort:</b> largest.</p></section>
+
+<div class="card"><h3>My recommendation</h3><p style="margin:0">Start with <b>2</b> (the foundation), then <b>1</b> and <b>4</b>. Those give readers a visible two-way connection and a practical way to review the course with learning science. The analogies stay thinking aids, and the day-to-approach tags are my judgement, so they need your review.</p></div>
+
+<script>
+const S=(t,a,p)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e};
+// 2: pairs
+const L=document.getElementById('L');
+const pairs=[["Context window","Working memory","a"],["Memory consolidation job","Systems consolidation","a"],["Vector retrieval","Retrieval cues","a"],["Self-critique loop","Metacognition","a"],["Evaluation suite","Retrieval practice","d"],["Long autonomous runs","Sleep and rest","c"]];
+const dash={a:"",d:"7 4",c:"2 4"};
+pairs.forEach((p,i)=>{const y=48+i*48;S('rect',{x:20,y:y-18,width:230,height:36,rx:9,fill:'var(--ag)'},L);S('text',{x:135,y:y+4,'text-anchor':'middle',style:'fill:#fff;font-weight:600'},L).textContent=p[0];
+S('rect',{x:640,y:y-18,width:240,height:36,rx:9,fill:'var(--hu)'},L);S('text',{x:760,y:y+4,'text-anchor':'middle',style:'fill:#fff;font-weight:600'},L).textContent=p[1];
+S('line',{x1:250,y1:y,x2:640,y2:y,stroke:'var(--mu)','stroke-width':2.5,'stroke-dasharray':dash[p[2]]},L);});
+// 3: agent graph
+const g3=document.getElementById('G3');
+const N=[[60,50,0],[140,90,1],[230,50,0],[320,95,1],[90,170,1],[190,160,0],[280,180,1],[370,150,0],[140,250,0],[250,255,1],[340,250,0]];
+const E=[[0,1],[1,2],[2,3],[1,4],[1,5],[3,6],[5,6],[3,7],[4,8],[5,9],[6,9],[9,10],[6,7]];
+E.forEach(e=>S('line',{x1:N[e[0]][0],y1:N[e[0]][1],x2:N[e[1]][0],y2:N[e[1]][1],stroke:'var(--ln)','stroke-width':2},g3));
+N.forEach((n,i)=>{S('circle',{cx:n[0],cy:n[1],r:n[2]?15:10,fill:n[2]?'var(--hu)':'var(--s2)',stroke:i==6?'var(--ink)':'var(--ln)','stroke-width':i==6?3:1.5},g3)});
+S('text',{x:280,y:212,'text-anchor':'middle'},g3).textContent='Memory tiering';
+// 4: strip
+const st=document.getElementById('strip');const used={5:1,8:1,12:1,14:1,18:1,22:1,25:1,28:1,3:1,9:1,16:1,20:1};
+for(let d=1;d<=30;d++){const s=document.createElement('span');s.className='day';s.textContent=d;s.style.margin='2px';if(used[d]){s.style.background='color-mix(in srgb,var(--hu) 20%,var(--s))';s.style.borderColor='var(--hu)'}st.appendChild(s)}
+// 6: combined
+const g6=document.getElementById('G6');
+const A=[[90,80],[170,130],[110,200],[210,230],[270,90],[60,280],[200,310],[300,200]],H=[[640,70],[720,140],[800,90],[690,220],[780,250],[610,300],[840,190],[740,320]];
+[[0,1],[1,2],[1,3],[0,4],[3,5],[3,6],[4,7],[1,7]].forEach(e=>S('line',{x1:A[e[0]][0],y1:A[e[0]][1],x2:A[e[1]][0],y2:A[e[1]][1],stroke:'var(--ag)','stroke-opacity':.5,'stroke-width':2},g6));
+[[0,1],[1,2],[1,3],[3,4],[3,5],[2,6],[4,7],[0,3]].forEach(e=>S('line',{x1:H[e[0]][0],y1:H[e[0]][1],x2:H[e[1]][0],y2:H[e[1]][1],stroke:'var(--hu)','stroke-opacity':.5,'stroke-width':2},g6));
+[[7,3],[1,1],[3,0],[4,4],[6,5]].forEach(b=>S('line',{x1:A[b[0]][0],y1:A[b[0]][1],x2:H[b[1]][0],y2:H[b[1]][1],stroke:'var(--wa)','stroke-width':2,'stroke-dasharray':'6 4'},g6));
+A.forEach(n=>S('circle',{cx:n[0],cy:n[1],r:14,fill:'var(--ag)'},g6));H.forEach(n=>S('circle',{cx:n[0],cy:n[1],r:14,fill:'var(--hu)'},g6));
+S('text',{x:160,y:20,'text-anchor':'middle',style:'font-weight:700;fill:var(--ag)'},g6).textContent='Agentic systems graph';S('text',{x:730,y:20,'text-anchor':'middle',style:'font-weight:700;fill:var(--hu)'},g6).textContent='Human learning graph';
+</script></main></body></html>
