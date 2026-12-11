@@ -1,0 +1,451 @@
+{
+ "day": 21,
+ "title": "Cost and latency optimization",
+ "hook": "A team trimmed 20 percent off their system prompt to save money and saved almost nothing. Their bill was dominated by a long stable prefix being re-read at full price on every turn, and by three avoidable turns per task.",
+ "sections": [
+  {
+   "h": "Where the money and time go",
+   "p": [
+    "Agent cost is the sum over turns of input tokens, output tokens and tool time. Because every turn re-sends the whole history, input tokens dominate in long runs, and they grow with each turn. Output tokens are fewer but are typically priced higher per token and generated sequentially, so they drive latency. Tool calls add waiting time that no model change can remove.",
+    "Optimize in order of leverage. First, **turns**: each avoided turn removes a model round trip and every token re-read after it. Second, **prefix reuse**: caching makes the stable part of the input much cheaper to re-read, with the exact discount depending on your provider's current pricing. Third, **model choice**: send easy work to smaller, cheaper models. Fourth, **batching and async** for work no one is waiting on. Last, token trimming, which usually yields the least.",
+    "Start from measurement. The day 17 traces tell you cost by span and by task type. Without them, optimization is guesswork and it is easy to cut cost by cutting quality. The lab sets a target of half the baseline cost with no more than one point lost on your eval suite. That constraint is the discipline: every lever is accepted only if the eval gate stays green."
+   ]
+  },
+  {
+   "h": "Prompt caching and cache-friendly layout",
+   "p": [
+    "Prompt caching lets a provider reuse the computation for a repeated prefix of your input. The rule is simple and strict: only an exact, contiguous prefix is reusable. Anything that changes early in the prompt invalidates the cache for everything after it. Read your provider's documentation for the current mechanics, such as minimum prefix lengths, how cache points are declared, lifetimes and pricing, because those details vary and change.",
+    "Layout follows from the rule. Put the **stable** material first: system prompt, tool definitions, policies and few-shot examples. Put **slowly changing** material next, such as per-user profile or the retrieved document set for the session. Put the **volatile** material last: the conversation turns and the latest tool results. Avoid timestamps, request ids or randomly ordered tool lists at the top, since each one silently breaks reuse.",
+    "In an agent loop the history grows by appending, which is naturally cache-friendly if you never edit earlier messages. Trimming or summarizing old turns rewrites the prefix and forfeits the cache, so compaction has a real cost. Balance it: compact in occasional large steps rather than a little every turn, and measure cache hit tokens from provider usage fields in your traces to confirm the layout works.",
+    "Mind the cache lifetime. Cached prefixes expire after a period of disuse that your provider documents, so bursty traffic benefits and sparse traffic may pay to rebuild the prefix on each request. For a low-volume agent, a stable prefix still helps within a single run, where consecutive turns arrive close together, even if cross-run reuse is rare. Measure the hit ratio per workload before assuming a saving."
+   ],
+   "fig": 0,
+   "callout": {
+    "kind": "warn",
+    "text": "Reordering tools, adding a clock line to the system prompt or editing an early message all break the cached prefix. Check cache-hit counts after every prompt change, not only quality."
+   }
+  },
+  {
+   "h": "Routing and cascades across model sizes",
+   "p": [
+    "Not every step needs your strongest model. Classification, extraction from clean text, formatting and simple tool selection often work on a smaller, faster model. Planning, ambiguous judgment and final synthesis may not. **Routing** assigns a model per step or per task by difficulty. A **cascade** tries a cheaper model first and escalates when a check fails, such as low confidence, a failed validation or a verifier rejection.",
+    "Both depend on a trustworthy signal for difficulty. A cheap classifier, task metadata or simple features like input length can route up front. Cascades need a verifier that is reliable on the cheap model's mistakes. If the check is weak, you ship silent errors at a lower price. Measure every routed path against your eval suite by task slice, because an average can hide a collapse on one hard category.",
+    "Account for the full cost of a cascade. When the cheap model fails often, you pay for both attempts plus added latency on the escalated tail. Compute expected cost from the measured escalation rate rather than assuming it. Also keep the prompts compatible: a prompt tuned for one model may behave differently on another, so routing multiplies your test surface.",
+    "Consider the quality side of routing as well. A smaller model may follow long instructions or recover from tool errors less reliably, which can add turns and erase the per-token saving. Compare cost per successful task, not cost per call. A cheaper model that needs two extra turns and fails more often can cost more per success than the larger model it replaced."
+   ],
+   "fig": 1,
+   "table": 0
+  },
+  {
+   "h": "Turn reduction beats token trimming",
+   "p": [
+    "In transcripts, the biggest savings usually come from removing whole turns. Look for turns spent discovering information that could have been supplied: a tool that returns an id the model must then look up again, a search that needs three calls to find a record, an error message that does not say how to fix the call. Each fix is a better tool, as day 2 argued, not a shorter prompt.",
+    "Tool changes that cut turns include returning richer results with identifiers included, accepting a batch of ids in one call, adding a filter parameter so the first query is precise, and giving error messages that state the valid values. Parallel tool calls let the model request independent actions in one turn, which saves round trips. Prompt the model to batch independent calls where your provider supports parallel use.",
+    "Also trim what you return. A tool that dumps a large payload inflates every subsequent turn, because the history carries it forward. Return concise results by default, offer a detail option, and truncate with an explicit marker. Large tool output is both a cost problem and a quality problem, since it dilutes the context, a theme from day 4."
+   ],
+   "fig": 2
+  },
+  {
+   "h": "Latency: what users actually feel",
+   "p": [
+    "Latency has three parts: time to first token, generation time proportional to output length, and tool and queue time. Users feel the first and the last most. **Streaming** the answer and showing progress, such as which tool is running, cuts perceived latency even when total time is unchanged. Choose output formats that keep generations short, and avoid asking the model to restate large inputs.",
+    "Reduce sequential dependencies. Run independent tool calls in parallel in your harness. Start cheap, predictable steps such as retrieval before the model needs them, using speculation where wasted work is acceptable. Warm caches and connections. Put timeouts on slow tools and decide whether a partial answer is better than waiting.",
+    "Measure percentiles, not means, using day 17 spans. A p95 driven by occasional retries or oversized results needs a different fix from a uniformly slow model call. Set a latency budget per task type, divide it across steps and alert when a step exceeds its share."
+   ]
+  },
+  {
+   "h": "Batch, async and offline work",
+   "p": [
+    "Work nobody is waiting on should not run at interactive priority. Many providers offer batch interfaces that process requests asynchronously at a lower price in exchange for slower turnaround. Check current terms and limits. Good candidates are nightly summarization, backfills, eval runs and bulk classification. Poor candidates are anything inside a user-facing loop.",
+    "Eval suites from days 15 and 16 are a natural batch workload. Running hundreds of trials interactively is slow and costly, and moving them to batch can make the optimization loop itself cheaper. Keep a small interactive smoke set for fast feedback and run the full suite asynchronously before release.",
+    "Per-tenant cost reporting closes the loop. Attribute spend by tenant, task type and prompt version, set budgets and alerts, and surface them to account owners. Without attribution, one heavy tenant or one noisy feature can hide inside an average, and pricing decisions rest on guesses.",
+    "Latency and cost can pull in opposite directions. Parallel speculation, larger models and extra verification calls trade one for the other. Decide which constraint binds for each product surface: an interactive assistant usually optimizes p95 latency under a cost ceiling, while a nightly pipeline optimizes cost under a deadline. State the constraint in the ledger so tradeoffs stay consistent."
+   ]
+  },
+  {
+   "h": "Running the optimization ledger",
+   "p": [
+    "The lab deliverable is a ledger. For each lever, record the change, the hypothesis, the measured effect on cost per task and latency percentiles, the eval result before and after, and the decision. Change one lever at a time on a fixed task set with repeated trials, because variance can swamp small effects. A cost drop of a few percent on a single run is noise until it repeats.",
+    "Order the levers by expected return and by risk. Turn reduction and cache layout rarely hurt quality and often pay the most, so do them first. Routing and compaction can change behavior, so gate them with evals. Prompt trimming comes last, since it is cheap to try and rarely large.",
+    "Finish with guardrails that keep the savings. Add a cost regression check to CI that fails when cost per task on the reference set rises past a threshold, and alert on cache-hit ratio in production. Savings quietly erode as prompts, tools and models change, so treat cost as a metric with a budget, owner and test, the same as accuracy."
+   ],
+   "code": 0
+  }
+ ],
+ "diagrams": [
+  {
+   "type": "layers",
+   "title": "A cache-friendly prompt, top to bottom",
+   "caption": "Stable content first. Everything after the first changed token pays full price again.",
+   "layers": [
+    {
+     "label": "System prompt and policies",
+     "sub": "stable across all runs",
+     "tone": "green"
+    },
+    {
+     "label": "Tool definitions",
+     "sub": "stable, fixed order",
+     "tone": "teal"
+    },
+    {
+     "label": "Few-shot examples",
+     "sub": "stable, versioned",
+     "tone": "teal"
+    },
+    {
+     "label": "Session context",
+     "sub": "user profile, retrieved set",
+     "tone": "indigo"
+    },
+    {
+     "label": "Conversation and tool results",
+     "sub": "appended each turn",
+     "tone": "amber"
+    },
+    {
+     "label": "Current request",
+     "sub": "changes every call",
+     "tone": "rose"
+    }
+   ]
+  },
+  {
+   "type": "decision",
+   "title": "Which model for this step?",
+   "caption": "A routing sketch. Validate every path against your eval suite by task slice.",
+   "root": {
+    "q": "Is the output cheaply verifiable?",
+    "yes": {
+     "q": "Is the input clean and well structured?",
+     "yes": {
+      "a": "Small model first",
+      "sub": "escalate when the check fails",
+      "tone": "green"
+     },
+     "no": {
+      "a": "Mid-size model",
+      "sub": "verify and sample for review",
+      "tone": "teal"
+     }
+    },
+    "no": {
+     "q": "Does a wrong answer carry real cost?",
+     "yes": {
+      "a": "Strongest model",
+      "sub": "add approval where irreversible",
+      "tone": "rose"
+     },
+     "no": {
+      "a": "Mid-size model",
+      "sub": "monitor with sampled review",
+      "tone": "indigo"
+     }
+    }
+   }
+  },
+  {
+   "type": "bars",
+   "title": "Turns saved by tool redesign",
+   "caption": "Illustrative turns per task before and after tool changes. Measure your own with trace data.",
+   "unit": "turns per task",
+   "illustrative": true,
+   "bars": [
+    {
+     "label": "Baseline",
+     "value": 11,
+     "tone": "rose"
+    },
+    {
+     "label": "Richer results with ids",
+     "value": 9,
+     "tone": "amber"
+    },
+    {
+     "label": "Batch id lookup",
+     "value": 7,
+     "tone": "indigo"
+    },
+    {
+     "label": "Actionable error text",
+     "value": 6,
+     "tone": "teal"
+    },
+    {
+     "label": "Parallel independent calls",
+     "value": 5,
+     "tone": "green"
+    }
+   ]
+  }
+ ],
+ "tables": [
+  {
+   "title": "Levers, payoff and risk",
+   "headers": [
+    "Lever",
+    "Typical payoff",
+    "Quality risk",
+    "How to verify"
+   ],
+   "rows": [
+    [
+     "Cut avoidable turns",
+     "High, compounds with history",
+     "Low",
+     "Turns per task and eval score"
+    ],
+    [
+     "Cache-friendly layout",
+     "High on long stable prefixes",
+     "None",
+     "Cache-hit tokens in usage fields"
+    ],
+    [
+     "Small-model routing",
+     "Medium to high",
+     "Medium",
+     "Eval by task slice, escalation rate"
+    ],
+    [
+     "Batch for offline work",
+     "Medium, lower unit price",
+     "None",
+     "Turnaround fits the use"
+    ],
+    [
+     "History compaction",
+     "Medium on long runs",
+     "Medium, loses detail",
+     "Eval on long tasks, cache loss"
+    ],
+    [
+     "Prompt trimming",
+     "Usually small",
+     "Low to medium",
+     "Eval before and after"
+    ]
+   ],
+   "caption": "Qualitative ranking. Your payoff depends on your cost structure, so measure it."
+  }
+ ],
+ "code": [
+  {
+   "title": "cost_ledger_wD.py",
+   "lang": "python",
+   "code": "from statistics import median\n\nPRICES = {  # dollars per million tokens, illustrative placeholders: load your real table\n    \"small\": {\"in\": 1.0, \"cached_in\": 0.1, \"out\": 5.0},\n    \"large\": {\"in\": 5.0, \"cached_in\": 0.5, \"out\": 25.0},\n}\n\ndef turn_cost(model, tok_in, tok_cached, tok_out):\n    p = PRICES[model]\n    fresh = tok_in - tok_cached\n    return (fresh * p[\"in\"] + tok_cached * p[\"cached_in\"] + tok_out * p[\"out\"]) / 1e6\n\ndef run_cost(turns):\n    return sum(turn_cost(t[\"model\"], t[\"in\"], t[\"cached\"], t[\"out\"]) for t in turns)\n\ndef summarize(runs):\n    costs = sorted(run_cost(r[\"turns\"]) for r in runs)\n    k95 = max(0, int(len(costs) * 0.95) - 1)\n    return {\n        \"n\": len(runs),\n        \"cost_p50\": median(costs),\n        \"cost_p95\": costs[k95],\n        \"turns_p50\": median(len(r[\"turns\"]) for r in runs),\n        \"cache_ratio\": sum(t[\"cached\"] for r in runs for t in r[\"turns\"])\n                       / max(1, sum(t[\"in\"] for r in runs for t in r[\"turns\"])),\n    }\n\ndef ledger_row(lever, before, after, eval_before, eval_after, max_drop=1.0):\n    b, a = summarize(before), summarize(after)\n    saving = 1 - a[\"cost_p50\"] / b[\"cost_p50\"]\n    keep = (eval_before - eval_after) <= max_drop\n    return {\"lever\": lever, \"cost_saving\": round(saving, 3),\n            \"cache_ratio_after\": round(a[\"cache_ratio\"], 3),\n            \"eval_delta\": round(eval_after - eval_before, 2),\n            \"decision\": \"keep\" if keep else \"revert\"}\n",
+   "notes": [
+    "The price table holds placeholder numbers. Load your provider's current prices and field names for cached tokens.",
+    "`ledger_row` compares a lever on the same task set, and reverts it automatically if the eval score drops more than the budget of one point.",
+    "Report p95 next to p50. Cost outliers are usually loops and oversized results."
+   ]
+  }
+ ],
+ "mindmap": {
+  "center": [
+   "Cost and",
+   "latency"
+  ],
+  "caption": "Measure by span, change one lever at a time, gate on evals.",
+  "branches": [
+   {
+    "n": "Caching",
+    "c": 3,
+    "k": [
+     "Stable prefix first",
+     "Volatile content last",
+     "Never edit history",
+     "Track cache hits"
+    ]
+   },
+   {
+    "n": "Routing",
+    "c": 3,
+    "k": [
+     "Small model first",
+     "Cascades",
+     "Verifier quality",
+     "Eval by slice"
+    ]
+   },
+   {
+    "n": "Turns",
+    "c": 3,
+    "k": [
+     "Richer tool results",
+     "Batch lookups",
+     "Fix error text",
+     "Parallel calls"
+    ]
+   },
+   {
+    "n": "Latency",
+    "c": 3,
+    "k": [
+     "Time to first token",
+     "Streaming",
+     "Parallel tools",
+     "p95 budgets"
+    ]
+   },
+   {
+    "n": "Offline",
+    "c": 3,
+    "k": [
+     "Batch interfaces",
+     "Eval runs",
+     "Per-tenant cost",
+     "CI cost check"
+    ]
+   }
+  ]
+ },
+ "pitfalls": [
+  {
+   "title": "Cutting quality to cut cost",
+   "text": "Savings without an eval gate are quality regressions in disguise. Accept a lever only if the eval suite stays within budget."
+  },
+  {
+   "title": "Breaking the cache by accident",
+   "text": "A timestamp or reordered tools at the top invalidates the whole prefix. Watch cache-hit tokens after every prompt change."
+  },
+  {
+   "title": "Trusting a weak cascade check",
+   "text": "If the verifier misses the cheap model's errors, you ship silent mistakes at a lower price. Measure the check itself."
+  },
+  {
+   "title": "Optimizing the prompt first",
+   "text": "Trimming words saves little compared with removing turns and reusing prefixes. Start from the trace, not the prompt."
+  }
+ ],
+ "review": [
+  "What share of your cost is input tokens versus output, and how much is re-read history?",
+  "What is in the first 500 tokens of your prompt, and does any of it change between runs?",
+  "Which steps could a smaller model handle, and what verifier protects that choice?",
+  "Which turns in your longest transcripts existed only to discover information?",
+  "What CI check fails when cost per task regresses?"
+ ],
+ "quiz": [
+  {
+   "q": "A prompt starts with the current date, then the system prompt and tools. Cache hits are near zero. What is the most likely fix?",
+   "options": [
+    "Move the date to the end, after stable content",
+    "Shorten the system prompt",
+    "Use a smaller model",
+    "Remove two tools"
+   ],
+   "answer": 0,
+   "why": "The date changes every call, so everything after it misses the cache. Stable material should come first and volatile material last."
+  },
+  {
+   "q": "A cascade sends 40 percent of requests to the large model after the small model fails a check. What must you compute before declaring savings?",
+   "options": [
+    "Only the small model's price",
+    "Expected cost including both attempts and the added latency on the escalated tail",
+    "The large model's price",
+    "Average prompt length"
+   ],
+   "answer": 1,
+   "why": "Escalated requests pay for two calls. Savings exist only if the cheap path is cheap enough and accurate enough overall."
+  },
+  {
+   "q": "Transcripts show agents spending four turns to find a record id, then a fifth to fetch the record. Best fix?",
+   "options": [
+    "Trim the system prompt",
+    "Lower max tokens",
+    "Switch to the largest model",
+    "Redesign the tool to accept a filter and return the record with its id"
+   ],
+   "answer": 3,
+   "why": "Removing discovery turns saves round trips and the history re-read after each. A better tool addresses the cause."
+  },
+  {
+   "q": "You compact conversation history aggressively every turn. Costs rose. Why might that happen?",
+   "options": [
+    "Summaries are longer than the originals",
+    "Rewriting the prefix every turn forfeits cache reuse",
+    "Compaction is free",
+    "Providers charge for summarization"
+   ],
+   "answer": 1,
+   "why": "Cache reuse requires an unchanged prefix. Frequent rewrites make the savings from fewer tokens smaller than the loss from cache misses. Compact in larger, rarer steps."
+  },
+  {
+   "q": "A routing change cuts cost 45 percent and the overall eval score drops by 0.5 point, but one task slice falls sharply. What do you do?",
+   "options": [
+    "Ship it, the average is within budget",
+    "Ship it and monitor",
+    "Discard routing entirely",
+    "Exclude that slice from the routed path or add a stronger fallback, then rerun by slice"
+   ],
+   "answer": 3,
+   "why": "Averages hide slice collapses. Fix the routing for the failing slice and confirm with a per-slice evaluation."
+  }
+ ],
+ "flashcards": [
+  {
+   "front": "Prompt cache rule",
+   "back": "Only an exact contiguous prefix is reused. A change early in the prompt invalidates everything after it."
+  },
+  {
+   "front": "Cache-friendly order",
+   "back": "Stable first (system, tools, examples), then slowly changing context, then volatile turns and results."
+  },
+  {
+   "front": "Biggest agent cost lever",
+   "back": "Fewer turns, because each avoided turn removes a round trip and a re-read of the history."
+  },
+  {
+   "front": "Routing versus cascade",
+   "back": "Routing picks a model up front by difficulty. A cascade tries cheap first and escalates on a failed check."
+  },
+  {
+   "front": "Why check cascades by slice?",
+   "back": "An acceptable average can hide a collapse on one hard task category."
+  },
+  {
+   "front": "Perceived latency tools",
+   "back": "Streaming, visible progress and parallel independent tool calls."
+  },
+  {
+   "front": "Best use of batch interfaces",
+   "back": "Offline work such as backfills, nightly jobs and full eval runs where turnaround is flexible."
+  },
+  {
+   "front": "Cost regression check",
+   "back": "A CI test that fails when cost per task on a reference set exceeds a threshold."
+  },
+  {
+   "front": "Optimization ledger",
+   "back": "Per lever: change, hypothesis, cost and latency effect, eval before and after, decision."
+  }
+ ],
+ "glossary": [
+  {
+   "term": "Prefix caching",
+   "def": "Provider reuse of computation for an identical leading portion of the input."
+  },
+  {
+   "term": "Cascade",
+   "def": "A pattern that tries a cheaper model first and escalates when a check fails."
+  },
+  {
+   "term": "Time to first token",
+   "def": "Delay before streamed output begins, a main driver of perceived latency."
+  },
+  {
+   "term": "Cache-hit ratio",
+   "def": "The share of input tokens served from cache, read from provider usage fields."
+  },
+  {
+   "term": "Compaction",
+   "def": "Summarizing or trimming history to save tokens, at the price of rewriting the prefix."
+  }
+ ],
+ "sources": [
+  "Effective context engineering for AI agents (Anthropic engineering)",
+  "Writing effective tools for agents (Anthropic engineering)",
+  "Building Effective Agents (Anthropic engineering)",
+  "OpenTelemetry documentation"
+ ]
+}

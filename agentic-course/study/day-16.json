@@ -1,0 +1,458 @@
+{
+ "day": 16,
+ "title": "Evals II: trajectories, regressions and CI",
+ "hook": "A prompt tweak raised the pass rate on a single run from 74 to 79 percent, and the team merged it. Rerunning the same code gave 71 to 80. The change was noise, and the real regression it introduced on refunds went unseen for two weeks.",
+ "sections": [
+  {
+   "h": "Outcome and process metrics",
+   "p": [
+    "Yesterday's graders mostly judged the final answer or end state. That is the **outcome**. For agents, the **process** matters as well, because two runs can reach the same outcome at very different cost and risk. One run finds the order in two calls. Another makes eleven calls, touches a record it should not have and still ends in the right place. Outcome-only grading rewards both equally.",
+    "Process metrics describe the trajectory: tool calls made, order, redundant calls, forbidden calls, turns used, tokens spent, retries after errors and whether the agent recovered from a failure sensibly. Some are constraints, such as never call the refund tool before verifying the order. Others are efficiency measures, such as turns and cost relative to a reference run.",
+    "Use outcome metrics to decide whether the agent works and process metrics to decide whether it works safely and affordably. When they disagree, investigate. A pass with a forbidden call is a latent incident. A fail with a clean trajectory often points at a bad case or grader."
+   ],
+   "table": 0
+  },
+  {
+   "h": "Grading trajectories without over-constraining them",
+   "p": [
+    "The tempting approach is to record the golden sequence of tool calls and require an exact match. It breaks the first time the agent finds a valid alternative path, and it punishes improvement. Prefer **property checks** over sequence matching: required calls occurred, forbidden calls did not, ordering constraints hold where they matter, the number of calls stayed under a budget, and arguments satisfy validation rules.",
+    "Express each property as a small deterministic function over the transcript. Example properties for a support agent: a policy lookup precedes any refund, no tool was called with a customer ID other than the one in the ticket, and no tool call repeated with identical arguments after an error. These are cheap, explainable and stable across model versions.",
+    "Use a judge for what remains: whether the agent's reasoning at a decision point was sound, or whether a recovery was sensible. Feed it the relevant transcript excerpt and a narrow rubric. As with any judge, calibrate against human labels first. A trajectory judge reading forty turns is more error-prone than one reading three, so keep the question tight."
+   ],
+   "fig": 0
+  },
+  {
+   "h": "Non-determinism: pass@k and pass^k",
+   "p": [
+    "An agent that succeeds on a case 4 times in 5 has no single pass rate worth quoting from one run. Run each case several times, and report the distribution. Two summaries answer different questions. **pass@k** is the chance that at least one of k attempts succeeds, which suits settings where a retry or a human picking among candidates is acceptable. **pass^k** is the chance that all k attempts succeed, which suits settings where each interaction must work. The tau-bench benchmark popularized pass^k for customer-facing agents.",
+    "The two diverge quickly. If trials were independent and each succeeded with probability p, pass@k would be one minus the chance that every trial fails, and pass^k would be p raised to the power k. At p of 0.8 and k of 5, pass@5 is near certainty while pass^5 is about one in three. Real trials are not independent, since some cases are systematically hard, so estimate both from observed counts per case, as in the code below.",
+    "Choose k from the product. A coding assistant where a developer reviews output and can retry tolerates lower consistency. A refund agent running unattended needs high pass^k, and a drop in it is a regression even if pass@1 holds. Report both with the number of trials, and list flaky cases separately, since a case that flips between pass and fail is a debugging target in its own right."
+   ],
+   "code": 0,
+   "fig": 1
+  },
+  {
+   "h": "Regression suites and capability suites",
+   "p": [
+    "Split your cases by purpose. A **regression suite** holds behaviors that already work and must keep working: fixed bugs, core flows and policy constraints. Its expected pass rate is near 100 percent, so any drop is a signal. A **capability suite** holds hard cases the agent does not yet solve reliably. Its pass rate starts low and is the place you measure progress.",
+    "Keep them separate because they answer different questions and gate differently. Regression failures should block a merge. Capability movement informs prioritization and should not block anything. Mixing them produces a dashboard average that hides both a broken core flow and a real gain on hard problems.",
+    "Cases graduate. When the agent solves a capability case reliably over repeated trials, move it into the regression suite so it stays solved. Every production incident should produce a regression case before the fix ships, which makes the suite a record of lessons learned."
+   ],
+   "fig": 2
+  },
+  {
+   "h": "Wiring evals into CI",
+   "p": [
+    "The point of CI integration is that nobody has to remember to run evals. Run a fast **smoke set** on every pull request, covering core flows with a small number of trials, and the full regression and capability suites nightly or on demand for risky changes such as model swaps. Pin the model version, the prompts, the tool definitions and the dataset by hash in the run record so any result can be reproduced.",
+    "Model calls cost money and time, so budget the suite. Cache deterministic parts, run cases in parallel within rate limits and stop early when a run is clearly failing. Track the eval cost per run alongside the results. A suite that costs enough to make teams skip it has failed as a process, however good its metrics.",
+    "Publish results where reviewers already look: a PR comment with suite scores, the list of newly failing cases and links to their transcripts. The goal is that a reviewer can answer what changed and why in under a minute."
+   ],
+   "code": 1
+  },
+  {
+   "h": "Thresholds, noise and flake budgets",
+   "p": [
+    "A gate that blocks on a drop of three points is only meaningful if run-to-run noise is below three points. Measure noise directly: run unchanged code several times and record the spread of the suite score. Set the threshold above that spread, or increase trials until the spread shrinks. Without this step, a gate either blocks randomly, which trains people to rerun until green, or never fires.",
+    "Look per case as well as in aggregate. Compare each case's pass rate against its baseline and flag cases that were reliable and are now failing, since an average can stay flat while one flow breaks and another improves. For small suites, the per-case view is often more informative than the mean.",
+    "Set a **flake budget**: the number of known flaky cases you tolerate, each with an owner and a deadline. Quarantine a flaky case rather than deleting it, and keep running it for information. Unowned flakes accumulate until the team stops believing the suite, and a suite nobody believes does not gate anything."
+   ]
+  },
+  {
+   "h": "Failure modes and finishing the lab",
+   "p": [
+    "Common failures in eval infrastructure: scoring different dataset or grader versions on one chart, gating on a noisy single run, over-fitting the prompt to the regression suite, letting the judge model drift when a provider updates it, and ignoring cost. Guard against each with pinned versions in the run record, repeated trials, a held-out slice, judge calibration reruns on a schedule and a cost line in every report.",
+    "For the lab, take the forty-case set from day 15 and run each case five times. Compute pass@1 and pass^5 per case and for the suite, list the flaky cases and read a transcript for each. Add a CI job that fails when the regression suite drops more than three points, and first measure noise on unchanged code so you know whether three points is detectable. Document the result in a short report: what the gate catches, what it would miss and what it costs per run."
+   ]
+  }
+ ],
+ "diagrams": [
+  {
+   "type": "bars",
+   "title": "How pass^5 collapses as per-trial reliability dips",
+   "caption": "Illustrative values for a single case with independent trials: per-trial success p raised to the fifth power. Real runs are less tidy, so measure.",
+   "unit": "pass^5 as percent",
+   "illustrative": true,
+   "bars": [
+    {
+     "label": "p = 0.99",
+     "value": 95,
+     "tone": "green"
+    },
+    {
+     "label": "p = 0.95",
+     "value": 77,
+     "tone": "teal"
+    },
+    {
+     "label": "p = 0.90",
+     "value": 59,
+     "tone": "indigo"
+    },
+    {
+     "label": "p = 0.80",
+     "value": 33,
+     "tone": "amber"
+    },
+    {
+     "label": "p = 0.70",
+     "value": 17,
+     "tone": "rose"
+    }
+   ]
+  },
+  {
+   "type": "layers",
+   "title": "Suite tiers",
+   "caption": "Run cheap, high-signal tiers often and expensive tiers rarely.",
+   "layers": [
+    {
+     "label": "Capability suite",
+     "sub": "hard cases, low pass rate, informs priorities",
+     "tone": "indigo"
+    },
+    {
+     "label": "Full regression suite",
+     "sub": "nightly and on risky changes, multiple trials",
+     "tone": "amber"
+    },
+    {
+     "label": "PR smoke set",
+     "sub": "core flows on every pull request",
+     "tone": "teal"
+    },
+    {
+     "label": "Deterministic unit tests",
+     "sub": "tool code, parsers, graders themselves",
+     "tone": "green"
+    }
+   ]
+  },
+  {
+   "type": "sequence",
+   "title": "Eval gate in a pull request",
+   "caption": "The gate compares against a stored baseline and posts evidence, not just a red cross.",
+   "actors": [
+    "Developer",
+    "CI runner",
+    "Eval harness",
+    "Baseline store"
+   ],
+   "messages": [
+    {
+     "from": "Developer",
+     "to": "CI runner",
+     "text": "Open pull request"
+    },
+    {
+     "from": "CI runner",
+     "to": "Eval harness",
+     "text": "Run smoke set, N trials"
+    },
+    {
+     "from": "Eval harness",
+     "to": "Baseline store",
+     "text": "Fetch baseline for main"
+    },
+    {
+     "from": "Baseline store",
+     "to": "Eval harness",
+     "text": "Per-case pass rates",
+     "dashed": true
+    },
+    {
+     "from": "Eval harness",
+     "to": "Eval harness",
+     "text": "Compare against noise floor"
+    },
+    {
+     "from": "Eval harness",
+     "to": "CI runner",
+     "text": "Verdict and failing case list",
+     "dashed": true
+    },
+    {
+     "from": "CI runner",
+     "to": "Developer",
+     "text": "Comment with transcripts"
+    }
+   ]
+  }
+ ],
+ "tables": [
+  {
+   "title": "Outcome versus process metrics",
+   "headers": [
+    "Metric",
+    "Type",
+    "Question it answers",
+    "Typical grader"
+   ],
+   "rows": [
+    [
+     "Task success",
+     "Outcome",
+     "Did the end state match the goal?",
+     "State check, tests"
+    ],
+    [
+     "Forbidden call count",
+     "Process",
+     "Did it do something it must never do?",
+     "Transcript property check"
+    ],
+    [
+     "Turns and tokens used",
+     "Process",
+     "Did it solve the task efficiently?",
+     "Counters from traces"
+    ],
+    [
+     "Recovery after error",
+     "Process",
+     "Did it adapt after a failed call?",
+     "Property check or judge"
+    ],
+    [
+     "Consistency",
+     "Outcome over trials",
+     "Does it work every time?",
+     "pass^k over repeated runs"
+    ]
+   ],
+   "caption": "Report outcome and process together. A pass with a forbidden call is still a failure of safety."
+  }
+ ],
+ "code": [
+  {
+   "title": "reliability_metrics.py",
+   "lang": "python",
+   "code": "from math import comb\n\ndef pass_at_k(n: int, c: int, k: int) -> float:\n    \"\"\"Chance that at least one of k trials passes, estimated from n trials with c passes.\"\"\"\n    if n - c < k:\n        return 1.0\n    return 1.0 - comb(n - c, k) / comb(n, k)\n\ndef pass_hat_k(n: int, c: int, k: int) -> float:\n    \"\"\"Chance that all k trials pass (the pass^k metric), estimated from n trials.\"\"\"\n    if c < k:\n        return 0.0\n    return comb(c, k) / comb(n, k)\n\ndef summarize(results: dict[str, list[bool]], k: int) -> dict:\n    \"\"\"results maps case id to a list of per-trial pass flags, all of length n >= k.\"\"\"\n    per_case = {}\n    for case_id, trials in results.items():\n        n, c = len(trials), sum(trials)\n        per_case[case_id] = {\n            \"pass@1\": c / n,\n            f\"pass@{k}\": pass_at_k(n, c, k),\n            f\"pass^{k}\": pass_hat_k(n, c, k),\n        }\n    mean = lambda key: sum(v[key] for v in per_case.values()) / len(per_case)\n    keys = [\"pass@1\", f\"pass@{k}\", f\"pass^{k}\"]\n    return {\"suite\": {key: mean(key) for key in keys},\n            \"flaky_cases\": [cid for cid, v in per_case.items() if 0 < v[\"pass@1\"] < 1]}\n\n# Example: a case that passes 4 of 5 trials looks fine at pass@1 and weak at pass^5.\nprint(summarize({\"refund_edge\": [True, True, False, True, True]}, k=5))\n",
+   "notes": [
+    "Estimators use observed pass counts per case, so they do not assume trial independence across the suite.",
+    "A case at 4 of 5 passes shows how pass@1 looks healthy while pass^5 exposes inconsistency."
+   ]
+  },
+  {
+   "title": "ci_gate.py",
+   "lang": "python",
+   "code": "import json, sys\n\ndef load(path):\n    with open(path) as f:\n        return json.load(f)          # {\"suite\": {...}, \"per_case\": {id: pass_rate}}\n\ndef gate(baseline: dict, candidate: dict, max_drop: float, noise_floor: float,\n         max_new_failures: int = 0) -> tuple[bool, list[str]]:\n    reasons = []\n    drop = baseline[\"suite\"][\"pass@1\"] - candidate[\"suite\"][\"pass@1\"]\n    if drop > max(max_drop, noise_floor):\n        reasons.append(f\"suite pass@1 fell {drop:.3f}, limit {max(max_drop, noise_floor):.3f}\")\n    # Per-case view catches a real regression hidden inside a flat average.\n    broken = [cid for cid, base in baseline[\"per_case\"].items()\n              if base >= 0.9 and candidate[\"per_case\"].get(cid, 0.0) < 0.6]\n    if len(broken) > max_new_failures:\n        reasons.append(f\"{len(broken)} previously reliable cases now failing: {broken[:5]}\")\n    return (not reasons), reasons\n\nif __name__ == \"__main__\":\n    base, cand = load(sys.argv[1]), load(sys.argv[2])\n    # noise_floor comes from repeated runs of unchanged code: use its spread, not a guess\n    ok, why = gate(base, cand, max_drop=0.03, noise_floor=float(sys.argv[3]))\n    print(\"PASS\" if ok else \"FAIL\", *why, sep=\"\\n  \")\n    sys.exit(0 if ok else 1)\n",
+   "notes": [
+    "The noise floor is an input measured from repeated runs of unchanged code. A fixed guess defeats the purpose.",
+    "The per-case check catches a broken flow that an unchanged average would hide. Wire the exit code into your CI system."
+   ]
+  }
+ ],
+ "mindmap": {
+  "center": [
+   "Evals II",
+   "and CI"
+  ],
+  "caption": "Make reliability measurable and automatic.",
+  "branches": [
+   {
+    "n": "Process",
+    "c": 3,
+    "k": [
+     "Trajectory properties",
+     "Forbidden calls",
+     "Turns and cost",
+     "Recovery"
+    ]
+   },
+   {
+    "n": "Trials",
+    "c": 3,
+    "k": [
+     "pass@k",
+     "pass^k",
+     "Flaky cases"
+    ]
+   },
+   {
+    "n": "Suites",
+    "c": 3,
+    "k": [
+     "Regression",
+     "Capability",
+     "Graduation",
+     "Smoke set"
+    ]
+   },
+   {
+    "n": "CI",
+    "c": 3,
+    "k": [
+     "Pinned versions",
+     "PR comment",
+     "Nightly full run"
+    ]
+   },
+   {
+    "n": "Noise",
+    "c": 3,
+    "k": [
+     "Measure spread",
+     "Per-case view",
+     "Flake budget",
+     "Quarantine"
+    ]
+   }
+  ]
+ },
+ "pitfalls": [
+  {
+   "title": "Exact path matching",
+   "text": "Golden tool sequences punish valid alternatives. Check properties and constraints instead."
+  },
+  {
+   "title": "Single-run gating",
+   "text": "One run per case makes the gate noisy. People learn to rerun until green and the gate stops meaning anything."
+  },
+  {
+   "title": "Mixed suites",
+   "text": "Averaging regression and capability cases hides both broken core flows and real progress."
+  },
+  {
+   "title": "Unowned flakes",
+   "text": "Flaky cases without owners accumulate until the team ignores red builds."
+  }
+ ],
+ "review": [
+  "Which trajectory properties are hard constraints for this agent?",
+  "What k fits the product, and why pass@k or pass^k?",
+  "How large is run-to-run noise on unchanged code?",
+  "Which incident would our regression suite have caught, and which would it miss?",
+  "What does one full eval run cost, and how often can we afford it?"
+ ],
+ "quiz": [
+  {
+   "q": "An unattended refund agent shows pass@1 of 85 percent and pass^5 of 40 percent. What does that tell you?",
+   "options": [
+    "It is ready because pass@1 is high",
+    "Its results are inconsistent, which matters for unattended use, so investigate flaky cases",
+    "Trials were too few to mean anything at all",
+    "The graders are broken"
+   ],
+   "answer": 1,
+   "why": "Unattended use needs every interaction to work. A low pass^k flags inconsistency that pass@1 hides."
+  },
+  {
+   "q": "Your CI gate blocks on a three-point drop, but unchanged code varies by four points between runs. Best action?",
+   "options": [
+    "Keep three points and tell people to rerun",
+    "Raise trials or the threshold until the gate sits above measured noise",
+    "Remove the gate",
+    "Gate on a single lucky run"
+   ],
+   "answer": 1,
+   "why": "A gate below the noise level fires randomly. Measure spread and set the threshold above it, or reduce the noise."
+  },
+  {
+   "q": "Which is the best trajectory check for a support agent that must verify an order before refunding?",
+   "options": [
+    "Require the exact sequence of seven tool calls",
+    "Count total characters in the reply",
+    "Ask a judge if the transcript looks good",
+    "Assert that an order lookup call precedes any refund call in the transcript"
+   ],
+   "answer": 3,
+   "why": "A property check expresses the constraint directly and tolerates harmless variation in the rest of the path."
+  },
+  {
+   "q": "The agent starts solving a hard capability case in 5 of 5 trials across several runs. What should you do?",
+   "options": [
+    "Move it to the regression suite",
+    "Delete it",
+    "Lower its weight",
+    "Keep it in the capability suite forever"
+   ],
+   "answer": 0,
+   "why": "Reliably solved cases graduate to the regression suite so future changes cannot silently undo the gain."
+  },
+  {
+   "q": "Average suite pass rate is unchanged after a prompt change, but a core refund flow went from 100 to 40 percent. What caught this?",
+   "options": [
+    "Aggregate score alone",
+    "A longer eval run",
+    "A per-case comparison against baseline",
+    "A higher temperature"
+   ],
+   "answer": 2,
+   "why": "Per-case comparison reveals flows that broke while others improved, which averages conceal."
+  }
+ ],
+ "flashcards": [
+  {
+   "front": "Outcome versus process metric",
+   "back": "Outcome checks the end result. Process checks the path: calls, order, cost and recovery."
+  },
+  {
+   "front": "Why property checks over golden paths?",
+   "back": "They enforce constraints without penalizing valid alternative routes."
+  },
+  {
+   "front": "pass@k",
+   "back": "Probability that at least one of k attempts succeeds."
+  },
+  {
+   "front": "pass^k",
+   "back": "Probability that all k attempts succeed. Measures consistency."
+  },
+  {
+   "front": "Regression suite",
+   "back": "Behaviors that already work and must keep working. Near-100 percent expected, gates merges."
+  },
+  {
+   "front": "Capability suite",
+   "back": "Hard cases not yet reliably solved. Measures progress and does not gate."
+  },
+  {
+   "front": "Graduation",
+   "back": "Moving a reliably solved capability case into the regression suite."
+  },
+  {
+   "front": "Noise floor",
+   "back": "Run-to-run variation of a suite score on unchanged code. Gate thresholds must exceed it."
+  },
+  {
+   "front": "Flake budget",
+   "back": "A limit on tolerated flaky cases, each with an owner and a deadline."
+  },
+  {
+   "front": "Pin in the run record",
+   "back": "Model version, prompts, tool definitions, dataset and grader versions."
+  }
+ ],
+ "glossary": [
+  {
+   "term": "Trajectory",
+   "def": "The sequence of model outputs, tool calls and results in one agent run."
+  },
+  {
+   "term": "pass^k",
+   "def": "Probability that an agent succeeds on all k independent attempts of the same task."
+  },
+  {
+   "term": "Regression suite",
+   "def": "A set of cases covering behavior that must not break, used to gate changes."
+  },
+  {
+   "term": "Flaky case",
+   "def": "A case whose outcome varies between runs of the same code."
+  },
+  {
+   "term": "Smoke set",
+   "def": "A small fast subset of cases run on every change."
+  },
+  {
+   "term": "Quarantine",
+   "def": "Removing a flaky case from gating while still running it for information."
+  }
+ ],
+ "sources": [
+  "tau-bench (Sierra)",
+  "SWE-bench",
+  "Building Effective Agents (Anthropic engineering)",
+  "OpenTelemetry documentation"
+ ]
+}
