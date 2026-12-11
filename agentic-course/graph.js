@@ -14,15 +14,28 @@
   window.renderGraphPage = function () {
     const phases = C.weeks.map((w) => `<button class="gchip on" data-w="${w.id}" style="--wc:var(--w${w.id})" aria-pressed="true">${w.id === 5 ? "Capstone" : "Week " + w.id}: ${esc(w.name)}</button>`).join("");
     return `<div class="hero ghero" style="padding-bottom:10px;gap:8px"><div class="eyebrow">Knowledge graph</div><h1>Every concept, linked to where it is taught</h1>
-      <p class="lead">Built from all 30 study guides. Click any node for its definition and a direct link to the section that teaches it.</p></div>
+      <p class="lead">Built from all 30 study guides. Search for any element, tick it in the list, and open its study guide section.</p></div>
+      <div id="gapp" class="gapp">
       <div class="gtools">
-        <label class="gsearch"><span class="sr">Search concepts</span><input id="gq" type="search" placeholder="Search concepts, press Enter to jump" autocomplete="off"></label>
+        <div class="grow1">
+          <div class="gcombo" id="gcombo">
+            <label class="gsearch"><span class="sr">Search elements</span><input id="gq" type="text" role="combobox" aria-expanded="false" aria-controls="gdrop" aria-autocomplete="list" placeholder="Search phases, days and concepts" autocomplete="off"></label>
+            <button class="gbtn" id="gsel" aria-haspopup="listbox" aria-expanded="false">Selected: <b id="gcount">0</b></button>
+            <div class="gdrop" id="gdrop" hidden>
+              <div class="gdrophead"><span id="gdinfo" class="m"></span><span><button class="glink" id="gall" type="button">Tick all shown</button><button class="glink" id="gnone" type="button">Clear</button><button class="glink" id="gdone" type="button">Done</button></span></div>
+              <div class="gdroplist" id="glist" role="listbox" aria-multiselectable="true"></div>
+            </div>
+          </div>
+          <button class="gbtn" id="gfull" aria-pressed="false">Open full screen</button>
+          <button class="gbtn" id="greset">Show complete graph</button>
+        </div>
         <div class="gchips" role="group" aria-label="Phases">${phases}</div>
         <div class="gchips" role="group" aria-label="Link layers">
           <button class="gchip on" data-l="related" aria-pressed="true">Concept links</button>
           <button class="gchip on" data-l="mentions" aria-pressed="true">Cross-day mentions</button>
           <button class="gchip" data-l="next" aria-pressed="false">Day order</button>
           <button class="gchip on" data-l="labels" aria-pressed="true">Concept labels</button>
+          <button class="gchip" data-l="isolate" aria-pressed="false">Show only selection and neighbors</button>
         </div>
       </div>
       <div class="gwrap">
@@ -31,7 +44,7 @@
           <div class="glegend"><span><i class="lw"></i>Phase</span><span><i class="ld"></i>Day</span><span><i class="lc"></i>Concept</span><span><i class="lm"></i>Mentioned in</span></div>
         </div>
         <aside class="gpanel" id="gpanel" aria-live="polite"></aside>
-      </div>`;
+      </div></div>`;
   };
 
   window.initGraph = function () {
@@ -107,49 +120,62 @@
     });
 
     // ---- view state
-    let view = { x: 0, y: 0, k: 1 }, selected = null, hoverN = null;
-    const state = { weeks: new Set([1, 2, 3, 4, 5]), related: true, mentions: true, next: false, labels: true, q: "" };
+    let VW = 1000, VH = 680;
+    const sizeSvg = () => { const r = svg.getBoundingClientRect(); if (r.width > 50 && r.height > 50) { VW = r.width; VH = r.height; svg.setAttribute("viewBox", `0 0 ${VW} ${VH}`); } };
+    sizeSvg();
+    let view = { x: 0, y: 0, k: 1 }, hoverN = null;
+    const sel = new Set(); let active = null;
+    const state = { weeks: new Set([1, 2, 3, 4, 5]), related: true, mentions: true, next: false, labels: true, isolate: false, q: "" };
     const apply = () => vp.setAttribute("transform", `translate(${view.x} ${view.y}) scale(${view.k})`);
     function fit() {
       const vis = g.nodes.filter((n) => state.weeks.has(n.week));
       if (!vis.length) return;
       const q = (a, p) => { const b = a.slice().sort((x, y) => x - y); return b[Math.min(b.length - 1, Math.max(0, Math.round(p * (b.length - 1))))]; };
       const xs = vis.map((n) => n.x), ys = vis.map((n) => n.y), x0 = q(xs, 0.02) - 40, x1 = q(xs, 0.98) + 120, y0 = q(ys, 0.02) - 50, y1 = q(ys, 0.98) + 40;
-      const k = Math.min(1000 / (x1 - x0), 680 / (y1 - y0));
-      view = { k, x: 500 - ((x0 + x1) / 2) * k, y: 340 - ((y0 + y1) / 2) * k }; apply(); refresh();
+      const k = Math.min(VW / (x1 - x0), VH / (y1 - y0));
+      view = { k, x: VW / 2 - ((x0 + x1) / 2) * k, y: VH / 2 - ((y0 + y1) / 2) * k }; apply(); refresh();
     }
-    function focusOn(n) { const k = Math.max(view.k, 1.6); view = { k, x: 500 - n.x * k, y: 340 - n.y * k }; apply(); refresh(); }
-    function nodeVisible(n) { return state.weeks.has(n.week); }
+    function focusOn(n) { const k = Math.max(view.k, 1.6); view = { k, x: VW / 2 - n.x * k, y: VH / 2 - n.y * k }; apply(); refresh(); }
+    function fitNodes(list) { if (!list.length) return fit(); const xs = list.map((n) => n.x), ys = list.map((n) => n.y), x0 = Math.min(...xs) - 70, x1 = Math.max(...xs) + 150, y0 = Math.min(...ys) - 60, y1 = Math.max(...ys) + 60; const k = Math.min(2.2, VW / (x1 - x0), VH / (y1 - y0)); view = { k, x: VW / 2 - ((x0 + x1) / 2) * k, y: VH / 2 - ((y0 + y1) / 2) * k }; apply(); refresh(); }
+    function neighborsOf(n, set) {
+      set.add(n.id);
+      links.forEach((l) => { if (l.type === "contains" || l.type === "next") { if (n.type !== "concept" && (l.s === n.id || l.t === n.id)) { set.add(l.s); set.add(l.t); } } else if (l.s === n.id || l.t === n.id) { set.add(l.s); set.add(l.t); } });
+    }
+    let isoSet = null;
+    function computeIso() { isoSet = null; if (state.isolate && sel.size) { isoSet = new Set(); sel.forEach((id) => neighborsOf(byId[id], isoSet)); } }
+    function nodeVisible(n) { return state.weeks.has(n.week) && (!isoSet || isoSet.has(n.id)); }
     function linkVisible(l) {
       if (!nodeVisible(l.a) || !nodeVisible(l.b)) return false;
       if (l.type === "related") return state.related; if (l.type === "mentions") return state.mentions; if (l.type === "next") return state.next; return true;
     }
     const matches = (n) => state.q && n.type === "concept" && n.label.toLowerCase().includes(state.q) || (state.q && n.type === "day" && ("day " + n.day + " " + n.name).toLowerCase().includes(state.q));
     function refresh() {
-      const focus = hoverN || selected, near = new Set();
-      if (focus) { near.add(focus.id); links.forEach((l) => { if (l.type === "contains" || l.type === "next") { if (focus.type !== "concept" && (l.s === focus.id || l.t === focus.id)) { near.add(l.s); near.add(l.t); } } else if (l.s === focus.id || l.t === focus.id) { near.add(l.s); near.add(l.t); } }); }
-      const showAllLabels = view.k >= 1.5 && !focus && !state.q;
+      const focusList = hoverN ? [hoverN] : [...sel].map((id) => byId[id]), near = new Set(), hasFocus = focusList.length > 0;
+      focusList.forEach((f) => neighborsOf(f, near));
+      const showAllLabels = view.k >= 1.5 && !hasFocus && !state.q;
       g.nodes.forEach((n) => {
         const vis = nodeVisible(n); n.el.style.display = vis ? "" : "none";
         n.el.setAttribute("transform", `translate(${n.x} ${n.y})`);
-        const dim = (focus && !near.has(n.id)) || (state.q && !matches(n) && !(focus && near.has(n.id)));
+        const dim = (hasFocus && !near.has(n.id)) || (state.q && !matches(n) && !(hasFocus && near.has(n.id)));
         n.el.classList.toggle("dim", !!dim);
-        n.el.classList.toggle("sel", selected === n);
+        n.el.classList.toggle("sel", sel.has(n.id));
         n.el.classList.toggle("hit", !!matches(n));
-        n.el.classList.toggle("lbl", n.type === "concept" && ((state.labels && showAllLabels) || (focus && near.has(n.id)) || selected === n || matches(n)));
+        n.el.classList.toggle("lbl", n.type === "concept" && ((state.labels && showAllLabels) || (hasFocus && near.has(n.id)) || sel.has(n.id) || matches(n)));
       });
       links.forEach((l) => {
         const vis = linkVisible(l); l.el.style.display = vis ? "" : "none"; if (!vis) return;
         l.el.setAttribute("x1", l.a.x); l.el.setAttribute("y1", l.a.y); l.el.setAttribute("x2", l.b.x); l.el.setAttribute("y2", l.b.y);
-        const on = focus && (l.s === focus.id || l.t === focus.id);
+        const on = focusList.some((f) => l.s === f.id || l.t === f.id);
         l.el.classList.toggle("on", !!on);
-        l.el.classList.toggle("dim", !!((focus && !on) || state.q));
+        l.el.classList.toggle("dim", !!((hasFocus && !on) || (!hasFocus && state.q)));
       });
     }
 
     // ---- panel
     const chip = (n) => `<button class="pchip" data-id="${n.id}" style="--wc:var(--w${n.week})">${esc(n.label)}</button>`;
     function showPanel(n) {
+      let head = "";
+      if (sel.size > 1) head = `<div class="pselhead"><h4>${sel.size} elements selected</h4><div class="pchips">${[...sel].map((id) => { const x = byId[id]; return `<span class="pselchip${x === n ? " cur" : ""}" style="--wc:var(--w${x.week})"><button data-id="${x.id}" class="pselb">${esc(x.type === "day" ? "Day " + x.day : x.label)}</button><button data-rm="${x.id}" aria-label="Remove ${esc(x.label)}" class="pselx">×</button></span>`; }).join("")}</div></div>`;
       if (!n) { panel.innerHTML = `<h3>Explore the graph</h3><p class="sub">Click a phase, day or concept. Concept definitions come from the study guides, and each links to the section where it is taught.</p><p class="sub">Tips: scroll to zoom, drag the background to pan, drag a node to rearrange. Labels for all concepts appear when you zoom in.</p><div class="gstats"><div><b>${g.nodes.filter((x) => x.type === "concept").length}</b><span>concepts</span></div><div><b>30</b><span>days</span></div><div><b>${links.filter((l) => l.type === "mentions" || l.type === "related").length}</b><span>cross links</span></div></div>`; return; }
       let h = "";
       if (n.type === "concept") {
@@ -173,17 +199,27 @@
         const w = weekInfo(n.week);
         h += `<span class="eyebrow">${n.label}</span><h3>${esc(n.name)}</h3><p>${esc(w.goal)}</p><p class="sub"><b>Ships:</b> ${esc(w.build)}</p><h4>Days</h4><div class="pchips">${daysOf(n.week).map((d) => `<button class="pchip" data-id="${d.id}" style="--wc:var(--w${d.week})">${d.day}. ${esc(d.name)}</button>`).join("")}</div>`;
       }
-      panel.innerHTML = h;
+      panel.innerHTML = head + h;
     }
-    function select(n, center) { selected = n; showPanel(n); refresh(); if (center && n) focusOn(n); }
+    // selection API: replace (default) or toggle (add), keeps dropdown checkboxes in sync
+    function setSel(n, add, center) {
+      if (!n) { sel.clear(); active = null; }
+      else if (add) { if (sel.has(n.id)) { sel.delete(n.id); active = sel.size ? byId[[...sel].pop()] : null; } else { sel.add(n.id); active = n; } }
+      else { sel.clear(); sel.add(n.id); active = n; }
+      computeIso(); showPanel(active); syncList(); refresh();
+      if (center && n && sel.has(n.id)) focusOn(n);
+      if (state.isolate && sel.size) fitNodes([...isoSet].map((id) => byId[id]).filter((x) => state.weeks.has(x.week)));
+    }
+    const select = (n, center, add) => setSel(n, add, center);
     panel.onclick = (e) => {
       const o = e.target.closest("[data-open]");
       if (o) return window.openStudy(+o.dataset.open, o.dataset.sec === undefined ? null : +o.dataset.sec);
-      const c = e.target.closest("[data-id]"); if (c) select(byId[c.dataset.id], true);
+      const rm = e.target.closest("[data-rm]"); if (rm) { const n = byId[rm.dataset.rm]; sel.delete(n.id); active = sel.size ? byId[[...sel].pop()] : null; computeIso(); showPanel(active); syncList(); refresh(); return; }
+      const c = e.target.closest("[data-id]"); if (c) { const n = byId[c.dataset.id]; if (sel.has(n.id) && sel.size > 1) { active = n; showPanel(n); refresh(); focusOn(n); } else select(n, true, e.shiftKey || e.ctrlKey || e.metaKey); }
     };
 
     // ---- pointer interaction: pan, zoom, node drag
-    const pt = (ev) => { const r = svg.getBoundingClientRect(); return { x: ((ev.clientX - r.left) / r.width) * 1000, y: ((ev.clientY - r.top) / r.height) * 680 }; };
+    const pt = (ev) => { const r = svg.getBoundingClientRect(); return { x: ((ev.clientX - r.left) / r.width) * VW, y: ((ev.clientY - r.top) / r.height) * VH }; };
     let drag = null, moved = false, raf = 0, alpha = 0;
     function reheat() { alpha = 0.35; if (!raf) raf = requestAnimationFrame(loop); }
     function loop() { tick(alpha, g.nodes); alpha *= 0.94; refresh(); raf = alpha > 0.02 ? requestAnimationFrame(loop) : 0; }
@@ -201,7 +237,7 @@
     });
     const end = (ev) => {
       if (!drag) return;
-      if (drag.node) { drag.node.fixed = false; if (!moved) select(drag.node, false); }
+      if (drag.node) { drag.node.fixed = false; if (!moved) select(drag.node, false, ev.shiftKey || ev.ctrlKey || ev.metaKey); }
       else if (!moved) select(null);
       drag = null;
     };
@@ -212,7 +248,7 @@
       view.x = p.x - (p.x - view.x) * r; view.y = p.y - (p.y - view.y) * r; view.k = k; apply(); refresh();
     }, { passive: false });
     svg.addEventListener("keydown", (ev) => { if ((ev.key === "Enter" || ev.key === " ") && ev.target.closest(".gn")) { ev.preventDefault(); select(ev.target.closest(".gn").__n, true); } });
-    const zoomBy = (f) => { const k = Math.min(5, Math.max(0.25, view.k * f)), r = k / view.k; view.x = 500 - (500 - view.x) * r; view.y = 340 - (340 - view.y) * r; view.k = k; apply(); refresh(); };
+    const zoomBy = (f) => { const k = Math.min(5, Math.max(0.25, view.k * f)), r = k / view.k; view.x = VW / 2 - (VW / 2 - view.x) * r; view.y = VH / 2 - (VH / 2 - view.y) * r; view.k = k; apply(); refresh(); };
     document.getElementById("gz-in").onclick = () => zoomBy(1.3);
     document.getElementById("gz-out").onclick = () => zoomBy(1 / 1.3);
     document.getElementById("gz-fit").onclick = fit;
@@ -220,16 +256,62 @@
     // ---- toolbar
     document.querySelectorAll(".gchip[data-w]").forEach((b) => b.onclick = () => {
       const w = +b.dataset.w; state.weeks.has(w) ? state.weeks.delete(w) : state.weeks.add(w);
-      b.classList.toggle("on", state.weeks.has(w)); b.setAttribute("aria-pressed", state.weeks.has(w)); if (selected && !state.weeks.has(selected.week)) select(null); refresh();
+      b.classList.toggle("on", state.weeks.has(w)); b.setAttribute("aria-pressed", state.weeks.has(w)); if (!state.weeks.has(w)) { [...sel].forEach((id) => { if (byId[id].week === w) sel.delete(id); }); active = sel.size ? byId[[...sel].pop()] : null; syncList(); showPanel(active); } computeIso(); refresh();
     });
     document.querySelectorAll(".gchip[data-l]").forEach((b) => b.onclick = () => {
-      const k = b.dataset.l; state[k] = !state[k]; b.classList.toggle("on", state[k]); b.setAttribute("aria-pressed", state[k]); refresh();
+      const k = b.dataset.l; state[k] = !state[k]; b.classList.toggle("on", state[k]); b.setAttribute("aria-pressed", state[k]); computeIso(); refresh(); if (k === "isolate") { if (state.isolate && sel.size) fitNodes([...isoSet].map((id) => byId[id]).filter((x) => state.weeks.has(x.week))); else fit(); }
     });
-    const q = document.getElementById("gq");
-    q.oninput = () => { state.q = q.value.trim().toLowerCase(); refresh(); };
-    q.onkeydown = (ev) => { if (ev.key === "Enter") { const m = g.nodes.find((n) => matches(n) && nodeVisible(n)); if (m) select(m, true); } };
+    // ---- searchable checkbox dropdown
+    const q = document.getElementById("gq"), drop = document.getElementById("gdrop"), list = document.getElementById("glist"), info = document.getElementById("gdinfo"), count = document.getElementById("gcount");
+    const items = g.nodes.slice().sort((x, y) => ({ week: 0, day: 1, concept: 2 }[x.type] - { week: 0, day: 1, concept: 2 }[y.type]) || (x.type === "day" ? x.day - y.day : x.type === "week" ? x.week - y.week : x.label.localeCompare(y.label)));
+    const nm = (n) => (n.type === "day" ? "Day " + n.day + ": " + n.name : n.type === "week" ? n.label + ": " + n.name : n.label);
+    let shown = [];
+    function renderList() {
+      const t = state.q; shown = items.filter((n) => !t || nm(n).toLowerCase().includes(t));
+      const groups = [["week", "Phases"], ["day", "Days"], ["concept", "Concepts"]];
+      list.innerHTML = groups.map(([ty, title]) => { const rows = shown.filter((n) => n.type === ty); if (!rows.length) return ""; return `<div class="ggroup" role="presentation">${title} <span class="m">${rows.length}</span></div>` + rows.map((n) => `<label class="grow" role="option" aria-selected="${sel.has(n.id)}"><input type="checkbox" data-id="${n.id}" ${sel.has(n.id) ? "checked" : ""}><i class="gdot" style="--wc:var(--w${n.week})"></i><span class="gtxt">${esc(nm(n))}</span><span class="gmeta">${n.type === "concept" ? "Day " + n.day : ""}</span></label>`).join(""); }).join("") || `<p class="sub" style="padding:10px 12px">No elements match.</p>`;
+      info.textContent = shown.length + " of " + items.length + " shown";
+    }
+    function syncList() { count.textContent = sel.size; list.querySelectorAll("input[type=checkbox]").forEach((c) => { const on = sel.has(c.dataset.id); c.checked = on; c.closest(".grow").setAttribute("aria-selected", on); }); }
+    const openDrop = () => { if (!drop.hidden) return; drop.hidden = false; q.setAttribute("aria-expanded", "true"); document.getElementById("gsel").setAttribute("aria-expanded", "true"); };
+    const closeDrop = () => { drop.hidden = true; q.setAttribute("aria-expanded", "false"); document.getElementById("gsel").setAttribute("aria-expanded", "false"); };
+    renderList(); syncList();
+    q.onfocus = openDrop; q.onclick = openDrop;
+    q.oninput = () => { state.q = q.value.trim().toLowerCase(); openDrop(); renderList(); refresh(); };
+    q.onkeydown = (ev) => {
+      if (ev.key === "Enter") { ev.preventDefault(); const m = shown[0]; if (m) { setSel(m, true, true); } }
+      else if (ev.key === "Escape") { if (!drop.hidden) closeDrop(); else if (state.q) { q.value = ""; state.q = ""; renderList(); refresh(); } }
+      else if (ev.key === "ArrowDown") { const f = list.querySelector("input"); if (f) { ev.preventDefault(); f.focus(); } }
+    };
+    document.getElementById("gsel").onclick = () => (drop.hidden ? (openDrop(), q.focus()) : closeDrop());
+    list.onchange = (ev) => {
+      const c = ev.target.closest("input[type=checkbox]"); if (!c) return; const n = byId[c.dataset.id];
+      if (c.checked) { sel.add(n.id); active = n; } else { sel.delete(n.id); active = sel.size ? byId[[...sel].pop()] : null; }
+      computeIso(); showPanel(active); syncList(); refresh();
+      if (sel.size === 1 && c.checked) focusOn(n); else if (sel.size > 1) fitNodes([...sel].map((id) => byId[id]));
+    };
+    document.getElementById("gall").onclick = () => { shown.forEach((n) => sel.add(n.id)); active = shown.length ? shown[shown.length - 1] : active; computeIso(); showPanel(active); syncList(); refresh(); if (sel.size) fitNodes([...sel].map((id) => byId[id])); };
+    document.getElementById("gnone").onclick = () => { setSel(null); };
+    document.getElementById("gdone").onclick = closeDrop;
+    const outside = (ev) => { if (!document.getElementById("gcombo")) return document.removeEventListener("pointerdown", outside); if (!ev.target.closest("#gcombo")) closeDrop(); };
+    document.addEventListener("pointerdown", outside);
+
+    // ---- full screen (CSS overlay, works inside sandboxed frames) and reset
+    const app = document.getElementById("gapp"), fullBtn = document.getElementById("gfull");
+    function setFull(on) { app.classList.toggle("full", on); document.body.classList.toggle("gnoscroll", on); fullBtn.textContent = on ? "Exit full screen" : "Open full screen"; fullBtn.setAttribute("aria-pressed", on); requestAnimationFrame(() => { sizeSvg(); fit(); }); }
+    fullBtn.onclick = () => setFull(!app.classList.contains("full"));
+    const escKey = (ev) => { if (!document.getElementById("gapp")) { document.removeEventListener("keydown", escKey); document.body.classList.remove("gnoscroll"); return; } if (ev.key === "Escape" && app.classList.contains("full") && drop.hidden) setFull(false); };
+    document.addEventListener("keydown", escKey);
+    const onResize = () => { if (!document.getElementById("gsvg")) return window.removeEventListener("resize", onResize); sizeSvg(); refresh(); };
+    window.addEventListener("resize", onResize);
+    document.getElementById("greset").onclick = () => {
+      sel.clear(); active = null; state.q = ""; q.value = ""; state.isolate = false; state.related = true; state.mentions = true; state.next = false; state.labels = true; state.weeks = new Set([1, 2, 3, 4, 5]);
+      document.querySelectorAll(".gchip[data-w]").forEach((b) => { b.classList.add("on"); b.setAttribute("aria-pressed", "true"); });
+      document.querySelectorAll(".gchip[data-l]").forEach((b) => { const on = ["related", "mentions", "labels"].includes(b.dataset.l); b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+      computeIso(); renderList(); syncList(); showPanel(null); closeDrop(); fit();
+    };
 
     showPanel(null); fit();
-    window.__graph = { select: (id) => select(byId[id], true), count: g.nodes.length };
+    window.__graph = { select: (id) => setSel(byId[id], false, true), add: (id) => setSel(byId[id], true, true), count: g.nodes.length, selSize: () => sel.size };
   }
 })();

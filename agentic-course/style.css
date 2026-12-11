@@ -244,3 +244,36 @@ svg text.gt-c { font: 500 11px var(--body); fill: var(--ink); opacity: 0; pointe
 
 .ghero h1 { font-size: clamp(24px, 3vw, 32px) !important; max-width: none !important; }
 .ghero p.lead { font-size: 15.5px !important; }
+
+/* Graph toolbar: combo, dropdown, full screen */
+.grow1 { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
+.gcombo { position: relative; display: flex; gap: 8px; flex: 1 1 420px; max-width: 620px; }
+.gcombo .gsearch { flex: 1; }
+.gcombo .gsearch input { max-width: none; }
+.gbtn { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 9px 14px; font-weight: 500; white-space: nowrap; }
+.gbtn:hover { background: var(--surface2); }
+.gdrop { position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 30; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 36px rgba(0,0,0,.18); overflow: hidden; }
+.gdrophead { display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--surface2); flex-wrap: wrap; }
+.glink { border: 0; background: none; color: var(--accent); font-size: 13px; font-weight: 600; padding: 2px 6px; }
+.glink:hover { text-decoration: underline; }
+.gdroplist { max-height: min(380px, 50vh); overflow-y: auto; }
+.ggroup { position: sticky; top: 0; background: var(--surface2); font: 600 11px var(--mono); text-transform: uppercase; letter-spacing: .07em; color: var(--muted); padding: 5px 12px; }
+.grow { display: grid; grid-template-columns: 20px 10px 1fr auto; gap: 8px; align-items: center; padding: 6px 12px; cursor: pointer; font-size: 14px; }
+.grow:hover, .grow:focus-within { background: var(--surface2); }
+.grow input { width: 16px; height: 16px; accent-color: var(--accent); margin: 0; }
+.gdot { width: 10px; height: 10px; border-radius: 50%; background: var(--wc); }
+.gmeta { font: 500 11px var(--mono); color: var(--muted); }
+.pselhead { display: grid; gap: 6px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.pselchip { display: inline-flex; border: 1.5px solid var(--wc); border-radius: 99px; overflow: hidden; }
+.pselchip.cur { background: color-mix(in srgb, var(--wc) 18%, transparent); }
+.pselb, .pselx { border: 0; background: none; font-size: 13px; padding: 2px 8px; }
+.pselx { padding: 2px 7px 2px 3px; color: var(--muted); font-weight: 700; }
+.pselb:hover, .pselx:hover { background: var(--surface2); }
+.gnoscroll { overflow: hidden; }
+.gapp.full { position: fixed; inset: 0; z-index: 100; background: var(--bg); padding: 12px 16px 14px; display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
+.gapp.full .gtools { margin-bottom: 0; }
+.gapp.full .gwrap { flex: 1; min-height: 0; align-items: stretch; }
+.gapp.full .gstage { height: 100%; }
+.gapp.full #gsvg { height: 100%; max-height: none; }
+.gapp.full .gpanel { position: static; max-height: 100%; height: 100%; }
+@media (max-width: 1000px) { .gapp.full .gwrap { grid-template-rows: minmax(0, 1fr) 38%; } }
