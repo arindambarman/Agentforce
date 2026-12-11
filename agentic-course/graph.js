@@ -299,7 +299,7 @@
     function rowHTML(l, n) {
       const o = other(l, n);
       const src = l.evd != null ? `<button class="rsrc" data-open="${l.evd}" data-sec="${l.evs}">Read in Day ${l.evd}: ${esc(secTitle(l.evd, l.evs))}</button>` : "";
-      return `<div class="rrow" data-lk="${l._i}"><div class="rhead"><button class="pchip" data-id="${o.id}" style="--wc:${col(o)}">${esc(o.type === "topic" ? "Day " + o.day + ": " + o.label : o.label)}</button><span class="rrel gk-${l.type}">${REL[l.type]}</span></div><p class="rwhy">${esc(why(l, n, o))}</p>${l.ev ? `<blockquote class="rev">${esc(l.ev)}</blockquote>` : ""}${src}</div>`;
+      return `<div class="rrow" data-lk="${l._i}"><div class="rhead"><button class="pchip" data-id="${o.id}" style="--wc:${col(o)}">${esc(o.type === "topic" ? "Day " + o.day + ": " + o.label : o.label)}</button><span class="rrel gk-${l.type}">${REL[l.type]}</span></div><p class="rwhy">${esc(why(l, n, o))}</p>${(o.type === "concept" ? (o.defs[0] || {}).def : o.sum) ? `<p class="edef"><b>${esc(o.label)}:</b> ${esc(((o.type === "concept" ? o.defs[0].def : o.sum)).slice(0, 150))}</p>` : ""}${l.ev ? `<blockquote class="rev">${esc(l.ev)}</blockquote>` : ""}${src}</div>`;
     }
     function topicsDetail(n) {
       const L = adj[n.id]; let h = "";
@@ -307,8 +307,9 @@
         h += `<span class="eyebrow">Concept · ${esc(groupName(grp(n)))}</span><h3>${esc(n.label)}</h3>`;
         n.defs.forEach((d) => { h += `<div class="pdef"><span class="m">Day ${d.day} · ${esc(hubName(d.day))}</span><p>${esc(d.def)}</p><button class="btn primary pbtn" data-open="${d.day}" data-sec="${d.sec}">Open in study guide: ${esc(secTitle(d.day, d.sec))}</button></div>`; });
       } else {
-        h += `<span class="eyebrow">Day ${n.day} · ${esc(groupName(grp(n)))}</span><h3>${esc(n.name)}</h3><p>${esc(n.sum || "")}</p><div class="pbtns"><button class="btn primary pbtn" data-open="${n.day}">Study guide</button><a class="btn" href="#day-${n.day}">Overview</a><a class="btn" href="#day-${n.day}-practice">Quiz</a></div>`;
+        h += `<span class="eyebrow">Day ${n.day} · ${esc(groupName(grp(n)))}</span><h3>${esc(n.name)}</h3><p>${esc(n.sum || "")}</p><div class="pbtns"><button class="btn primary pbtn" data-open="${n.day}">Study guide</button><a class="btn" href="#el-${n.id}">Element page</a><a class="btn" href="#day-${n.day}">Overview</a><a class="btn" href="#day-${n.day}-practice">Quiz</a></div>`;
       }
+      if (n.type === "concept") h += `<div class="pbtns"><a class="btn" href="#el-${n.id}">Open element page: mind map and all relationships</a></div>`;
       const counts = {}; L.forEach((l) => (counts[l.type] = (counts[l.type] || 0) + 1));
       const order = ["defines", "discussed", "refs", "related", "shares", "cooccur"].filter((t) => counts[t]);
       h += `<h4>How it connects · ${L.length} link${L.length === 1 ? "" : "s"}</h4><p class="sub" style="font-size:13px">Highlighted in the chart. Hover a row to find its link, or filter by type.</p><div class="pchips"><button class="rsum${typeFocus ? "" : " on"}" data-tf="">All ${L.length}</button>${order.map((t) => `<button class="rsum${typeFocus === t ? " on" : ""}" data-tf="${t}">${REL_CHIP[t]} ${counts[t]}</button>`).join("")}</div>`;
@@ -468,6 +469,7 @@
     };
 
     showPanel(null); fit();
+    if (window.__focusNode && byId[window.__focusNode]) { const fid = window.__focusNode; window.__focusNode = null; setTimeout(() => alive() && setSel(byId[fid], false, true), 700); }
     window.__graph = { mode, select: (id) => setSel(byId[id], false, true), add: (id) => setSel(byId[id], true, true), count: g.nodes.length, selSize: () => sel.size };
   }
 })();

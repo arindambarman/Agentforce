@@ -316,3 +316,30 @@ svg text.gt-topic { font: 600 12px var(--display); fill: var(--ink); pointer-eve
 .pair { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); overflow: hidden; }
 .ptitle { padding: 8px 12px; background: var(--surface2); font-size: 14px; }
 .pair > .rwhy, .pair > .pchips { padding: 8px 12px; }
+
+/* Element pages */
+.erow { border-top: 1px solid var(--line); padding: 10px 12px; display: grid; gap: 6px; }
+.edef { font-size: 13.5px; color: var(--muted) !important; margin: 0; }
+.edef b { color: var(--ink); }
+.eus { margin: 0; padding-left: 18px; display: grid; gap: 8px; }
+.esec { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+.edefcard { margin-bottom: 10px; display: grid; gap: 6px; }
+.edefcard .lead { font-size: 1.12rem; }
+a.pchip { text-decoration: none; }
+.search { width: 100%; max-width: 520px; height: 42px; padding: 0 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; margin: 6px 0 10px; }
+.egrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
+.ecard { display: grid; gap: 4px; align-content: start; padding: 10px 12px; border: 1px solid var(--line); border-left: 4px solid var(--wc); border-radius: 10px; background: var(--surface); color: var(--ink); text-decoration: none; }
+.ecard:hover { background: color-mix(in srgb, var(--wc) 8%, var(--surface)); }
+.ecard span { font-size: 13px; color: var(--muted); }
+.ecard i { font: 600 11px var(--mono); color: var(--wc); font-style: normal; }
+.ethm > h2 { border-left: 6px solid var(--wc); padding-left: 10px; }
+.emm { width: 100%; height: auto; display: block; }
+.emm .ln { fill: none; stroke: var(--line-strong, #9aa7b2); }
+.emm .ml { font: 600 12px var(--sans, inherit); fill: var(--ink); pointer-events: none; }
+.emm .mm-more { font-weight: 500; fill: var(--muted); }
+.emm .mb { stroke-width: 1.5; fill: var(--surface); }
+.emm a:hover .mb { stroke-width: 3; }
+.emm .mb0 { stroke: var(--k1); } .emm .mb1 { stroke: var(--k3); } .emm .mb2 { stroke: var(--k5); } .emm .mb3 { stroke: var(--k7); } .emm .mb4 { stroke: var(--k9); } .emm .mb5 { stroke: var(--k11); }
+.emm .mbb { fill: color-mix(in srgb, var(--surface) 80%, currentColor); stroke-width: 2.5; }
+.emm .mc { fill: var(--accent-ink, #fff); font-size: 13px; }
+.emm .ac { fill: var(--accent); }
