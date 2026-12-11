@@ -56,13 +56,13 @@
       <div class="eyebrow">Advanced course · 30 days · 2 hours a day</div>
       <h1>Go from building agents to engineering them.</h1>
       <p class="lead">For practitioners who already ship LLM features. Thirty daily labs take you from the raw agent loop to multi-agent systems, evaluation, security and six domain use cases, ending with a defended capstone.</p>
-      <div class="cta"><a class="btn primary" href="#day-${next}">${done.size ? "Continue with day " + next : "Start day 1"}</a><a class="btn" href="#roadmap">See the roadmap</a><a class="btn" href="#mindmap">Open the mind map</a></div>
+      <div class="cta"><a class="btn primary" href="#day-${next}">${done.size ? "Continue with day " + next : "Start day 1"}</a><a class="btn" href="#roadmap">See the roadmap</a><a class="btn" href="#day-1-study">Read the day 1 study guide</a></div>
     </div>
     <div class="stats">
       <div class="stat"><b>30</b><span>daily labs with deliverables</span></div>
       <div class="stat"><b>5</b><span>phases, one build each</span></div>
       <div class="stat"><b>8</b><span>use case playbooks</span></div>
-      <div class="stat"><b>60</b><span>hours of hands-on work</span></div>
+      <div class="stat"><b>30</b><span>study guides with diagrams, code and quizzes</span></div>
     </div>
     <section class="blk"><h2>Your learning arc</h2><p class="sub">Each phase ends with something you ship. Skills compound: the week 3 harness hardens the week 2 system, which extends the week 1 loop.</p>
       <div class="grid">${C.weeks.map((w) => {
