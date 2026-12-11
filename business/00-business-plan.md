@@ -37,7 +37,7 @@ A firm qualifies as ICP if it meets all "must" criteria:
 |---|---|---|
 | Firm type | Must | US SEC- or state-registered investment adviser (RIA), or hybrid RIA; independent, not wirehouse |
 | Size | Must | 5 to 40 client-facing advisors, roughly $500M to $5B AUM (ESTIMATE band) |
-| CRM | Must | Already on Salesforce with Financial Services Cloud (or a wealth-specific Salesforce ISV app such as Wealthbox-style products are NOT ICP; only Salesforce) |
+| CRM | Must | Already on Salesforce, ideally Financial Services Cloud (firms on other CRMs are out of scope for v1) |
 | Data | Should | Holdings reachable in Salesforce (FSC financial accounts/holdings, or synced from a custodian/portfolio tool) |
 | Meeting cadence | Should | Formal client reviews at least semi-annually, ideally quarterly, for most households |
 | Compliance posture | Should | A named CCO who reviews or archives AI tool use and communications |
@@ -117,6 +117,9 @@ Owns the AI policy, books-and-records, and vendor due diligence. Wants: data min
 ---
 
 ## 5. Business model and pricing
+
+> **Reconciliation note (read first).** The tier prices below ($150 / $250 per advisor per month) were drafted before the market research was finished. `01-market-research.md` found comparable meeting-prep tools at roughly $50 to $220 per advisor per month (Jump about $100, Zocks $80 to $220, mostly third-party and UNVERIFIED) and estimated $30 to $80 for this product. Treat the plan's prices as an upper test point, not a decision. First validate at $60 to $150 in discovery, and let `financial-model.xlsx` carry the working assumption.
+
 
 All prices are ESTIMATE hypotheses for testing with design partners, not market-validated.
 
