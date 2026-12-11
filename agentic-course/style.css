@@ -180,3 +180,67 @@ svg .s12 { font-size: 12.5px; }
 .gl span { color: var(--muted); font-size: 14.5px; }
 .gl a { font: 600 12px var(--mono); }
 @media (max-width: 700px) { .gl { grid-template-columns: 1fr; gap: 2px; } }
+/* Knowledge graph */
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.gtools { display: grid; gap: 10px; margin-bottom: 14px; }
+.gsearch input { width: 100%; max-width: 460px; font: inherit; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); }
+.gchips { display: flex; flex-wrap: wrap; gap: 6px; }
+.gchip { border: 1.5px solid var(--wc, var(--line)); background: transparent; color: var(--muted); border-radius: 99px; padding: 4px 12px; font-size: 13px; }
+.gchip.on { background: var(--wc, var(--accent)); color: var(--surface); border-color: var(--wc, var(--accent)); font-weight: 600; }
+.gchip:not([style]).on { color: var(--accent-ink); }
+.gwrap { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 14px; align-items: start; }
+.gstage { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); }
+#gsvg { width: 100%; height: 680px; max-height: 76vh; display: block; touch-action: none; cursor: grab; background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--accent) 5%, var(--surface)), var(--surface)); }
+#gsvg:active { cursor: grabbing; }
+.gzoom { position: absolute; right: 12px; top: 12px; display: grid; gap: 6px; }
+.gzoom button { width: 36px; height: 34px; border: 1px solid var(--line); background: var(--surface); border-radius: 8px; font-weight: 700; }
+.glegend { position: absolute; left: 12px; bottom: 10px; display: flex; flex-wrap: wrap; gap: 12px; font: 500 12px var(--mono); color: var(--muted); background: color-mix(in srgb, var(--surface) 88%, transparent); padding: 5px 10px; border-radius: 8px; }
+.glegend i { display: inline-block; vertical-align: middle; margin-right: 5px; }
+.glegend .lw { width: 14px; height: 14px; border-radius: 50%; background: var(--w2); }
+.glegend .ld { width: 12px; height: 12px; border-radius: 50%; border: 2.5px solid var(--w2); }
+.glegend .lc { width: 8px; height: 8px; border-radius: 50%; background: color-mix(in srgb, var(--w2) 55%, var(--surface)); border: 1px solid var(--w2); }
+.glegend .lm { width: 18px; border-top: 2px dashed var(--accent); }
+.gpanel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; box-shadow: var(--shadow); display: grid; gap: 10px; max-height: 76vh; overflow-y: auto; position: sticky; top: 16px; }
+.gpanel h3 { font-size: 20px; } .gpanel h4 { font: 600 12px var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-top: 6px; }
+.gpanel p { font-size: 14.5px; color: var(--muted); }
+.pdef { border-left: 4px solid var(--accent); padding-left: 12px; display: grid; gap: 6px; }
+.pdef p { color: var(--ink); }
+.pdef .m { font: 600 12px var(--mono); color: var(--muted); }
+.pbtn { text-align: left; font-size: 13.5px; padding: 8px 12px; }
+.pbtns { display: flex; flex-wrap: wrap; gap: 6px; } .pbtns .btn { padding: 7px 12px; font-size: 13.5px; }
+.plist { display: grid; gap: 4px; }
+.plink { text-align: left; border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 6px 10px; font-size: 13.5px; }
+.plink:hover, .pchip:hover { background: var(--surface2); }
+.pchips { display: flex; flex-wrap: wrap; gap: 5px; }
+.pchip { border: 1.5px solid var(--wc); color: var(--ink); background: transparent; border-radius: 99px; padding: 2px 10px; font-size: 13px; }
+.gstats { display: flex; gap: 12px; } .gstats div { flex: 1; background: var(--surface2); border-radius: 10px; padding: 10px; }
+.gstats b { display: block; font: 700 24px var(--display); } .gstats span { font-size: 12px; color: var(--muted); }
+/* svg elements */
+.gl { stroke: var(--muted); stroke-opacity: .28; stroke-width: 1; }
+.gl-contains { stroke-opacity: .5; stroke-width: 2; }
+.gl-next { stroke-dasharray: 2 4; stroke-opacity: .5; }
+.gl-mentions { stroke: var(--accent); stroke-dasharray: 4 3; stroke-opacity: .5; }
+.gl-related { stroke-opacity: .45; }
+.gl.on { stroke-opacity: .95; stroke-width: 2; stroke: var(--ink); }
+.gl-mentions.on { stroke: var(--accent); }
+.gl.dim { stroke-opacity: .05; }
+.gn { cursor: pointer; }
+.gn.dim { opacity: .14; }
+.gn:focus-visible circle { stroke: var(--ink); stroke-width: 3; }
+.gn-week circle { fill: var(--wcol); stroke: var(--surface); stroke-width: 3; }
+.gn-day circle { fill: var(--surface); stroke: var(--wcol); stroke-width: 2.5; }
+.gn-concept circle { fill: color-mix(in srgb, var(--wcol) 55%, var(--surface)); stroke: var(--wcol); stroke-width: 1; }
+.gw1 { --wcol: var(--w1); } .gw2 { --wcol: var(--w2); } .gw3 { --wcol: var(--w3); } .gw4 { --wcol: var(--w4); } .gw5 { --wcol: var(--w5); }
+.gn.sel circle { stroke: var(--ink); stroke-width: 3.5; }
+.gn.hit circle { stroke: var(--ink); stroke-width: 3; fill: var(--accent); }
+svg text.gt-day { font: 700 10.5px var(--mono); fill: var(--wcol); pointer-events: none; }
+svg text.gt-week { font: 700 12px var(--display); fill: var(--ink); pointer-events: none; }
+svg text.gt-weekin { font: 700 11px var(--mono); fill: var(--surface); pointer-events: none; }
+svg text.gt-c { font: 500 11px var(--body); fill: var(--ink); opacity: 0; pointer-events: none; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
+.gn.lbl text.gt-c { opacity: 1; }
+@media (max-width: 1000px) { .gwrap { grid-template-columns: 1fr; } .gpanel { position: static; max-height: none; } #gsvg { height: 520px; } }
+.study .sec.flash { animation: flash 2.2s ease-out; border-radius: 10px; }
+@keyframes flash { 0% { background: color-mix(in srgb, var(--accent) 22%, transparent); box-shadow: 0 0 0 10px color-mix(in srgb, var(--accent) 22%, transparent); } 100% { background: transparent; box-shadow: 0 0 0 10px transparent; } }
+
+.ghero h1 { font-size: clamp(24px, 3vw, 32px) !important; max-width: none !important; }
+.ghero p.lead { font-size: 15.5px !important; }

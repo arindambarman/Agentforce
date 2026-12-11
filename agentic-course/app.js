@@ -17,7 +17,7 @@
 
   function renderRail(route) {
     const pct = Math.round((done.size / total) * 100);
-    const links = [["home", "Overview"], ["roadmap", "30-day roadmap"], ["diagrams", "Diagrams"], ["mindmap", "Mind map"], ["usecases", "Use case playbooks"], ["glossary", "Glossary"], ["capstone", "Capstone"], ["assess", "Assessment"], ["reading", "Reading list"]];
+    const links = [["home", "Overview"], ["roadmap", "30-day roadmap"], ["diagrams", "Diagrams"], ["mindmap", "Mind map"], ["usecases", "Use case playbooks"], ["graph", "Knowledge graph"], ["glossary", "Glossary"], ["capstone", "Capstone"], ["assess", "Assessment"], ["reading", "Reading list"]];
     const chips = C.days.map((d, i) => {
       const n = i + 1, w = weekOf(n);
       return `<a class="chip ${done.has(n) ? "done" : ""}" style="--wc:${wc(w)}" href="#day-${n}" title="Day ${n}: ${esc(d.t)}" ${dayOf(route) === n ? 'aria-current="page"' : ""}>${n}</a>`;
@@ -118,6 +118,7 @@
         if (routeName() !== "day-" + n + "-" + part) return;
         if (part === "study") {
           body.innerHTML = renderStudy(data) + studyNav(n);
+          if (window.__pendingSec != null) { const t = document.getElementById("sec-" + window.__pendingSec); window.__pendingSec = null; if (t) { t.scrollIntoView(); t.classList.add("flash"); setTimeout(() => t.classList.remove("flash"), 2200); } }
           body.querySelectorAll(".tocb").forEach((b) => b.onclick = () => document.getElementById("sec-" + b.dataset.sec).scrollIntoView({ behavior: "smooth" }));
           body.querySelectorAll(".copy").forEach((b) => b.onclick = () => { try { navigator.clipboard.writeText(data.code[+b.dataset.code].code).then(() => { b.textContent = "Copied"; }, () => { b.textContent = "Select text"; }); } catch (e) { b.textContent = "Select text"; } });
         } else {
@@ -224,7 +225,7 @@
     let html;
     const m = /^day-(\d+)(?:-(study|practice))?$/.exec(r);
     if (m) html = m[2] ? study(+m[1], m[2]) : day(+m[1]);
-    else html = ({ home, roadmap, diagrams, mindmap, usecases, capstone, assess, reading, glossary }[r] || home)();
+    else html = ({ home, roadmap, diagrams, mindmap, usecases, capstone, assess, reading, glossary, graph: renderGraphPage }[r] || home)();
     main.innerHTML = html;
     renderRail(r);
     const mark = document.getElementById("mark");
@@ -233,6 +234,7 @@
       done.has(n) ? done.delete(n) : done.add(n);
       save(); render();
     };
+    if (r === "graph") initGraph();
     window.scrollTo(0, 0);
   }
   window.addEventListener("hashchange", render);
