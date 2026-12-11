@@ -72,7 +72,21 @@ def check(fn):
         if not p.get('story'):e.append(f"path {p['id']} story")
     for i in ns:
         if i not in onp:w.append(f'{i} on no path')
+    fl=d.get('failures')
+    if STRICT_FAIL or fl is not None:
+        if not fl or not 4<=len(fl)<=6:e.append(f'failures count {0 if not fl else len(fl)} (4-6)')
+        else:
+            pids={p['id'] for p in d['paths']}
+            for f in fl:
+                for k in('id','name','story','at','caught_by','without','lesson'):
+                    if not f.get(k):e.append(f"failure {f.get('id')} empty {k}")
+                if f.get('at') not in ns:e.append(f"failure {f.get('id')} bad at")
+                cb=f.get('caught_by') or []
+                if not 1<=len(cb)<=3 or any(c not in ns for c in cb):e.append(f"failure {f.get('id')} bad caught_by")
+                if f.get('at') in cb:e.append(f"failure {f.get('id')} at in caught_by")
+                if f.get('path') is not None and f['path'] not in pids:e.append(f"failure {f.get('id')} bad path")
     return e,w
+STRICT_FAIL='--strict' in sys.argv
 bad=0
 for fn in sorted(glob.glob('solutions/uc-*.json')):
     try:e,w=check(fn)

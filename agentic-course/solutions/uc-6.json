@@ -124,7 +124,7 @@
    "outputs": [
     "Ticket events"
    ],
-   "risk": "Floods and malformed payloads arrive in bursts; the queue absorbs them and the claim step rejects bad ones.",
+   "risk": "Floods and malformed payloads arrive in bursts; per-source rate limits and the queue absorb them, and malformed events end in the dead-letter queue instead of the handler.",
    "days": [
     28
    ],
@@ -206,11 +206,12 @@
    "id": "n8",
    "type": "agent",
    "label": "Voice turn agent",
-   "does": "Uses a small fast model with a short prompt to understand the request, pick a tool or reply, and stream the answer sentence by sentence.",
+   "does": "Uses a small fast model with a short prompt to understand the request, pick a tool or reply, phrase lookup results and stream the answer sentence by sentence; a request for a person goes straight to staff.",
    "why": "The conversational layer must be quick, so hard reasoning is kept out of the live turn.",
    "inputs": [
     "Final transcript",
-    "Caller context"
+    "Caller context",
+    "Tool result"
    ],
    "outputs": [
     "Reply text",
@@ -229,7 +230,7 @@
    "id": "n5",
    "type": "data",
    "label": "Event queue",
-   "does": "Holds ticket events durably, delivers each at least once and retries failures with backoff.",
+   "does": "Holds ticket events durably, delivers each at least once, retries failures with backoff and moves poison events that keep failing to a dead-letter queue with an alert.",
    "why": "The queue absorbs spikes and lets a failed handler retry without losing the event.",
    "inputs": [
     "Ticket events"
@@ -237,7 +238,7 @@
    "outputs": [
     "Delivered event"
    ],
-   "risk": "Redelivery after timeouts means duplicates are normal; the next claim step makes them harmless.",
+   "risk": "Redelivery after timeouts means duplicates are normal, and one bad event must not block the queue behind it; the next claim step makes duplicates harmless and the dead-letter queue isolates poison events.",
    "days": [
     28
    ],
@@ -271,7 +272,7 @@
    "id": "n6",
    "type": "guardrail",
    "label": "Idempotent claim",
-   "does": "Builds a key from ticket id and version, claims it in a durable store with a uniqueness guarantee, and skips or returns the stored result if it exists.",
+   "does": "Builds a key from ticket id and version, claims it in a durable store with a uniqueness guarantee and an expiring lease, and skips or returns the stored result if it exists.",
    "why": "Retries and duplicate deliveries must not repeat side effects such as extra drafts.",
    "inputs": [
     "Event",
@@ -281,7 +282,7 @@
     "Claimed event",
     "Skip record"
    ],
-   "risk": "A claim made after the work starts lets duplicates through; claim first and write results under the same key.",
+   "risk": "A claim made after the work starts lets duplicates through, and a claim with no lease strands an event after a crash; claim first, write results under the same key and let the lease expire.",
    "days": [
     28
    ],
@@ -317,17 +318,17 @@
    "id": "n12",
    "type": "guardrail",
    "label": "Action allowlist",
-   "does": "Checks every proposed action against a tiered list: lookup, label and draft run automatically, sending and refunding need confirmation or approval, deleting is not offered.",
+   "does": "Checks every proposed action against a tiered list: lookup, label and draft run automatically, caller-side irreversible steps need spoken confirmation, sending and refunding go to staff approval, deleting is not offered.",
    "why": "Least privilege and reversibility tiers hold regardless of what the model says.",
    "inputs": [
     "Proposed action"
    ],
    "outputs": [
     "Allow",
-    "Confirm",
+    "Confirm or approve",
     "Deny"
    ],
-   "risk": "A missing tier lets the agent act past its remit; unknown actions default to deny and are logged.",
+   "risk": "A missing tier lets the agent act past its remit; the check lives in code outside the prompt, and unknown actions default to deny and are logged.",
    "days": [
     28,
     20,
@@ -387,7 +388,7 @@
    "id": "n13",
    "type": "human",
    "label": "Spoken confirmation",
-   "does": "Reads back the value or action, such as a rescheduled visit, and waits for an explicit yes before the allowlist releases it.",
+   "does": "Reads back the critical value or irreversible step, such as a captured callback number or address, and waits for an explicit yes before the agent acts on it; a no or repeated misunderstanding becomes a handoff request.",
    "why": "Voice has no screen, so irreversible actions need an audible check.",
    "inputs": [
     "Proposed action"
@@ -409,7 +410,7 @@
    "id": "n14",
    "type": "tool",
    "label": "Streaming text-to-speech",
-   "does": "Starts synthesis on the first sentence of the reply while the rest is still generating, and reports played position for barge-in.",
+   "does": "Starts synthesis on the first sentence of the reply, including any filler phrase, while the rest is still generating, and reports played position for barge-in.",
    "why": "Overlapping generation and playback is the biggest lever on perceived latency.",
    "inputs": [
     "Reply text"
@@ -625,7 +626,7 @@
   {
    "s": "n10",
    "t": "n14",
-   "label": "record text",
+   "label": "record facts",
    "kind": "data"
   },
   {
@@ -747,6 +748,42 @@
    "t": "n20",
    "label": "stage timings",
    "kind": "eval"
+  },
+  {
+   "s": "n3",
+   "t": "n8",
+   "label": "final transcript",
+   "kind": "data"
+  },
+  {
+   "s": "n21",
+   "t": "n14",
+   "label": "filler phrase",
+   "kind": "flow"
+  },
+  {
+   "s": "n8",
+   "t": "n14",
+   "label": "reply text",
+   "kind": "data"
+  },
+  {
+   "s": "n10",
+   "t": "n8",
+   "label": "tool result",
+   "kind": "feedback"
+  },
+  {
+   "s": "n8",
+   "t": "n18",
+   "label": "caller asks for person",
+   "kind": "flow"
+  },
+  {
+   "s": "n9",
+   "t": "n18",
+   "label": "urgent or needs human",
+   "kind": "flow"
   }
  ],
  "paths": [
@@ -774,7 +811,7 @@
    "id": "p2",
    "name": "Declined confirmation handoff",
    "kind": "exception",
-   "story": "Recognition is unsure or the caller rejects the read-back. The action is not taken, and the call goes to staff with its transcript.",
+   "story": "The agent proposes a step that needs read-back, such as a critical value heard with low confidence. The caller declines or keeps correcting, so nothing is done and the call goes to staff with its transcript.",
    "steps": [
     "uc",
     "obj",
@@ -812,7 +849,7 @@
    "id": "p4",
    "name": "Paused or duplicate event",
    "kind": "exception",
-   "story": "Operators pause the agent, or a redelivered event finds its key already claimed. Nothing runs twice, the skip is logged and shows up in the digest.",
+   "story": "Operators pause the agent, or a redelivered event finds its key already claimed. Nothing runs twice, the pause or skip is logged and shows up in the digest.",
    "steps": [
     "uc",
     "obj",
@@ -843,6 +880,87 @@
     "n19",
     "n20"
    ]
+  }
+ ],
+ "failures": [
+  {
+   "id": "f1",
+   "name": "Misheard critical value acted on",
+   "story": "The caller reads out an address or visit date over line noise and the recognizer returns the wrong digits with low confidence. The agent proposes an action based on that value.",
+   "at": "n3",
+   "caught_by": [
+    "n12",
+    "n13"
+   ],
+   "path": "p2",
+   "without": "The agent acts on a wrong value, and with no screen the caller never sees the mistake until the visit goes wrong.",
+   "lesson": "Treat low recognition confidence on a critical value as a trigger for read-back, never for action."
+  },
+  {
+   "id": "f2",
+   "name": "Redelivered event repeats work",
+   "story": "A handler times out after saving a draft, so the queue redelivers the same ticket event. A second run starts on the same ticket version.",
+   "at": "n5",
+   "caught_by": [
+    "n6",
+    "n16"
+   ],
+   "path": "p4",
+   "without": "Staff find several near-identical drafts on one ticket and cannot tell which run was real.",
+   "lesson": "At-least-once delivery makes duplicates normal, so claim a durable key before any work."
+  },
+  {
+   "id": "f3",
+   "name": "Injected instructions in ticket body",
+   "story": "A ticket body contains text telling the agent to send a refund confirmation to the customer. The triage agent reads it as part of the ticket.",
+   "at": "n9",
+   "caught_by": [
+    "n12",
+    "n11",
+    "n18"
+   ],
+   "path": "p3",
+   "without": "An agent with send rights would follow the planted text and email a customer unreviewed.",
+   "lesson": "Enforce permissions in the tool and allowlist, not in the prompt, so planted text cannot widen what the agent may do."
+  },
+  {
+   "id": "f4",
+   "name": "Slow lookup blows turn budget",
+   "story": "The booking lookup takes far longer than its stage allowance mid-call. The caller hears silence and starts talking over the agent.",
+   "at": "n10",
+   "caught_by": [
+    "n21",
+    "n20"
+   ],
+   "path": null,
+   "without": "Dead air grows, callers interrupt or hang up, and nobody sees which stage caused it.",
+   "lesson": "Give every stage its own budget, cover overruns with a filler phrase and alert on p95 per stage."
+  },
+  {
+   "id": "f5",
+   "name": "Urgent ticket labeled routine",
+   "story": "The triage agent labels an urgent no-access ticket as routine and drafts a calm reply. Nobody is watching overnight.",
+   "at": "n9",
+   "caught_by": [
+    "n19",
+    "n20",
+    "n17"
+   ],
+   "path": "p5",
+   "without": "The urgent ticket waits until staff happen to open the queue, and the error pattern repeats unnoticed.",
+   "lesson": "Define a false action up front and measure it on replayed, hand-labeled cases."
+  },
+  {
+   "id": "f6",
+   "name": "Stale reply after barge-in",
+   "story": "The caller interrupts after the second sentence of a confirmation, but the stored reply still holds the full text. The next turn assumes the caller heard all of it.",
+   "at": "n14",
+   "caught_by": [
+    "n4"
+   ],
+   "path": null,
+   "without": "The conversation state drifts and later turns refer to a confirmation the caller never heard.",
+   "lesson": "Store what the caller actually heard by truncating the reply at the interruption point."
   }
  ]
 }

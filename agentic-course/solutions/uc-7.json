@@ -21,7 +21,7 @@
    "Every denied read and rejected write appears in the audit log"
   ],
   "constraints": [
-   "Agent has read-only access until a human approves a write",
+   "No CRM write happens until a human approves it; agent access is otherwise read-only",
    "Reads are limited to the seller's own accounts and approved fields",
    "Email is saved as a draft only and never sent by the agent",
    "Every write is idempotent and logged with the policy version"
@@ -71,7 +71,7 @@
     20
    ],
    "concepts": [
-    "Cost per successful task"
+    "Baseline"
    ]
   },
   {
@@ -124,7 +124,7 @@
    "id": "n2",
    "type": "tool",
    "label": "Account search",
-   "does": "Read-only lookup that maps the attendee domain and name to one account and its open opportunities, returning ids and a few fields.",
+   "does": "Read-only lookup that maps the attendee domain and name to one account and its open opportunities, returning ids and names only, with the seller id injected server-side.",
    "why": "Prep needs the right account; a wrong match would put another customer's data in the brief.",
    "inputs": [
     "Attendee domain",
@@ -134,14 +134,14 @@
     "Account id",
     "Opportunity ids"
    ],
-   "risk": "Ambiguous matches pick the wrong account; the tool returns candidates and the seller confirms when more than one fits.",
+   "risk": "Ambiguous matches pick the wrong account; the tool returns candidates and the seller confirms when more than one fits, and no record fields are read until the scope guard clears the account.",
    "days": [
     24,
     2
    ],
    "concepts": [
     "Tool schema",
-    "Pagination"
+    "Poka-yoke"
    ]
   },
   {
@@ -194,14 +194,14 @@
    "id": "n5",
    "type": "agent",
    "label": "Prep summarizer agent",
-   "does": "Reads the scoped record and writes a one-page brief: relationship history, open opportunities, last contacts, likely questions and talking points, with the source field next to each claim.",
+   "does": "Reads the scoped record and writes a one-page brief: relationship history, open opportunities, last contacts, likely questions and talking points, with the source field next to each claim. After the call it condenses the seller's notes into a short recap for the email draft.",
    "why": "Condenses scattered CRM history into something a seller reads in a few minutes, which is where the time saving comes from.",
    "inputs": [
     "Scoped account facts"
    ],
    "outputs": [
     "Prep brief with cited fields",
-    "Talking points"
+    "Recap text for the draft"
    ],
    "risk": "Invented history or injected text in notes; the agent answers only from retrieved fields and flags gaps rather than filling them.",
    "days": [
@@ -265,16 +265,16 @@
    "id": "n7",
    "type": "tool",
    "label": "Email draft",
-   "does": "Creates a follow-up email draft in the seller's mailbox from the approved notes. It saves a draft only and has no send permission.",
+   "does": "Creates a follow-up email draft in the seller's mailbox from the recap text. It saves a draft only and has no send permission.",
    "why": "Writing the recap is a large share of post-call time, and a draft keeps the seller in control of what goes out.",
    "inputs": [
-    "Call notes",
+    "Recap text",
     "Contact list"
    ],
    "outputs": [
     "Draft email"
    ],
-   "risk": "A draft could embed another customer's details; the leak check runs before the seller sees it.",
+   "risk": "A draft could embed another customer's details or text injected via notes; the leak check runs before the seller sees it and nothing is sent without the seller.",
    "days": [
     24,
     19
@@ -324,19 +324,20 @@
    ],
    "risk": "Approval fatigue leads to rubber-stamping; batch only low-risk fields, show diffs not prose, and sample approvals for review.",
    "days": [
-    20
+    20,
+    24
    ],
    "concepts": [
     "Approval fatigue",
     "Rubber-stamping",
-    "Gate"
+    "Catch rate"
    ]
   },
   {
    "id": "n11",
    "type": "tool",
    "label": "Update record",
-   "does": "Writes only the approved fields to the CRM, using an idempotency key built from event id and field, and rechecks the current value before writing.",
+   "does": "Writes only the approved fields to the CRM, using an idempotency key built from event id and field, and rechecks the current value before writing. The payload must match what the seller approved.",
    "why": "Applies the change exactly once and refuses to overwrite a value someone else edited since the diff was shown.",
    "inputs": [
     "Approved changes",
@@ -406,7 +407,7 @@
    "id": "n14",
    "type": "output",
    "label": "Brief and updated record",
-   "does": "Delivers the prep brief before the call, and after approval the updated CRM record, the saved email draft and the proposed follow-up event.",
+   "does": "Delivers the prep brief before the call, and after approval the updated CRM record, the saved email draft and the proposed follow-up event. If access was denied it delivers a request-access notice instead of a brief.",
    "why": "This is what the seller sees and uses; success is judged on what lands in these artifacts.",
    "inputs": [
     "Brief",
@@ -532,7 +533,7 @@
   {
    "s": "n5",
    "t": "n7",
-   "label": "recap notes",
+   "label": "recap text",
    "kind": "data"
   },
   {
@@ -681,7 +682,7 @@
    "id": "p3",
    "name": "Seller approves email and event",
    "kind": "human",
-   "story": "The summarizer's notes feed an email draft, which the leak check clears. The seller reviews it with the proposed changes, approves, and the follow-up event is created and logged.",
+   "story": "The summarizer's recap feeds an email draft, which the leak check clears. The seller reviews it with the validated changes in a diff, approves, and the follow-up event is created and logged.",
    "steps": [
     "uc",
     "obj",
@@ -703,7 +704,7 @@
    "id": "p4",
    "name": "Eval and improve",
    "kind": "learn",
-   "story": "A validated proposal is logged, replayed against historical records and scored. Accuracy and time saved feed back into prompts and validation rules before the next release.",
+   "story": "A proposal rejected by validation is logged with its reason code, then replayed with other past meetings against historical records and scored. Accuracy and time saved are read together and used to tune prompts and validation rules before the next release.",
    "steps": [
     "uc",
     "obj",
@@ -719,6 +720,73 @@
     "n13",
     "n15"
    ]
+  }
+ ],
+ "failures": [
+  {
+   "id": "f1",
+   "name": "Out-of-territory account leaks",
+   "story": "The attendee domain matches an account owned by another territory, and the agent would otherwise pull its notes into the brief. The scope guard filters the read by the injected seller id and the denial is logged.",
+   "at": "n2",
+   "caught_by": [
+    "n3",
+    "n12"
+   ],
+   "path": "p2",
+   "without": "The brief quotes another seller's account details, a leaked record the seller could not open themselves.",
+   "lesson": "Inject identity server-side and filter reads in code, so a wrong match cannot widen access."
+  },
+  {
+   "id": "f2",
+   "name": "Stage moved on a hint",
+   "story": "The seller's notes say the buyer is interested and the proposer moves the opportunity to a late stage with a made-up close date. Validation rejects the disallowed transition with a reason code and the proposer must revise.",
+   "at": "n8",
+   "caught_by": [
+    "n9",
+    "n10"
+   ],
+   "path": "p1",
+   "without": "A wrong stage and date are written to the system of record and distort the forecast.",
+   "lesson": "Let the model propose and let code and a person decide, with policy in the validator rather than the prompt."
+  },
+  {
+   "id": "f3",
+   "name": "Draft carries another customer",
+   "story": "A note pasted into the call text includes pricing for a different account, and the recap draft repeats it. The leak check flags content outside the scoped set and the seller sees the diff before approving.",
+   "at": "n7",
+   "caught_by": [
+    "n16",
+    "n10"
+   ],
+   "path": "p3",
+   "without": "The draft reaches the seller carrying another customer's pricing and could be sent unnoticed.",
+   "lesson": "Treat the outbound draft as its own egress point with an allowlist check, separate from the read scope."
+  },
+  {
+   "id": "f4",
+   "name": "Stale diff or retried write",
+   "story": "The seller approves a diff, but a colleague edits the stage before the write and the call is then retried after a timeout. The write tool's idempotency key stops a duplicate and its value recheck refuses to overwrite the newer edit; the audit log records the outcome.",
+   "at": "n10",
+   "caught_by": [
+    "n11",
+    "n12"
+   ],
+   "path": null,
+   "without": "The same change is applied twice or silently replaces a newer value.",
+   "lesson": "Pair idempotency keys with a recheck of the current value, and log the outcome."
+  },
+  {
+   "id": "f5",
+   "name": "Reviewer rubber-stamps approvals",
+   "story": "Over several weeks the seller approves every diff without reading, and wrong fields start to persist. Post-hoc corrections by sales ops rise while the unedited approval share stays high.",
+   "at": "n10",
+   "caught_by": [
+    "n15",
+    "n13"
+   ],
+   "path": "p4",
+   "without": "Bad writes keep landing with an approval attached, giving false assurance.",
+   "lesson": "Read approval rate beside correction rate and replay history, because approval alone does not prove review."
   }
  ]
 }

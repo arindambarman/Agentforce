@@ -111,7 +111,7 @@
    "risk": "Dropping the identity turns the agent into a confused deputy that reads data the user cannot; the identity is attached at intake and passed to the executor.",
    "days": [
     25,
-    22
+    24
    ],
    "concepts": [
     "Confused deputy"
@@ -121,7 +121,7 @@
    "id": "data_sem",
    "type": "data",
    "label": "Semantic layer",
-   "does": "Looks up certified metric definitions, dimensions, join paths and certified views, for example net revenue over a clean orders view with test accounts excluded.",
+   "does": "Looks up certified metric definitions, dimensions, join paths and certified views, for example net revenue over a clean orders view with test accounts excluded. It also supplies the certified reference total for the same period so the result can be reconciled later.",
    "why": "Fixing definitions once removes the largest error class, wrong metric definition, which no prompt tuning can fix.",
    "inputs": [
     "Metric words",
@@ -130,7 +130,8 @@
    "outputs": [
     "Metric definition",
     "Certified view",
-    "Ambiguity flag"
+    "Ambiguity flag",
+    "Reference total"
    ],
    "risk": "Definitions go stale when the business changes; they are versioned next to the gold set and reviewed on change.",
    "days": [
@@ -146,11 +147,12 @@
    "id": "human",
    "type": "human",
    "label": "Analyst review",
-   "does": "When the metric has several certified variants or none, an analyst picks the definition or approves an uncertified free-form query before it runs.",
+   "does": "When the metric has several certified variants or none, an analyst picks the definition or approves an uncertified free-form query before it runs; the analyst also takes over when the result checker keeps failing after capped revisions.",
    "why": "Revenue as gross, net or recognized is a business decision; a silent choice is the worst behavior.",
    "inputs": [
     "Ambiguity flag",
-    "Candidate definitions"
+    "Candidate definitions",
+    "Failed check flags"
    ],
    "outputs": [
     "Chosen definition",
@@ -225,7 +227,7 @@
    "outputs": [
     "Candidate SQL"
    ],
-   "risk": "The loop can oscillate or retry endlessly; a cap on attempts per question ends it with a decline or escalation.",
+   "risk": "The loop can oscillate or retry endlessly; a cap on queries per question at the connection and a turn cap end it with a decline or escalation.",
    "days": [
     25,
     21
@@ -248,14 +250,12 @@
     "Plan",
     "Row and cost estimate"
    ],
-   "risk": "Estimates can be wrong; the statement timeout at the database is the backstop.",
+   "risk": "Estimates can be wrong; the statement timeout on the read-only role at the database is the backstop.",
    "days": [
     25,
     21
    ],
-   "concepts": [
-    "Statement timeout"
-   ]
+   "concepts": []
   },
   {
    "id": "g_validate",
@@ -298,7 +298,7 @@
    "risk": "A permissive role would allow writes or data the user cannot see; least privilege and user-scoped security contain it.",
    "days": [
     25,
-    22
+    24
    ],
    "concepts": [
     "Least privilege",
@@ -594,6 +594,18 @@
    "t": "agent_link",
    "label": "question terms",
    "kind": "data"
+  },
+  {
+   "s": "in_q",
+   "t": "tool_sql",
+   "label": "user identity",
+   "kind": "data"
+  },
+  {
+   "s": "data_sem",
+   "t": "g_check",
+   "label": "reference total",
+   "kind": "data"
   }
  ],
  "paths": [
@@ -684,6 +696,84 @@
     "gold_eval",
     "metric"
    ]
+  }
+ ],
+ "failures": [
+  {
+   "id": "f1",
+   "name": "Join fan-out inflates revenue",
+   "story": "The linking agent joins customers to orders and a customer with two addresses duplicates each order, so the query runs cleanly and returns a total well above the dashboard. The result checker sees rows exceeding the base table and a gap to the certified figure.",
+   "at": "agent_link",
+   "caught_by": [
+    "g_check",
+    "human"
+   ],
+   "path": "p2",
+   "without": "A confident, inflated total reaches the finance review and is only discovered when someone reconciles it by hand.",
+   "lesson": "Execution success proves nothing; check row counts, distinct keys and a certified reference total before answering."
+  },
+  {
+   "id": "f2",
+   "name": "Write statement slips through",
+   "story": "A manipulated question or a model slip produces SQL that contains a second statement or a data-changing command. The parser-based validator rejects it, and the read-only role would refuse it at the database anyway.",
+   "at": "agent_sql",
+   "caught_by": [
+    "g_validate",
+    "tool_sql"
+   ],
+   "path": null,
+   "without": "The warehouse could be modified by an agent acting on text from a conversation.",
+   "lesson": "Enforce read-only in the database role and treat parser checks as the early, friendly second layer."
+  },
+  {
+   "id": "f3",
+   "name": "User identity dropped at intake",
+   "story": "The structured question loses the asker's identity, so the query would run under the agent's service account. The executor applies the row and column rules of the identity it receives and uses a read-only scoped role, so unscoped data stays out of reach.",
+   "at": "in_q",
+   "caught_by": [
+    "tool_sql"
+   ],
+   "path": null,
+   "without": "The agent becomes a confused deputy and shows a user regional figures or columns they are not allowed to see.",
+   "lesson": "Carry the user's identity with the question and let the database apply user-scoped security."
+  },
+  {
+   "id": "f4",
+   "name": "Cartesian query hits warehouse",
+   "story": "A draft omits a join condition and would scan huge tables and return a runaway row count. The EXPLAIN plan shows the estimate above the cost ceiling and the statement timeout cancels anything that still slips by.",
+   "at": "agent_sql",
+   "caught_by": [
+    "tool_explain",
+    "tool_sql"
+   ],
+   "path": null,
+   "without": "The shared warehouse is tied up and the metered budget is burned by retries.",
+   "lesson": "Read the plan before running and keep a database-level timeout and row limit as the backstop."
+  },
+  {
+   "id": "f5",
+   "name": "Silent choice of revenue variant",
+   "story": "The question says revenue and the layer holds gross, net and recognized variants. The semantic layer raises an ambiguity flag and an analyst picks the definition instead of the agent defaulting silently.",
+   "at": "data_sem",
+   "caught_by": [
+    "human"
+   ],
+   "path": "p3",
+   "without": "The agent answers with whichever variant it guessed and the manager reads a number that means something else.",
+   "lesson": "Treat an ambiguous metric as a business decision and put a person on it, never a silent default."
+  },
+  {
+   "id": "f6",
+   "name": "Stale metric definition",
+   "story": "The business changes how net revenue is calculated but the certified definition is not updated, so answers drift from the new dashboard figure. The reconciliation step flags the gap and the gold-set run buckets the failures as wrong metric.",
+   "at": "data_sem",
+   "caught_by": [
+    "g_check",
+    "gold_eval"
+   ],
+   "path": "p4",
+   "without": "Answers stay fluent and wrong for weeks and the model gets blamed for a definitions problem.",
+   "lesson": "Version definitions with the gold set and review both whenever a metric changes."
   }
  ]
 }

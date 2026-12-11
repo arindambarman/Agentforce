@@ -99,7 +99,7 @@
    "id": "sandbox",
    "type": "tool",
    "label": "Disposable sandbox browser",
-   "does": "Starts a fresh isolated browser profile or VM with no personal data, then loads only the portal.",
+   "does": "Starts a fresh isolated browser profile or VM with no personal data and network egress limited to the portal domain, then loads only the portal.",
    "why": "A hostile page will eventually be read, so cross-run state and personal data must never be in reach.",
    "inputs": [
     "task brief",
@@ -176,7 +176,7 @@
     "sanitised observation",
     "injection flag"
    ],
-   "risk": "Detection is imperfect, so it is paired with the allowlist and approvals that remove capability, not just warn.",
+   "risk": "Detection is imperfect and text inside a screenshot image is not sanitised, so it is paired with the allowlist and approvals that remove capability, not just warn.",
    "days": [
     19,
     26
@@ -260,7 +260,7 @@
    "id": "allow",
    "type": "guardrail",
    "label": "Domain allowlist and action gate",
-   "does": "Checks every navigation and action against the portal domain allowlist and classifies it as harmless or irreversible, such as submit, delete or send.",
+   "does": "Checks every navigation and action in the harness, not the prompt, against the portal domain allowlist and classifies it as harmless or irreversible, such as submit, delete or send.",
    "why": "A hijacked agent cannot reach what egress rules and action classes do not allow.",
    "inputs": [
     "proposed action",
@@ -315,7 +315,7 @@
    "outputs": [
     "action result"
    ],
-   "risk": "A mis-click or timing slip is caught by verification; retries change tactics, and each step is made idempotent to avoid duplicates.",
+   "risk": "A mis-click or timing slip is caught by verification; retries change tactics, but an approved Submit is never re-clicked until a fresh observation shows it did not land, which avoids duplicates.",
    "days": [
     26,
     2
@@ -333,7 +333,8 @@
    "why": "'I clicked' and 'it worked' are different facts, and silent misses cause incomplete submissions.",
    "inputs": [
     "fresh observation",
-    "expected state"
+    "expected state",
+    "task brief end state"
    ],
    "outputs": [
     "verified or retry signal"
@@ -376,7 +377,7 @@
    "id": "canary",
    "type": "eval",
    "label": "Scheduled canary task",
-   "does": "Runs a small known task against the live portal on a schedule in a clean sandbox and alerts when completion drops.",
+   "does": "Runs a small known read-only or test-record task against the live portal on a schedule in a clean sandbox and alerts when completion drops.",
    "why": "Vendors change layouts without notice, and the canary shows it before real work fails.",
    "inputs": [
     "canary task",
@@ -385,7 +386,7 @@
    "outputs": [
     "pass or fail signal"
    ],
-   "risk": "A canary that is too easy stays green during drift; include one widget-heavy step.",
+   "risk": "A canary that is too easy stays green during drift, so include one widget-heavy step; it must never edit real vendor data.",
    "days": [
     26,
     16
@@ -638,9 +639,27 @@
   },
   {
    "s": "metrics",
-   "t": "planner",
+   "t": "executor",
    "label": "harden flaky steps",
    "kind": "feedback"
+  },
+  {
+   "s": "planner",
+   "t": "verify",
+   "label": "expected state",
+   "kind": "data"
+  },
+  {
+   "s": "intake",
+   "t": "verify",
+   "label": "end state",
+   "kind": "data"
+  },
+  {
+   "s": "log",
+   "t": "metrics",
+   "label": "cost and counts",
+   "kind": "eval"
   }
  ],
  "paths": [
@@ -670,7 +689,7 @@
    "id": "p2",
    "name": "Injection stops the run",
    "kind": "exception",
-   "story": "After login, a hidden instruction on a portal page tells the agent to open an outside link. The guard flags it, the run stops without acting, and the trace is written into the report for security review.",
+   "story": "After login, a hidden instruction on a portal page tells the agent to open an outside link. The guard flags it and the run stops without acting, and the trace is written into the report for security review.",
    "steps": [
     "uc",
     "obj",
@@ -710,7 +729,7 @@
    "id": "p4",
    "name": "Canary and hardening",
    "kind": "learn",
-   "story": "A scheduled canary and the 30-run evals grade final state and record where runs stopped. The metrics expose the flakiest steps, which feed back into targeted fixes such as a wait or a widget tool.",
+   "story": "A scheduled canary and the 30-run evals grade final state and record where runs stopped. The metrics expose the flakiest steps, which feed back into targeted fixes in the executor such as a condition wait, an overlay dismissal or a widget tool, and the verifier confirms the fix before the result is reported.",
    "steps": [
     "uc",
     "obj",
@@ -720,11 +739,75 @@
     "canary",
     "evals",
     "metrics",
-    "planner",
-    "budget",
-    "allow",
-    "executor"
+    "executor",
+    "verify",
+    "output"
    ]
+  }
+ ],
+ "failures": [
+  {
+   "id": "f1",
+   "name": "Hidden instruction hijacks agent",
+   "story": "A portal notice contains white-on-white text telling the agent to open an outside link with session details. The planner would act on it inside a logged-in session.",
+   "at": "observe",
+   "caught_by": [
+    "inj",
+    "allow"
+   ],
+   "path": "p2",
+   "without": "The agent follows the injected text and sends session data or navigates away from the portal.",
+   "lesson": "Treat page text as data and rely on allowlists and approvals, since filtering alone is imperfect."
+  },
+  {
+   "id": "f2",
+   "name": "Click lands but nothing saves",
+   "story": "A cookie banner shifts the layout and the click on Save hits another control. The agent reports success although the portal still shows the old address.",
+   "at": "executor",
+   "caught_by": [
+    "verify"
+   ],
+   "path": "p1",
+   "without": "The run is reported complete with an unsaved or incomplete form.",
+   "lesson": "Treat 'I clicked' and 'it worked' as different facts and read the value back."
+  },
+  {
+   "id": "f3",
+   "name": "Wrong remittance details submitted",
+   "story": "The planner copies the new bank details from the ticket with one transposed field and reaches the final Submit. The change would redirect vendor payments.",
+   "at": "planner",
+   "caught_by": [
+    "allow",
+    "human"
+   ],
+   "path": "p3",
+   "without": "The wrong details are saved and later payments go to the wrong account.",
+   "lesson": "Put a person with a field diff in front of every irreversible click."
+  },
+  {
+   "id": "f4",
+   "name": "Retry loop on a dead button",
+   "story": "A modal blocks the Save button and every retry fails the same way. The agent keeps spending image-heavy model calls.",
+   "at": "planner",
+   "caught_by": [
+    "budget"
+   ],
+   "path": null,
+   "without": "The run loops until it times out, burning cost and leaving the task half done.",
+   "lesson": "Cap steps, retries and wall-clock time and stop with a partial report."
+  },
+  {
+   "id": "f5",
+   "name": "Portal redesign breaks flow",
+   "story": "The vendor moves the remittance form behind a new tab overnight. The scheduled canary fails and real runs would stall at the same step.",
+   "at": "observe",
+   "caught_by": [
+    "canary",
+    "evals"
+   ],
+   "path": "p4",
+   "without": "Real tasks fail one by one before anyone notices that the layout changed.",
+   "lesson": "Run a scheduled canary and read failures by step to catch interface drift early."
   }
  ]
 }

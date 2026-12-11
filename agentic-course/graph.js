@@ -250,7 +250,7 @@
         panel.innerHTML = `<h3>Explore the graph</h3><p class="sub">Click a ${mode === "topics" ? "topic or concept" : "phase, day or concept"}. Definitions come from the study guides, and each links to the section where it is taught.</p><p class="sub">Scroll to zoom, drag the background to pan, drag a node to rearrange. Shift-click adds to the selection. Labels for all concepts appear when you zoom in.</p><div class="gstats"><div><b>${nc}</b><span>concepts</span></div><div><b>30</b><span>${mode === "topics" ? "topics" : "days"}</span></div><div><b>${links.filter((l) => !isStruct(l.type) && l.type !== "defines").length}</b><span>relationships</span></div></div>${legendT}`;
         return;
       }
-      if (mode === "topics") { panel.innerHTML = head + pairsHTML() + topicsDetail(n); return; }
+      if (mode === "topics") { panel.innerHTML = head + pairsHTML() + topicsDetail(n); if (n.type === "concept" && window.solUsage) window.solUsage(n.id, panel.querySelector("#gsolx")); return; }
       let h = "";
       if (n.type === "concept") {
         h += `<span class="eyebrow">Concept · ${esc(mode === "topics" ? groupName(grp(n)) : tag(n))}</span><h3>${esc(n.label)}</h3>`;
@@ -321,6 +321,7 @@
         rows.sort((x, y) => (y.w || 0) - (x.w || 0));
         h += `<details class="rgroup" ${rows.length <= 6 || typeFocus ? "open" : ""}><summary>${title} <span class="m">${rows.length}</span></summary>${rows.map((l) => rowHTML(l, n)).join("")}</details>`;
       });
+      if (n.type === "concept") h += `<div id="gsolx"></div>`;
       if (n.type === "topic") h += `<h4>Jump to a section</h4><div class="plist">${(g.sections[n.day] || []).map((s, i) => `<button class="plink" data-open="${n.day}" data-sec="${i}">${esc(s)}</button>`).join("")}</div>`;
       return h;
     }

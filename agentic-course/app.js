@@ -113,7 +113,7 @@
     const d = C.days[n - 1];
     if (!d) return day(n);
     const w = weekOf(n);
-    const out = `<article style="--wc:${wc(w)}">${head(n)}${tabs(n, part === "study" ? "-study" : "-practice")}<div id="studybody"><p class="sub">Loading...</p></div></article>`;
+    const out = `<article style="--wc:${wc(w)}">${head(n)}${tabs(n, part === "study" ? "-study" : "-practice")}<div class="solstrip" id="solstrip"></div><div id="studybody"><p class="sub">Loading...</p></div></article>`;
     setTimeout(() => {
       const body = document.getElementById("studybody"); if (!body) return;
       loadDay(n).then((data) => {
@@ -163,7 +163,7 @@
     const w = weekOf(n), prev = n > 1 ? n - 1 : null, nxt = n < total ? n + 1 : null;
     const isDone = done.has(n);
     return `<article style="--wc:${wc(w)}">
-      ${head(n)}${tabs(n, "")}
+      ${head(n)}${tabs(n, "")}<div class="solstrip" id="solstrip"></div>
       <section class="blk"><div class="cols">
         <div class="card"><h3>Objectives</h3><ul>${d.obj.map((o) => `<li>${o}</li>`).join("")}</ul></div>
         <div class="card"><h3>Core concepts</h3><ul>${d.con.map((o) => `<li>${o}</li>`).join("")}</ul></div>
@@ -192,7 +192,7 @@
 
   function usecases() {
     return `<div class="hero"><div class="eyebrow">Playbooks</div><h1>Eight use cases, one template</h1><p class="lead">Each playbook states the pattern, tools, dominant risk and the metric that decides success. Use it as a design-review checklist.</p></div>
-    <div class="ucgrid">${C.useCases.map((u) => `<div class="card"><h3>${u.name}</h3><dl class="kv"><dt>Pattern</dt><dd>${u.pattern}</dd><dt>Risk</dt><dd>${u.risk}</dd><dt>Metric</dt><dd>${u.metric}</dd><dt>Tools</dt><dd class="tools">${u.tools.map((t) => `<span>${t}</span>`).join("")}</dd></dl><a href="#day-${u.day}">Taught on day ${u.day}</a></div>`).join("")}</div>`;
+    <div class="ucgrid">${C.useCases.map((u, i) => `<div class="card"><h3>${u.name}</h3><a class="btn solbtn" href="#sol-${i + 1}">Open solution map</a><dl class="kv"><dt>Pattern</dt><dd>${u.pattern}</dd><dt>Risk</dt><dd>${u.risk}</dd><dt>Metric</dt><dd>${u.metric}</dd><dt>Tools</dt><dd class="tools">${u.tools.map((t) => `<span>${t}</span>`).join("")}</dd></dl><a href="#day-${u.day}">Taught on day ${u.day}</a></div>`).join("")}</div>`;
   }
 
   function capstone() {
@@ -240,6 +240,7 @@
       done.has(n) ? done.delete(n) : done.add(n);
       save(); render();
     };
+    if (m) fillSolStrip(+m[1]);
     if (sm) initSolutions(+sm[1]); if (r === "solutions") initSolutions(0);
     if (em) initElements(em[1]); if (r === "elements") initElements(null);
     if (r === "graph") initGraph("course"); if (r === "topics") initGraph("topics");

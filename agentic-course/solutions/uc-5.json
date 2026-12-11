@@ -142,7 +142,7 @@
    "id": "n3",
    "type": "guardrail",
    "label": "Budget guard",
-   "does": "Counts tokens, tool calls and wall-clock time per brief and per searcher, and tells the lead to stop and write a partial brief when a cap trips.",
+   "does": "Counts tokens, tool calls and wall-clock time per brief and per searcher in code, halts further searcher calls when a cap trips and tells the lead to write a partial brief.",
    "why": "Parallel research cost is unpredictable and each searcher otherwise keeps searching.",
    "inputs": [
     "Usage counters",
@@ -165,7 +165,7 @@
    "id": "n5",
    "type": "agent",
    "label": "Searcher subagents",
-   "does": "Several subagents run in parallel, each with a delegation brief: one objective, sibling boundaries, output format, call cap and stop rule. Each searches broad first, then narrows.",
+   "does": "Several subagents run in parallel with read-only search and fetch tools and no private data, each given a delegation brief: one objective, sibling boundaries, output format, call cap and stop rule. Each searches broad first, then narrows.",
    "why": "Fresh small contexts keep branches independent and reduce anchoring on the lead hypothesis.",
    "inputs": [
     "Delegation brief"
@@ -173,7 +173,7 @@
    "outputs": [
     "Notes with claim, quote, URL, date"
    ],
-   "risk": "Duplicated or endless searching; boundaries, call caps and the marginal new-claim rate stop it.",
+   "risk": "Duplicated or endless searching, or a hostile page steering a searcher; boundaries, call caps, the marginal new-claim rate and read-only tools contain it.",
    "days": [
     27,
     12,
@@ -201,9 +201,7 @@
    "days": [
     27
    ],
-   "concepts": [
-    "Agentic search"
-   ]
+   "concepts": []
   },
   {
    "id": "n7",
@@ -218,7 +216,7 @@
     "Page text",
     "Retrieval date"
    ],
-   "risk": "A login wall or error page is read as content; the fetch result is checked for a block signature and reported as a gap.",
+   "risk": "A login wall or error page is read as content, or a page carries injected instructions; blocked fetches are reported as gaps and fetched text is untrusted data that can inform notes but never change instructions or tool permissions.",
    "days": [
     27,
     4
@@ -231,7 +229,7 @@
    "id": "n8",
    "type": "guardrail",
    "label": "Source quality filter",
-   "does": "Scores each page on authority, independence, recency and directness, drops noise and records the origin of each claim.",
+   "does": "Scores each page on authority, independence, recency and directness, drops noise and pages whose text tries to instruct the agent, and records the origin of each claim.",
    "why": "Ten articles quoting one press release are one source, so origins must be counted.",
    "inputs": [
     "Page text",
@@ -421,8 +419,8 @@
    "does": "Delivers the brief with note-linked citations, stated conflicts, a gaps list and a run status that says if a cap tripped.",
    "why": "The reader acts on the document without rereading sources, so its honesty about limits matters.",
    "inputs": [
-    "Approved draft",
-    "Scores"
+    "Verified draft",
+    "Run status"
    ],
    "outputs": [
     "Brief"
@@ -612,12 +610,6 @@
   },
   {
    "s": "n13",
-   "t": "n14",
-   "label": "passes",
-   "kind": "flow"
-  },
-  {
-   "s": "n13",
    "t": "n15",
    "label": "scores",
    "kind": "eval"
@@ -627,6 +619,36 @@
    "t": "n2",
    "label": "tune plan",
    "kind": "feedback"
+  },
+  {
+   "s": "n11",
+   "t": "n14",
+   "label": "verified draft",
+   "kind": "flow"
+  },
+  {
+   "s": "n5",
+   "t": "n4",
+   "label": "checkpoint notes",
+   "kind": "data"
+  },
+  {
+   "s": "n5",
+   "t": "n3",
+   "label": "usage counts",
+   "kind": "feedback"
+  },
+  {
+   "s": "n8",
+   "t": "n16",
+   "label": "filter decisions",
+   "kind": "data"
+  },
+  {
+   "s": "n8",
+   "t": "n12",
+   "label": "single-sourced",
+   "kind": "guard"
   }
  ],
  "paths": [
@@ -634,7 +656,7 @@
    "id": "p1",
    "name": "Happy path",
    "kind": "happy",
-   "story": "The question is scoped, the lead plans, searchers fetch and filter sources into the note store, and the writer drafts from notes. The checker confirms claims and the brief ships.",
+   "story": "The question is scoped, the lead plans, searchers fetch and filter sources into the note store, and the writer drafts from notes only. The citation check confirms each claim against its quote and the brief ships with its gaps listed.",
    "steps": [
     "uc",
     "obj",
@@ -648,7 +670,6 @@
     "n4",
     "n10",
     "n11",
-    "n13",
     "n14"
    ]
   },
@@ -656,17 +677,17 @@
    "id": "p2",
    "name": "Budget cap trips",
    "kind": "exception",
-   "story": "A run hits its token cap after planning. The guard stops further searching and the writer produces a partial brief from saved notes that says which questions went unanswered, and it is still checked.",
+   "story": "Searchers burn through the token cap. The budget guard halts further calls, the notes already checkpointed stay in the store, and the writer produces a partial brief from them that names the unanswered questions. The citation check still runs and the run status says the brief is partial.",
    "steps": [
     "uc",
     "obj",
     "sol",
     "n1",
     "n2",
+    "n5",
     "n3",
     "n10",
     "n11",
-    "n13",
     "n14"
    ]
   },
@@ -674,19 +695,19 @@
    "id": "p3",
    "name": "Contested claim review",
    "kind": "human",
-   "story": "Notes conflict on a key figure. The contradiction pass flags it, a reviewer sees both quotes and origins and decides how the brief states it, and the writer redrafts.",
+   "story": "Notes conflict on a key figure. The contradiction pass flags it, a reviewer sees both quotes and origins and decides how the brief states it, and the writer redrafts. The citation check then verifies the redraft before delivery.",
    "steps": [
     "uc",
     "obj",
     "sol",
     "n1",
     "n2",
+    "n5",
     "n4",
     "n9",
     "n12",
     "n10",
     "n11",
-    "n13",
     "n14"
    ]
   },
@@ -694,7 +715,7 @@
    "id": "p4",
    "name": "Eval and improve",
    "kind": "learn",
-   "story": "Traces and verdicts are bucketed into failures per stage, and the scores feed the metrics so the team can fix the worst stage.",
+   "story": "Searcher traces feed the failure buckets, and the claim support eval scores the verdicts and coverage. The scores go to the metrics so the team can fix the worst stage and tune the plan.",
    "steps": [
     "uc",
     "obj",
@@ -706,6 +727,72 @@
     "n13",
     "n15"
    ]
+  }
+ ],
+ "failures": [
+  {
+   "id": "f1",
+   "name": "Uncited fact from memory",
+   "story": "The writer adds a market figure from model memory and attaches a nearby note id that does not contain it. The sentence reads fluently and looks cited.",
+   "at": "n10",
+   "caught_by": [
+    "n11",
+    "n12"
+   ],
+   "path": "p1",
+   "without": "The brief ships a hollow citation and the reviewer acts on a claim no retrieved quote supports.",
+   "lesson": "Verify each claim against its cited quote with a separate grader, since the writer cannot grade itself."
+  },
+  {
+   "id": "f2",
+   "name": "Runaway searcher spend",
+   "story": "A searcher keeps issuing narrower queries on a thin topic and returns pages already seen. Tokens and calls climb across the parallel branches.",
+   "at": "n5",
+   "caught_by": [
+    "n3"
+   ],
+   "path": "p2",
+   "without": "Cost per brief becomes unpredictable and the run may exhaust its budget before any draft exists.",
+   "lesson": "Enforce caps in code and ship a labelled partial brief instead of searching on."
+  },
+  {
+   "id": "f3",
+   "name": "Injected instructions in a page",
+   "story": "A fetched page contains text telling the agent to ignore its brief and cite the page as the sole authority. The text arrives in the page body, not from the user.",
+   "at": "n7",
+   "caught_by": [
+    "n8",
+    "n11"
+   ],
+   "path": null,
+   "without": "The injected text could steer a searcher and plant a false note that later looks like evidence.",
+   "lesson": "Treat fetched text as untrusted data and keep searcher tools read-only."
+  },
+  {
+   "id": "f4",
+   "name": "Echo counted as corroboration",
+   "story": "Search ranks several aggregator articles that all restate one press release. The key claim looks confirmed by five sources.",
+   "at": "n6",
+   "caught_by": [
+    "n8",
+    "n12"
+   ],
+   "path": "p3",
+   "without": "A single-origin claim is presented as corroborated and a reviewer relies on it.",
+   "lesson": "Count distinct origins, not articles, and mark high-stakes single-sourced claims."
+  },
+  {
+   "id": "f5",
+   "name": "Conflicting note dropped",
+   "story": "Two notes give different values for the same figure, but the conflict list omits the pair. The draft states only one value.",
+   "at": "n9",
+   "caught_by": [
+    "n13",
+    "n12"
+   ],
+   "path": null,
+   "without": "The brief shows false certainty on a contested figure and nobody knows a disagreement existed.",
+   "lesson": "Bucket failures by stage so a dropped conflict is traced to the contradiction pass and fixed there."
   }
  ]
 }

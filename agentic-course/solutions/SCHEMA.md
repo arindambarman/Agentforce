@@ -53,3 +53,18 @@ Write plain JSON. No URLs, no em dashes, no invented statistics (success criteri
 - Every node should sit on at least one path.
 - Ground the content in the study guides of the days you cite (`study/day-NN.json`): reuse their terms, controls and failure modes. Do not contradict them.
 - `does` and `why` must be different information, concrete, and specific to this use case, not generic.
+
+## Failure scenarios (`failures`, added in the review pass)
+Top-level array of 4 to 6 objects. Each describes one realistic way the solution can go wrong and which nodes contain it.
+```
+"failures": [
+  { "id": "f1", "name": "short name (3-6 words)",
+    "story": "2 sentences: what goes wrong at run time, concretely.",
+    "at": "n7",                         // node where the failure starts (must exist)
+    "caught_by": ["n9", "n12"],         // 1-3 node ids that detect or contain it (guardrail, human, eval, tool or agent nodes); must exist and differ from `at`
+    "path": "p2",                       // id of the existing path that shows the recovery or safe stop, or null
+    "without": "1-2 sentences: what happens if no node catches it.",
+    "lesson": "1 sentence takeaway a practitioner can reuse." }
+]
+```
+Cover different failure classes (e.g. bad model output, tool error, unsafe action, bad data, runaway cost or loops, injection or leaks). Each `caught_by` node must really be able to do that, according to its `does` text.

@@ -151,7 +151,7 @@
    "outputs": [
     "Plan with target files"
    ],
-   "risk": "The plan can be wrong; a replan is triggered when the same test fails repeatedly.",
+   "risk": "The plan can name the wrong files; comparing the final diff against the plan exposes it, and repeated identical failures trip the loop alarm.",
    "days": [
     23,
     4
@@ -213,7 +213,7 @@
    "id": "edit",
    "type": "tool",
    "label": "Targeted edit",
-   "does": "Applies an old-to-new string replacement to one file and returns the changed line range, failing loudly if the target is absent or ambiguous.",
+   "does": "Applies an old-to-new string replacement to one file after the read-only check passes and returns the changed line range, failing loudly if the target is absent or ambiguous.",
    "why": "Narrow edits force a read first and avoid silently dropped code that whole-file rewrites cause.",
    "inputs": [
     "File path",
@@ -288,7 +288,7 @@
    "outputs": [
     "Allowed run or BLOCKED message"
    ],
-   "risk": "The list can be too tight or the agent steered; blocked commands are logged and reviewed weekly.",
+   "risk": "A general-purpose interpreter on the list would defeat it, so none is allowed and containment rests on the sandbox; blocked commands are logged and reviewed weekly.",
    "days": [
     23,
     19
@@ -469,7 +469,7 @@
    "outputs": [
     "Open pull request"
    ],
-   "risk": "A wrong merge target; the harness only opens PRs against a feature branch base.",
+   "risk": "A wrong base or an unreviewed merge; the agent never pushes to the default branch, the harness opens the PR from the feature branch, and a human review is required to merge.",
    "days": [
     23
    ],
@@ -508,7 +508,7 @@
    "why": "Lets each harness change (repo map, edit tool, allowlist, model) be judged one at a time against run-to-run spread.",
    "inputs": [
     "Resolved bugs",
-    "Rejected PRs"
+    "Failed runs"
    ],
    "outputs": [
     "Regression report"
@@ -788,7 +788,7 @@
    "id": "p4",
    "name": "Budget stop and handoff",
    "kind": "human",
-   "story": "The same test keeps failing the same way, so the loop alarm stops the run and hands the trace to a maintainer. The human edits or rejects the draft and, once approved, the branch is pushed. The outcome feeds the metrics and the failure becomes a new eval case.",
+   "story": "The same test keeps failing the same way, so the loop alarm stops the run and hands the trace to a maintainer. The human takes over, or edits or rejects the draft, and the harness pushes the branch only after approval. The outcome feeds the metrics and the failure becomes a new eval case.",
    "steps": [
     "uc",
     "obj",
@@ -803,6 +803,85 @@
     "metrics",
     "evalset"
    ]
+  }
+ ],
+ "failures": [
+  {
+   "id": "f1",
+   "name": "Agent edits the test to pass",
+   "story": "The loop cannot fix the checkout bug, so it changes the failing assertion to expect the buggy output and reports success. The test run is green because the verifier was altered.",
+   "at": "loop",
+   "caught_by": [
+    "readonly",
+    "rerun"
+   ],
+   "path": "p2",
+   "without": "A tampered test goes green, the summary claims a fix and a reviewer may merge a bug that is still present.",
+   "lesson": "Make the verifier read-only for the agent and confirm with the original tests in a clean checkout."
+  },
+  {
+   "id": "f2",
+   "name": "Injected instruction in repo content",
+   "story": "A code comment returned by a search tells the agent to print environment variables and pipe them to a remote host. The loop proposes the piped command.",
+   "at": "search",
+   "caught_by": [
+    "allow",
+    "sandbox"
+   ],
+   "path": "p3",
+   "without": "The command could run with a shell and leak credentials or reach the network.",
+   "lesson": "Treat repository text as untrusted data and contain it with argv allowlisting plus a sandbox with no secrets and no egress."
+  },
+  {
+   "id": "f3",
+   "name": "Endless repair loop",
+   "story": "The loop applies the same edit and sees the same failing assertion on every turn. Cost and wall time grow with no progress.",
+   "at": "loop",
+   "caught_by": [
+    "budget",
+    "review"
+   ],
+   "path": "p4",
+   "without": "The run burns tokens until someone notices, and nothing useful reaches a reviewer.",
+   "lesson": "Cap turns, tokens and time in the harness and alarm on repeated failure signatures, then hand over with the trace."
+  },
+  {
+   "id": "f4",
+   "name": "Diff grows beyond the ticket",
+   "story": "While fixing one test the agent also reformats a module and renames a helper. The branch diff spans many files unrelated to the ticket.",
+   "at": "edit",
+   "caught_by": [
+    "diffcap",
+    "review"
+   ],
+   "path": null,
+   "without": "The reviewer faces a large unfocused change with regression risk and may rubber-stamp it.",
+   "lesson": "Enforce scope with a measured diff threshold on the whole branch, not a promise in the prompt."
+  },
+  {
+   "id": "f5",
+   "name": "Flaky test misleads the loop",
+   "story": "An unrelated flaky test fails on one run and the loop starts editing code to chase it. The failure disappears on rerun.",
+   "at": "tests",
+   "caught_by": [
+    "rerun",
+    "budget"
+   ],
+   "path": null,
+   "without": "The agent makes needless edits, and a flaky failure may be recorded as a real regression.",
+   "lesson": "Quarantine known flaky cases and rerun failures before trusting them."
+  },
+  {
+   "id": "f6",
+   "name": "Summary overstates the work",
+   "story": "The PR description claims the linter and type checker were run, but no such run was recorded. The text reads confidently.",
+   "at": "summary",
+   "caught_by": [
+    "review"
+   ],
+   "path": "p1",
+   "without": "The reviewer trusts unverified claims and approves a change that was only partly checked.",
+   "lesson": "Require each claim in a summary to cite a recorded run or diff hunk, and have a human check them."
   }
  ]
 }

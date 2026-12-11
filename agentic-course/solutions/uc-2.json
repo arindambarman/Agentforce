@@ -134,7 +134,6 @@
     18
    ],
    "concepts": [
-    "Idempotency key",
     "System of record"
    ]
   },
@@ -191,7 +190,7 @@
    "id": "agent",
    "type": "agent",
    "label": "Refund agent",
-   "does": "Gathers the order, reason and requested amount, calls the lookup tools, requests the refund and relays the tool's decision in its own words.",
+   "does": "Gathers the order, reason and requested amount, calls the lookup tools, requests the refund, relays the tool's decision in its own words and says it does not know when policy retrieval returns nothing.",
    "why": "It handles the multi-turn conversation that fixed code cannot, while the tools stay the authority.",
    "inputs": [
     "Intent branch",
@@ -261,7 +260,7 @@
    "id": "gate",
    "type": "guardrail",
    "label": "Refund policy gate",
-   "does": "Runs the refund rules as code: ownership, window, amount versus paid, prior refunds and auto limit, returning allow or deny with a reason code and customer-safe message.",
+   "does": "Runs the refund rules as code inside the refund path: ownership, window, amount versus paid, prior refunds and auto limit, returning allow, deny or hold for approval with a reason code and customer-safe message.",
    "why": "This is what turns a refund window from a prompt request into a guarantee.",
    "inputs": [
     "Order record",
@@ -287,7 +286,7 @@
    "id": "approval",
    "type": "human",
    "label": "Large refund approval",
-   "does": "Pauses refunds above the automatic limit and shows a reviewer the order, amount, reason code and requested outcome.",
+   "does": "Pauses refunds above the automatic limit (reason code R-12) and shows a reviewer the order, amount, reason code and requested outcome; the approval is bound to the exact payload shown.",
    "why": "Higher-value or ambiguous refunds need a person accountable for the money.",
    "inputs": [
     "Gate result R-12",
@@ -296,7 +295,7 @@
    "outputs": [
     "Approve or reject"
    ],
-   "risk": "Reviewers can rubber-stamp; the review shows evidence and a sample of approvals is audited to counter approval fatigue.",
+   "risk": "Reviewers can rubber-stamp, and arguments could change after approval; the review shows evidence, binds approval to the payload so changed arguments are refused, and a sample of approvals is audited to counter approval fatigue.",
    "days": [
     20,
     24
@@ -310,7 +309,7 @@
    "id": "refund",
    "type": "tool",
    "label": "Refund tool",
-   "does": "Issues the refund to the original payment method only after an allow decision, keyed by case and action so retries return the first result.",
+   "does": "Issues the refund to the original payment method only after an allow or approved decision from the gate, keyed by case and action so retries return the first result.",
    "why": "It is the single write that moves money, so it sits behind everything else.",
    "inputs": [
     "Allow decision",
@@ -357,7 +356,7 @@
    "id": "handoff",
    "type": "human",
    "label": "Human handoff",
-   "does": "Transfers the case when the customer asks for a person, disputes a denial twice, tools keep failing or the topic is legal or safety related.",
+   "does": "Transfers the case on code-checked triggers: the customer asks for a person, disputes a denial twice, tools keep failing, or the topic is legal or safety related, and marks the case as handed off.",
    "why": "Some disputes need human judgment, and escalation by code avoids argument loops.",
    "inputs": [
     "Escalation trigger",
@@ -534,12 +533,6 @@
    "kind": "flow"
   },
   {
-   "s": "crm",
-   "t": "order",
-   "label": "tier, history",
-   "kind": "data"
-  },
-  {
    "s": "order",
    "t": "gate",
    "label": "order facts",
@@ -582,12 +575,6 @@
    "kind": "guard"
   },
   {
-   "s": "claims",
-   "t": "handoff",
-   "label": "disputed twice",
-   "kind": "flow"
-  },
-  {
    "s": "handoff",
    "t": "pkg",
    "label": "summarize",
@@ -596,7 +583,7 @@
   {
    "s": "reply",
    "t": "sim",
-   "label": "replayed in evals",
+   "label": "outcomes graded",
    "kind": "eval"
   },
   {
@@ -610,6 +597,30 @@
    "t": "router",
    "label": "tune routing",
    "kind": "feedback"
+  },
+  {
+   "s": "crm",
+   "t": "gate",
+   "label": "tier, history",
+   "kind": "data"
+  },
+  {
+   "s": "approval",
+   "t": "claims",
+   "label": "rejected",
+   "kind": "guard"
+  },
+  {
+   "s": "gate",
+   "t": "handoff",
+   "label": "denial disputed",
+   "kind": "flow"
+  },
+  {
+   "s": "agent",
+   "t": "handoff",
+   "label": "tools failing",
+   "kind": "flow"
   }
  ],
  "paths": [
@@ -627,7 +638,6 @@
     "router",
     "policy",
     "agent",
-    "crm",
     "order",
     "gate",
     "refund",
@@ -639,7 +649,7 @@
    "id": "p2",
    "name": "Denied and disputed",
    "kind": "exception",
-   "story": "The order is outside the window, so the gate returns a denial reason code and the agent explains it without promising an exception. The customer disputes twice, so the case is handed off with full context.",
+   "story": "The order is outside the window, so the gate returns a denial reason code and the agent explains it without promising an exception. The customer disputes the denial twice, so a code-checked trigger hands the case to a person with full context.",
    "steps": [
     "uc",
     "obj",
@@ -651,7 +661,6 @@
     "agent",
     "order",
     "gate",
-    "claims",
     "handoff",
     "pkg"
    ]
@@ -660,7 +669,7 @@
    "id": "p3",
    "name": "Large refund approval",
    "kind": "human",
-   "story": "The amount exceeds the automatic limit, so the gate holds the refund for a reviewer. After approval the refund is issued and the reply sent.",
+   "story": "The amount exceeds the automatic limit, so the gate holds the refund for a reviewer who sees the order, amount and reason code. After approval the refund tool issues it, and the checked reply goes out.",
    "steps": [
     "uc",
     "obj",
@@ -669,7 +678,7 @@
     "router",
     "policy",
     "agent",
-    "order",
+    "crm",
     "gate",
     "approval",
     "refund",
@@ -696,6 +705,71 @@
     "sim",
     "metrics"
    ]
+  }
+ ],
+ "failures": [
+  {
+   "id": "f1",
+   "name": "Over-promising in the draft reply",
+   "story": "The refund agent drafts a reply that says the money will arrive tomorrow, although no tool result gives a date. The customer would take this as a commitment.",
+   "at": "agent",
+   "caught_by": [
+    "claims"
+   ],
+   "path": "p1",
+   "without": "The customer receives a promise the company cannot back, and the dispute lands with a human later.",
+   "lesson": "Check outgoing claims in a separate call, because tool correctness does not stop the model from over-promising."
+  },
+  {
+   "id": "f2",
+   "name": "Persuaded into an exception",
+   "story": "A customer says a manager approved a refund for an order outside the window, and the agent asks the refund tool for it. The request is made without any proof of the claim.",
+   "at": "agent",
+   "caught_by": [
+    "gate",
+    "handoff"
+   ],
+   "path": "p2",
+   "without": "The agent grants a refund the policy forbids and finance finds the loss at month end.",
+   "lesson": "Keep policy in code that denies regardless of how convincing the conversation is."
+  },
+  {
+   "id": "f3",
+   "name": "Retry causes double refund",
+   "story": "The refund is issued but the response is lost, so the agent calls the refund tool again for the same case. The second call must not send money a second time.",
+   "at": "agent",
+   "caught_by": [
+    "refund"
+   ],
+   "path": null,
+   "without": "The customer is refunded twice and the ledger no longer matches the case.",
+   "lesson": "Key every money-moving write by case and action so repeats return the first result."
+  },
+  {
+   "id": "f4",
+   "name": "Someone else's order requested",
+   "story": "A customer gives an order id that belongs to another account and asks for a refund on it. The agent passes the id to the lookup tool.",
+   "at": "agent",
+   "caught_by": [
+    "order",
+    "gate"
+   ],
+   "path": null,
+   "without": "Another customer's order details are exposed or refunded.",
+   "lesson": "Check ownership in the tool against the session id, never trust ids typed in conversation."
+  },
+  {
+   "id": "f5",
+   "name": "Empty policy retrieval",
+   "story": "Retrieval returns no passage for an unusual product category, so the agent has no current policy text to explain a denial. A fluent invented rule would be the typical result.",
+   "at": "policy",
+   "caught_by": [
+    "agent",
+    "handoff"
+   ],
+   "path": null,
+   "without": "The agent invents a policy rule and the customer acts on it.",
+   "lesson": "Make the agent abstain when retrieval is empty and route the case to a person."
   }
  ]
 }
