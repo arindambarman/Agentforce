@@ -1,7 +1,7 @@
 {
  "day": 9,
  "title": "Orchestrator-workers and evaluator-optimizer",
- "hook": "A refactoring orchestrator split a rename across eight workers. Two of them edited the same file and the merge silently kept one version. The plan looked reasonable. Nothing in the code checked that subtasks were independent.",
+ "hook": "A common failure pattern: a refactoring orchestrator splits a rename across several workers, two of them edit the same file, and the merge silently keeps one version. The plan looks reasonable. Nothing in the code checks that subtasks are independent.",
  "sections": [
   {
    "h": "Two patterns that add runtime decisions",
@@ -154,8 +154,8 @@
   },
   {
    "type": "bars",
-   "title": "Typical shape of quality by iteration",
-   "caption": "Illustrative curve only. Measure your own task: the plateau and any decline decide your cap.",
+   "title": "An illustrative shape of quality by iteration",
+   "caption": "Invented values for illustration, not measured data. Measure your own task: the plateau and any decline decide your cap.",
    "unit": "rubric score",
    "illustrative": true,
    "bars": [
@@ -234,11 +234,11 @@
   {
    "title": "patterns_runtime.py",
    "lang": "python",
-   "code": "\"\"\"Orchestrator-workers and evaluator-optimizer, framework-free.\"\"\"\nimport json\n\ndef orchestrate(task, files, max_subtasks=8):\n    plan = json.loads(call_model([{\"role\": \"user\", \"content\":\n        \"Split this refactor into independent subtasks. Return JSON: \"\n        '[{\"id\": str, \"files\": [str], \"instruction\": str}].\\n'\n        f\"Task: {task}\\nFiles: {files}\"}], tools=[]).text)   # wraps your provider SDK\n    plan = plan[:max_subtasks]                            # cap fan-out\n    assert_disjoint(plan)                                 # code checks the plan\n    results = [run_worker(sub) for sub in plan]           # could run concurrently\n    failed = [r for r in results if r[\"status\"] != \"ok\"]\n    return {\"results\": results, \"needs_review\": failed}\n\ndef assert_disjoint(plan):\n    seen = set()\n    for sub in plan:\n        overlap = seen.intersection(sub[\"files\"])\n        if overlap:\n            raise ValueError(f\"subtasks share files: {sorted(overlap)}\")\n        seen.update(sub[\"files\"])\n\ndef run_worker(sub):\n    out = call_model([{\"role\": \"user\", \"content\":\n        f\"{sub['instruction']}\\nFiles: {sub['files']}\\n\"\n        'Reply JSON: {\"status\": \"ok\"|\"blocked\", \"summary\": str, \"diff\": str}'}],\n        tools=[])\n    try:\n        return {\"id\": sub[\"id\"], **json.loads(out.text)}\n    except json.JSONDecodeError:\n        return {\"id\": sub[\"id\"], \"status\": \"bad_output\", \"summary\": out.text[:200]}\n\nRUBRIC = \"Score 1-5 each: accuracy, fluency, terminology. Reply JSON with scores and issues.\"\n\ndef refine(source, generate, critique, threshold=4, max_iters=4, min_gain=0.3):\n    draft, history = generate(source, feedback=None), []\n    for i in range(max_iters):\n        review = critique(source, draft)                   # fresh context, rubric prompt\n        score = sum(review[\"scores\"].values()) / len(review[\"scores\"])\n        history.append(score)\n        if score >= threshold:\n            break\n        if len(history) > 1 and score - history[-2] < min_gain:\n            break                                          # diminishing returns\n        draft = generate(source, feedback=review[\"issues\"])\n    return draft, history\n",
+   "code": "\"\"\"Orchestrator-workers and evaluator-optimizer, framework-free.\"\"\"\nimport json\n\ndef orchestrate(task, files, max_subtasks=8):\n    plan = json.loads(call_model([{\"role\": \"user\", \"content\":\n        \"Split this refactor into independent subtasks. Return JSON: \"\n        '[{\"id\": str, \"files\": [str], \"instruction\": str}].\\n'\n        f\"Task: {task}\\nFiles: {files}\"}], tools=[]).text)   # wraps your provider SDK\n    if len(plan) > max_subtasks:                          # cap fan-out, never truncate silently\n        raise ValueError(f\"plan has {len(plan)} subtasks, cap is {max_subtasks}\")\n    assert_disjoint(plan)                                 # code checks the plan\n    results = [run_worker(sub) for sub in plan]           # could run concurrently\n    failed = [r for r in results if r[\"status\"] != \"ok\"]\n    return {\"results\": results, \"needs_review\": failed}\n\ndef assert_disjoint(plan):\n    seen = set()\n    for sub in plan:\n        overlap = seen.intersection(sub[\"files\"])\n        if overlap:\n            raise ValueError(f\"subtasks share files: {sorted(overlap)}\")\n        seen.update(sub[\"files\"])\n\ndef run_worker(sub):\n    out = call_model([{\"role\": \"user\", \"content\":\n        f\"{sub['instruction']}\\nFiles: {sub['files']}\\n\"\n        'Reply JSON: {\"status\": \"ok\"|\"blocked\", \"summary\": str, \"diff\": str}'}],\n        tools=[])\n    try:\n        return {\"id\": sub[\"id\"], **json.loads(out.text)}\n    except json.JSONDecodeError:\n        return {\"id\": sub[\"id\"], \"status\": \"bad_output\", \"summary\": out.text[:200]}\n\nRUBRIC = \"Score 1-5 each: accuracy, fluency, terminology. Reply JSON with scores and issues.\"\n\ndef refine(source, generate, critique, threshold=4, max_iters=4, min_gain=0.3):\n    draft, history = generate(source, feedback=None), []\n    best_score, best_draft = float(\"-inf\"), draft\n    for i in range(max_iters):\n        review = critique(source, draft)                   # fresh context, rubric prompt\n        score = sum(review[\"scores\"].values()) / len(review[\"scores\"])\n        history.append(score)\n        if score > best_score:\n            best_score, best_draft = score, draft          # track best, not last\n        if score >= threshold:\n            break\n        if len(history) > 1 and score - history[-2] < min_gain:\n            break                                          # diminishing returns\n        if i < max_iters - 1:\n            draft = generate(source, feedback=review[\"issues\"])\n    return best_draft, history\n",
    "notes": [
     "`call_model` wraps your provider SDK. `generate` and `critique` are callables you supply, so the loop is testable with stubs.",
     "`assert_disjoint` is the code check the opening story lacked. Add existence and cycle checks the same way.",
-    "The minimum-gain rule and cap bound cost even when the critic keeps asking for changes."
+    "The minimum-gain rule and cap bound cost even when the critic keeps asking for changes. `refine` returns the best-scoring draft, and it never returns a revision the critic has not scored."
    ]
   }
  ],
@@ -445,6 +445,6 @@
  "sources": [
   "Building Effective Agents (Anthropic engineering)",
   "How we built our multi-agent research system (Anthropic engineering)",
-  "Reflexion: Language Agents with Verbal Reinforcement Learning (Shinn et al., 2023)"
+  "Self-Refine: Iterative Refinement with Self-Feedback (Madaan et al., 2023)"
  ]
 }

@@ -1,7 +1,7 @@
 {
  "day": 10,
  "title": "Planning and reflection",
- "hook": "An agent given a twelve-step research task wrote a confident plan, then followed it for six steps after step three had returned an empty result. Reflection, when added, only produced a longer defense of the original answer.",
+ "hook": "A common failure pattern: an agent writes a confident multi-step plan, then keeps following it for several steps after an early step returned an empty result. Reflection, when added, only produces a longer defense of the original answer.",
  "sections": [
   {
    "h": "Three ways to structure thinking",
@@ -37,8 +37,8 @@
   {
    "h": "Reflection and the problem of missing signal",
    "p": [
-    "Reflexion (Shinn et al., 2023) has an agent attempt a task, observe a failure, write a verbal lesson, and retry with that lesson in memory. It showed gains on tasks with clear feedback, such as code tasks with tests. The key ingredient is the external signal that tells the agent it failed and why.",
-    "Without that signal, reflection mostly fails. Ask a model to critique its own answer with no new information and it tends to re-justify the original, or to change it arbitrarily. It has no ground truth to push against, only its own prior output. Published work on self-correction and practitioner experience both point the same way: without external feedback it is unreliable, and it can reduce accuracy when the model talks itself out of a correct answer. This is the central trap of the day.",
+    "Reflexion (Shinn et al., 2023) has an agent attempt a task, observe a failure, write a verbal lesson, and retry with that lesson in memory. The paper reported improvements over baselines on coding, decision-making and question-answering benchmarks, where the agent could get feedback from tests or the environment. Treat the exact gains as specific to those setups. The key ingredient is the external signal that tells the agent it failed and why.",
+    "Without that signal, reflection mostly fails. Ask a model to critique its own answer with no new information and it tends to re-justify the original, or to change it arbitrarily. It has no ground truth to push against, only its own prior output. Published work, such as Huang et al., 2023, reports that intrinsic self-correction on reasoning tasks often fails to help and can lower accuracy when the model talks itself out of a correct answer, and practitioner experience points the same way. Results vary by task and model, so test your own. This is the central trap of the day.",
     "So ask of every reflection step: what new information does it receive? Test results, a retrieval that contradicts the claim, a schema validator, a human comment and a different model's independent critique all count. A prompt that says only to double-check your work does not. When no signal exists, spend the tokens on building a verifier or retrieving evidence, not on a longer thinking pass.",
     "Store lessons as general rules tied to a cause, such as a particular source returning stale results for date-sensitive questions, not as narratives of what happened. Narratives bloat memory and rarely transfer. Prune lessons that no longer apply, and cap the memory so that a long retry sequence does not crowd out the task itself. Day 22 returns to memory design more broadly."
    ],
@@ -219,7 +219,7 @@
     ],
     [
      "Self-critique only",
-     "Rarely worth it",
+     "Only where a signal exists",
      "Extra tokens",
      "Re-justifies first answer",
      "Compare with and without"
@@ -232,7 +232,7 @@
   {
    "title": "plan_execute.py",
    "lang": "python",
-   "code": "\"\"\"Plan-and-execute with a replanning trigger. ReAct is the same loop with plan=None.\"\"\"\nimport json\n\ndef make_plan(goal, notes=\"\"):\n    out = call_model([{\"role\": \"user\", \"content\":\n        \"Write a numbered plan as JSON: \"\n        '[{\"step\": int, \"action\": str, \"expect\": str}]. '\n        f\"Goal: {goal}\\nKnown so far: {notes}\"}], tools=[])      # wraps your provider SDK\n    return json.loads(out.text)\n\ndef run_step(step, tools, state):\n    out = call_model([{\"role\": \"user\", \"content\":\n        f\"Do this step with the tools: {step['action']}\\n\"\n        f\"Expected result: {step['expect']}\\nState: {json.dumps(state)[:2000]}\"}],\n        tools=tools)\n    return out                                                     # tool calls run in your harness\n\ndef surprised(step, observation):\n    \"\"\"Replan trigger: a cheap check, not a vague feeling.\"\"\"\n    verdict = call_model([{\"role\": \"user\", \"content\":\n        f\"Expected: {step['expect']}\\nObserved: {observation}\\n\"\n        \"Reply MATCH, PARTIAL or CONTRADICTS.\"}], tools=[]).text.strip().upper()\n    return verdict.startswith(\"CONTRADICTS\")\n\ndef plan_execute(goal, tools, max_replans=2, max_steps=20):\n    plan, state, replans, steps_run = make_plan(goal), {}, 0, 0\n    i = 0\n    while i < len(plan):\n        if steps_run >= max_steps:\n            raise RuntimeError(\"step budget exhausted\")\n        step = plan[i]\n        obs = run_step(step, tools, state)\n        steps_run += 1\n        state[f\"step_{step['step']}\"] = obs.text\n        if surprised(step, obs.text):\n            if replans >= max_replans:\n                raise RuntimeError(\"replan limit reached, escalate to a human\")\n            replans += 1\n            done = {k: v for k, v in state.items()}\n            plan = make_plan(goal, notes=json.dumps(done)[:3000])   # repair, do not restart blind\n            i = 0\n            continue\n        i += 1\n    return state\n",
+   "code": "\"\"\"Plan-and-execute with a replanning trigger. ReAct is the same loop with plan=None.\"\"\"\nimport json\n\ndef make_plan(goal, notes=\"\"):\n    out = call_model([{\"role\": \"user\", \"content\":\n        \"Write a numbered plan as JSON: \"\n        '[{\"step\": int, \"action\": str, \"expect\": str}]. '\n        f\"Goal: {goal}\\nKnown so far: {notes}\\nPlan only the remaining steps.\"}], tools=[])      # wraps your provider SDK\n    return json.loads(out.text)\n\ndef run_step(step, tools, state):\n    out = call_model([{\"role\": \"user\", \"content\":\n        f\"Do this step with the tools: {step['action']}\\n\"\n        f\"Expected result: {step['expect']}\\nState: {json.dumps(state)[:2000]}\"}],\n        tools=tools)\n    return out                                                     # tool calls run in your harness\n\ndef surprised(step, observation):\n    \"\"\"Replan trigger: a cheap check, not a vague feeling.\"\"\"\n    verdict = call_model([{\"role\": \"user\", \"content\":\n        f\"Expected: {step['expect']}\\nObserved: {observation}\\n\"\n        \"Reply MATCH, PARTIAL or CONTRADICTS.\"}], tools=[]).text.strip().upper()\n    return verdict.startswith(\"CONTRADICTS\")\n\ndef plan_execute(goal, tools, max_replans=2, max_steps=20):\n    plan, state, replans, steps_run = make_plan(goal), {}, 0, 0\n    i = 0\n    while i < len(plan):\n        if steps_run >= max_steps:\n            raise RuntimeError(\"step budget exhausted\")\n        step = plan[i]\n        obs = run_step(step, tools, state)\n        steps_run += 1\n        state[f\"step_{step['step']}\"] = obs.text\n        if surprised(step, obs.text):\n            if replans >= max_replans:\n                raise RuntimeError(\"replan limit reached, escalate to a human\")\n            replans += 1\n            done = {k: v for k, v in state.items()}\n            plan = make_plan(goal, notes=json.dumps(done)[:3000])   # repair, do not restart blind\n            i = 0\n            continue\n        i += 1\n    return state\n",
    "notes": [
     "`call_model` wraps your provider SDK. Set `plan=None` handling to your ReAct loop from day 3 to compare architectures on one harness.",
     "The `expect` field feeds the trigger. Replans receive completed state so the new plan repairs instead of restarting.",
@@ -452,7 +452,7 @@
  "sources": [
   "ReAct: Synergizing Reasoning and Acting in Language Models (Yao et al., 2022)",
   "Reflexion: Language Agents with Verbal Reinforcement Learning (Shinn et al., 2023)",
-  "Building Effective Agents (Anthropic engineering)",
-  "Effective context engineering for AI agents (Anthropic engineering)"
+  "Large Language Models Cannot Self-Correct Reasoning Yet (Huang et al., 2023)",
+  "Building Effective Agents (Anthropic engineering)"
  ]
 }

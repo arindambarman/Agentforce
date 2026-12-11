@@ -77,7 +77,7 @@
     "Most organizations already have agents of some kind, and some of them should be workflows. The audit in today's lab makes this concrete. For each system, record who owns control flow, how many tools it touches, whether its actions can be undone, and whether its output can be checked by code.",
     "Expect surprises. A common pattern is an agent whose tool calls come in the same order almost every run. That is a workflow with an expensive router attached. Another is a prompt chain that quietly grew a retry loop and now behaves like an agent without agent-grade guardrails. Both deserve redesign, and the memo is where you argue for it.",
     "Keep it to one page. Open with the task and its success criterion in one sentence. State the autonomy rung you recommend and the evidence that the rung to its left fails. List the guards you will add: turn and spend limits, permissions, approval gates. Close with the metric you will use to decide, in six weeks, whether the choice was right.",
-    "Writing the evidence line is the useful discipline. If you cannot state a measured failure of the simpler design, you have not earned the more autonomous one yet."
+    "Record the evidence as counts from real transcripts, such as how often two runs of the same input used the same tool order, rather than as impressions. Also note who is on call for each system, because a system with no clear owner is a poor candidate for more autonomy. Writing the evidence line is the useful discipline. If you cannot state a measured failure of the simpler design, you have not earned the more autonomous one yet."
    ],
    "code": 0
   }
