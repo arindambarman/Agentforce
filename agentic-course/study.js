@@ -120,14 +120,14 @@
     });
     s.messages.forEach((m, i) => {
       const y = top + 74 + i * rowH, x1 = ax(m.from), x2 = ax(m.to);
-      if (m.from === m.to) { b += arrow(`M${x1} ${y - 10} h44 v22 h-44`) + T(x1 + 54, y + 4, m.text, "s12", "start"); }
+      if (m.from === m.to) { const left = x1 > W / 2; b += arrow(left ? `M${x1} ${y - 10} h-44 v22 h44` : `M${x1} ${y - 10} h44 v22 h-44`) + (left ? T(x1 - 54, y + 4, m.text, "s12", "end") : T(x1 + 54, y + 4, m.text, "s12", "start")); }
       else b += arrow(`M${x1} ${y} H${x2}`, m.dashed) + T((x1 + x2) / 2, y - 7, m.text, "s12");
     });
     return svgWrap(W, H, b, s.title);
   };
 
   V.bars = (s) => {
-    const W = 880, lw = 240, bw = 480, rh = 40, max = Math.max(...s.bars.map((x) => x.value));
+    const W = 880, lw = 240, bw = 400, rh = 40, max = Math.max(...s.bars.map((x) => x.value));
     let b = "";
     s.bars.forEach((x, i) => {
       const y = 10 + i * rh, w = Math.max(3, (x.value / max) * bw);
