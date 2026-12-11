@@ -152,6 +152,52 @@ for c in order:
     name = NAMES.get(key) or (" · ".join(t["label"] for t in tops[:2]) if tops else sorted(cons, key=lambda n: -degw[n["id"]])[0]["label"])
     clusters.append({"id": cl[c], "name": name, "topics": sorted(t["day"] for t in tops), "concepts": len(cons)})
 
+
+# ---- evidence: the exact sentence or definition that creates each link, and where to read it
+def strip(t): return re.sub(r"[`]|\*\*", "", t)
+raw = {}
+for n, d in days.items():
+    for i, sc in enumerate(d["sections"]):
+        t = " ".join(sc.get("p", []) + sc.get("bullets", []))
+        if sc.get("callout"): t += " " + sc["callout"]["text"]
+        raw[(n, i)] = strip(t)
+def trim(t, k=240):
+    t = t.strip()
+    if len(t) <= k: return t
+    return t[: t.rfind(" ", 0, k - 3)] + "..."
+def sentences(t): return [x for x in re.split(r"(?<=[.!?])\s+(?=[A-Z0-9])", t) if x.strip()]
+def sent_with(n, i, rxs):
+    for sx in sentences(raw.get((n, i), "")):
+        low = sx.lower()
+        if all(r.search(low) for r in rxs): return trim(sx)
+    return None
+cdefs = {c["id"]: c["defs"] for c in concepts}
+cpt = {c["id"]: cpat[c["id"]] for c in concepts}
+for l in links:
+    t = l["type"]
+    if t == "defines":
+        d = next((x for x in cdefs[l["s"]] if tid(x["day"]) == l["t"]), cdefs[l["s"]][0])
+        l["ev"], l["evd"], l["evs"] = trim(d["def"]), d["day"], d["sec"]
+    elif t == "related":
+        a, b = l["s"], l["t"]
+        da = next((x for x in cdefs[a] if cpt[b].search(x["def"].lower())), None)
+        db = next((x for x in cdefs[b] if cpt[a].search(x["def"].lower())), None)
+        l["dir"] = "both" if da and db else ("s>t" if da else "t>s")
+        src = da or db
+        l["ev"], l["evd"], l["evs"] = trim(src["def"]), src["day"], src["sec"]
+    elif t == "discussed":
+        day = int(l["t"][1:]); sn = sent_with(day, l["sec"], [cpt[l["s"]]])
+        if sn: l["ev"], l["evd"], l["evs"] = sn, day, l["sec"]
+    elif t == "cooccur":
+        both = sent_with(l["day"], l["sec"], [cpt[l["s"]], cpt[l["t"]]])
+        sn = both or sent_with(l["day"], l["sec"], [cpt[l["s"]]])
+        if sn: l["ev"], l["evd"], l["evs"] = sn, l["day"], l["sec"]
+    elif t == "refs":
+        src, tgt = int(l["s"][1:]), int(l["t"][1:])
+        rxx = re.compile(r"\bdays?\b[^.]*?\b" + str(tgt) + r"\b")
+        sn = sent_with(src, l["sec"], [rxx])
+        if sn: l["ev"], l["evd"], l["evs"] = sn, src, l["sec"]
+
 deg = collections.Counter()
 for l in links: deg[l["s"]] += 1; deg[l["t"]] += 1
 for n in nodes: n["deg"] = deg[n["id"]]

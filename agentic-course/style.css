@@ -291,3 +291,28 @@ svg text.gt-c { font: 500 11px var(--body); fill: var(--ink); opacity: 0; pointe
 svg text.gt-topic { font: 600 12px var(--display); fill: var(--ink); pointer-events: none; paint-order: stroke; stroke: var(--surface); stroke-width: 3.5px; }
 .glegend .lr { width: 18px; border-top: 2px solid var(--ink); opacity: .6; }
 .glegend .ls { width: 18px; border-top: 2px dotted var(--ink); }
+
+/* Connection explanations */
+.gel { font: 600 10px var(--mono); fill: var(--ink); paint-order: stroke; stroke: var(--surface); stroke-width: 3.5px; pointer-events: none; }
+.gl.emph { stroke: var(--accent); stroke-opacity: 1; stroke-width: 4; stroke-dasharray: none; }
+.gn.emph circle { stroke: var(--accent); stroke-width: 4.5; }
+.rsum { border: 1px solid var(--line); background: var(--surface); border-radius: 99px; padding: 3px 10px; font-size: 12.5px; }
+.rsum:hover { background: var(--surface2); }
+.rsum.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+.rgroup { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.rgroup > summary { cursor: pointer; padding: 8px 12px; font-weight: 600; font-size: 14px; display: flex; justify-content: space-between; gap: 8px; list-style: none; }
+.rgroup > summary::-webkit-details-marker { display: none; }
+.rgroup > summary::before { content: "▸"; margin-right: 6px; color: var(--muted); }
+.rgroup[open] > summary::before { content: "▾"; }
+.rgroup > summary .m { font: 600 12px var(--mono); color: var(--muted); margin-left: auto; }
+.rrow { border-top: 1px solid var(--line); padding: 10px 12px; display: grid; gap: 6px; }
+.rrow:hover, .rrow:focus-within { background: color-mix(in srgb, var(--accent) 7%, var(--surface)); }
+.rhead { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.rrel { font: 600 11px var(--mono); text-transform: uppercase; letter-spacing: .05em; color: var(--accent); }
+.rwhy { font-size: 14px; color: var(--ink) !important; }
+.rev { margin: 0; padding: 6px 10px; border-left: 3px solid var(--line); font-size: 13px; color: var(--muted); font-style: italic; background: var(--surface2); border-radius: 0 6px 6px 0; }
+.rsrc { text-align: left; border: 0; background: none; color: var(--accent); font-size: 13px; padding: 0; text-decoration: underline; text-underline-offset: 2px; }
+.pairs { display: grid; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.pair { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); overflow: hidden; }
+.ptitle { padding: 8px 12px; background: var(--surface2); font-size: 14px; }
+.pair > .rwhy, .pair > .pchips { padding: 8px 12px; }

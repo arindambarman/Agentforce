@@ -29,7 +29,7 @@
         { key: "next", label: "Day order", types: ["next"], on: false }],
       groups: () => C.weeks.map((w) => ({ id: w.id, label: (w.id === 5 ? "Capstone" : "Week " + w.id) + ": " + w.name })),
       dropdown: [["week", "Phases"], ["day", "Days"], ["concept", "Concepts"]],
-      charge: { week: 4200, day: 1500, concept: 330 }, radius: { week: 24, day: 13 }, crossK: 1, pull: 0.012,
+      charge: { week: 4200, day: 1500, concept: 330 }, radius: { week: 24, day: 13 }, crossK: 1, pull: 0.012, edgeLabels: false,
       spring: { contains: [150, 0.07], next: [90, 0.008], defines: [46, 0.1], related: [130, 0.006], mentions: [220, 0.0015] },
       legend: `<span><i class="lw"></i>Phase</span><span><i class="ld"></i>Day</span><span><i class="lc"></i>Concept</span><span><i class="lm"></i>Mentioned in</span>`,
       ariaLabel: "Knowledge graph of the course by phase"
@@ -49,7 +49,7 @@
         { key: "cooccur", label: "Appears with", types: ["cooccur"], on: false }],
       groups: (g) => g.clusters.map((c) => ({ id: c.id, label: c.name })),
       dropdown: [["topic", "Topics"], ["concept", "Concepts"]],
-      charge: { topic: 2600, concept: 360 }, radius: { topic: 15 }, crossK: 0.3, pull: 0.024,
+      charge: { topic: 2600, concept: 360 }, radius: { topic: 15 }, crossK: 0.3, pull: 0.024, edgeLabels: true,
       spring: { defines: [48, 0.1], related: [120, 0.008], discussed: [210, 0.002], cooccur: [110, 0.004], refs: [170, 0.006], shares: [190, 0.004] },
       legend: `<span><i class="ld"></i>Topic</span><span><i class="lc"></i>Concept</span><span><i class="lr"></i>Topic reference</span><span><i class="ls"></i>Shared concepts</span><span><i class="lm"></i>Discussed in</span>`,
       ariaLabel: "Topic knowledge graph with relationships between topics and concepts"
@@ -158,8 +158,9 @@
     const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); (parent || svg).appendChild(e); return e; };
     svg.innerHTML = "";
     const vp = el("g", { id: "gvp" });
-    const lg = el("g", {}, vp), ng = el("g", {}, vp);
-    links.forEach((l) => { l.el = el("line", { class: "gl gl-" + l.type }, lg); });
+    const lg = el("g", {}, vp), ng = el("g", {}, vp), lbg = el("g", {}, vp);
+    const REL = { defines: "defines", related: "uses", discussed: "discussed in", cooccur: "appears with", refs: "refers to", shares: "shares concepts", mentions: "mentioned in" };
+    links.forEach((l, i) => { l._i = i; l.el = el("line", { class: "gl gl-" + l.type }, lg); if (cfg.edgeLabels && REL[l.type]) { l.lbl = el("text", { class: "gel", "text-anchor": "middle" }, lbg); l.lbl.textContent = REL[l.type]; } });
     const kindLabel = (n) => (n.type === "day" ? "Day " + n.day + ": " : n.type === "topic" ? "Topic: " : n.type === "week" ? "" : "Concept: ");
     g.nodes.forEach((n) => {
       const gr = el("g", { class: "gn gn-" + n.type, style: "--wcol:" + col(n), tabindex: "0", role: "button", "aria-label": kindLabel(n) + (n.name || n.label) }, ng);
@@ -177,7 +178,7 @@
     const sizeSvg = () => { const r = svg.getBoundingClientRect(); if (r.width > 50 && r.height > 50) { VW = r.width; VH = r.height; svg.setAttribute("viewBox", `0 0 ${VW} ${VH}`); } };
     sizeSvg();
     let view = { x: 0, y: 0, k: 1 }, hoverN = null;
-    const sel = new Set(); let active = null;
+    const sel = new Set(); let active = null, typeFocus = null, emphLink = null;
     const layerOn = {}; cfg.layers.forEach((l) => (layerOn[l.key] = l.on));
     const state = { groups: new Set(groupIds), labels: true, isolate: false, q: "" };
     const typeLayer = {}; cfg.layers.forEach((l) => l.types.forEach((t) => (typeLayer[t] = l.key)));
@@ -192,12 +193,12 @@
     }
     function focusOn(n) { const near = new Set(); neighborsOf(n, near); const list = [...near].map((id) => byId[id]).filter((x) => nodeVisible(x)); if (list.length > 1) fitNodes(list); else { const k = Math.max(view.k, 1.4); view = { k, x: VW / 2 - n.x * k, y: VH / 2 - n.y * k }; apply(); refresh(); } }
     function fitNodes(list) { if (!list.length) return fit(); const xs = list.map((n) => n.x), ys = list.map((n) => n.y), x0 = Math.min(...xs) - 70, x1 = Math.max(...xs) + 170, y0 = Math.min(...ys) - 60, y1 = Math.max(...ys) + 60; const k = Math.max(0.35, Math.min(2.2, VW / (x1 - x0), VH / (y1 - y0))); view = { k, x: VW / 2 - ((x0 + x1) / 2) * k, y: VH / 2 - ((y0 + y1) / 2) * k }; apply(); refresh(); }
-    function neighborsOf(n, set) {
+    function neighborsOf(n, set, only) {
       set.add(n.id);
-      links.forEach((l) => { if (isStruct(l.type)) { if (isHub(n) && (l.s === n.id || l.t === n.id)) { set.add(l.s); set.add(l.t); } } else if (l.s === n.id || l.t === n.id) { set.add(l.s); set.add(l.t); } });
+      links.forEach((l) => { if (isStruct(l.type)) { if (!only && isHub(n) && (l.s === n.id || l.t === n.id)) { set.add(l.s); set.add(l.t); } } else if ((!only || l.type === only) && (l.s === n.id || l.t === n.id)) { set.add(l.s); set.add(l.t); } });
     }
     let isoSet = null;
-    function computeIso() { isoSet = null; if (state.isolate && sel.size) { isoSet = new Set(); sel.forEach((id) => neighborsOf(byId[id], isoSet)); } }
+    function computeIso() { isoSet = null; if (state.isolate && sel.size) { isoSet = new Set(); sel.forEach((id) => neighborsOf(byId[id], isoSet, typeFocus)); } }
     const nodeVisible = (n) => state.groups.has(grp(n)) && (!isoSet || isoSet.has(n.id));
     function linkVisible(l) {
       if (!nodeVisible(l.a) || !nodeVisible(l.b)) return false;
@@ -206,8 +207,9 @@
     const fullName = (n) => (n.type === "day" || n.type === "topic" ? "Day " + n.day + " " + n.name + " " + n.label : n.label);
     const matches = (n) => !!state.q && fullName(n).toLowerCase().includes(state.q);
     function refresh() {
+      const tf = hoverN ? null : typeFocus;
       const focusList = hoverN ? [hoverN] : [...sel].map((id) => byId[id]), near = new Set(), hasFocus = focusList.length > 0;
-      focusList.forEach((f) => neighborsOf(f, near));
+      focusList.forEach((f) => neighborsOf(f, near, tf));
       const showAllLabels = view.k >= 1.5 && !hasFocus && !state.q;
       g.nodes.forEach((n) => {
         const vis = nodeVisible(n); n.el.style.display = vis ? "" : "none";
@@ -216,14 +218,20 @@
         n.el.classList.toggle("dim", !!dim);
         n.el.classList.toggle("sel", sel.has(n.id));
         n.el.classList.toggle("hit", matches(n));
-        n.el.classList.toggle("lbl", n.type === "concept" && ((state.labels && showAllLabels) || (hasFocus && near.has(n.id)) || sel.has(n.id) || matches(n)));
+        n.el.classList.toggle("emph", !!emphLink && (n === emphLink.a || n === emphLink.b));
+        n.el.classList.toggle("lbl", n.type === "concept" && ((state.labels && showAllLabels) || (hasFocus && near.has(n.id)) || sel.has(n.id) || matches(n) || (!!emphLink && (n === emphLink.a || n === emphLink.b))));
       });
+      let onCount = 0;
+      links.forEach((l) => { l._on = !isStruct(l.type) && linkVisible(l) && focusList.some((f) => l.s === f.id || l.t === f.id) && (!tf || l.type === tf); if (l._on) onCount++; });
       links.forEach((l) => {
-        const vis = linkVisible(l); l.el.style.display = vis ? "" : "none"; if (!vis) return;
+        const vis = linkVisible(l); l.el.style.display = vis ? "" : "none";
+        if (l.lbl) l.lbl.style.display = "none";
+        if (!vis) return;
         l.el.setAttribute("x1", l.a.x); l.el.setAttribute("y1", l.a.y); l.el.setAttribute("x2", l.b.x); l.el.setAttribute("y2", l.b.y);
-        const on = focusList.some((f) => l.s === f.id || l.t === f.id);
-        l.el.classList.toggle("on", !!on);
-        l.el.classList.toggle("dim", !!((hasFocus && !on) || (!hasFocus && state.q)));
+        l.el.classList.toggle("on", !!l._on);
+        l.el.classList.toggle("emph", l === emphLink);
+        l.el.classList.toggle("dim", !!((hasFocus && !l._on) || (!hasFocus && state.q)) && l !== emphLink);
+        if (l.lbl && ((l._on && onCount <= 40) || l === emphLink)) { l.lbl.style.display = ""; l.lbl.setAttribute("x", (l.a.x + l.b.x) / 2); l.lbl.setAttribute("y", (l.a.y + l.b.y) / 2 - 3); }
       });
     }
 
@@ -242,6 +250,7 @@
         panel.innerHTML = `<h3>Explore the graph</h3><p class="sub">Click a ${mode === "topics" ? "topic or concept" : "phase, day or concept"}. Definitions come from the study guides, and each links to the section where it is taught.</p><p class="sub">Scroll to zoom, drag the background to pan, drag a node to rearrange. Shift-click adds to the selection. Labels for all concepts appear when you zoom in.</p><div class="gstats"><div><b>${nc}</b><span>concepts</span></div><div><b>30</b><span>${mode === "topics" ? "topics" : "days"}</span></div><div><b>${links.filter((l) => !isStruct(l.type) && l.type !== "defines").length}</b><span>relationships</span></div></div>${legendT}`;
         return;
       }
+      if (mode === "topics") { panel.innerHTML = head + pairsHTML() + topicsDetail(n); return; }
       let h = "";
       if (n.type === "concept") {
         h += `<span class="eyebrow">Concept · ${esc(mode === "topics" ? groupName(grp(n)) : tag(n))}</span><h3>${esc(n.label)}</h3>`;
@@ -273,10 +282,68 @@
       }
       panel.innerHTML = head + h;
     }
+    // ---- explained connections (topic graph): what links this node to each neighbor, with the evidence
+    const REL_CHIP = { defines: "Defines", related: "Defined in terms of", discussed: "Discussed in", cooccur: "Appears with", refs: "Topic references", shares: "Shared concepts" };
+    function why(l, n, o) {
+      const plural = (k) => (k > 1 ? "s" : "");
+      switch (l.type) {
+        case "defines": return n.type === "topic" ? `Day ${n.day} introduces ${o.label} here.` : `${n.label} is defined on Day ${o.day}, in "${o.name}".`;
+        case "discussed": return n.type === "topic" ? `Day ${n.day} uses ${o.label} without defining it. It is defined on Day ${o.day}.` : `${n.label} (defined on Day ${n.day}) comes up again on Day ${o.day}, in "${o.name}".`;
+        case "related": { if (l.dir === "both") return `${n.label} and ${o.label} are defined in terms of each other.`; const nUses = (l.dir === "s>t") === (l.s === n.id); return nUses ? `The definition of ${n.label} relies on ${o.label}.` : `The definition of ${o.label} relies on ${n.label}.`; }
+        case "cooccur": return `They appear together in ${l.w} section${plural(l.w)}, so the guides teach them side by side.`;
+        case "refs": return n === l.a ? `Day ${n.day} points to Day ${o.day} (${o.label})${l.w > 1 ? ", " + l.w + " times" : ""}.` : `Day ${o.day} (${o.label}) points back to Day ${n.day}${l.w > 1 ? ", " + l.w + " times" : ""}.`;
+        case "shares": return `They overlap on ${l.w} concepts, for example ${l.via.slice(0, 4).join(", ")}.`;
+      }
+      return "";
+    }
+    function rowHTML(l, n) {
+      const o = other(l, n);
+      const src = l.evd != null ? `<button class="rsrc" data-open="${l.evd}" data-sec="${l.evs}">Read in Day ${l.evd}: ${esc(secTitle(l.evd, l.evs))}</button>` : "";
+      return `<div class="rrow" data-lk="${l._i}"><div class="rhead"><button class="pchip" data-id="${o.id}" style="--wc:${col(o)}">${esc(o.type === "topic" ? "Day " + o.day + ": " + o.label : o.label)}</button><span class="rrel gk-${l.type}">${REL[l.type]}</span></div><p class="rwhy">${esc(why(l, n, o))}</p>${l.ev ? `<blockquote class="rev">${esc(l.ev)}</blockquote>` : ""}${src}</div>`;
+    }
+    function topicsDetail(n) {
+      const L = adj[n.id]; let h = "";
+      if (n.type === "concept") {
+        h += `<span class="eyebrow">Concept · ${esc(groupName(grp(n)))}</span><h3>${esc(n.label)}</h3>`;
+        n.defs.forEach((d) => { h += `<div class="pdef"><span class="m">Day ${d.day} · ${esc(hubName(d.day))}</span><p>${esc(d.def)}</p><button class="btn primary pbtn" data-open="${d.day}" data-sec="${d.sec}">Open in study guide: ${esc(secTitle(d.day, d.sec))}</button></div>`; });
+      } else {
+        h += `<span class="eyebrow">Day ${n.day} · ${esc(groupName(grp(n)))}</span><h3>${esc(n.name)}</h3><p>${esc(n.sum || "")}</p><div class="pbtns"><button class="btn primary pbtn" data-open="${n.day}">Study guide</button><a class="btn" href="#day-${n.day}">Overview</a><a class="btn" href="#day-${n.day}-practice">Quiz</a></div>`;
+      }
+      const counts = {}; L.forEach((l) => (counts[l.type] = (counts[l.type] || 0) + 1));
+      const order = ["defines", "discussed", "refs", "related", "shares", "cooccur"].filter((t) => counts[t]);
+      h += `<h4>How it connects · ${L.length} link${L.length === 1 ? "" : "s"}</h4><p class="sub" style="font-size:13px">Highlighted in the chart. Hover a row to find its link, or filter by type.</p><div class="pchips"><button class="rsum${typeFocus ? "" : " on"}" data-tf="">All ${L.length}</button>${order.map((t) => `<button class="rsum${typeFocus === t ? " on" : ""}" data-tf="${t}">${REL_CHIP[t]} ${counts[t]}</button>`).join("")}</div>`;
+      const spec = n.type === "concept"
+        ? [["Where it is defined", (l) => l.type === "defines"], ["Where it is discussed", (l) => l.type === "discussed"], ["Defined in terms of each other", (l) => l.type === "related"], ["Taught alongside", (l) => l.type === "cooccur"]]
+        : [["Concepts it defines", (l) => l.type === "defines"], ["Concepts it discusses without defining", (l) => l.type === "discussed"], ["Points back to", (l) => l.type === "refs" && l.a === n], ["Referred to by", (l) => l.type === "refs" && l.b === n], ["Topics with overlapping concepts", (l) => l.type === "shares"]];
+      spec.forEach(([title, f]) => {
+        let rows = L.filter(f); if (typeFocus) rows = rows.filter((l) => l.type === typeFocus); if (!rows.length) return;
+        rows.sort((x, y) => (y.w || 0) - (x.w || 0));
+        h += `<details class="rgroup" ${rows.length <= 6 || typeFocus ? "open" : ""}><summary>${title} <span class="m">${rows.length}</span></summary>${rows.map((l) => rowHTML(l, n)).join("")}</details>`;
+      });
+      if (n.type === "topic") h += `<h4>Jump to a section</h4><div class="plist">${(g.sections[n.day] || []).map((s, i) => `<button class="plink" data-open="${n.day}" data-sec="${i}">${esc(s)}</button>`).join("")}</div>`;
+      return h;
+    }
+    function pairsHTML() {
+      if (sel.size < 2) return "";
+      const ids = [...sel], pairs = [];
+      for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) pairs.push([byId[ids[i]], byId[ids[j]]]);
+      const nbrs = (x) => new Set(adj[x.id].map((l) => other(l, x).id));
+      let h = `<div class="pairs"><h4>How the selected elements connect</h4>`;
+      pairs.slice(0, 10).forEach(([a, b]) => {
+        const direct = adj[a.id].filter((l) => other(l, a) === b);
+        h += `<div class="pair"><div class="ptitle"><b>${esc(a.label)}</b> <span class="m">and</span> <b>${esc(b.label)}</b></div>`;
+        if (direct.length) h += direct.map((l) => rowHTML(l, a)).join("");
+        else { const na = nbrs(a), common = [...nbrs(b)].filter((x) => na.has(x) && !sel.has(x)).map((x) => byId[x]); h += `<p class="rwhy">No direct link.${common.length ? " They are connected through:" : " They share no neighbors."}</p>${common.length ? `<div class="pchips">${common.slice(0, 8).map(chip).join("")}</div>` : ""}`; }
+        h += `</div>`;
+      });
+      if (pairs.length > 10) h += `<p class="sub">Showing 10 of ${pairs.length} pairs.</p>`;
+      return h + `</div>`;
+    }
     // selection API: replace (default) or toggle (add), keeps dropdown checkboxes in sync
     const last = () => (sel.size ? byId[[...sel].pop()] : null);
     const visSel = () => [...isoSet].map((id) => byId[id]).filter((x) => state.groups.has(grp(x)));
     function setSel(n, add, center) {
+      typeFocus = null; emphLink = null;
       if (!n) { sel.clear(); active = null; }
       else if (add) { if (sel.has(n.id)) { sel.delete(n.id); active = last(); } else { sel.add(n.id); active = n; } }
       else { sel.clear(); sel.add(n.id); active = n; }
@@ -285,7 +352,10 @@
       if (state.isolate && sel.size) fitNodes(visSel());
     }
     const select = (n, center, add) => setSel(n, add, center);
+    panel.onmouseover = (e) => { const r = e.target.closest(".rrow"); const l = r ? links[+r.dataset.lk] : null; if (l !== emphLink) { emphLink = l; refresh(); } };
+    panel.onmouseleave = () => { if (emphLink) { emphLink = null; refresh(); } };
     panel.onclick = (e) => {
+      const tfb = e.target.closest("[data-tf]"); if (tfb) { typeFocus = tfb.dataset.tf || null; emphLink = null; computeIso(); showPanel(active); refresh(); return; }
       const o = e.target.closest("[data-open]");
       if (o) return window.openStudy(+o.dataset.open, o.dataset.sec === undefined ? null : +o.dataset.sec);
       const th = e.target.closest("[data-theme]");
