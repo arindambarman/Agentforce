@@ -1,0 +1,460 @@
+{
+ "day": 1,
+ "title": "Anatomy of an agent",
+ "hook": "A team shipped a fully autonomous agent for a task that had exactly four fixed steps. It cost eleven times more than a script, failed unpredictably, and nobody could say why. The fix was deleting the autonomy.",
+ "sections": [
+  {
+   "h": "What an agent actually is",
+   "p": [
+    "An agent is a model that decides, turn by turn, which tool to call next, with your code running the loop and enforcing limits. The defining property is not the presence of an LLM or of tools. It is **who owns control flow**. In a workflow, your code decides what happens next and the model fills in content. In an agent, the model decides what happens next and your code supplies tools, guardrails and a stop condition.",
+    "This definition matters because it tells you where bugs live. In a workflow, a wrong outcome is usually a wrong prompt or a wrong branch you wrote. In an agent, a wrong outcome can be a wrong decision at any of dozens of turns, compounded by everything the model has already seen. Debugging cost scales with the number of decisions you delegated.",
+    "Consider a refund assistant built two ways. As a workflow, code looks up the order, checks the refund window, and asks the model only to draft the customer message. As an agent, the model decides whether to look up the order, check the policy, issue the refund or escalate, in whatever order it likes. The workflow is easier to test and nearly impossible to talk into an out-of-policy refund. The agent handles odd cases the workflow never anticipated. Neither is universally better. The choice should follow from how varied the cases are and how bad a wrong action is."
+   ],
+   "code": 1
+  },
+  {
+   "h": "The autonomy ladder",
+   "p": [
+    "Think of five rungs. A **single call** has no control flow. A **chain** runs fixed steps in sequence, often with a gate between them. A **router** classifies the input and sends it down one of several fixed paths. An **agent loop** lets the model pick tools and steps until it decides it is done. A **multi-agent** system lets agents delegate to other agents.",
+    "Each rung to the right buys flexibility and costs predictability, latency and money. The professional habit is to start on the leftmost rung that could plausibly work, measure it, and move right only when a measured failure justifies it. Most production value in LLM applications sits on rungs two and three.",
+    "Two rungs deserve more respect than they get. **Routing** is a cheap classification step that sends input down one of several fixed paths, so a support system can send billing questions to a billing prompt and bug reports to a triage flow without any free-running loop. **Gates** are programmatic checks between chain steps: if the extracted invoice total does not match the line items, stop and retry instead of passing bad data forward. Together these two ideas absorb a surprising share of tasks that people first imagine as agents."
+   ],
+   "fig": 0
+  },
+  {
+   "h": "The four-question task fit test",
+   "p": [
+    "Before choosing an agent, ask four questions. **Is the path knowable in advance?** If you can draw the flowchart, build the flowchart. **Can the result be verified?** Agents shine where success is checkable, such as tests passing or a record matching, because verification closes the loop. **What is the blast radius of a wrong action?** Irreversible actions need gates or a different design. **Is the value per task high enough to pay for variance?** An agent run may cost many model calls, so low-value, high-volume tasks rarely justify it.",
+    "Verifiability deserves special attention because it decides whether an agent can improve its own work. A coding agent can run tests, so errors produce a signal it can act on. A writing agent has no such signal, so quality depends on a critic or a human. When a result cannot be checked, prefer designs with more human involvement and narrower tools, and put effort into building a verifier before building autonomy."
+   ],
+   "bullets": [
+    "Known path and cheap volume: workflow",
+    "Unknown path, verifiable result: agent loop with budgets",
+    "Unknown path, irreversible actions, no verifier: agent with human approval",
+    "Unknown path and huge tool surface: route to specialists first"
+   ],
+   "fig": 1
+  },
+  {
+   "h": "The real cost of autonomy",
+   "p": [
+    "Autonomy has four costs that compound. **Latency**: every turn is a round trip, so a ten-turn run feels slow even when each call is fast. **Tokens**: the full history is re-read on every turn, so cost grows faster than linearly with run length unless you cache or compact. **Variance**: the same input can take different paths, which breaks the assumptions behind ordinary testing. **Blast radius**: the broader the tool set, the larger the set of things that can go wrong.",
+    "These costs are why the first deliverable in this course is a decision memo rather than code. Teams that skip the memo tend to discover the cost after launch, when the bill and the incident reports arrive together.",
+    "Variance deserves its own line in the budget. Ordinary software tests assume the same input gives the same output. Agents violate that, so a test that passes once proves little. You will need repeated trials and reliability metrics, covered on days 15 and 16, to know whether a change helped. Until then, treat any single success as an anecdote."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "A demo that works five times says almost nothing about an agent. Reliability is measured over many runs, which is why evaluation starts early in this course."
+   },
+   "table": 0
+  },
+  {
+   "h": "Anatomy: what surrounds the model",
+   "p": [
+    "Strip an agent down and you find the same five parts. A **goal and system prompt** state the job and the rules. **Tools** are the actions available, described by names, schemas and docs. **Context** is the message history, memory and retrieved data the model sees each turn. The **loop** calls the model, executes tool calls, appends results and decides whether to continue. **Limits and guards** cap turns, tokens, time and spend, and gate risky actions.",
+    "Only the first part is the model's. The other four are engineering, and they determine whether the agent is reliable. That is the thesis of the whole course: agent quality is mostly harness quality.",
+    "A useful exercise is to draw your own system as these five layers and mark which ones are code you can unit test. The goal prompt and the model are the two layers you cannot test deterministically, which is exactly why the other three must be strict. A strict loop with clear limits turns an unpredictable component into a bounded one."
+   ],
+   "fig": 2,
+   "bullets": [
+    "**Goal and prompt:** the job, the rules, the definition of done",
+    "**Tools:** the only way the model touches the world, so their design shapes behavior more than the prompt does",
+    "**Context:** what the model can see this turn, a finite resource you must curate",
+    "**Loop:** call, execute, append, check, repeat",
+    "**Guards:** hard limits and approvals that hold regardless of what the model wants"
+   ]
+  },
+  {
+   "h": "Failure stories you will recognize",
+   "p": [
+    "Three failures account for a large share of early agent incidents. The **runaway loop**: the model repeats a failing tool call with slight variations until a budget, if one exists, ends the run. The fix is a turn cap, a repeated-call detector and an error message that changes strategy instead of repeating itself. The **tool overload**: a dozen overlapping tools make the model pick the wrong one or hesitate between near-duplicates. The fix is fewer, clearer tools, covered tomorrow.",
+    "The third is the **silent wrong action**. The agent completes confidently and the output looks plausible, but a field was written incorrectly. Nothing crashes, so nobody notices for weeks. The defenses are verification where possible, approval for risky writes and sampled transcript review. Notice that none of the three is solved by a better model alone. All three are harness problems, which is good news because harness problems are yours to fix."
+   ]
+  },
+  {
+   "h": "Auditing what you have, then writing the memo",
+   "p": [
+    "Most organizations already have agents of some kind, and some of them should be workflows. The audit in today's lab makes this concrete. For each system, record who owns control flow, how many tools it touches, whether its actions can be undone, and whether its output can be checked by code.",
+    "Expect surprises. A common pattern is an agent whose tool calls are in the same order 95 percent of the time. That is a workflow with an expensive router attached. Another is a prompt chain that quietly grew a retry loop and now behaves like an agent without agent-grade guardrails. Both deserve redesign, and the memo is where you argue for it.",
+    "Keep it to one page. Open with the task and its success criterion in one sentence. State the autonomy rung you recommend and the evidence that the rung to its left fails. List the guards you will add: turn and spend limits, permissions, approval gates. Close with the metric you will use to decide, in six weeks, whether the choice was right.",
+    "Writing the evidence line is the useful discipline. If you cannot state a measured failure of the simpler design, you have not earned the more autonomous one yet."
+   ],
+   "code": 0
+  }
+ ],
+ "diagrams": [
+  {
+   "type": "flow",
+   "title": "The autonomy ladder",
+   "caption": "Each step right adds flexibility and removes predictability. The dashed arrow is the question to ask before climbing.",
+   "steps": [
+    {
+     "label": "Single call",
+     "sub": "one prompt, one answer",
+     "tone": "teal"
+    },
+    {
+     "label": "Chain",
+     "sub": "fixed steps with gates",
+     "tone": "teal"
+    },
+    {
+     "label": "Router",
+     "sub": "classify, then branch",
+     "tone": "indigo"
+    },
+    {
+     "label": "Agent loop",
+     "sub": "model picks next step",
+     "tone": "amber"
+    },
+    {
+     "label": "Multi-agent",
+     "sub": "agents delegate to agents",
+     "tone": "rose"
+    }
+   ],
+   "loop": "Before you move right: what measured failure does the current rung have?"
+  },
+  {
+   "type": "decision",
+   "title": "Agent or workflow?",
+   "caption": "A four-question filter. Most tasks exit at the first question.",
+   "root": {
+    "q": "Can you draw the full flowchart in advance?",
+    "yes": {
+     "a": "Build a workflow",
+     "sub": "model fills content only",
+     "tone": "teal"
+    },
+    "no": {
+     "q": "Can code verify the result?",
+     "yes": {
+      "a": "Agent loop with budgets",
+      "sub": "tests close the loop",
+      "tone": "amber"
+     },
+     "no": {
+      "q": "Are actions irreversible?",
+      "yes": {
+       "a": "Agent plus human approval",
+       "sub": "gate each risky write",
+       "tone": "rose"
+      },
+      "no": {
+       "a": "Agent with sampling review",
+       "sub": "audit transcripts weekly",
+       "tone": "indigo"
+      }
+     }
+    }
+   }
+  },
+  {
+   "type": "layers",
+   "title": "What surrounds the model",
+   "caption": "Four of the five layers are ordinary engineering. Reliability is decided there.",
+   "layers": [
+    {
+     "label": "Limits and guards",
+     "sub": "turn, token, time and spend caps; approval gates",
+     "tone": "rose"
+    },
+    {
+     "label": "The loop",
+     "sub": "call model, run tools, append results, stop check",
+     "tone": "amber"
+    },
+    {
+     "label": "Context",
+     "sub": "history, memory, retrieved data",
+     "tone": "indigo"
+    },
+    {
+     "label": "Tools",
+     "sub": "schemas, descriptions, permissions",
+     "tone": "teal"
+    },
+    {
+     "label": "Goal and system prompt",
+     "sub": "job, rules, success criterion",
+     "tone": "green"
+    }
+   ]
+  }
+ ],
+ "tables": [
+  {
+   "title": "What each rung costs you",
+   "headers": [
+    "Rung",
+    "Predictability",
+    "Latency",
+    "Cost variance",
+    "Typical use"
+   ],
+   "rows": [
+    [
+     "Single call",
+     "High",
+     "One round trip",
+     "Low",
+     "Classification, extraction, rewriting"
+    ],
+    [
+     "Chain",
+     "High",
+     "Sum of steps",
+     "Low",
+     "Draft then polish, extract then validate"
+    ],
+    [
+     "Router",
+     "High",
+     "One extra cheap call",
+     "Low",
+     "Intent routing, model selection"
+    ],
+    [
+     "Agent loop",
+     "Medium to low",
+     "Many round trips",
+     "High",
+     "Coding, research, multi-step support"
+    ],
+    [
+     "Multi-agent",
+     "Low",
+     "Many, partly parallel",
+     "Very high",
+     "Broad research, tasks beyond one context window"
+    ]
+   ],
+   "caption": "Qualitative comparison. Measure your own numbers in the lab."
+  }
+ ],
+ "code": [
+  {
+   "title": "autonomy_audit.py",
+   "lang": "python",
+   "code": "\"\"\"Autonomy audit: score a system on the four dimensions that predict agent risk.\"\"\"\nfrom dataclasses import dataclass\n\n@dataclass\nclass System:\n    name: str\n    path_known_upfront: bool      # could you draw the flowchart before running it?\n    tool_count: int               # distinct tools or APIs the model may call\n    irreversible_actions: bool    # can it send, pay, delete, deploy?\n    result_verifiable: bool       # can code check the output is right?\n\ndef recommend(s: System) -> str:\n    if s.path_known_upfront:\n        return \"workflow: code owns control flow, model fills in steps\"\n    if s.irreversible_actions and not s.result_verifiable:\n        return \"agent with human approval gates (do not run unattended)\"\n    if s.tool_count > 12:\n        return \"split into routed specialists, tool overload hurts accuracy\"\n    return \"agent loop with budget limits\"\n\naudit = [\n    System(\"Nightly invoice summary\", True, 2, False, True),\n    System(\"Support refund assistant\", False, 5, True, False),\n    System(\"Repo bug fixer\", False, 8, False, True),\n]\nfor s in audit:\n    print(f\"{s.name:28} -> {recommend(s)}\")\n",
+   "notes": [
+    "The function encodes your decision memo logic so the team applies it consistently.",
+    "Replace the booleans with measured values once you have transcripts, for example the share of runs with identical tool order."
+   ]
+  },
+  {
+   "title": "agent_anatomy.py",
+   "lang": "python",
+   "code": "# Minimal anatomy: everything below the model call is ordinary code you own.\ndef run_agent(goal, tools, max_turns=12):\n    messages = [{\"role\": \"user\", \"content\": goal}]\n    for turn in range(max_turns):                      # guard 1: hard turn limit\n        reply = call_model(messages, tools)            # wraps your provider SDK\n        messages.append(reply.as_message())\n        if not reply.tool_calls:                       # model chose to finish\n            return reply.text\n        for call in reply.tool_calls:\n            result = tools[call.name](**call.args)     # harness executes, not the model\n            messages.append(tool_result(call.id, result))\n    raise RuntimeError(\"turn budget exhausted\")        # fail loudly, never loop forever\n",
+   "notes": [
+    "`call_model` stands for your provider's SDK call. The shape is what matters: model proposes, harness executes.",
+    "The turn limit raises instead of returning partial output so failures are visible in monitoring."
+   ]
+  }
+ ],
+ "mindmap": {
+  "center": [
+   "Agent",
+   "or not?"
+  ],
+  "caption": "Today's ideas and how they connect.",
+  "branches": [
+   {
+    "n": "Definition",
+    "c": 1,
+    "k": [
+     "Model in a loop",
+     "Owns control flow",
+     "Tools and goal"
+    ]
+   },
+   {
+    "n": "Ladder",
+    "c": 1,
+    "k": [
+     "Single call",
+     "Chain and router",
+     "Agent loop",
+     "Multi-agent"
+    ]
+   },
+   {
+    "n": "Costs",
+    "c": 1,
+    "k": [
+     "Latency",
+     "Tokens",
+     "Variance",
+     "Blast radius"
+    ]
+   },
+   {
+    "n": "Fit test",
+    "c": 1,
+    "k": [
+     "Path knowable?",
+     "Verifiable?",
+     "Reversible?"
+    ]
+   },
+   {
+    "n": "Harness",
+    "c": 1,
+    "k": [
+     "Prompt",
+     "Tools",
+     "Context",
+     "Loop and guards"
+    ]
+   }
+  ]
+ },
+ "pitfalls": [
+  {
+   "title": "Agent as default",
+   "text": "Reaching for a loop because it is fashionable. If the path is known, you pay for flexibility you never use."
+  },
+  {
+   "title": "Confusing tools with autonomy",
+   "text": "A single call that invokes one tool is still a workflow. Autonomy starts when the model chooses among steps."
+  },
+  {
+   "title": "Judging on a demo",
+   "text": "Five successful runs hide a 20 percent failure rate. Decide on repeated trials, not highlights."
+  },
+  {
+   "title": "Unbounded loops",
+   "text": "No turn, token or spend cap means one confused run can burn a day's budget. Guards are not optional."
+  }
+ ],
+ "review": [
+  "Who owns control flow in this system, the code or the model?",
+  "What measured failure does the simpler design have?",
+  "What is the worst irreversible action available to the model?",
+  "How will we know in six weeks that the autonomy was worth it?",
+  "Which guards stop a runaway run, and who is paged when they fire?"
+ ],
+ "quiz": [
+  {
+   "q": "What most precisely separates an agent from a workflow?",
+   "options": [
+    "Whether it uses an LLM",
+    "Whether the model or the code decides the next step",
+    "Whether it calls any tool",
+    "Whether it runs in the cloud"
+   ],
+   "answer": 1,
+   "why": "Both can use LLMs and tools. The distinction is who owns control flow."
+  },
+  {
+   "q": "A pipeline always runs extract, validate, summarize in that order. The best design is:",
+   "options": [
+    "A multi-agent system for flexibility",
+    "An agent loop with all three as tools",
+    "A chain with a validation gate",
+    "A single prompt with no code"
+   ],
+   "answer": 2,
+   "why": "The path is known, so code should own it. A gate after validation adds reliability cheaply."
+  },
+  {
+   "q": "Which cost grows fastest with run length if you do nothing about it?",
+   "options": [
+    "Tokens re-read each turn as history grows",
+    "Tool schema size",
+    "Number of tools",
+    "System prompt length"
+   ],
+   "answer": 0,
+   "why": "The full history is sent on every turn, so total tokens grow faster than linearly unless you cache or compact."
+  },
+  {
+   "q": "An agent can issue refunds and no code can check whether a refund was correct. What should you add?",
+   "options": [
+    "A longer system prompt",
+    "More tools",
+    "Human approval gates on refunds and tight limits",
+    "A bigger model"
+   ],
+   "answer": 2,
+   "why": "Irreversible actions with no verifier need structural controls, not hope that the model behaves."
+  },
+  {
+   "q": "Your agent's tool calls are identical in order across 96 percent of runs. What does that suggest?",
+   "options": [
+    "The agent is working well",
+    "You need more tools",
+    "Evals are unnecessary",
+    "It is probably a workflow with an expensive router"
+   ],
+   "answer": 3,
+   "why": "Stable ordering means the path is knowable. Encode it in code and keep the model for the content steps."
+  }
+ ],
+ "flashcards": [
+  {
+   "front": "Agent (working definition)",
+   "back": "A model that chooses its next step and tool each turn, inside a loop whose limits your code enforces."
+  },
+  {
+   "front": "Workflow",
+   "back": "A system where code owns control flow and the model fills in content within fixed steps."
+  },
+  {
+   "front": "Blast radius",
+   "back": "The set of damage a wrong action could cause. Grows with tool breadth and irreversibility."
+  },
+  {
+   "front": "Task fit test",
+   "back": "Path knowable? Result verifiable? Actions reversible? Value high enough to pay for variance?"
+  },
+  {
+   "front": "Gate",
+   "back": "A programmatic check between steps that stops or redirects a run on a bad intermediate result."
+  },
+  {
+   "front": "Router",
+   "back": "A cheap classification step that sends input down one of several fixed paths."
+  },
+  {
+   "front": "Harness",
+   "back": "Everything around the model: prompt, tools, context management, loop, limits and logging."
+  },
+  {
+   "front": "Why start on the left of the ladder?",
+   "back": "Simpler designs are cheaper, faster and easier to test. Move right only on measured failure."
+  }
+ ],
+ "glossary": [
+  {
+   "term": "Agent",
+   "def": "A model that selects actions in a loop toward a goal, with limits enforced by surrounding code."
+  },
+  {
+   "term": "Workflow",
+   "def": "A fixed, code-controlled sequence of steps, some of which call a model."
+  },
+  {
+   "term": "Control flow",
+   "def": "The decision of what happens next. The owner of control flow is what separates workflows from agents."
+  },
+  {
+   "term": "Autonomy spectrum",
+   "def": "The range from a single model call to multi-agent systems, ordered by how much the model decides."
+  },
+  {
+   "term": "Blast radius",
+   "def": "How much harm a mistaken action can do, determined by tool breadth and reversibility."
+  },
+  {
+   "term": "Guard",
+   "def": "A harness-level limit or check such as a turn cap, spend cap or approval gate."
+  }
+ ],
+ "sources": [
+  "Building Effective Agents (Anthropic engineering)",
+  "ReAct: Synergizing Reasoning and Acting in Language Models (Yao et al., 2022)",
+  "Writing effective tools for agents (Anthropic engineering)"
+ ]
+}

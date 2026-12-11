@@ -119,20 +119,24 @@
 
   window.DIAGRAMS = D;
 
-  // Mind map: two-sided tree. Right side holds the first four branches, left side the rest.
-  window.buildMindMap = function (data) {
-    const cx = 600, rowH = 34, gap = 26, H = 800, cy = H / 2;
-    const sides = [{ items: data.slice(0, 4), dir: 1 }, { items: data.slice(4), dir: -1 }];
+  // Mind map: two-sided tree. opts: {center: [line1, line2], compact: bool}
+  window.buildMindMap = function (data, opts) {
+    opts = opts || {};
+    const compact = !!opts.compact, W = compact ? 900 : 1200, cx = W / 2, rowH = compact ? 32 : 34, gap = compact ? 22 : 26;
+    const bdx = compact ? 125 : 150, ldx = compact ? 235 : 290, center = opts.center || ["Agentic", "systems"];
+    const split = compact ? Math.ceil(data.length / 2) : 4;
+    const sides = [{ items: data.slice(0, split), dir: 1 }, { items: data.slice(split), dir: -1 }];
+    const tot = (side) => side.items.reduce((a, b) => a + b.k.length * rowH, 0) + gap * Math.max(0, side.items.length - 1);
+    const H = Math.max(compact ? 360 : 800, Math.max(tot(sides[0]), tot(sides[1])) + 70), cy = H / 2;
     let s = "";
     sides.forEach((side) => {
-      const total = side.items.reduce((a, b) => a + b.k.length * rowH, 0) + gap * (side.items.length - 1);
-      let y = cy - total / 2;
+      let y = cy - tot(side) / 2;
       side.items.forEach((b) => {
-        const h = b.k.length * rowH, my = y + h / 2, bx = cx + side.dir * 150;
-        s += `<path d="M${cx} ${cy} C${cx + side.dir * 80} ${cy} ${bx - side.dir * 80} ${my} ${bx} ${my}" class="ln" stroke-width="2.4"/>`;
+        const h = b.k.length * rowH, my = y + h / 2, bx = cx + side.dir * bdx;
+        s += `<path d="M${cx} ${cy} C${cx + side.dir * 70} ${cy} ${bx - side.dir * 70} ${my} ${bx} ${my}" class="ln" stroke-width="2.4"/>`;
         b.k.forEach((k, j) => {
           const ly = y + j * rowH + rowH / 2, w = k.length * 7 + 26;
-          const x1 = bx + side.dir * 62, lx = side.dir > 0 ? cx + 290 : cx - 290 - w;
+          const x1 = bx + side.dir * 62, lx = side.dir > 0 ? cx + ldx : cx - ldx - w;
           const ex = side.dir > 0 ? lx : lx + w;
           s += `<path d="M${x1} ${my} C${x1 + side.dir * 30} ${my} ${ex - side.dir * 30} ${ly} ${ex} ${ly}" class="ln" stroke-width="1.2"/>`;
           s += R(lx, ly - 14, w, 28, "w" + b.c, 14) + T(lx + w / 2, ly + 4, k);
@@ -141,7 +145,7 @@
         y += h + gap;
       });
     });
-    s += `<circle cx="${cx}" cy="${cy}" r="62" class="ac"/>` + T(cx, cy - 3, "Agentic", "b") + T(cx, cy + 14, "systems", "b");
-    return wrap("0 0 1200 " + H, s, "Mind map of the agentic systems curriculum");
+    s += `<circle cx="${cx}" cy="${cy}" r="62" class="ac"/>` + T(cx, cy - (center.length > 1 ? 3 : -4), center[0], "b") + (center[1] ? T(cx, cy + 14, center[1], "b") : "");
+    return wrap("0 0 " + W + " " + H, s, "Mind map");
   };
 })();

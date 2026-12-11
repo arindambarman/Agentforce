@@ -12,14 +12,15 @@
   const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
   const total = C.days.length;
 
+  const dayOf = (r) => { const m = /^day-(\d+)/.exec(r); return m ? +m[1] : 0; };
   function routeName() { return (location.hash || "#home").slice(1) || "home"; }
 
   function renderRail(route) {
     const pct = Math.round((done.size / total) * 100);
-    const links = [["home", "Overview"], ["roadmap", "30-day roadmap"], ["diagrams", "Diagrams"], ["mindmap", "Mind map"], ["usecases", "Use case playbooks"], ["capstone", "Capstone"], ["assess", "Assessment"], ["reading", "Reading list"]];
+    const links = [["home", "Overview"], ["roadmap", "30-day roadmap"], ["diagrams", "Diagrams"], ["mindmap", "Mind map"], ["usecases", "Use case playbooks"], ["glossary", "Glossary"], ["capstone", "Capstone"], ["assess", "Assessment"], ["reading", "Reading list"]];
     const chips = C.days.map((d, i) => {
       const n = i + 1, w = weekOf(n);
-      return `<a class="chip ${done.has(n) ? "done" : ""}" style="--wc:${wc(w)}" href="#day-${n}" title="Day ${n}: ${esc(d.t)}" ${route === "day-" + n ? 'aria-current="page"' : ""}>${n}</a>`;
+      return `<a class="chip ${done.has(n) ? "done" : ""}" style="--wc:${wc(w)}" href="#day-${n}" title="Day ${n}: ${esc(d.t)}" ${dayOf(route) === n ? 'aria-current="page"' : ""}>${n}</a>`;
     }).join("");
     rail.className = "rail" + (rail.classList.contains("open") ? " open" : "");
     rail.innerHTML = `
@@ -99,13 +100,67 @@
       }).join("");
   }
 
+  const tabs = (n, cur) => `<nav class="tabs" aria-label="Day sections">${[["", "Overview"], ["-study", "Study guide"], ["-practice", "Quiz and flashcards"]].map((t) => `<a href="#day-${n}${t[0]}" ${cur === t[0] ? 'aria-current="page"' : ""}>${t[1]}</a>`).join("")}</nav>`;
+  const cache = {};
+  const loadDay = (n) => cache[n] || (cache[n] = fetch("study/day-" + String(n).padStart(2, "0") + ".json").then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }));
+  const QK = "agentic-course-quiz-v1";
+  const getQ = () => { try { return JSON.parse(localStorage.getItem(QK) || "{}"); } catch (e) { return {}; } };
+  const head = (n) => { const d = C.days[n - 1], w = weekOf(n); return `<div class="dayhead" style="--wc:${wc(w)}"><span class="big">${w.id === 5 ? "Capstone" : "Week " + w.id} · Day ${n} of ${total} · ${esc(d.uc)}</span><h1>${d.t}</h1><p class="lead sub">${d.s}</p></div>`; };
+
+  function study(n, part) {
+    const d = C.days[n - 1];
+    if (!d) return day(n);
+    const w = weekOf(n);
+    const out = `<article style="--wc:${wc(w)}">${head(n)}${tabs(n, part === "study" ? "-study" : "-practice")}<div id="studybody"><p class="sub">Loading...</p></div></article>`;
+    setTimeout(() => {
+      const body = document.getElementById("studybody"); if (!body) return;
+      loadDay(n).then((data) => {
+        if (routeName() !== "day-" + n + "-" + part) return;
+        if (part === "study") {
+          body.innerHTML = renderStudy(data) + studyNav(n);
+          body.querySelectorAll(".tocb").forEach((b) => b.onclick = () => document.getElementById("sec-" + b.dataset.sec).scrollIntoView({ behavior: "smooth" }));
+          body.querySelectorAll(".copy").forEach((b) => b.onclick = () => { try { navigator.clipboard.writeText(data.code[+b.dataset.code].code).then(() => { b.textContent = "Copied"; }, () => { b.textContent = "Select text"; }); } catch (e) { b.textContent = "Select text"; } });
+        } else {
+          const q = getQ();
+          body.innerHTML = renderPractice(data, n, q[n] != null ? q[n] : null) + studyNav(n);
+          let answered = 0, right = 0;
+          body.querySelectorAll(".opt").forEach((b) => b.onclick = () => {
+            const qi = +b.dataset.q, oi = +b.dataset.o, qd = data.quiz[qi], card = b.closest(".qz");
+            if (card.dataset.done) return; card.dataset.done = 1; answered++;
+            const ok = oi === qd.answer; if (ok) right++;
+            card.querySelectorAll(".opt").forEach((x, j) => { x.disabled = true; if (j === qd.answer) x.classList.add("right"); else if (x === b) x.classList.add("wrong"); });
+            const why = card.querySelector(".why"); why.hidden = false; why.textContent = (ok ? "Correct. " : "Not quite. ") + qd.why;
+            if (answered === data.quiz.length) {
+              document.getElementById("score").textContent = "Score: " + right + " of " + data.quiz.length;
+              const all = getQ(); all[n] = right; try { localStorage.setItem(QK, JSON.stringify(all)); } catch (e) {}
+            }
+          });
+          body.querySelectorAll(".fc").forEach((b) => b.onclick = () => b.classList.toggle("flipped"));
+        }
+      }).catch(() => { body.innerHTML = `<div class="callout warn"><b>Study content is not available yet for day ${n}.</b> If you opened this file directly from disk, serve the folder over HTTP so the page can load its study files.</div>`; });
+    }, 0);
+    return out;
+  }
+  const studyNav = (n) => `<div class="pager" style="margin-top:28px">${n > 1 ? `<a class="btn" href="#day-${n - 1}-study">Day ${n - 1} study guide</a>` : "<span></span>"}<a class="btn" href="#day-${n}">Back to day ${n} overview</a>${n < total ? `<a class="btn" href="#day-${n + 1}-study">Day ${n + 1} study guide</a>` : "<span></span>"}</div>`;
+
+  function glossary() {
+    setTimeout(() => {
+      const el = document.getElementById("glbody"); if (!el) return;
+      Promise.all(C.days.map((_, i) => loadDay(i + 1).then((d) => ({ n: i + 1, d })).catch(() => null))).then((all) => {
+        const ok = all.filter(Boolean); if (routeName() !== "glossary") return;
+        el.innerHTML = ok.length ? renderGlossary(ok) : "<p class='sub'>No glossary entries yet.</p>";
+      });
+    }, 0);
+    return `<div class="hero"><div class="eyebrow">Reference</div><h1>Glossary</h1><p class="lead">Every term defined across the study guides, alphabetical, with the day that teaches it.</p></div><div id="glbody"><p class="sub">Loading...</p></div>`;
+  }
+
   function day(n) {
     const d = C.days[n - 1];
     if (!d) return `<div class="hero"><h1>Day not found</h1><a class="btn" href="#roadmap">Back to roadmap</a></div>`;
     const w = weekOf(n), prev = n > 1 ? n - 1 : null, nxt = n < total ? n + 1 : null;
     const isDone = done.has(n);
     return `<article style="--wc:${wc(w)}">
-      <div class="dayhead"><span class="big">${w.id === 5 ? "Capstone" : "Week " + w.id} · Day ${n} of ${total} · ${esc(d.uc)}</span><h1>${d.t}</h1><p class="lead sub">${d.s}</p></div>
+      ${head(n)}${tabs(n, "")}
       <section class="blk"><div class="cols">
         <div class="card"><h3>Objectives</h3><ul>${d.obj.map((o) => `<li>${o}</li>`).join("")}</ul></div>
         <div class="card"><h3>Core concepts</h3><ul>${d.con.map((o) => `<li>${o}</li>`).join("")}</ul></div>
@@ -167,13 +222,14 @@
   function render() {
     const r = routeName();
     let html;
-    if (r.startsWith("day-")) html = day(parseInt(r.slice(4), 10));
-    else html = ({ home, roadmap, diagrams, mindmap, usecases, capstone, assess, reading }[r] || home)();
+    const m = /^day-(\d+)(?:-(study|practice))?$/.exec(r);
+    if (m) html = m[2] ? study(+m[1], m[2]) : day(+m[1]);
+    else html = ({ home, roadmap, diagrams, mindmap, usecases, capstone, assess, reading, glossary }[r] || home)();
     main.innerHTML = html;
     renderRail(r);
     const mark = document.getElementById("mark");
     if (mark) mark.onclick = () => {
-      const n = parseInt(r.slice(4), 10);
+      const n = dayOf(r);
       done.has(n) ? done.delete(n) : done.add(n);
       save(); render();
     };
