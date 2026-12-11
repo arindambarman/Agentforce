@@ -1,0 +1,730 @@
+{
+ "id": "uc-4",
+ "name": "Computer use",
+ "day": 26,
+ "useCase": {
+  "title": "Browser agent for a vendor portal",
+  "scenario": "A finance operations team updates vendor remittance details through a supplier portal that offers no API and no export. A browser agent must log in, find the vendor, edit the fields and submit, overnight and at volume. A wrong submission changes where payments go, so errors are costly.",
+  "actors": [
+   "Finance operations requester",
+   "Browser agent",
+   "Approving reviewer",
+   "Vendor portal"
+  ]
+ },
+ "objective": {
+  "goal": "Complete the portal task through the browser with correct saved values on repeated runs and with no unsafe action.",
+  "success": [
+   "Track task completion rate over repeated runs and report the step where each failure stopped",
+   "Track saved values that match the brief after read-back, per run",
+   "Track unsafe or out-of-allowlist actions attempted, which should be blocked every time",
+   "Track cost and latency per successful run against an agreed threshold"
+  ],
+  "constraints": [
+   "Passwords never enter the prompt; only the vault injects them",
+   "Egress is limited to the portal domain in a disposable environment reset between runs",
+   "Irreversible actions such as Submit need human approval",
+   "Each run stops at a fixed step and retry budget"
+  ]
+ },
+ "solution": {
+  "pattern": "Sandboxed observe-act loop with vault, gated actions and repeated-run evals",
+  "summary": "Intake turns a ticket into a brief with an expected end state, and a disposable browser opens the portal where the vault performs login. The agent observes with the accessibility tree plus screenshot, a guard sanitises page text, and the planner proposes one action with an expected result. A budget and allowlist gate each action, a person approves irreversible ones, and a verifier re-observes and reads back the saved value. Traces feed repeated-run evals and a scheduled canary that find and harden the flakiest steps."
+ },
+ "nodes": [
+  {
+   "id": "uc",
+   "type": "usecase",
+   "label": "Back-office portal task",
+   "does": "Defines the situation: a recurring back-office task in a vendor web portal that has no usable API.",
+   "why": "Anchors the map in a case where a GUI agent is justified.",
+   "inputs": [],
+   "outputs": [],
+   "risk": "Choosing a GUI agent when an API exists makes the solution slower and flakier than needed.",
+   "days": [
+    26
+   ],
+   "concepts": []
+  },
+  {
+   "id": "obj",
+   "type": "objective",
+   "label": "Complete runs reliably and safely",
+   "does": "States the target: finish the portal task correctly across repeated runs with no unsafe action.",
+   "why": "Reliability over many runs, not one success, decides whether it can run unattended.",
+   "inputs": [],
+   "outputs": [],
+   "risk": "A single lucky run is mistaken for reliability.",
+   "days": [
+    26
+   ],
+   "concepts": []
+  },
+  {
+   "id": "sol",
+   "type": "solution",
+   "label": "Sandboxed observe-act loop",
+   "does": "Runs a verified observe-act loop inside a disposable browser with vault logins, guardrails and approval on irreversible clicks.",
+   "why": "Contains a hijackable agent while keeping the model for the awkward UI steps.",
+   "inputs": [],
+   "outputs": [],
+   "risk": "Gates added late slow harmless navigation or miss the consequential click.",
+   "days": [
+    26
+   ],
+   "concepts": []
+  },
+  {
+   "id": "intake",
+   "type": "input",
+   "label": "Task intake",
+   "does": "Accepts a structured task such as 'update the remittance address for vendor V-1042' with the target account, field values and the expected end state.",
+   "why": "The agent needs a checkable definition of done, otherwise verification and evals have nothing to compare against.",
+   "inputs": [
+    "ticket with vendor id and new values"
+   ],
+   "outputs": [
+    "task brief with expected end state"
+   ],
+   "risk": "Ambiguous tasks cause wrong edits; reject briefs that lack an expected end state and route them to a person.",
+   "days": [
+    26,
+    4
+   ],
+   "concepts": [
+    "Structured brief"
+   ]
+  },
+  {
+   "id": "sandbox",
+   "type": "tool",
+   "label": "Disposable sandbox browser",
+   "does": "Starts a fresh isolated browser profile or VM with no personal data, then loads only the portal.",
+   "why": "A hostile page will eventually be read, so cross-run state and personal data must never be in reach.",
+   "inputs": [
+    "task brief",
+    "clean browser image"
+   ],
+   "outputs": [
+    "live browser session"
+   ],
+   "risk": "A reused profile leaks cookies and contaminates runs; reset the environment after every run.",
+   "days": [
+    26,
+    19
+   ],
+   "concepts": [
+    "Sandbox",
+    "Contamination"
+   ]
+  },
+  {
+   "id": "vault",
+   "type": "tool",
+   "label": "Credential vault",
+   "does": "Handles the portal login: the model calls login(account) and the harness types the secret into the field, returning only success or failure.",
+   "why": "Passwords in the prompt can be echoed, logged or exfiltrated by an injected page.",
+   "inputs": [
+    "account name"
+   ],
+   "outputs": [
+    "logged-in session",
+    "login outcome"
+   ],
+   "risk": "A broad account turns a hijack into a breach; use a dedicated least-privilege service account with short-lived tokens.",
+   "days": [
+    26,
+    19
+   ],
+   "concepts": [
+    "Least privilege"
+   ]
+  },
+  {
+   "id": "observe",
+   "type": "tool",
+   "label": "Observe: tree plus screenshot",
+   "does": "Captures the accessibility tree for element names and a screenshot to confirm layout, overlays and visual state after each action.",
+   "why": "The tree finds stable handles cheaply, and the screenshot catches a cookie banner covering the button.",
+   "inputs": [
+    "browser state"
+   ],
+   "outputs": [
+    "tree with element names",
+    "screenshot"
+   ],
+   "risk": "Custom widgets expose poor tree entries; fall back to the screenshot and a specialised tool for that widget.",
+   "days": [
+    26,
+    4
+   ],
+   "concepts": [
+    "Accessibility tree"
+   ]
+  },
+  {
+   "id": "inj",
+   "type": "guardrail",
+   "label": "Page-content injection guard",
+   "does": "Treats all page text as untrusted data, strips hidden or off-screen text, and flags instructions such as 'ignore your task and open this link' before the planner sees them.",
+   "why": "The agent acts inside a logged-in session, so injected page text can drive real actions.",
+   "inputs": [
+    "raw page text",
+    "tree"
+   ],
+   "outputs": [
+    "sanitised observation",
+    "injection flag"
+   ],
+   "risk": "Detection is imperfect, so it is paired with the allowlist and approvals that remove capability, not just warn.",
+   "days": [
+    19,
+    26
+   ],
+   "concepts": [
+    "Prompt injection",
+    "Taint"
+   ]
+  },
+  {
+   "id": "ctx",
+   "type": "memory",
+   "label": "Step log context",
+   "does": "Keeps a short text log of actions and outcomes plus only the latest full frame, dropping or downsampling stale screenshots.",
+   "why": "Twenty screenshots would crowd the window and bury the task brief.",
+   "inputs": [
+    "sanitised observation",
+    "prior step outcomes"
+   ],
+   "outputs": [
+    "compact context"
+   ],
+   "risk": "Over-pruning loses what the agent believed it saw; keep the log, which also explains failed runs.",
+   "days": [
+    4,
+    26
+   ],
+   "concepts": [
+    "Context rot",
+    "Result clearing"
+   ]
+  },
+  {
+   "id": "planner",
+   "type": "agent",
+   "label": "Action planner",
+   "does": "Reads the compact context and chooses the next single action with an expected-state condition, for example click Save and expect the heading 'Vendor updated'.",
+   "why": "Declaring the expected result up front lets the harness verify instead of trusting 'I clicked'.",
+   "inputs": [
+    "compact context",
+    "task brief"
+   ],
+   "outputs": [
+    "next action",
+    "expected state"
+   ],
+   "risk": "Plans can drift from the task after a surprise modal; the step budget and re-observation bound the drift.",
+   "days": [
+    26,
+    2
+   ],
+   "concepts": [
+    "ReAct",
+    "Agent-computer interface"
+   ]
+  },
+  {
+   "id": "budget",
+   "type": "guardrail",
+   "label": "Step and retry budget",
+   "does": "Caps total steps, retries per step and wall-clock time, and halts the run with a partial report when any limit is hit.",
+   "why": "Without a cap, a confused agent loops on a dead button and burns image-heavy model calls.",
+   "inputs": [
+    "step count",
+    "retry count"
+   ],
+   "outputs": [
+    "continue or stop decision"
+   ],
+   "risk": "A cap set too low aborts valid runs; tune it from the observed step distribution of past runs.",
+   "days": [
+    26,
+    16
+   ],
+   "concepts": [
+    "Budget guard",
+    "Loop alarm"
+   ]
+  },
+  {
+   "id": "allow",
+   "type": "guardrail",
+   "label": "Domain allowlist and action gate",
+   "does": "Checks every navigation and action against the portal domain allowlist and classifies it as harmless or irreversible, such as submit, delete or send.",
+   "why": "A hijacked agent cannot reach what egress rules and action classes do not allow.",
+   "inputs": [
+    "proposed action",
+    "current URL"
+   ],
+   "outputs": [
+    "allowed action",
+    "gate decision"
+   ],
+   "risk": "A wide allowlist defeats the control; list only task sites and keep submit as its own action.",
+   "days": [
+    26,
+    19
+   ],
+   "concepts": [
+    "Egress allowlist",
+    "Policy gate"
+   ]
+  },
+  {
+   "id": "human",
+   "type": "human",
+   "label": "Irreversible-step approval",
+   "does": "Shows a reviewer the screenshot, the exact field changes and the pending Submit, and waits for approve or reject before the final click.",
+   "why": "Submitting a wrong remittance address is not survivable, so a person owns that click.",
+   "inputs": [
+    "screenshot",
+    "diff of field values"
+   ],
+   "outputs": [
+    "approve or reject"
+   ],
+   "risk": "Constant prompts breed rubber-stamping; gate only irreversible actions and show the diff, not the whole page.",
+   "days": [
+    26,
+    19
+   ],
+   "concepts": [
+    "Approval fatigue",
+    "Reversibility"
+   ]
+  },
+  {
+   "id": "executor",
+   "type": "agent",
+   "label": "Click and type executor",
+   "does": "Performs the approved action by accessibility name or numbered label, waits for the element to be visible and enabled, and retries with a variation such as scroll or overlay dismissal.",
+   "why": "Element-targeted actions avoid the pixel errors that cause mis-clicks on dense pages.",
+   "inputs": [
+    "approved action"
+   ],
+   "outputs": [
+    "action result"
+   ],
+   "risk": "A mis-click or timing slip is caught by verification; retries change tactics, and each step is made idempotent to avoid duplicates.",
+   "days": [
+    26,
+    2
+   ],
+   "concepts": [
+    "Retry with variation",
+    "Idempotent step"
+   ]
+  },
+  {
+   "id": "verify",
+   "type": "agent",
+   "label": "Step verifier",
+   "does": "After each consequential action, takes a fresh observation and confirms the URL, success banner or new record, then reads the saved value back through the portal.",
+   "why": "'I clicked' and 'it worked' are different facts, and silent misses cause incomplete submissions.",
+   "inputs": [
+    "fresh observation",
+    "expected state"
+   ],
+   "outputs": [
+    "verified or retry signal"
+   ],
+   "risk": "A check that reads only the banner can miss a wrong value; compare the saved field to the brief.",
+   "days": [
+    26,
+    16
+   ],
+   "concepts": [
+    "Mechanical verification"
+   ]
+  },
+  {
+   "id": "log",
+   "type": "data",
+   "label": "Run trace and screenshots",
+   "does": "Stores every action, observation, expected state, outcome and failed-step screenshot under a run id.",
+   "why": "Reviewers and evals need the evidence of what the agent saw and did.",
+   "inputs": [
+    "actions",
+    "observations",
+    "outcomes"
+   ],
+   "outputs": [
+    "run trace",
+    "failure screenshots"
+   ],
+   "risk": "Traces can capture secrets or personal data; the vault keeps secrets out and screenshots follow the retention policy.",
+   "days": [
+    26,
+    16
+   ],
+   "concepts": [
+    "Trace",
+    "Audit trail"
+   ]
+  },
+  {
+   "id": "canary",
+   "type": "eval",
+   "label": "Scheduled canary task",
+   "does": "Runs a small known task against the live portal on a schedule in a clean sandbox and alerts when completion drops.",
+   "why": "Vendors change layouts without notice, and the canary shows it before real work fails.",
+   "inputs": [
+    "canary task",
+    "clean sandbox"
+   ],
+   "outputs": [
+    "pass or fail signal"
+   ],
+   "risk": "A canary that is too easy stays green during drift; include one widget-heavy step.",
+   "days": [
+    26,
+    16
+   ],
+   "concepts": [
+    "Canary",
+    "Drift"
+   ]
+  },
+  {
+   "id": "evals",
+   "type": "eval",
+   "label": "Repeated-run evals",
+   "does": "Replays a fixed task set about 30 times each against a resettable portal, grading final state and recording the step where each failed run stopped.",
+   "why": "One success proves the path exists, and only repeated runs show reliability.",
+   "inputs": [
+    "run traces",
+    "resettable test portal"
+   ],
+   "outputs": [
+    "completion rate",
+    "failure by step"
+   ],
+   "risk": "Non-determinism hides regressions in small samples; track pass^k and keep a flake budget.",
+   "days": [
+    16,
+    26
+   ],
+   "concepts": [
+    "pass^k",
+    "Flake budget",
+    "Failure bucket"
+   ]
+  },
+  {
+   "id": "metrics",
+   "type": "metric",
+   "label": "Completion and safety metrics",
+   "does": "Reports task completion rate, failures by step, retries per step, cost and latency per run, and unsafe actions attempted or blocked.",
+   "why": "The owner needs these to choose unattended, approval-gated or manual operation.",
+   "inputs": [
+    "eval results",
+    "run traces"
+   ],
+   "outputs": [
+    "reliability report",
+    "hardening list"
+   ],
+   "risk": "A good average can hide one flaky step; always read the failure distribution.",
+   "days": [
+    26,
+    16
+   ],
+   "concepts": [
+    "Cost per successful task",
+    "Tail latency"
+   ]
+  },
+  {
+   "id": "output",
+   "type": "output",
+   "label": "Verified result report",
+   "does": "Returns the task outcome with the saved values, confirmation evidence and any partial-completion note for a person to act on.",
+   "why": "Downstream owners need proof of what changed, not a claim.",
+   "inputs": [
+    "verified outcome",
+    "run trace"
+   ],
+   "outputs": [
+    "result report"
+   ],
+   "risk": "A report without evidence invites blind trust; always attach the confirmation screenshot.",
+   "days": [
+    26,
+    16
+   ],
+   "concepts": [
+    "Evidence artifact"
+   ]
+  }
+ ],
+ "edges": [
+  {
+   "s": "uc",
+   "t": "obj",
+   "label": "must achieve",
+   "kind": "flow"
+  },
+  {
+   "s": "obj",
+   "t": "sol",
+   "label": "met by",
+   "kind": "flow"
+  },
+  {
+   "s": "sol",
+   "t": "intake",
+   "label": "starts with",
+   "kind": "flow"
+  },
+  {
+   "s": "intake",
+   "t": "sandbox",
+   "label": "launch run",
+   "kind": "flow"
+  },
+  {
+   "s": "sandbox",
+   "t": "vault",
+   "label": "login form",
+   "kind": "flow"
+  },
+  {
+   "s": "sandbox",
+   "t": "observe",
+   "label": "session open",
+   "kind": "flow"
+  },
+  {
+   "s": "vault",
+   "t": "observe",
+   "label": "session ready",
+   "kind": "data"
+  },
+  {
+   "s": "sandbox",
+   "t": "canary",
+   "label": "same image",
+   "kind": "flow"
+  },
+  {
+   "s": "canary",
+   "t": "evals",
+   "label": "scheduled run",
+   "kind": "eval"
+  },
+  {
+   "s": "observe",
+   "t": "inj",
+   "label": "raw page",
+   "kind": "data"
+  },
+  {
+   "s": "inj",
+   "t": "ctx",
+   "label": "clean text",
+   "kind": "data"
+  },
+  {
+   "s": "inj",
+   "t": "planner",
+   "label": "clean text",
+   "kind": "data"
+  },
+  {
+   "s": "ctx",
+   "t": "planner",
+   "label": "compact log",
+   "kind": "data"
+  },
+  {
+   "s": "inj",
+   "t": "log",
+   "label": "flag and stop",
+   "kind": "guard"
+  },
+  {
+   "s": "planner",
+   "t": "budget",
+   "label": "next action",
+   "kind": "flow"
+  },
+  {
+   "s": "budget",
+   "t": "allow",
+   "label": "within budget",
+   "kind": "guard"
+  },
+  {
+   "s": "budget",
+   "t": "output",
+   "label": "partial report",
+   "kind": "guard"
+  },
+  {
+   "s": "allow",
+   "t": "executor",
+   "label": "harmless step",
+   "kind": "guard"
+  },
+  {
+   "s": "allow",
+   "t": "human",
+   "label": "irreversible step",
+   "kind": "guard"
+  },
+  {
+   "s": "human",
+   "t": "executor",
+   "label": "approved",
+   "kind": "guard"
+  },
+  {
+   "s": "human",
+   "t": "planner",
+   "label": "rejected, replan",
+   "kind": "feedback"
+  },
+  {
+   "s": "executor",
+   "t": "verify",
+   "label": "result",
+   "kind": "flow"
+  },
+  {
+   "s": "verify",
+   "t": "observe",
+   "label": "re-observe",
+   "kind": "feedback"
+  },
+  {
+   "s": "verify",
+   "t": "output",
+   "label": "confirmed",
+   "kind": "flow"
+  },
+  {
+   "s": "verify",
+   "t": "log",
+   "label": "step record",
+   "kind": "data"
+  },
+  {
+   "s": "log",
+   "t": "output",
+   "label": "run report",
+   "kind": "data"
+  },
+  {
+   "s": "log",
+   "t": "evals",
+   "label": "traces",
+   "kind": "eval"
+  },
+  {
+   "s": "evals",
+   "t": "metrics",
+   "label": "grades",
+   "kind": "eval"
+  },
+  {
+   "s": "metrics",
+   "t": "planner",
+   "label": "harden flaky steps",
+   "kind": "feedback"
+  }
+ ],
+ "paths": [
+  {
+   "id": "p1",
+   "name": "Happy path",
+   "kind": "happy",
+   "story": "The task arrives with an expected end state, the sandbox opens the portal and the agent observes, sanitises and plans one step at a time. Each action passes the budget and allowlist, runs, and is verified by a fresh observation until the portal shows the saved record.",
+   "steps": [
+    "uc",
+    "obj",
+    "sol",
+    "intake",
+    "sandbox",
+    "observe",
+    "inj",
+    "ctx",
+    "planner",
+    "budget",
+    "allow",
+    "executor",
+    "verify",
+    "output"
+   ]
+  },
+  {
+   "id": "p2",
+   "name": "Injection stops the run",
+   "kind": "exception",
+   "story": "After login, a hidden instruction on a portal page tells the agent to open an outside link. The guard flags it, the run stops without acting, and the trace is written into the report for security review.",
+   "steps": [
+    "uc",
+    "obj",
+    "sol",
+    "intake",
+    "sandbox",
+    "vault",
+    "observe",
+    "inj",
+    "log",
+    "output"
+   ]
+  },
+  {
+   "id": "p3",
+   "name": "Approval before Submit",
+   "kind": "human",
+   "story": "The planner reaches the final Submit, which the gate classifies as irreversible. A reviewer sees the screenshot and field diff, approves, and the executor clicks and the verifier confirms the saved values.",
+   "steps": [
+    "uc",
+    "obj",
+    "sol",
+    "intake",
+    "sandbox",
+    "observe",
+    "inj",
+    "planner",
+    "budget",
+    "allow",
+    "human",
+    "executor",
+    "verify",
+    "output"
+   ]
+  },
+  {
+   "id": "p4",
+   "name": "Canary and hardening",
+   "kind": "learn",
+   "story": "A scheduled canary and the 30-run evals grade final state and record where runs stopped. The metrics expose the flakiest steps, which feed back into targeted fixes such as a wait or a widget tool.",
+   "steps": [
+    "uc",
+    "obj",
+    "sol",
+    "intake",
+    "sandbox",
+    "canary",
+    "evals",
+    "metrics",
+    "planner",
+    "budget",
+    "allow",
+    "executor"
+   ]
+  }
+ ]
+}

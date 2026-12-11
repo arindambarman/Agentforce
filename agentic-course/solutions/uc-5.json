@@ -1,0 +1,711 @@
+{
+ "id": "uc-5",
+ "name": "Deep research",
+ "day": 27,
+ "useCase": {
+  "title": "Cited market brief",
+  "scenario": "A strategy team needs a two-page brief on a market question that has conflicting public views. A reviewer will act on it and will not reread every source. The team wants speed without hollow citations.",
+  "actors": [
+   "Requesting analyst",
+   "Lead research agent",
+   "Searcher subagents",
+   "Domain reviewer"
+  ]
+ },
+ "objective": {
+  "goal": "Produce a cited brief where every factual claim is backed by a retrieved quote and unresolved conflicts and gaps are stated.",
+  "success": [
+   "Track claim support rate across a fixed set of briefs against a target set before the run",
+   "Track coverage of a reference fact list written before the run",
+   "Track tokens, calls and time per supported claim",
+   "Track share of conflicting claims shown with both sides"
+  ],
+  "constraints": [
+   "The writer may use only saved notes, never memory or open web",
+   "Tokens, tool calls and wall-clock time are capped per brief",
+   "High-stakes claims need two independent origins or are marked single-sourced",
+   "A partial brief must say it is partial"
+  ]
+ },
+ "solution": {
+  "pattern": "Lead with parallel subagents, note store and claim-level verification",
+  "summary": "A lead agent classifies the question, writes a plan and spawns searchers with delegation briefs. Searchers use search and fetch, a source filter scores pages, and notes with quotes land in a note store. The writer drafts from notes only, a citation check grades each claim, and a human reviews contested ones. An eval reports claim support rate and coverage, and a budget guard bounds cost."
+ },
+ "nodes": [
+  {
+   "id": "uc",
+   "type": "usecase",
+   "label": "Deep research brief",
+   "does": "A reviewer asks for a cited two-page market brief and the system must deliver one without anyone rereading every source.",
+   "why": "This is the situation the whole map is built to satisfy.",
+   "inputs": [
+    "Market question"
+   ],
+   "outputs": [
+    "Cited brief"
+   ],
+   "risk": "Fluent prose over hollow evidence; the controls downstream contain this.",
+   "days": [
+    27
+   ],
+   "concepts": []
+  },
+  {
+   "id": "obj",
+   "type": "objective",
+   "label": "Supported brief",
+   "does": "Targets a brief in which each factual claim follows from a retrieved quote, with gaps and conflicts stated.",
+   "why": "Fixes the bar at claim support, not fluency, so every later node can be judged against it.",
+   "inputs": [
+    "Use case"
+   ],
+   "outputs": [
+    "Success criteria"
+   ],
+   "risk": "Goal drifts to length or polish; the claim support and coverage metrics keep it honest.",
+   "days": [
+    27
+   ],
+   "concepts": [
+    "Claim support rate"
+   ]
+  },
+  {
+   "id": "sol",
+   "type": "solution",
+   "label": "Lead plus searchers",
+   "does": "A lead agent plans and spawns parallel searcher subagents; only the lead writes, only from notes, and a separate verifier checks every claim.",
+   "why": "Separates evidence gathering, writing and verification so each can be inspected.",
+   "inputs": [
+    "Objective"
+   ],
+   "outputs": [
+    "Pipeline"
+   ],
+   "risk": "Token cost is high; effort budgets bound it.",
+   "days": [
+    27,
+    9
+   ],
+   "concepts": [
+    "Orchestrator-workers"
+   ]
+  },
+  {
+   "id": "n1",
+   "type": "input",
+   "label": "Question intake",
+   "does": "Captures the question, audience, date range and decision the brief supports, and asks one clarifying question if the premise is vague.",
+   "why": "Searchers cannot scope or stop sensibly without a stated decision and time window.",
+   "inputs": [
+    "Market question",
+    "Audience"
+   ],
+   "outputs": [
+    "Scoped question"
+   ],
+   "risk": "A hidden false premise is researched as fact; the lead flags a wrong premise before spawning.",
+   "days": [
+    27,
+    12
+   ],
+   "concepts": [
+    "Structured brief"
+   ]
+  },
+  {
+   "id": "n2",
+   "type": "agent",
+   "label": "Lead agent plan",
+   "does": "Classifies difficulty, writes a plan with sub-questions and effort tier, and stores it outside the context window.",
+   "why": "Agents misjudge difficulty, so the plan encodes how many searchers and calls the question deserves.",
+   "inputs": [
+    "Scoped question"
+   ],
+   "outputs": [
+    "Plan",
+    "Sub-questions"
+   ],
+   "risk": "Over-investing on easy questions; explicit effort tiers and a plan note that survives compaction contain it.",
+   "days": [
+    27,
+    9,
+    21
+   ],
+   "concepts": [
+    "Effort scaling",
+    "Orchestrator",
+    "Plan-and-execute"
+   ]
+  },
+  {
+   "id": "n3",
+   "type": "guardrail",
+   "label": "Budget guard",
+   "does": "Counts tokens, tool calls and wall-clock time per brief and per searcher, and tells the lead to stop and write a partial brief when a cap trips.",
+   "why": "Parallel research cost is unpredictable and each searcher otherwise keeps searching.",
+   "inputs": [
+    "Usage counters",
+    "Effort tier"
+   ],
+   "outputs": [
+    "Continue or stop signal"
+   ],
+   "risk": "Caps set too low starve coverage; the brief states which questions went unanswered.",
+   "days": [
+    27,
+    21
+   ],
+   "concepts": [
+    "Budget guard",
+    "Effort budget"
+   ]
+  },
+  {
+   "id": "n5",
+   "type": "agent",
+   "label": "Searcher subagents",
+   "does": "Several subagents run in parallel, each with a delegation brief: one objective, sibling boundaries, output format, call cap and stop rule. Each searches broad first, then narrows.",
+   "why": "Fresh small contexts keep branches independent and reduce anchoring on the lead hypothesis.",
+   "inputs": [
+    "Delegation brief"
+   ],
+   "outputs": [
+    "Notes with claim, quote, URL, date"
+   ],
+   "risk": "Duplicated or endless searching; boundaries, call caps and the marginal new-claim rate stop it.",
+   "days": [
+    27,
+    12,
+    4
+   ],
+   "concepts": [
+    "Searcher subagent",
+    "Delegation brief",
+    "Fan-out"
+   ]
+  },
+  {
+   "id": "n6",
+   "type": "tool",
+   "label": "Web search",
+   "does": "Runs short broad queries first and then narrower ones against the search API, returning ranked results.",
+   "why": "Discovery of candidate pages is the only way new evidence enters the run.",
+   "inputs": [
+    "Query"
+   ],
+   "outputs": [
+    "Ranked results"
+   ],
+   "risk": "Ranking favors SEO aggregators over primary sources; results are only leads until fetched and scored.",
+   "days": [
+    27
+   ],
+   "concepts": [
+    "Agentic search"
+   ]
+  },
+  {
+   "id": "n7",
+   "type": "tool",
+   "label": "Page fetch",
+   "does": "Fetches the full page for each candidate and returns text with retrieval date, rather than trusting snippets.",
+   "why": "Snippets are truncated and can misstate the page.",
+   "inputs": [
+    "URL"
+   ],
+   "outputs": [
+    "Page text",
+    "Retrieval date"
+   ],
+   "risk": "A login wall or error page is read as content; the fetch result is checked for a block signature and reported as a gap.",
+   "days": [
+    27,
+    4
+   ],
+   "concepts": [
+    "Tool result"
+   ]
+  },
+  {
+   "id": "n8",
+   "type": "guardrail",
+   "label": "Source quality filter",
+   "does": "Scores each page on authority, independence, recency and directness, drops noise and records the origin of each claim.",
+   "why": "Ten articles quoting one press release are one source, so origins must be counted.",
+   "inputs": [
+    "Page text",
+    "Source metadata"
+   ],
+   "outputs": [
+    "Accepted pages",
+    "Origin tags"
+   ],
+   "risk": "Weak sources slip through; high-stakes claims need two independent origins or are marked single-sourced.",
+   "days": [
+    27
+   ],
+   "concepts": [
+    "Independence",
+    "Single-sourced"
+   ]
+  },
+  {
+   "id": "n4",
+   "type": "memory",
+   "label": "Note store",
+   "does": "Persists the plan and structured notes: claim, verbatim quote, URL, retrieval date, origin and confidence tag, checkpointed after each searcher returns.",
+   "why": "The writer must work from saved evidence and a dead run must resume from notes.",
+   "inputs": [
+    "Notes",
+    "Plan"
+   ],
+   "outputs": [
+    "Note ids",
+    "Evidence set"
+   ],
+   "risk": "Notes with quotes that do not contain the claim; the citation check catches them.",
+   "days": [
+    27,
+    18
+   ],
+   "concepts": [
+    "Note store",
+    "Structured notes",
+    "Checkpoint"
+   ]
+  },
+  {
+   "id": "n9",
+   "type": "agent",
+   "label": "Contradiction pass",
+   "does": "Clusters notes by topic, flags pairs whose claims conflict and explains likely causes such as dates, definitions or methods.",
+   "why": "Sources disagree and averaging or picking one creates false certainty.",
+   "inputs": [
+    "Evidence set"
+   ],
+   "outputs": [
+    "Conflict list"
+   ],
+   "risk": "A conflicting note is dropped silently; every flagged conflict must appear in the brief or the review queue.",
+   "days": [
+    27
+   ],
+   "concepts": [
+    "Contradiction pass"
+   ]
+  },
+  {
+   "id": "n10",
+   "type": "agent",
+   "label": "Synthesis writer",
+   "does": "Drafts the brief from notes only, with a note id on every factual sentence, a conflicts section and a list of unanswered questions.",
+   "why": "Without claim-level citations and a notes-only rule the model adds facts from memory.",
+   "inputs": [
+    "Evidence set",
+    "Conflict list"
+   ],
+   "outputs": [
+    "Draft with note ids"
+   ],
+   "risk": "Uncited claims appear; the writer has no web access and the checker counts uncited claims.",
+   "days": [
+    27
+   ],
+   "concepts": [
+    "Claim-level citation",
+    "Grounding"
+   ]
+  },
+  {
+   "id": "n11",
+   "type": "tool",
+   "label": "Citation check",
+   "does": "Extracts each claim, looks up its cited note and has a grader with a different prompt label it supported, partial or unsupported, counting uncited claims separately.",
+   "why": "A reviewer opening a sample is too late and too small to catch hollow citations.",
+   "inputs": [
+    "Draft",
+    "Note store"
+   ],
+   "outputs": [
+    "Per-claim verdicts"
+   ],
+   "risk": "Grader is too generous; it is calibrated against hand-labelled claims.",
+   "days": [
+    27
+   ],
+   "concepts": [
+    "Quoted evidence",
+    "Citation precision",
+    "LLM judge"
+   ]
+  },
+  {
+   "id": "n12",
+   "type": "human",
+   "label": "Contested claims review",
+   "does": "A reviewer sees claims that conflict, are single-sourced or are high stakes, with quotes and origins, and approves, edits or removes each.",
+   "why": "People decide judgment calls on contested evidence that code cannot settle.",
+   "inputs": [
+    "Conflict list",
+    "Flagged claims",
+    "Trace"
+   ],
+   "outputs": [
+    "Decisions"
+   ],
+   "risk": "Rubber-stamping; the queue is limited to flagged claims with evidence shown.",
+   "days": [
+    27,
+    12
+   ],
+   "concepts": [
+    "Escalation",
+    "Rubber-stamping"
+   ]
+  },
+  {
+   "id": "n16",
+   "type": "data",
+   "label": "Run trace",
+   "does": "Logs every query, fetch, filter decision and note so a reviewer can follow how a claim reached the report.",
+   "why": "Failures map to a specific stage only when each stage leaves an inspectable record.",
+   "inputs": [
+    "Queries",
+    "Fetches",
+    "Decisions"
+   ],
+   "outputs": [
+    "Trace"
+   ],
+   "risk": "Traces grow large; they are keyed by run id and sampled for the worst briefs.",
+   "days": [
+    27,
+    18
+   ],
+   "concepts": [
+    "Trace",
+    "Run id",
+    "Audit trail"
+   ]
+  },
+  {
+   "id": "n13",
+   "type": "eval",
+   "label": "Claim support eval",
+   "does": "Scores each brief on claim support rate and coverage against a reference fact list written before the run, and buckets failures by stage.",
+   "why": "Support without coverage rewards timid briefs and coverage without support rewards fabrication.",
+   "inputs": [
+    "Verdicts",
+    "Coverage reference list"
+   ],
+   "outputs": [
+    "Scores",
+    "Failure buckets"
+   ],
+   "risk": "An uncalibrated grader gives a number that is a guess; agreement with hand labels is reported.",
+   "days": [
+    27,
+    21
+   ],
+   "concepts": [
+    "Claim support rate",
+    "Coverage",
+    "Failure bucket"
+   ]
+  },
+  {
+   "id": "n14",
+   "type": "output",
+   "label": "Cited brief",
+   "does": "Delivers the brief with note-linked citations, stated conflicts, a gaps list and a run status that says if a cap tripped.",
+   "why": "The reader acts on the document without rereading sources, so its honesty about limits matters.",
+   "inputs": [
+    "Approved draft",
+    "Scores"
+   ],
+   "outputs": [
+    "Brief"
+   ],
+   "risk": "A partial brief looks complete; the status line is mandatory.",
+   "days": [
+    27
+   ],
+   "concepts": [
+    "Abstention"
+   ]
+  },
+  {
+   "id": "n15",
+   "type": "metric",
+   "label": "Support and cost metrics",
+   "does": "Tracks claim support rate, coverage, marginal new-claim rate, and tokens, calls and time per supported claim.",
+   "why": "Cost per supported claim shows whether a cheaper run actually improved anything.",
+   "inputs": [
+    "Scores",
+    "Usage counters"
+   ],
+   "outputs": [
+    "Dashboard"
+   ],
+   "risk": "Averages hide bad briefs; the two worst traces are read end to end.",
+   "days": [
+    27,
+    21
+   ],
+   "concepts": [
+    "Cost per successful task",
+    "Marginal new-claim rate"
+   ]
+  }
+ ],
+ "edges": [
+  {
+   "s": "uc",
+   "t": "obj",
+   "label": "must achieve",
+   "kind": "flow"
+  },
+  {
+   "s": "obj",
+   "t": "sol",
+   "label": "met by",
+   "kind": "flow"
+  },
+  {
+   "s": "sol",
+   "t": "n1",
+   "label": "starts with",
+   "kind": "flow"
+  },
+  {
+   "s": "n1",
+   "t": "n2",
+   "label": "scoped question",
+   "kind": "flow"
+  },
+  {
+   "s": "n2",
+   "t": "n3",
+   "label": "effort tier",
+   "kind": "guard"
+  },
+  {
+   "s": "n2",
+   "t": "n5",
+   "label": "spawn briefs",
+   "kind": "flow"
+  },
+  {
+   "s": "n3",
+   "t": "n5",
+   "label": "within budget",
+   "kind": "guard"
+  },
+  {
+   "s": "n2",
+   "t": "n4",
+   "label": "save plan",
+   "kind": "data"
+  },
+  {
+   "s": "n5",
+   "t": "n6",
+   "label": "queries",
+   "kind": "flow"
+  },
+  {
+   "s": "n6",
+   "t": "n7",
+   "label": "URLs",
+   "kind": "data"
+  },
+  {
+   "s": "n7",
+   "t": "n8",
+   "label": "pages",
+   "kind": "data"
+  },
+  {
+   "s": "n8",
+   "t": "n4",
+   "label": "notes",
+   "kind": "data"
+  },
+  {
+   "s": "n8",
+   "t": "n5",
+   "label": "weak source, retry",
+   "kind": "feedback"
+  },
+  {
+   "s": "n5",
+   "t": "n16",
+   "label": "log",
+   "kind": "data"
+  },
+  {
+   "s": "n4",
+   "t": "n9",
+   "label": "evidence",
+   "kind": "data"
+  },
+  {
+   "s": "n4",
+   "t": "n10",
+   "label": "notes only",
+   "kind": "data"
+  },
+  {
+   "s": "n9",
+   "t": "n10",
+   "label": "conflicts",
+   "kind": "data"
+  },
+  {
+   "s": "n9",
+   "t": "n12",
+   "label": "contested",
+   "kind": "flow"
+  },
+  {
+   "s": "n16",
+   "t": "n12",
+   "label": "audit trail",
+   "kind": "data"
+  },
+  {
+   "s": "n12",
+   "t": "n10",
+   "label": "decisions",
+   "kind": "flow"
+  },
+  {
+   "s": "n3",
+   "t": "n10",
+   "label": "cap trips",
+   "kind": "guard"
+  },
+  {
+   "s": "n10",
+   "t": "n11",
+   "label": "draft",
+   "kind": "flow"
+  },
+  {
+   "s": "n11",
+   "t": "n10",
+   "label": "fix claims",
+   "kind": "feedback"
+  },
+  {
+   "s": "n11",
+   "t": "n13",
+   "label": "verdicts",
+   "kind": "eval"
+  },
+  {
+   "s": "n16",
+   "t": "n13",
+   "label": "failure buckets",
+   "kind": "eval"
+  },
+  {
+   "s": "n13",
+   "t": "n14",
+   "label": "passes",
+   "kind": "flow"
+  },
+  {
+   "s": "n13",
+   "t": "n15",
+   "label": "scores",
+   "kind": "eval"
+  },
+  {
+   "s": "n13",
+   "t": "n2",
+   "label": "tune plan",
+   "kind": "feedback"
+  }
+ ],
+ "paths": [
+  {
+   "id": "p1",
+   "name": "Happy path",
+   "kind": "happy",
+   "story": "The question is scoped, the lead plans, searchers fetch and filter sources into the note store, and the writer drafts from notes. The checker confirms claims and the brief ships.",
+   "steps": [
+    "uc",
+    "obj",
+    "sol",
+    "n1",
+    "n2",
+    "n5",
+    "n6",
+    "n7",
+    "n8",
+    "n4",
+    "n10",
+    "n11",
+    "n13",
+    "n14"
+   ]
+  },
+  {
+   "id": "p2",
+   "name": "Budget cap trips",
+   "kind": "exception",
+   "story": "A run hits its token cap after planning. The guard stops further searching and the writer produces a partial brief from saved notes that says which questions went unanswered, and it is still checked.",
+   "steps": [
+    "uc",
+    "obj",
+    "sol",
+    "n1",
+    "n2",
+    "n3",
+    "n10",
+    "n11",
+    "n13",
+    "n14"
+   ]
+  },
+  {
+   "id": "p3",
+   "name": "Contested claim review",
+   "kind": "human",
+   "story": "Notes conflict on a key figure. The contradiction pass flags it, a reviewer sees both quotes and origins and decides how the brief states it, and the writer redrafts.",
+   "steps": [
+    "uc",
+    "obj",
+    "sol",
+    "n1",
+    "n2",
+    "n4",
+    "n9",
+    "n12",
+    "n10",
+    "n11",
+    "n13",
+    "n14"
+   ]
+  },
+  {
+   "id": "p4",
+   "name": "Eval and improve",
+   "kind": "learn",
+   "story": "Traces and verdicts are bucketed into failures per stage, and the scores feed the metrics so the team can fix the worst stage.",
+   "steps": [
+    "uc",
+    "obj",
+    "sol",
+    "n1",
+    "n2",
+    "n5",
+    "n16",
+    "n13",
+    "n15"
+   ]
+  }
+ ]
+}

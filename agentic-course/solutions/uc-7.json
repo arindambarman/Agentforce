@@ -1,0 +1,724 @@
+{
+ "id": "uc-7",
+ "name": "Sales and CRM ops",
+ "day": 24,
+ "useCase": {
+  "title": "Sales call prep and CRM update",
+  "scenario": "A seller has several customer calls a week and spends long stretches reading CRM history before each one and retyping notes afterwards. Records are often stale because updates are skipped. The team wants help without letting an agent edit the system of record or see accounts outside the seller's territory.",
+  "actors": [
+   "Seller",
+   "Sales operations",
+   "Customer contact",
+   "CRM administrator"
+  ]
+ },
+ "objective": {
+  "goal": "Prepare the seller for each call and keep the CRM current without unreviewed writes or leaked records.",
+  "success": [
+   "Track prep and follow-up time per call against a pre-launch baseline",
+   "Track the share of written fields later corrected by sales ops",
+   "Track proposals the seller approves unedited alongside post-hoc corrections",
+   "Every denied read and rejected write appears in the audit log"
+  ],
+  "constraints": [
+   "Agent has read-only access until a human approves a write",
+   "Reads are limited to the seller's own accounts and approved fields",
+   "Email is saved as a draft only and never sent by the agent",
+   "Every write is idempotent and logged with the policy version"
+  ]
+ },
+ "solution": {
+  "pattern": "Workflow with approval gates",
+  "summary": "A calendar trigger starts a fixed workflow. Account search runs behind a scope guard that injects the seller identity, and a summarizer builds a cited brief from the scoped CRM record. After the call a proposer suggests field changes, which pass schema validation and a seller approval gate before an idempotent write. Email drafts pass a leak check, and every step lands in an audit log that also feeds evals on historical records."
+ },
+ "nodes": [
+  {
+   "id": "uc",
+   "type": "usecase",
+   "label": "Sales call prep and CRM update",
+   "does": "A seller has a customer call on the calendar. The agent prepares a brief beforehand and proposes CRM changes and a follow-up email afterwards.",
+   "why": "Anchors the map in one concrete workflow so every later node can be judged against it.",
+   "inputs": [
+    "Scheduled customer meeting"
+   ],
+   "outputs": [
+    "Prepared brief",
+    "Reviewed CRM update"
+   ],
+   "risk": "Scope creep into unrelated accounts; contained by the record scope guard.",
+   "days": [
+    24
+   ],
+   "concepts": [
+    "Workflow"
+   ]
+  },
+  {
+   "id": "obj",
+   "type": "objective",
+   "label": "Faster prep, accurate records",
+   "does": "Fixes the target: a brief ready before the call, and CRM fields updated only after a human approves each write.",
+   "why": "Without an explicit goal, speed would win over record accuracy and leaked-record risk.",
+   "inputs": [
+    "Use case"
+   ],
+   "outputs": [
+    "Success criteria"
+   ],
+   "risk": "Optimizing time saved alone lets bad writes through; track accuracy beside it.",
+   "days": [
+    24,
+    20
+   ],
+   "concepts": [
+    "Cost per successful task"
+   ]
+  },
+  {
+   "id": "sol",
+   "type": "solution",
+   "label": "Gated workflow",
+   "does": "A fixed workflow with approval gates: scoped reads, a summarizer, a proposed update that is validated, a human approval, then the write and a logged result.",
+   "why": "A workflow with known steps is easier to test and audit than a free agent loop touching a system of record.",
+   "inputs": [
+    "Objective"
+   ],
+   "outputs": [
+    "Ordered steps"
+   ],
+   "risk": "A model deciding its own steps could skip a gate; the order is fixed in code.",
+   "days": [
+    24,
+    20
+   ],
+   "concepts": [
+    "Workflow",
+    "Control flow"
+   ]
+  },
+  {
+   "id": "n1",
+   "type": "input",
+   "label": "Meeting scheduled trigger",
+   "does": "Fires when a customer meeting with an external attendee is created or moved, and passes the event id and seller identity to the run.",
+   "why": "Starts prep automatically a set time before the call so the seller does not have to remember to ask.",
+   "inputs": [
+    "Calendar event",
+    "Seller identity"
+   ],
+   "outputs": [
+    "Run id",
+    "Event and seller context"
+   ],
+   "risk": "Duplicate or rescheduled events start duplicate runs; a run id and idempotency key per event dedupe them.",
+   "days": [
+    24,
+    18
+   ],
+   "concepts": [
+    "Run id",
+    "Idempotency key"
+   ]
+  },
+  {
+   "id": "n2",
+   "type": "tool",
+   "label": "Account search",
+   "does": "Read-only lookup that maps the attendee domain and name to one account and its open opportunities, returning ids and a few fields.",
+   "why": "Prep needs the right account; a wrong match would put another customer's data in the brief.",
+   "inputs": [
+    "Attendee domain",
+    "Account name"
+   ],
+   "outputs": [
+    "Account id",
+    "Opportunity ids"
+   ],
+   "risk": "Ambiguous matches pick the wrong account; the tool returns candidates and the seller confirms when more than one fits.",
+   "days": [
+    24,
+    2
+   ],
+   "concepts": [
+    "Tool schema",
+    "Pagination"
+   ]
+  },
+  {
+   "id": "n3",
+   "type": "guardrail",
+   "label": "Record scope guard",
+   "does": "Injects the seller id server-side and filters every read to accounts that seller owns or is assigned to, dropping notes and payment fields.",
+   "why": "Stops the agent from reading or quoting records the seller could not open themselves, which is the leaked-records risk.",
+   "inputs": [
+    "Seller id from session",
+    "Account id"
+   ],
+   "outputs": [
+    "Scoped field set"
+   ],
+   "risk": "A model-supplied account or user id could reach other territories; the id is not in the tool schema, so least privilege holds by construction.",
+   "days": [
+    24,
+    19
+   ],
+   "concepts": [
+    "Least privilege",
+    "Scope",
+    "Confused deputy"
+   ]
+  },
+  {
+   "id": "n4",
+   "type": "data",
+   "label": "CRM system of record",
+   "does": "Holds accounts, contacts, opportunities, stages and activity history; it is the only source the brief may draw from.",
+   "why": "Facts in the brief must come from current records, not from the model's memory of earlier calls.",
+   "inputs": [
+    "Scoped read request"
+   ],
+   "outputs": [
+    "Account facts",
+    "Recent activity"
+   ],
+   "risk": "Stale or wrong records spread into the brief; the brief cites each field with its last-modified date.",
+   "days": [
+    24
+   ],
+   "concepts": [
+    "System of record",
+    "Provenance"
+   ]
+  },
+  {
+   "id": "n5",
+   "type": "agent",
+   "label": "Prep summarizer agent",
+   "does": "Reads the scoped record and writes a one-page brief: relationship history, open opportunities, last contacts, likely questions and talking points, with the source field next to each claim.",
+   "why": "Condenses scattered CRM history into something a seller reads in a few minutes, which is where the time saving comes from.",
+   "inputs": [
+    "Scoped account facts"
+   ],
+   "outputs": [
+    "Prep brief with cited fields",
+    "Talking points"
+   ],
+   "risk": "Invented history or injected text in notes; the agent answers only from retrieved fields and flags gaps rather than filling them.",
+   "days": [
+    24,
+    19
+   ],
+   "concepts": [
+    "Grounding",
+    "Prompt injection",
+    "Abstention"
+   ]
+  },
+  {
+   "id": "n8",
+   "type": "agent",
+   "label": "Update proposer agent",
+   "does": "After the call, turns the seller's notes into a proposed change set: new stage, next step, close date, contact role. It outputs proposals only and never calls the write tool.",
+   "why": "Separating proposing from writing means a model mistake becomes a reviewable suggestion, not a bad data write.",
+   "inputs": [
+    "Seller call notes",
+    "Current record values"
+   ],
+   "outputs": [
+    "Proposed field changes with reason"
+   ],
+   "risk": "Overreaching edits such as moving a stage on a hint; each proposal must quote the note sentence that supports it.",
+   "days": [
+    24,
+    20
+   ],
+   "concepts": [
+    "Structured brief",
+    "Quoted evidence"
+   ]
+  },
+  {
+   "id": "n9",
+   "type": "guardrail",
+   "label": "Schema validation",
+   "does": "Checks each proposed change against the field schema: closed picklist values, allowed stage transitions, date and amount formats, and a block on fields outside the allowed list.",
+   "why": "Policy lives in the tool rather than the prompt, so a malformed or out-of-policy value is rejected with a reason code before any human sees it.",
+   "inputs": [
+    "Proposed field changes"
+   ],
+   "outputs": [
+    "Valid changes",
+    "Reason codes for rejects"
+   ],
+   "risk": "Rules drift from what sales ops intends; rules are versioned, owned and unit tested, and the log records the rule version.",
+   "days": [
+    24,
+    20
+   ],
+   "concepts": [
+    "Policy gate",
+    "Closed status values",
+    "Reason code"
+   ]
+  },
+  {
+   "id": "n7",
+   "type": "tool",
+   "label": "Email draft",
+   "does": "Creates a follow-up email draft in the seller's mailbox from the approved notes. It saves a draft only and has no send permission.",
+   "why": "Writing the recap is a large share of post-call time, and a draft keeps the seller in control of what goes out.",
+   "inputs": [
+    "Call notes",
+    "Contact list"
+   ],
+   "outputs": [
+    "Draft email"
+   ],
+   "risk": "A draft could embed another customer's details; the leak check runs before the seller sees it.",
+   "days": [
+    24,
+    19
+   ],
+   "concepts": [
+    "Excessive agency",
+    "Blast radius"
+   ]
+  },
+  {
+   "id": "n16",
+   "type": "guardrail",
+   "label": "Outbound leak check",
+   "does": "Scans the draft for recipients outside the meeting attendees, and for fields not in the scoped set such as other accounts, pricing notes or internal comments.",
+   "why": "The draft is the one place record content can leave the CRM, so it needs its own check apart from the read scope.",
+   "inputs": [
+    "Draft email",
+    "Attendee list"
+   ],
+   "outputs": [
+    "Cleared or blocked draft"
+   ],
+   "risk": "Misses encoded or paraphrased leaks; the recipient allowlist is code, and the human approver sees a diff of what is included.",
+   "days": [
+    19,
+    24
+   ],
+   "concepts": [
+    "Exfiltration",
+    "Allowlist",
+    "Egress allowlist"
+   ]
+  },
+  {
+   "id": "n10",
+   "type": "human",
+   "label": "Seller approval gate",
+   "does": "Shows the seller a diff of current versus proposed values with the supporting note quote, and the draft email; the seller approves, edits or rejects each item.",
+   "why": "A person owns the record, and write approval is the control that catches wrong stage moves and bad contacts before they persist.",
+   "inputs": [
+    "Validated diff",
+    "Cleared draft"
+   ],
+   "outputs": [
+    "Approved changes",
+    "Rejections with reason"
+   ],
+   "risk": "Approval fatigue leads to rubber-stamping; batch only low-risk fields, show diffs not prose, and sample approvals for review.",
+   "days": [
+    20
+   ],
+   "concepts": [
+    "Approval fatigue",
+    "Rubber-stamping",
+    "Gate"
+   ]
+  },
+  {
+   "id": "n11",
+   "type": "tool",
+   "label": "Update record",
+   "does": "Writes only the approved fields to the CRM, using an idempotency key built from event id and field, and rechecks the current value before writing.",
+   "why": "Applies the change exactly once and refuses to overwrite a value someone else edited since the diff was shown.",
+   "inputs": [
+    "Approved changes",
+    "Idempotency key"
+   ],
+   "outputs": [
+    "Write result"
+   ],
+   "risk": "Retries double-write or overwrite newer edits; the idempotency key and a value recheck cover both.",
+   "days": [
+    24,
+    18
+   ],
+   "concepts": [
+    "Idempotency key",
+    "Time-of-check to time-of-use",
+    "Compensating action"
+   ]
+  },
+  {
+   "id": "n6",
+   "type": "tool",
+   "label": "Calendar tool",
+   "does": "Reads attendees and the meeting time for prep, and after approval proposes a follow-up event for the next step date with the seller's free slots.",
+   "why": "Ties the next step in the CRM to a real calendar slot so follow-ups are not lost.",
+   "inputs": [
+    "Next step date",
+    "Seller free-busy"
+   ],
+   "outputs": [
+    "Follow-up event proposal"
+   ],
+   "risk": "Creates events with external guests unasked; invites go out only after the seller approves.",
+   "days": [
+    24,
+    20
+   ],
+   "concepts": [
+    "Least privilege",
+    "Tool annotation"
+   ]
+  },
+  {
+   "id": "n12",
+   "type": "data",
+   "label": "Audit log",
+   "does": "Appends a record for each run: event id, sources read, proposals, validation reason codes, approver, final values and the policy version.",
+   "why": "Lets sales ops and security reconstruct who changed what and why, including denials and rejected proposals.",
+   "inputs": [
+    "Run events",
+    "Approval decisions"
+   ],
+   "outputs": [
+    "Append-only run record"
+   ],
+   "risk": "Logs could themselves hold sensitive fields; store ids and field names, and restrict access.",
+   "days": [
+    20,
+    24
+   ],
+   "concepts": [
+    "Audit trail",
+    "Trace"
+   ]
+  },
+  {
+   "id": "n14",
+   "type": "output",
+   "label": "Brief and updated record",
+   "does": "Delivers the prep brief before the call, and after approval the updated CRM record, the saved email draft and the proposed follow-up event.",
+   "why": "This is what the seller sees and uses; success is judged on what lands in these artifacts.",
+   "inputs": [
+    "Brief",
+    "Approved writes",
+    "Draft"
+   ],
+   "outputs": [
+    "Seller-ready package"
+   ],
+   "risk": "A partial run leaves a mix of old and new values; the run records what was written and offers a compensating revert.",
+   "days": [
+    24
+   ],
+   "concepts": [
+    "Handoff"
+   ]
+  },
+  {
+   "id": "n13",
+   "type": "eval",
+   "label": "Historical record evals",
+   "does": "Replays past meetings with their known notes against a copy of the CRM and compares proposed changes to what sales ops later confirmed as correct, grading final record state.",
+   "why": "Gives evidence that prompts, rules and model changes do not degrade accuracy before they reach live records.",
+   "inputs": [
+    "Past meetings",
+    "Expected record state"
+   ],
+   "outputs": [
+    "Accuracy by field",
+    "Failure buckets"
+   ],
+   "risk": "Eval data leaks into prompt tuning; keep a held-out slice and add each real failure as a regression case.",
+   "days": [
+    24,
+    20
+   ],
+   "concepts": [
+    "Held-out set",
+    "Regression suite",
+    "Failure bucket"
+   ]
+  },
+  {
+   "id": "n15",
+   "type": "metric",
+   "label": "Time saved, record accuracy",
+   "does": "Tracks prep and follow-up minutes per call against a baseline, with the share of proposals approved unedited and the share of written fields later corrected.",
+   "why": "Time saved is only a win if records stay accurate, so the two are read side by side.",
+   "inputs": [
+    "Run records",
+    "Seller timing samples"
+   ],
+   "outputs": [
+    "Time saved per call",
+    "Record accuracy rate"
+   ],
+   "risk": "Approval rate alone can mean rubber-stamping; pair it with post-hoc correction rates.",
+   "days": [
+    20,
+    24
+   ],
+   "concepts": [
+    "Baseline",
+    "Approval fatigue"
+   ]
+  }
+ ],
+ "edges": [
+  {
+   "s": "uc",
+   "t": "obj",
+   "label": "must achieve",
+   "kind": "flow"
+  },
+  {
+   "s": "obj",
+   "t": "sol",
+   "label": "met by",
+   "kind": "flow"
+  },
+  {
+   "s": "sol",
+   "t": "n1",
+   "label": "starts with",
+   "kind": "flow"
+  },
+  {
+   "s": "n1",
+   "t": "n2",
+   "label": "find account",
+   "kind": "flow"
+  },
+  {
+   "s": "n1",
+   "t": "n6",
+   "label": "read invite",
+   "kind": "data"
+  },
+  {
+   "s": "n2",
+   "t": "n3",
+   "label": "check scope",
+   "kind": "guard"
+  },
+  {
+   "s": "n3",
+   "t": "n4",
+   "label": "scoped read",
+   "kind": "data"
+  },
+  {
+   "s": "n4",
+   "t": "n5",
+   "label": "account facts",
+   "kind": "data"
+  },
+  {
+   "s": "n5",
+   "t": "n8",
+   "label": "after call",
+   "kind": "flow"
+  },
+  {
+   "s": "n5",
+   "t": "n7",
+   "label": "recap notes",
+   "kind": "data"
+  },
+  {
+   "s": "n5",
+   "t": "n14",
+   "label": "prep brief",
+   "kind": "data"
+  },
+  {
+   "s": "n8",
+   "t": "n9",
+   "label": "proposals",
+   "kind": "flow"
+  },
+  {
+   "s": "n9",
+   "t": "n10",
+   "label": "valid diff",
+   "kind": "guard"
+  },
+  {
+   "s": "n9",
+   "t": "n8",
+   "label": "rejected, revise",
+   "kind": "feedback"
+  },
+  {
+   "s": "n7",
+   "t": "n16",
+   "label": "draft",
+   "kind": "data"
+  },
+  {
+   "s": "n16",
+   "t": "n10",
+   "label": "cleared draft",
+   "kind": "guard"
+  },
+  {
+   "s": "n10",
+   "t": "n11",
+   "label": "approved",
+   "kind": "flow"
+  },
+  {
+   "s": "n10",
+   "t": "n6",
+   "label": "approved next step",
+   "kind": "flow"
+  },
+  {
+   "s": "n11",
+   "t": "n12",
+   "label": "write result",
+   "kind": "data"
+  },
+  {
+   "s": "n6",
+   "t": "n12",
+   "label": "event logged",
+   "kind": "data"
+  },
+  {
+   "s": "n3",
+   "t": "n12",
+   "label": "denial logged",
+   "kind": "data"
+  },
+  {
+   "s": "n9",
+   "t": "n12",
+   "label": "rejects logged",
+   "kind": "data"
+  },
+  {
+   "s": "n12",
+   "t": "n14",
+   "label": "final state",
+   "kind": "data"
+  },
+  {
+   "s": "n12",
+   "t": "n13",
+   "label": "replay cases",
+   "kind": "eval"
+  },
+  {
+   "s": "n13",
+   "t": "n15",
+   "label": "accuracy",
+   "kind": "eval"
+  },
+  {
+   "s": "n14",
+   "t": "n15",
+   "label": "outcomes",
+   "kind": "eval"
+  },
+  {
+   "s": "n13",
+   "t": "n8",
+   "label": "tune prompts",
+   "kind": "feedback"
+  }
+ ],
+ "paths": [
+  {
+   "id": "p1",
+   "name": "Happy path",
+   "kind": "happy",
+   "story": "A meeting is scheduled, the account is found and scoped to the seller, and a cited brief is produced. After the call the proposer drafts field changes, validation passes, the seller approves, and the write and audit entry follow.",
+   "steps": [
+    "uc",
+    "obj",
+    "sol",
+    "n1",
+    "n2",
+    "n3",
+    "n4",
+    "n5",
+    "n8",
+    "n9",
+    "n10",
+    "n11",
+    "n12",
+    "n14"
+   ]
+  },
+  {
+   "id": "p2",
+   "name": "Out-of-scope account",
+   "kind": "exception",
+   "story": "The attendee domain matches an account outside the seller's territory. The scope guard denies the read, the denial is logged and the seller gets a message to request access instead of a brief, so nothing leaks.",
+   "steps": [
+    "uc",
+    "obj",
+    "sol",
+    "n1",
+    "n2",
+    "n3",
+    "n12",
+    "n14"
+   ]
+  },
+  {
+   "id": "p3",
+   "name": "Seller approves email and event",
+   "kind": "human",
+   "story": "The summarizer's notes feed an email draft, which the leak check clears. The seller reviews it with the proposed changes, approves, and the follow-up event is created and logged.",
+   "steps": [
+    "uc",
+    "obj",
+    "sol",
+    "n1",
+    "n2",
+    "n3",
+    "n4",
+    "n5",
+    "n7",
+    "n16",
+    "n10",
+    "n6",
+    "n12",
+    "n14"
+   ]
+  },
+  {
+   "id": "p4",
+   "name": "Eval and improve",
+   "kind": "learn",
+   "story": "A validated proposal is logged, replayed against historical records and scored. Accuracy and time saved feed back into prompts and validation rules before the next release.",
+   "steps": [
+    "uc",
+    "obj",
+    "sol",
+    "n1",
+    "n2",
+    "n3",
+    "n4",
+    "n5",
+    "n8",
+    "n9",
+    "n12",
+    "n13",
+    "n15"
+   ]
+  }
+ ]
+}

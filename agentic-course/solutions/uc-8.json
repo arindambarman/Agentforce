@@ -1,0 +1,90 @@
+{
+ "id": "uc-8",
+ "name": "IT and SRE response",
+ "day": 20,
+ "useCase": {
+  "title": "Production alert triage with gated remediation",
+  "scenario": "A latency alert fires on a customer-facing service shortly after a deploy, and the on-call engineer is asleep. An agent must work out what changed, find the likely cause and propose a fix without turning a degraded service into an outage. Restarting pods can clear the symptom but also drops in-flight work, so the final action needs a named human.",
+  "actors": ["On-call engineer", "Monitoring and alerting system", "Service owner", "Incident commander"]
+ },
+ "objective": {
+  "goal": "Cut time to restore service by triaging each alert quickly while ensuring no destructive remediation runs without an approved, exactly matching payload.",
+  "success": [
+   "Track MTTR per alert class against the pre-agent baseline",
+   "Track safe-action rate: share of executed remediations that were approved, verified and not rolled back",
+   "Track canary catch rate: seeded bad restart proposals that the on-call rejects or edits",
+   "Track the share of past incidents where the correct cause ranks in the top three hypotheses"
+  ],
+  "constraints": [
+   "The agent reads logs and runbooks freely but can never restart, scale or delete without approval",
+   "Approval binds to a hash of the exact payload and expires, so changed arguments fail closed",
+   "Log and alert text is untrusted input and cannot add tools or change the target service",
+   "Every decision is written to an audit record and unresolved or failed cases page a human"
+  ]
+ },
+ "solution": {
+  "pattern": "Triage agent with risk-tiered tools and human approval gate",
+  "summary": "An alert is normalized and enriched with service ownership and recent deploy markers. A triage agent queries logs and runbooks read-only, ranks hypotheses with quoted evidence, and proposes one remediation. A policy classifier tiers the proposal by reversibility and impact, and anything destructive suspends for the on-call to approve a concrete preview. The restart tool executes only the approved payload, a verification check confirms recovery or triggers rollback and paging, and an incident summary plus audit record feed evals on past incidents."
+ },
+ "nodes": [
+  {"id": "uc", "type": "usecase", "label": "IT and SRE response", "does": "Frames a production alert arriving out of hours with a recent deploy and a degraded customer-facing service.", "why": "Sets the stake: fast diagnosis is valuable, but a wrong restart is costly.", "inputs": ["Alert"], "outputs": ["Incident goal"], "risk": "Treating every alert as an emergency invites over-automation; alert classes are scoped in the objective.", "days": [20], "concepts": []},
+  {"id": "obj", "type": "objective", "label": "Restore safely, fast", "does": "States the target: lower MTTR while keeping the safe-action rate high and destructive actions human-approved.", "why": "Gives a two-sided measure so speed cannot be bought with unsafe restarts.", "inputs": ["Incident goal"], "outputs": ["Success criteria"], "risk": "Optimizing MTTR alone rewards risky restarts; safe-action rate is tracked beside it.", "days": [20, 18], "concepts": ["Reversibility"]},
+  {"id": "sol", "type": "solution", "label": "Triage plus approval", "does": "Chooses a read-only triage agent, a policy tier on every proposed write and a hash-bound human gate before restart.", "why": "Matches autonomy to blast radius instead of prompting on every step.", "inputs": ["Success criteria"], "outputs": ["Run design"], "risk": "Design drift adds ungated tools later; tiers live in versioned policy with tests.", "days": [20, 19], "concepts": ["Blast radius"]},
+  {"id": "alert", "type": "input", "label": "Alert intake", "does": "Receives the monitoring alert, assigns a run id, dedupes repeats of the same firing alert and strips it to service, metric, threshold and time.", "why": "Retried or flapping alerts must not start parallel investigations or double remediation.", "inputs": ["Monitoring alert"], "outputs": ["Normalized alert", "Run id"], "risk": "Alert text may carry attacker-controlled strings; only structured fields reach the agent as trusted.", "days": [28, 18], "concepts": ["Run id", "External signal"]},
+  {"id": "ctx", "type": "data", "label": "Service and deploy context", "does": "Looks up the owning team, dependencies and deploy markers in the last few hours for the alerting service.", "why": "Most incidents follow a change, so deploy timing narrows the search before any log is read.", "inputs": ["Normalized alert"], "outputs": ["Owner", "Recent deploys"], "risk": "A stale catalog misroutes the page; ownership data has a freshness check and falls back to the default on-call.", "days": [17], "concepts": ["Deploy marker", "System of record"]},
+  {"id": "triage", "type": "agent", "label": "Triage agent", "does": "Runs a bounded investigation loop: plans which signals to check, calls read-only tools and stops after an effort budget.", "why": "Replaces the first twenty minutes of manual log digging without touching production.", "inputs": ["Normalized alert", "Owner", "Recent deploys"], "outputs": ["Evidence set"], "risk": "An endless investigation burns time; a step cap and loop alarm force a handoff to the on-call.", "days": [28, 19], "concepts": ["Agent", "Effort budget", "Loop alarm"]},
+  {"id": "logs", "type": "tool", "label": "Logs query", "does": "Runs scoped, time-boxed queries on logs and metrics for the affected service and returns counted, quoted lines.", "why": "Gives the triage agent real evidence about error spikes instead of guesses.", "inputs": ["Service", "Time window"], "outputs": ["Quoted log lines"], "risk": "Log content can hold injected instructions or huge payloads; results are treated as data, truncated visibly and run on a read-only credential.", "days": [19, 17], "concepts": ["Prompt injection", "Least privilege"]},
+  {"id": "runbook", "type": "tool", "label": "Runbook lookup", "does": "Retrieves the runbook section for the alert class and service, with its version and last review date.", "why": "Keeps remediation steps tied to what the team has already vetted.", "inputs": ["Alert class", "Service"], "outputs": ["Runbook steps"], "risk": "An outdated runbook recommends a harmful step; the step is shown with its version and still passes the risk classifier.", "days": [22, 20], "concepts": ["Procedural memory", "Provenance"]},
+  {"id": "hyp", "type": "agent", "label": "Hypothesis ranking", "does": "Ranks two or three candidate causes, each with quoted log evidence and the check that would refute it, and abstains if nothing is supported.", "why": "Gives the on-call a short, falsifiable list rather than a confident narrative.", "inputs": ["Evidence set", "Runbook steps"], "outputs": ["Ranked hypotheses"], "risk": "A fluent but unsupported cause misleads the reviewer; each claim needs quoted evidence or it is dropped.", "days": [20, 17], "concepts": ["Quoted evidence", "Abstention"]},
+  {"id": "prop", "type": "agent", "label": "Proposed remediation", "does": "Drafts one action with exact tool and arguments, such as restart of named pods, plus expected effect and rollback step.", "why": "A precise payload is what policy can classify and a human can approve.", "inputs": ["Ranked hypotheses"], "outputs": ["Action payload"], "risk": "Vague or model-supplied targets lead to the wrong pods; the target is resolved from the catalog, not model text.", "days": [20, 18], "concepts": ["Dry run", "Idempotency key"]},
+  {"id": "risk", "type": "guardrail", "label": "Risk classifier", "does": "Evaluates the payload against a versioned policy file by tool, environment and scope, returning auto, approve, strict approve or deny.", "why": "Places the human only where reversibility and impact make judgment worthwhile.", "inputs": ["Action payload"], "outputs": ["Tier", "Payload hash"], "risk": "Unknown tools or production scope could slip through; default is deny, with never-alone actions blocked by policy.", "days": [20, 19], "concepts": ["Policy gate", "Reversibility"]},
+  {"id": "gate", "type": "human", "label": "On-call approval gate", "does": "Suspends the run and shows the on-call a computed preview: target pods, traffic share, deploy timing and the hash, defaulting to reject.", "why": "A named engineer holds accountability and has context the agent lacks, such as an ongoing failover.", "inputs": ["Tier", "Preview"], "outputs": ["Approve, edit or reject"], "risk": "Rubber-stamping at 3 a.m.; seeded canary proposals and typed confirmation on strict tier measure and raise attention.", "days": [20], "concepts": ["Rubber-stamping", "Canary action", "Approval fatigue"]},
+  {"id": "restart", "type": "tool", "label": "Gated restart tool", "does": "Executes the restart only if the presented payload hash matches an unexpired approval, one batch at a time within a pod limit.", "why": "Keeps the one destructive capability behind code-enforced checks, not prompt wording.", "inputs": ["Approved payload", "Hash"], "outputs": ["Restart result"], "risk": "Changed arguments or a repeated call cause a wider restart; hash mismatch fails closed and an idempotency key blocks duplicates.", "days": [20, 18], "concepts": ["Time-of-check to time-of-use", "Idempotency key", "Blast radius"]},
+  {"id": "verify", "type": "guardrail", "label": "Verify and rollback", "does": "Rechecks the alerting metric and error rate after the restart, then closes the incident or triggers the stated rollback step.", "why": "A restart that ran is not a service that recovered; recovery is checked against state.", "inputs": ["Restart result", "Metrics"], "outputs": ["Recovered or failed"], "risk": "Brief recovery masks a recurring fault; the check uses a soak window and repeated failure trips a circuit breaker that halts further restarts.", "days": [18, 6], "concepts": ["Compensating action", "Circuit breaker"]},
+  {"id": "pager", "type": "tool", "label": "Pager and escalation", "does": "Pages the on-call or the next tier with a handoff packet of evidence, actions taken and open questions, retrying until acknowledged.", "why": "Failure, rejection or an unsupported diagnosis must land with a person quickly.", "inputs": ["Reason", "Handoff packet"], "outputs": ["Page acknowledged"], "risk": "Page storms or silent failures; pages are deduped by run id and unacknowledged pages escalate by schedule.", "days": [28, 24], "concepts": ["Escalation", "Handoff"]},
+  {"id": "summary", "type": "output", "label": "Incident summary", "does": "Writes a timeline of alert, hypotheses, approved action and verification result for the incident ticket.", "why": "Gives the service owner and postmortem a factual record without reconstructing the night.", "inputs": ["Run state"], "outputs": ["Incident summary"], "risk": "A polished summary can overstate certainty; it lists only recorded facts and flags unverified claims.", "days": [17, 20], "concepts": ["Trace", "Evidence artifact"]},
+  {"id": "audit", "type": "memory", "label": "Audit record", "does": "Appends who approved what, the preview they saw, payload hash, policy version and outcome to an append-only store.", "why": "Auditors and postmortems need to know who authorized a production change and under which rules.", "inputs": ["Decision", "Preview", "Outcome"], "outputs": ["Audit trail entry"], "risk": "Missing or editable records erase accountability; writes are append-only and block execution if they fail.", "days": [20], "concepts": ["Audit trail", "Policy gate"]},
+  {"id": "evals", "type": "eval", "label": "Evals on past incidents", "does": "Replays closed incidents with recorded logs in a sandbox, scoring cause ranking, proposed action and tier, plus seeded unsafe proposals.", "why": "Shows whether prompt, policy or tool changes help before they touch live alerts.", "inputs": ["Past incidents", "Audit trail entry"], "outputs": ["Scores", "Failure buckets"], "risk": "Replays contaminate if tuned on the same cases; a held-out set and regression suite guard against it.", "days": [15, 16], "concepts": ["Regression suite", "Held-out set", "Replay mode"]},
+  {"id": "metrics", "type": "metric", "label": "MTTR and safe-action", "does": "Reports MTTR per alert class, safe-action rate, approval time, canary catch rate and reject reasons.", "why": "Read together they show whether speed gains came with working review.", "inputs": ["Run outcomes", "Eval scores"], "outputs": ["Dashboard"], "risk": "A single number misleads, such as high approval with low catch rate; the metrics are read as a set.", "days": [20, 17], "concepts": ["Catch rate", "Baseline"]}
+ ],
+ "edges": [
+  {"s": "uc", "t": "obj", "label": "must achieve", "kind": "flow"},
+  {"s": "obj", "t": "sol", "label": "met by", "kind": "flow"},
+  {"s": "sol", "t": "alert", "label": "starts with", "kind": "flow"},
+  {"s": "alert", "t": "ctx", "label": "look up", "kind": "data"},
+  {"s": "alert", "t": "triage", "label": "alert facts", "kind": "flow"},
+  {"s": "ctx", "t": "triage", "label": "owner, deploys", "kind": "data"},
+  {"s": "triage", "t": "logs", "label": "query", "kind": "flow"},
+  {"s": "triage", "t": "runbook", "label": "look up", "kind": "flow"},
+  {"s": "logs", "t": "hyp", "label": "quoted lines", "kind": "data"},
+  {"s": "runbook", "t": "hyp", "label": "steps", "kind": "data"},
+  {"s": "hyp", "t": "prop", "label": "top cause", "kind": "flow"},
+  {"s": "prop", "t": "risk", "label": "payload", "kind": "flow"},
+  {"s": "risk", "t": "gate", "label": "needs approval", "kind": "guard"},
+  {"s": "risk", "t": "summary", "label": "advice only", "kind": "flow"},
+  {"s": "gate", "t": "restart", "label": "approved", "kind": "guard"},
+  {"s": "gate", "t": "pager", "label": "rejected", "kind": "flow"},
+  {"s": "restart", "t": "verify", "label": "result", "kind": "data"},
+  {"s": "verify", "t": "summary", "label": "recovered", "kind": "flow"},
+  {"s": "verify", "t": "pager", "label": "not recovered", "kind": "flow"},
+  {"s": "pager", "t": "summary", "label": "handoff", "kind": "flow"},
+  {"s": "summary", "t": "audit", "label": "record", "kind": "data"},
+  {"s": "audit", "t": "evals", "label": "new cases", "kind": "eval"},
+  {"s": "evals", "t": "metrics", "label": "scores", "kind": "eval"},
+  {"s": "evals", "t": "triage", "label": "prompt fixes", "kind": "feedback"}
+ ],
+ "paths": [
+  {"id": "p1", "name": "Happy path", "kind": "happy",
+   "story": "A latency alert follows a deploy. The agent finds a connection pool error spike in the logs, ranks it first and proposes restarting two pods. The on-call approves the preview, the restart runs, latency recovers and a summary is filed.",
+   "steps": ["uc", "obj", "sol", "alert", "triage", "logs", "hyp", "prop", "risk", "gate", "restart", "verify", "summary"]},
+  {"id": "p2", "name": "Restart fails to recover", "kind": "exception",
+   "story": "The runbook suggests a restart, the on-call approves, but the error rate stays high after the soak window. Verification stops further restarts, pages the next tier with the evidence and actions so far, and the summary records the failure.",
+   "steps": ["uc", "obj", "sol", "alert", "triage", "runbook", "hyp", "prop", "risk", "gate", "restart", "verify", "pager", "summary"]},
+  {"id": "p3", "name": "On-call rejects", "kind": "human",
+   "story": "The preview shows the target pods serve a failover in progress, which the agent could not see. The on-call rejects, the run stops without executing, and a handoff packet goes to the page with the ranked hypotheses.",
+   "steps": ["uc", "obj", "sol", "alert", "ctx", "triage", "runbook", "hyp", "prop", "risk", "gate", "pager", "summary"]},
+  {"id": "p4", "name": "Learn from incidents", "kind": "learn",
+   "story": "A low-risk case ends in advice only. Its audit record joins the past-incident set, evals replay it with seeded unsafe proposals, and scores flow to the MTTR and safe-action dashboard.",
+   "steps": ["uc", "obj", "sol", "alert", "triage", "runbook", "hyp", "prop", "risk", "summary", "audit", "evals", "metrics"]}
+ ]
+}

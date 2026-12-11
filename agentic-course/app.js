@@ -12,13 +12,14 @@
   const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
   const total = C.days.length;
 
-  const dayOf = (r) => { const em = /^el-([tc]\d+)$/.exec(r);
+  const dayOf = (r) => { const sm = /^sol-(\d+)$/.exec(r);
+    const em = /^el-([tc]\d+)$/.exec(r);
     const m = /^day-(\d+)/.exec(r); return m ? +m[1] : 0; };
   function routeName() { return (location.hash || "#home").slice(1) || "home"; }
 
   function renderRail(route) {
     const pct = Math.round((done.size / total) * 100);
-    const links = [["home", "Overview"], ["roadmap", "30-day roadmap"], ["diagrams", "Diagrams"], ["mindmap", "Mind map"], ["usecases", "Use case playbooks"], ["graph", "Knowledge graph"], ["topics", "Topic graph"], ["elements", "Element pages"], ["glossary", "Glossary"], ["capstone", "Capstone"], ["assess", "Assessment"], ["reading", "Reading list"]];
+    const links = [["home", "Overview"], ["roadmap", "30-day roadmap"], ["diagrams", "Diagrams"], ["mindmap", "Mind map"], ["usecases", "Use case playbooks"], ["graph", "Knowledge graph"], ["topics", "Topic graph"], ["solutions", "Solution maps"], ["elements", "Element pages"], ["glossary", "Glossary"], ["capstone", "Capstone"], ["assess", "Assessment"], ["reading", "Reading list"]];
     const chips = C.days.map((d, i) => {
       const n = i + 1, w = weekOf(n);
       return `<a class="chip ${done.has(n) ? "done" : ""}" style="--wc:${wc(w)}" href="#day-${n}" title="Day ${n}: ${esc(d.t)}" ${dayOf(route) === n ? 'aria-current="page"' : ""}>${n}</a>`;
@@ -28,7 +29,7 @@
       <a class="brand" href="#home"><b>Agentic systems mastery</b><span>30 days for practitioners</span></a>
       <button class="menu-btn" id="menu" aria-expanded="${rail.classList.contains("open")}">Menu and days</button>
       <div class="collapsible">
-        <nav class="nav" aria-label="Sections">${links.map((l) => `<a href="#${l[0]}" ${route === l[0] || (l[0] === "elements" && /^el-/.test(route)) ? 'aria-current="page"' : ""}>${l[1]}</a>`).join("")}</nav>
+        <nav class="nav" aria-label="Sections">${links.map((l) => `<a href="#${l[0]}" ${route === l[0] || (l[0] === "elements" && /^el-/.test(route)) || (l[0] === "solutions" && /^sol-/.test(route)) ? 'aria-current="page"' : ""}>${l[1]}</a>`).join("")}</nav>
         <div><h4>Days</h4><div class="chips">${chips}</div></div>
         <div class="prog"><span>${done.size} of ${total} days complete (${pct}%)</span><div class="bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div></div>
         <button class="theme" id="theme">Switch theme</button>
@@ -224,11 +225,13 @@
   function render() {
     const r = routeName();
     let html;
+    const sm = /^sol-(\d+)$/.exec(r);
     const em = /^el-([tc]\d+)$/.exec(r);
     const m = /^day-(\d+)(?:-(study|practice))?$/.exec(r);
-    if (em) html = renderElements();
+    if (sm) html = renderSolutions(+sm[1]);
+    else if (em) html = renderElements();
     else if (m) html = m[2] ? study(+m[1], m[2]) : day(+m[1]);
-    else html = ({ home, roadmap, diagrams, mindmap, usecases, capstone, assess, reading, glossary, graph: () => renderGraphPage("course"), topics: () => renderGraphPage("topics"), elements: () => renderElements() }[r] || home)();
+    else html = ({ home, roadmap, diagrams, mindmap, usecases, capstone, assess, reading, glossary, graph: () => renderGraphPage("course"), topics: () => renderGraphPage("topics"), elements: () => renderElements(), solutions: () => renderSolutions() }[r] || home)();
     main.innerHTML = html;
     renderRail(r);
     const mark = document.getElementById("mark");
@@ -237,6 +240,7 @@
       done.has(n) ? done.delete(n) : done.add(n);
       save(); render();
     };
+    if (sm) initSolutions(+sm[1]); if (r === "solutions") initSolutions(0);
     if (em) initElements(em[1]); if (r === "elements") initElements(null);
     if (r === "graph") initGraph("course"); if (r === "topics") initGraph("topics");
     window.scrollTo(0, 0);

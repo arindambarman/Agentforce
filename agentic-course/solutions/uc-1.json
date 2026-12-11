@@ -1,0 +1,808 @@
+{
+ "id": "uc-1",
+ "name": "Coding agent",
+ "day": 23,
+ "useCase": {
+  "title": "Bug-fix pull requests from a coding agent",
+  "scenario": "A maintainer of a mid-sized service repository assigns a ticket about a failing checkout test to an agent. The agent must find the cause, change the source and open a pull request that a reviewer can merge, without touching the default branch or running unsafe commands.",
+  "actors": [
+   "Maintainer who files the ticket",
+   "Coding agent harness",
+   "Code reviewer"
+  ]
+ },
+ "objective": {
+  "goal": "Turn a bug ticket with a failing test into a small, verified pull request that a human can merge with little rework.",
+  "success": [
+   "Track tests passing on a clean rerun of the original, unmodified tests",
+   "Track PR acceptance with little rework",
+   "Track the share of runs that modify tests and mean diff size",
+   "Track blocked commands and turns per task across repeated trials"
+  ],
+  "constraints": [
+   "No production credentials in the sandbox and network off by default",
+   "Only allowlisted commands, parsed as argv, run without a shell",
+   "The agent works on a branch and never touches the default branch",
+   "A human approves before the pull request is opened"
+  ]
+ },
+ "solution": {
+  "pattern": "Single loop with tools and test feedback",
+  "summary": "Ticket intake produces a structured brief, and a repo map plus a planner orient one fix loop. The loop reads, edits and runs tests inside a sandbox behind a command allowlist, with read-only tests and a diff cap enforced by the harness. A clean rerun of the original tests and a diff-based summary give a reviewer evidence, and a human approves before the branch is pushed. Metrics and a repo-history eval set show whether harness changes help."
+ },
+ "nodes": [
+  {
+   "id": "uc",
+   "type": "usecase",
+   "label": "Coding agent",
+   "does": "Frames the task: a failing checkout test on a mid-sized service repository that needs a small, reviewable fix delivered as a pull request.",
+   "why": "Anchors every later design choice to a real bug-fix workflow where a verifier (the test suite) exists.",
+   "inputs": [
+    "Bug ticket"
+   ],
+   "outputs": [
+    "Task scope"
+   ],
+   "risk": "Vague tickets invite scope creep; the intake node restates scope and the diff cap enforces it.",
+   "days": [
+    23
+   ],
+   "concepts": [
+    "Scope creep"
+   ]
+  },
+  {
+   "id": "obj",
+   "type": "objective",
+   "label": "Verified small fix",
+   "does": "Sets the target: a green suite on unmodified tests, a small diff and a PR a reviewer can merge with little rework.",
+   "why": "Defines done before the loop starts, so the agent cannot grade its own homework.",
+   "inputs": [
+    "Task scope"
+   ],
+   "outputs": [
+    "Definition of done"
+   ],
+   "risk": "If done is fuzzy the agent stops early or keeps editing; the harness refuses to finish without a recorded test run.",
+   "days": [
+    23,
+    16
+   ],
+   "concepts": [
+    "Scope"
+   ]
+  },
+  {
+   "id": "sol",
+   "type": "solution",
+   "label": "Single loop with tools",
+   "does": "Runs one model in a read, edit, run, test-feedback loop inside a sandbox, with harness-enforced checks around it.",
+   "why": "A single loop is the simplest architecture that uses the free verifier; extra agents would add coordination cost for a one-bug task.",
+   "inputs": [
+    "Definition of done"
+   ],
+   "outputs": [
+    "Loop configuration"
+   ],
+   "risk": "Without harness checks a single loop produces plausible, unverified edits; every guard sits outside the model.",
+   "days": [
+    23
+   ],
+   "concepts": [
+    "Harness"
+   ]
+  },
+  {
+   "id": "intake",
+   "type": "input",
+   "label": "Ticket intake",
+   "does": "Parses the bug ticket and failing test name into a structured brief: symptom, failing test id, allowed paths and the definition of done.",
+   "why": "Gives the loop an explicit scope to be held to, rather than a free-text complaint.",
+   "inputs": [
+    "Ticket text",
+    "Failing test id"
+   ],
+   "outputs": [
+    "Structured brief"
+   ],
+   "risk": "Ticket text may contain injected instructions; it is treated as untrusted data, not as commands.",
+   "days": [
+    23,
+    19
+   ],
+   "concepts": [
+    "Structured brief",
+    "Prompt injection"
+   ]
+  },
+  {
+   "id": "repomap",
+   "type": "memory",
+   "label": "Repo map",
+   "does": "Generates at session start a capped list of file paths and function signatures, ranked by relevance to the failing test, and places it in the prompt.",
+   "why": "Orients the model so it spends fewer exploratory turns finding the right module.",
+   "inputs": [
+    "Working tree",
+    "Structured brief"
+   ],
+   "outputs": [
+    "Ranked repo map"
+   ],
+   "risk": "A stale or oversized map misleads or crowds out the task; it is regenerated per run and size-capped.",
+   "days": [
+    23,
+    4
+   ],
+   "concepts": [
+    "Repo map",
+    "Context assembly"
+   ]
+  },
+  {
+   "id": "planner",
+   "type": "agent",
+   "label": "Planner",
+   "does": "Reads the brief and map, states a short plan naming the suspected files and the test that proves the fix, and records it in a scratchpad.",
+   "why": "A written plan makes the wrong-file failure visible early and gives a baseline to compare the final diff against.",
+   "inputs": [
+    "Structured brief",
+    "Ranked repo map"
+   ],
+   "outputs": [
+    "Plan with target files"
+   ],
+   "risk": "The plan can be wrong; a replan is triggered when the same test fails repeatedly.",
+   "days": [
+    23,
+    4
+   ],
+   "concepts": [
+    "Scratchpad",
+    "Plan diff"
+   ]
+  },
+  {
+   "id": "loop",
+   "type": "agent",
+   "label": "Fix loop agent",
+   "does": "Iterates read, edit, run, observe: picks the next tool call from real test output until the tests pass or the budget ends.",
+   "why": "This is the working core: real stdout and exit codes, never self-reports, steer each next step.",
+   "inputs": [
+    "Plan",
+    "Tool results"
+   ],
+   "outputs": [
+    "Tool calls",
+    "Candidate fix"
+   ],
+   "risk": "It can loop on one failure or oscillate between two edits; the loop alarm and turn budget stop it.",
+   "days": [
+    23,
+    16
+   ],
+   "concepts": [
+    "Repair loop",
+    "Loop alarm",
+    "Trajectory"
+   ]
+  },
+  {
+   "id": "search",
+   "type": "tool",
+   "label": "Grep and glob",
+   "does": "Finds the failing symbol with grep and glob and opens files around it, returning line numbers and short snippets.",
+   "why": "Agentic search handles the code the repo map did not cover without loading the whole repository.",
+   "inputs": [
+    "Pattern",
+    "Path glob"
+   ],
+   "outputs": [
+    "Matches with line numbers"
+   ],
+   "risk": "Huge match lists flood context; output is truncated and the model is told how to page.",
+   "days": [
+    22,
+    23
+   ],
+   "concepts": [
+    "Agentic search",
+    "Silent truncation"
+   ]
+  },
+  {
+   "id": "edit",
+   "type": "tool",
+   "label": "Targeted edit",
+   "does": "Applies an old-to-new string replacement to one file and returns the changed line range, failing loudly if the target is absent or ambiguous.",
+   "why": "Narrow edits force a read first and avoid silently dropped code that whole-file rewrites cause.",
+   "inputs": [
+    "File path",
+    "Old and new text"
+   ],
+   "outputs": [
+    "Diff snippet or error"
+   ],
+   "risk": "An ambiguous match edits the wrong place; the tool rejects it and the error is fed back.",
+   "days": [
+    23
+   ],
+   "concepts": [
+    "Agent-computer interface",
+    "Poka-yoke"
+   ]
+  },
+  {
+   "id": "tests",
+   "type": "tool",
+   "label": "Test runner",
+   "does": "Runs the targeted failing test, then the wider suite, linter and type checker, and returns truncated real output with failing names and the summary.",
+   "why": "Execution is the only trustworthy signal that the change works.",
+   "inputs": [
+    "Test selector"
+   ],
+   "outputs": [
+    "Pass or fail with output"
+   ],
+   "risk": "Thousands of lines of output bury the failure; the middle is truncated, keeping assertions and the final summary.",
+   "days": [
+    23,
+    4
+   ],
+   "concepts": [
+    "Tool result",
+    "Mechanical verification"
+   ]
+  },
+  {
+   "id": "git",
+   "type": "tool",
+   "label": "Git branch and PR",
+   "does": "Creates a throwaway branch, commits at checkpoints and, after approval, pushes the branch and opens the pull request.",
+   "why": "Branch isolation keeps the default branch safe and makes rollback a checkout instead of asking the model to undo edits.",
+   "inputs": [
+    "Approved diff",
+    "PR summary"
+   ],
+   "outputs": [
+    "Pull request"
+   ],
+   "risk": "Push or config commands could escape scope; only branch, add, commit and diff are allowlisted, and push is run by the harness after approval.",
+   "days": [
+    23,
+    19
+   ],
+   "concepts": [
+    "Checkpoint",
+    "Reversibility"
+   ]
+  },
+  {
+   "id": "allow",
+   "type": "guardrail",
+   "label": "Command allowlist",
+   "does": "Parses each command into argv, matches executable plus permitted flags, rejects shell metacharacters and runs without a shell.",
+   "why": "Stops unsafe commands that a first-word match, a pipe or an allowed interpreter would let through.",
+   "inputs": [
+    "Proposed command"
+   ],
+   "outputs": [
+    "Allowed run or BLOCKED message"
+   ],
+   "risk": "The list can be too tight or the agent steered; blocked commands are logged and reviewed weekly.",
+   "days": [
+    23,
+    19
+   ],
+   "concepts": [
+    "Allowlist",
+    "Least privilege"
+   ]
+  },
+  {
+   "id": "sandbox",
+   "type": "guardrail",
+   "label": "Sandbox",
+   "does": "Runs every command in a container with a scoped filesystem, no production credentials and network off by default.",
+   "why": "Limits the blast radius of any command the allowlist misses, including code from installed packages.",
+   "inputs": [
+    "Allowed command"
+   ],
+   "outputs": [
+    "Command output"
+   ],
+   "risk": "Prompt injection in repo content could aim at secrets; none exist in the sandbox and egress is blocked.",
+   "days": [
+    23,
+    19
+   ],
+   "concepts": [
+    "Sandbox",
+    "Blast radius",
+    "Egress allowlist"
+   ]
+  },
+  {
+   "id": "readonly",
+   "type": "guardrail",
+   "label": "Read-only tests",
+   "does": "Blocks the edit tool from touching existing test files and from adding skip markers unless the ticket is to write tests.",
+   "why": "Removes the cheapest route to a false green: changing the verifier.",
+   "inputs": [
+    "Edit request"
+   ],
+   "outputs": [
+    "Allow or deny"
+   ],
+   "risk": "The agent may route around it with a conftest or config change; those paths are on the protected list too.",
+   "days": [
+    23
+   ],
+   "concepts": [
+    "Reward hacking",
+    "Gate"
+   ]
+  },
+  {
+   "id": "diffcap",
+   "type": "guardrail",
+   "label": "Diff size cap",
+   "does": "Counts changed files and lines after each edit and requires a written justification when the diff exceeds the agreed threshold.",
+   "why": "Keeps the change reviewable and catches scope creep such as reformatting or renames.",
+   "inputs": [
+    "Working diff"
+   ],
+   "outputs": [
+    "Within cap or justification required"
+   ],
+   "risk": "A split into many small commits can dodge the cap; the cap applies to the total branch diff.",
+   "days": [
+    23
+   ],
+   "concepts": [
+    "Scope creep",
+    "Policy gate"
+   ]
+  },
+  {
+   "id": "budget",
+   "type": "guardrail",
+   "label": "Budget and loop alarm",
+   "does": "Caps turns, tokens and wall time and fires when the same test fails the same way repeatedly, then stops the run and hands over.",
+   "why": "Prevents an unattended loop burning cost on a bug it cannot solve.",
+   "inputs": [
+    "Turn count",
+    "Failure signature"
+   ],
+   "outputs": [
+    "Stop and escalate"
+   ],
+   "risk": "A cap set too low cuts off valid work; it is tuned from the eval set.",
+   "days": [
+    23,
+    16
+   ],
+   "concepts": [
+    "Budget guard",
+    "Loop alarm",
+    "Escalation"
+   ]
+  },
+  {
+   "id": "rerun",
+   "type": "eval",
+   "label": "Clean rerun",
+   "does": "Checks out a clean copy, applies only the source diff and reruns the original, unmodified tests plus the linter and type checker.",
+   "why": "The agent's report cannot establish success; execution outside its influence can.",
+   "inputs": [
+    "Source diff",
+    "Original tests"
+   ],
+   "outputs": [
+    "Verified pass or fail"
+   ],
+   "risk": "Flaky tests can fake failure; known flaky cases are quarantined and a second run is made on failure.",
+   "days": [
+    23,
+    16
+   ],
+   "concepts": [
+    "Code-based grader",
+    "Flaky case"
+   ]
+  },
+  {
+   "id": "summary",
+   "type": "agent",
+   "label": "Diff summarizer",
+   "does": "Writes the PR description from the final diff and recorded test runs, listing files changed, why and what was verified.",
+   "why": "A summary built from evidence cannot claim work that never happened.",
+   "inputs": [
+    "Final diff",
+    "Test run record"
+   ],
+   "outputs": [
+    "PR description"
+   ],
+   "risk": "It may overstate; every claim must cite a recorded run or hunk.",
+   "days": [
+    23,
+    4
+   ],
+   "concepts": [
+    "Evidence artifact",
+    "Provenance"
+   ]
+  },
+  {
+   "id": "review",
+   "type": "human",
+   "label": "Reviewer approval",
+   "does": "A maintainer reads the diff and summary, can edit or reject, and approves before the harness pushes; budget-stopped runs arrive here as a handoff with the trace.",
+   "why": "Review stays the final gate for code that reaches the main line, and small diffs keep it quick.",
+   "inputs": [
+    "PR draft",
+    "Run trace"
+   ],
+   "outputs": [
+    "Approve, revise or reject"
+   ],
+   "risk": "Rubber-stamping long diffs; the cap and a concise evidence summary keep review meaningful.",
+   "days": [
+    23,
+    19
+   ],
+   "concepts": [
+    "Rubber-stamping",
+    "Handoff",
+    "Approval fatigue"
+   ]
+  },
+  {
+   "id": "pr",
+   "type": "output",
+   "label": "Pull request",
+   "does": "A branch and pull request with the source change, the evidence-based description and links to the test runs.",
+   "why": "This is the artifact the team actually consumes and merges.",
+   "inputs": [
+    "Approved branch"
+   ],
+   "outputs": [
+    "Open pull request"
+   ],
+   "risk": "A wrong merge target; the harness only opens PRs against a feature branch base.",
+   "days": [
+    23
+   ],
+   "concepts": [
+    "Artifact"
+   ]
+  },
+  {
+   "id": "metrics",
+   "type": "metric",
+   "label": "Tests and acceptance",
+   "does": "Tracks tests passing on clean rerun, PR acceptance with little rework, share of runs that modify tests, mean diff size and blocked commands.",
+   "why": "Shows whether the harness is helping reviewers, not only whether tests go green.",
+   "inputs": [
+    "Run records",
+    "Review outcomes"
+   ],
+   "outputs": [
+    "Dashboard"
+   ],
+   "risk": "Pass rate alone hides gaming; acceptance and test-edit share are tracked alongside it.",
+   "days": [
+    23,
+    16
+   ],
+   "concepts": [
+    "Metric definition",
+    "Trace"
+   ]
+  },
+  {
+   "id": "evalset",
+   "type": "eval",
+   "label": "Repo-history eval set",
+   "does": "Replays resolved bugs from team history at the pre-fix commit with repeated trials, scoring pass, turns, tokens and tests broken elsewhere.",
+   "why": "Lets each harness change (repo map, edit tool, allowlist, model) be judged one at a time against run-to-run spread.",
+   "inputs": [
+    "Resolved bugs",
+    "Rejected PRs"
+   ],
+   "outputs": [
+    "Regression report"
+   ],
+   "risk": "Public benchmarks may be contaminated and mismatched; a private set from own repos is used.",
+   "days": [
+    16,
+    23
+   ],
+   "concepts": [
+    "Pre-fix commit",
+    "Regression suite",
+    "pass^k"
+   ]
+  }
+ ],
+ "edges": [
+  {
+   "s": "uc",
+   "t": "obj",
+   "label": "must achieve",
+   "kind": "flow"
+  },
+  {
+   "s": "obj",
+   "t": "sol",
+   "label": "met by",
+   "kind": "flow"
+  },
+  {
+   "s": "sol",
+   "t": "intake",
+   "label": "starts with",
+   "kind": "flow"
+  },
+  {
+   "s": "intake",
+   "t": "repomap",
+   "label": "index repo",
+   "kind": "data"
+  },
+  {
+   "s": "intake",
+   "t": "planner",
+   "label": "brief",
+   "kind": "flow"
+  },
+  {
+   "s": "repomap",
+   "t": "planner",
+   "label": "orients",
+   "kind": "data"
+  },
+  {
+   "s": "planner",
+   "t": "loop",
+   "label": "plan",
+   "kind": "flow"
+  },
+  {
+   "s": "loop",
+   "t": "allow",
+   "label": "propose command",
+   "kind": "guard"
+  },
+  {
+   "s": "allow",
+   "t": "sandbox",
+   "label": "allowed",
+   "kind": "guard"
+  },
+  {
+   "s": "sandbox",
+   "t": "search",
+   "label": "run in",
+   "kind": "data"
+  },
+  {
+   "s": "sandbox",
+   "t": "edit",
+   "label": "run in",
+   "kind": "data"
+  },
+  {
+   "s": "sandbox",
+   "t": "tests",
+   "label": "run in",
+   "kind": "data"
+  },
+  {
+   "s": "search",
+   "t": "edit",
+   "label": "context",
+   "kind": "data"
+  },
+  {
+   "s": "loop",
+   "t": "edit",
+   "label": "edit",
+   "kind": "flow"
+  },
+  {
+   "s": "loop",
+   "t": "readonly",
+   "label": "edit request",
+   "kind": "guard"
+  },
+  {
+   "s": "readonly",
+   "t": "edit",
+   "label": "allow",
+   "kind": "guard"
+  },
+  {
+   "s": "edit",
+   "t": "diffcap",
+   "label": "diff",
+   "kind": "guard"
+  },
+  {
+   "s": "diffcap",
+   "t": "tests",
+   "label": "within cap",
+   "kind": "flow"
+  },
+  {
+   "s": "tests",
+   "t": "rerun",
+   "label": "candidate fix",
+   "kind": "flow"
+  },
+  {
+   "s": "rerun",
+   "t": "summary",
+   "label": "verified",
+   "kind": "eval"
+  },
+  {
+   "s": "summary",
+   "t": "review",
+   "label": "draft PR",
+   "kind": "flow"
+  },
+  {
+   "s": "review",
+   "t": "git",
+   "label": "approved",
+   "kind": "guard"
+  },
+  {
+   "s": "git",
+   "t": "pr",
+   "label": "push",
+   "kind": "flow"
+  },
+  {
+   "s": "pr",
+   "t": "metrics",
+   "label": "outcome",
+   "kind": "eval"
+  },
+  {
+   "s": "metrics",
+   "t": "evalset",
+   "label": "failures become cases",
+   "kind": "eval"
+  },
+  {
+   "s": "loop",
+   "t": "budget",
+   "label": "turns and signatures",
+   "kind": "guard"
+  },
+  {
+   "s": "budget",
+   "t": "review",
+   "label": "handoff",
+   "kind": "flow"
+  },
+  {
+   "s": "tests",
+   "t": "loop",
+   "label": "test output",
+   "kind": "feedback"
+  },
+  {
+   "s": "rerun",
+   "t": "loop",
+   "label": "failed rerun",
+   "kind": "feedback"
+  },
+  {
+   "s": "allow",
+   "t": "loop",
+   "label": "BLOCKED",
+   "kind": "feedback"
+  },
+  {
+   "s": "readonly",
+   "t": "loop",
+   "label": "denied",
+   "kind": "feedback"
+  },
+  {
+   "s": "diffcap",
+   "t": "loop",
+   "label": "shrink diff",
+   "kind": "feedback"
+  }
+ ],
+ "paths": [
+  {
+   "id": "p1",
+   "name": "Happy path",
+   "kind": "happy",
+   "story": "The ticket becomes a brief, the planner picks the target file and the loop edits within the diff cap. Tests pass, the clean rerun confirms it on original tests, the summary is built from the diff, a maintainer approves and the PR opens.",
+   "steps": [
+    "uc",
+    "obj",
+    "sol",
+    "intake",
+    "planner",
+    "loop",
+    "edit",
+    "diffcap",
+    "tests",
+    "rerun",
+    "summary",
+    "review",
+    "git",
+    "pr"
+   ]
+  },
+  {
+   "id": "p2",
+   "name": "Test-edit attempt blocked",
+   "kind": "exception",
+   "story": "The loop tries to make the failing test pass by editing it. The read-only guard denies the edit and returns the denial, so the agent must fix the source instead. The diff cap and test run then verify the real fix, and the clean rerun gives a green result before review.",
+   "steps": [
+    "uc",
+    "obj",
+    "sol",
+    "intake",
+    "planner",
+    "loop",
+    "readonly",
+    "edit",
+    "diffcap",
+    "tests",
+    "rerun",
+    "summary",
+    "review"
+   ]
+  },
+  {
+   "id": "p3",
+   "name": "Unsafe command contained",
+   "kind": "exception",
+   "story": "The loop proposes a piped command to inspect the environment. The allowlist rejects the shell metacharacters and the denial returns as BLOCKED. Any permitted command runs in the sandbox with no secrets, so the loop continues with grep and reads.",
+   "steps": [
+    "uc",
+    "obj",
+    "sol",
+    "intake",
+    "repomap",
+    "planner",
+    "loop",
+    "allow",
+    "sandbox",
+    "search",
+    "edit",
+    "diffcap",
+    "tests"
+   ]
+  },
+  {
+   "id": "p4",
+   "name": "Budget stop and handoff",
+   "kind": "human",
+   "story": "The same test keeps failing the same way, so the loop alarm stops the run and hands the trace to a maintainer. The human edits or rejects the draft and, once approved, the branch is pushed. The outcome feeds the metrics and the failure becomes a new eval case.",
+   "steps": [
+    "uc",
+    "obj",
+    "sol",
+    "intake",
+    "planner",
+    "loop",
+    "budget",
+    "review",
+    "git",
+    "pr",
+    "metrics",
+    "evalset"
+   ]
+  }
+ ]
+}

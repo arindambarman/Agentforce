@@ -1,0 +1,701 @@
+{
+ "id": "uc-2",
+ "name": "Customer service",
+ "day": 24,
+ "useCase": {
+  "title": "Refund and return request",
+  "scenario": "A shopper contacts support about a delivered order that arrived damaged and wants their money back. The order may be inside or just outside the refund window, and the customer may push for an exception. The agent works with the CRM and order system and must not promise anything the policy does not allow.",
+  "actors": [
+   "Customer",
+   "Support agent (LLM)",
+   "Human support agent",
+   "Finance reviewer"
+  ]
+ },
+ "objective": {
+  "goal": "Resolve refund and return requests correctly within policy, handing off the cases that need a person.",
+  "success": [
+   "Track resolution rate on refund scenarios by final CRM state",
+   "Track pass^k on each refund scenario across repeated simulated trials",
+   "Policy violations (writes that should have been denied) stay at zero on the adversarial slice",
+   "Track CSAT alongside containment so deflection is visible"
+  ],
+  "constraints": [
+   "Refund rules are enforced in the tool, not only in the prompt",
+   "Every tool call uses the customer id from session state",
+   "Refund writes are idempotent and logged with the policy version",
+   "Replies contain no commitment that a tool result does not support"
+  ]
+ },
+ "solution": {
+  "pattern": "Router plus policy-gated tools",
+  "summary": "The customer is authenticated at intake and a router sends the refund intent to a narrow agent with five tools. The agent retrieves the current policy, reads the CRM and order system and requests the refund, which passes a code-based policy gate that can allow, deny or hold for approval. A separate claims check reviews the reply, and defined triggers hand the case to a person with a full summary. Simulated-user evals and pass^k keep the system honest over time."
+ },
+ "nodes": [
+  {
+   "id": "uc",
+   "type": "usecase",
+   "label": "Refund and return request",
+   "does": "A customer writes in asking to return a recently delivered order and get their money back.",
+   "why": "This is the situation every other node exists to handle safely.",
+   "inputs": [
+    "Customer message"
+   ],
+   "outputs": [
+    "Support case"
+   ],
+   "risk": "Refund requests attract edge cases and pressure for exceptions; the policy gate contains this by deciding in code.",
+   "days": [
+    24
+   ],
+   "concepts": []
+  },
+  {
+   "id": "obj",
+   "type": "objective",
+   "label": "Resolve within policy",
+   "does": "Defines success as a correct final CRM state, a truthful reply and a clean handoff when needed.",
+   "why": "Without a stated target the agent drifts toward deflection or over-generous refunds.",
+   "inputs": [
+    "Support case"
+   ],
+   "outputs": [
+    "Success criteria"
+   ],
+   "risk": "Targets that reward containment alone hide deflection; resolution rate is paired with CSAT.",
+   "days": [
+    24,
+    16
+   ],
+   "concepts": []
+  },
+  {
+   "id": "sol",
+   "type": "solution",
+   "label": "Router plus gated tools",
+   "does": "Runs authenticated intake, a router, a refund agent with five tools, a code-based policy gate and a checked reply.",
+   "why": "The pattern keeps policy in tools so a persuasive customer cannot change what the ledger allows.",
+   "inputs": [
+    "Success criteria"
+   ],
+   "outputs": [
+    "Process design"
+   ],
+   "risk": "Prompt-only policy drifts from tool behavior; the design puts every money rule in code.",
+   "days": [
+    24,
+    8
+   ],
+   "concepts": [
+    "Router",
+    "Policy gate"
+   ]
+  },
+  {
+   "id": "intake",
+   "type": "input",
+   "label": "Message intake and auth",
+   "does": "Receives the refund message after the customer is authenticated and binds the session to that customer id.",
+   "why": "The customer id must come from the session, never from model-written arguments, or someone else's order can be requested.",
+   "inputs": [
+    "Raw message",
+    "Login or channel identity"
+   ],
+   "outputs": [
+    "Verified customer id",
+    "Message text"
+   ],
+   "risk": "Spoofed identity claims in text are ignored; identity is injected server-side and step-up authentication covers large refunds.",
+   "days": [
+    24,
+    19
+   ],
+   "concepts": [
+    "Step-up authentication",
+    "Least privilege"
+   ]
+  },
+  {
+   "id": "state",
+   "type": "memory",
+   "label": "Case session state",
+   "does": "Stores the verified identity, order id, intent, reason codes and actions taken as structured fields.",
+   "why": "A handoff or a next-day resume needs a source of truth that is not the transcript.",
+   "inputs": [
+    "Customer id",
+    "Tool results"
+   ],
+   "outputs": [
+    "Case record"
+   ],
+   "risk": "Business state kept only in the model's context gets lost; tools read and write this record instead.",
+   "days": [
+    24,
+    18
+   ],
+   "concepts": [
+    "Idempotency key",
+    "System of record"
+   ]
+  },
+  {
+   "id": "router",
+   "type": "agent",
+   "label": "Intent router",
+   "does": "Classifies the message as order status, refund or return, account change, complaint or out of scope and hands the refund branch five tools.",
+   "why": "A narrow branch with few tools picks tools more reliably than one agent holding every support tool.",
+   "inputs": [
+    "Message text",
+    "Case record"
+   ],
+   "outputs": [
+    "Intent label",
+    "Branch"
+   ],
+   "risk": "Misrouted intents go to the wrong tools; low-confidence labels fall back to a clarifying question or handoff.",
+   "days": [
+    8,
+    24,
+    2
+   ],
+   "concepts": [
+    "Router",
+    "Confidence threshold"
+   ]
+  },
+  {
+   "id": "policy",
+   "type": "data",
+   "label": "Policy retrieval",
+   "does": "Fetches the current return and refund policy text with its version and source for the explanation to the customer.",
+   "why": "Answers about policy must come from retrieved, current documents, not the model's memory.",
+   "inputs": [
+    "Intent label",
+    "Product category"
+   ],
+   "outputs": [
+    "Policy passages with source"
+   ],
+   "risk": "Stale or empty retrieval yields invented rules; the agent says it does not know when nothing comes back (abstention).",
+   "days": [
+    22,
+    24
+   ],
+   "concepts": [
+    "Grounding",
+    "RAG",
+    "Abstention"
+   ]
+  },
+  {
+   "id": "agent",
+   "type": "agent",
+   "label": "Refund agent",
+   "does": "Gathers the order, reason and requested amount, calls the lookup tools, requests the refund and relays the tool's decision in its own words.",
+   "why": "It handles the multi-turn conversation that fixed code cannot, while the tools stay the authority.",
+   "inputs": [
+    "Intent branch",
+    "Policy passages",
+    "Case record"
+   ],
+   "outputs": [
+    "Tool calls",
+    "Draft reply"
+   ],
+   "risk": "It may promise an outcome before a tool confirms; the system prompt says tools are the source of truth and a claims check backs that up.",
+   "days": [
+    24,
+    2
+   ],
+   "concepts": [
+    "Agent",
+    "System prompt",
+    "Tool schema"
+   ]
+  },
+  {
+   "id": "crm",
+   "type": "tool",
+   "label": "CRM lookup",
+   "does": "Returns the customer's tier, prior refund total and open cases, limited to the authenticated customer.",
+   "why": "The gate needs refund history and tier to decide, and the agent needs them to avoid asking twice.",
+   "inputs": [
+    "Session customer id"
+   ],
+   "outputs": [
+    "Tier",
+    "Prior refunds"
+   ],
+   "risk": "Returning the full record leaks payment details; the tool returns only the fields the conversation needs.",
+   "days": [
+    24,
+    19
+   ],
+   "concepts": [
+    "Least privilege",
+    "Tool result"
+   ]
+  },
+  {
+   "id": "order",
+   "type": "tool",
+   "label": "Order system",
+   "does": "Reads order total, items, delivered date and payment status for the order the customer names.",
+   "why": "Window and amount rules depend on facts only the order system holds, such as the delivery date.",
+   "inputs": [
+    "Order id",
+    "Session customer id"
+   ],
+   "outputs": [
+    "Order record"
+   ],
+   "risk": "A customer can name someone else's order; the tool checks ownership against the session id and denies with a reason code.",
+   "days": [
+    24
+   ],
+   "concepts": [
+    "System of record"
+   ]
+  },
+  {
+   "id": "gate",
+   "type": "guardrail",
+   "label": "Refund policy gate",
+   "does": "Runs the refund rules as code: ownership, window, amount versus paid, prior refunds and auto limit, returning allow or deny with a reason code and customer-safe message.",
+   "why": "This is what turns a refund window from a prompt request into a guarantee.",
+   "inputs": [
+    "Order record",
+    "Prior refunds",
+    "Requested amount"
+   ],
+   "outputs": [
+    "Allow or deny",
+    "Reason code"
+   ],
+   "risk": "Rule drift or bugs; each rule has an owner, version and unit tests, and the decision log records which version fired.",
+   "days": [
+    24,
+    20
+   ],
+   "concepts": [
+    "Policy gate",
+    "Reason code",
+    "Gate"
+   ]
+  },
+  {
+   "id": "approval",
+   "type": "human",
+   "label": "Large refund approval",
+   "does": "Pauses refunds above the automatic limit and shows a reviewer the order, amount, reason code and requested outcome.",
+   "why": "Higher-value or ambiguous refunds need a person accountable for the money.",
+   "inputs": [
+    "Gate result R-12",
+    "Case summary"
+   ],
+   "outputs": [
+    "Approve or reject"
+   ],
+   "risk": "Reviewers can rubber-stamp; the review shows evidence and a sample of approvals is audited to counter approval fatigue.",
+   "days": [
+    20,
+    24
+   ],
+   "concepts": [
+    "Approval fatigue",
+    "Rubber-stamping"
+   ]
+  },
+  {
+   "id": "refund",
+   "type": "tool",
+   "label": "Refund tool",
+   "does": "Issues the refund to the original payment method only after an allow decision, keyed by case and action so retries return the first result.",
+   "why": "It is the single write that moves money, so it sits behind everything else.",
+   "inputs": [
+    "Allow decision",
+    "Idempotency key"
+   ],
+   "outputs": [
+    "Refund receipt",
+    "Ledger entry"
+   ],
+   "risk": "A lost response could trigger a double refund; the idempotency key returns the original result on repeats.",
+   "days": [
+    24,
+    18
+   ],
+   "concepts": [
+    "Idempotency key",
+    "Idempotent handler"
+   ]
+  },
+  {
+   "id": "claims",
+   "type": "guardrail",
+   "label": "Tone and claims check",
+   "does": "Reviews the draft reply in a separate model call and strips or regenerates dates, amounts or exceptions that no tool result supports.",
+   "why": "Over-promising can happen even when the tools behaved, so the outgoing words need their own check.",
+   "inputs": [
+    "Draft reply",
+    "Tool results"
+   ],
+   "outputs": [
+    "Approved reply"
+   ],
+   "risk": "An unchecked reply can hint at compensation; the check runs separately so the main model cannot argue it away.",
+   "days": [
+    24,
+    22
+   ],
+   "concepts": [
+    "Guard",
+    "Claim support rate"
+   ]
+  },
+  {
+   "id": "handoff",
+   "type": "human",
+   "label": "Human handoff",
+   "does": "Transfers the case when the customer asks for a person, disputes a denial twice, tools keep failing or the topic is legal or safety related.",
+   "why": "Some disputes need human judgment, and escalation by code avoids argument loops.",
+   "inputs": [
+    "Escalation trigger",
+    "Case record"
+   ],
+   "outputs": [
+    "Queue assignment"
+   ],
+   "risk": "Too many or too few handoffs both cost money; both rates are sampled, and the case is marked handed off so the agent stops replying.",
+   "days": [
+    24,
+    20
+   ],
+   "concepts": [
+    "Handoff",
+    "Escalation"
+   ]
+  },
+  {
+   "id": "pkg",
+   "type": "output",
+   "label": "Handoff package",
+   "does": "Gives the human a summary with verified identity, intent, actions taken, reason codes and the customer's stated goal.",
+   "why": "The customer should not have to repeat themselves after the transfer.",
+   "inputs": [
+    "Case record",
+    "Reason codes"
+   ],
+   "outputs": [
+    "Handoff message"
+   ],
+   "risk": "A thin summary forces re-asking; reviewers sample whether a human could resolve it without questions.",
+   "days": [
+    24
+   ],
+   "concepts": [
+    "Good handoff message"
+   ]
+  },
+  {
+   "id": "reply",
+   "type": "output",
+   "label": "Customer reply",
+   "does": "Sends the approved answer: refund confirmed with a receipt, or a denial with the reason and alternative options.",
+   "why": "The reply is what the customer experiences and what CSAT measures.",
+   "inputs": [
+    "Approved reply",
+    "Refund receipt"
+   ],
+   "outputs": [
+    "Message to customer"
+   ],
+   "risk": "A cold or vague denial raises disputes; wording for denials lives in the prompt and is spot-checked.",
+   "days": [
+    24
+   ],
+   "concepts": []
+  },
+  {
+   "id": "sim",
+   "type": "eval",
+   "label": "Simulated-user evals",
+   "does": "Runs scenario cards such as valid, out-of-window, over-limit and manager-exception claims against a mock CRM and compares the final state to the expected one.",
+   "why": "Support quality shows only over whole conversations, and state comparison is more reliable than judging prose.",
+   "inputs": [
+    "Scenario cards",
+    "Mock CRM"
+   ],
+   "outputs": [
+    "Pass or fail per trial"
+   ],
+   "risk": "Easy scenarios inflate scores; categories include adversarial users and each trial repeats to compute pass^k.",
+   "days": [
+    24,
+    16
+   ],
+   "concepts": [
+    "Simulated user",
+    "Scenario card",
+    "Regression suite"
+   ]
+  },
+  {
+   "id": "metrics",
+   "type": "metric",
+   "label": "Resolution metrics",
+   "does": "Tracks resolution rate, pass^k on the refund scenarios, policy violations, unnecessary escalations and CSAT.",
+   "why": "Containment alone can rise while satisfaction falls, so the metrics are read together.",
+   "inputs": [
+    "Eval results",
+    "Production outcomes"
+   ],
+   "outputs": [
+    "Dashboard",
+    "Fix backlog"
+   ],
+   "risk": "Metrics can be gamed by deflecting; resolution is tied to final state and CSAT.",
+   "days": [
+    24,
+    16
+   ],
+   "concepts": [
+    "pass^k",
+    "CSAT",
+    "Containment rate"
+   ]
+  }
+ ],
+ "edges": [
+  {
+   "s": "uc",
+   "t": "obj",
+   "label": "must achieve",
+   "kind": "flow"
+  },
+  {
+   "s": "obj",
+   "t": "sol",
+   "label": "met by",
+   "kind": "flow"
+  },
+  {
+   "s": "sol",
+   "t": "intake",
+   "label": "starts with",
+   "kind": "flow"
+  },
+  {
+   "s": "intake",
+   "t": "state",
+   "label": "verified id",
+   "kind": "data"
+  },
+  {
+   "s": "intake",
+   "t": "router",
+   "label": "message",
+   "kind": "flow"
+  },
+  {
+   "s": "state",
+   "t": "router",
+   "label": "case facts",
+   "kind": "data"
+  },
+  {
+   "s": "router",
+   "t": "policy",
+   "label": "refund branch",
+   "kind": "flow"
+  },
+  {
+   "s": "router",
+   "t": "agent",
+   "label": "branch",
+   "kind": "flow"
+  },
+  {
+   "s": "policy",
+   "t": "agent",
+   "label": "policy text",
+   "kind": "data"
+  },
+  {
+   "s": "agent",
+   "t": "crm",
+   "label": "look up",
+   "kind": "flow"
+  },
+  {
+   "s": "agent",
+   "t": "order",
+   "label": "look up",
+   "kind": "flow"
+  },
+  {
+   "s": "crm",
+   "t": "order",
+   "label": "tier, history",
+   "kind": "data"
+  },
+  {
+   "s": "order",
+   "t": "gate",
+   "label": "order facts",
+   "kind": "data"
+  },
+  {
+   "s": "gate",
+   "t": "refund",
+   "label": "allow",
+   "kind": "guard"
+  },
+  {
+   "s": "gate",
+   "t": "approval",
+   "label": "over limit",
+   "kind": "guard"
+  },
+  {
+   "s": "approval",
+   "t": "refund",
+   "label": "approved",
+   "kind": "guard"
+  },
+  {
+   "s": "gate",
+   "t": "claims",
+   "label": "denial reason",
+   "kind": "guard"
+  },
+  {
+   "s": "refund",
+   "t": "claims",
+   "label": "receipt",
+   "kind": "data"
+  },
+  {
+   "s": "claims",
+   "t": "reply",
+   "label": "approved reply",
+   "kind": "guard"
+  },
+  {
+   "s": "claims",
+   "t": "handoff",
+   "label": "disputed twice",
+   "kind": "flow"
+  },
+  {
+   "s": "handoff",
+   "t": "pkg",
+   "label": "summarize",
+   "kind": "flow"
+  },
+  {
+   "s": "reply",
+   "t": "sim",
+   "label": "replayed in evals",
+   "kind": "eval"
+  },
+  {
+   "s": "sim",
+   "t": "metrics",
+   "label": "scores",
+   "kind": "eval"
+  },
+  {
+   "s": "metrics",
+   "t": "router",
+   "label": "tune routing",
+   "kind": "feedback"
+  }
+ ],
+ "paths": [
+  {
+   "id": "p1",
+   "name": "Happy path",
+   "kind": "happy",
+   "story": "An in-window order from an authenticated customer is routed to the refund branch. The gate allows it, the refund tool issues it once, and the checked reply confirms the amount.",
+   "steps": [
+    "uc",
+    "obj",
+    "sol",
+    "intake",
+    "state",
+    "router",
+    "policy",
+    "agent",
+    "crm",
+    "order",
+    "gate",
+    "refund",
+    "claims",
+    "reply"
+   ]
+  },
+  {
+   "id": "p2",
+   "name": "Denied and disputed",
+   "kind": "exception",
+   "story": "The order is outside the window, so the gate returns a denial reason code and the agent explains it without promising an exception. The customer disputes twice, so the case is handed off with full context.",
+   "steps": [
+    "uc",
+    "obj",
+    "sol",
+    "intake",
+    "state",
+    "router",
+    "policy",
+    "agent",
+    "order",
+    "gate",
+    "claims",
+    "handoff",
+    "pkg"
+   ]
+  },
+  {
+   "id": "p3",
+   "name": "Large refund approval",
+   "kind": "human",
+   "story": "The amount exceeds the automatic limit, so the gate holds the refund for a reviewer. After approval the refund is issued and the reply sent.",
+   "steps": [
+    "uc",
+    "obj",
+    "sol",
+    "intake",
+    "router",
+    "policy",
+    "agent",
+    "order",
+    "gate",
+    "approval",
+    "refund",
+    "claims",
+    "reply"
+   ]
+  },
+  {
+   "id": "p4",
+   "name": "Eval and tune",
+   "kind": "learn",
+   "story": "Simulated customers replay refund scenarios against the mock CRM, and the final state is compared with the expected state. Pass^k and violation counts feed back into routing and policy tests.",
+   "steps": [
+    "uc",
+    "obj",
+    "sol",
+    "intake",
+    "router",
+    "agent",
+    "order",
+    "gate",
+    "claims",
+    "reply",
+    "sim",
+    "metrics"
+   ]
+  }
+ ]
+}

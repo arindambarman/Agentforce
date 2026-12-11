@@ -1,0 +1,848 @@
+{
+ "id": "uc-6",
+ "name": "Voice and ambient",
+ "day": 28,
+ "useCase": {
+  "title": "Voice front desk with overnight events",
+  "scenario": "A property-services company answers its support line with a voice agent for schedule and ticket questions. The same agent consumes helpdesk events overnight, triaging tickets and preparing draft replies for staff. Nobody watches the overnight work.",
+  "actors": [
+   "Caller",
+   "Support staff",
+   "Operations lead",
+   "Helpdesk system"
+  ]
+ },
+ "objective": {
+  "goal": "Answer calls with natural timing and process queued events safely without a watcher.",
+  "success": [
+   "Track p95 turn latency per stage against an agreed budget",
+   "Track false-action rate on a hand-labeled sample",
+   "Duplicate events cause no repeated side effects in replay",
+   "Every unwatched action is traceable and reversible or reviewed"
+  ],
+  "constraints": [
+   "Sending, refunding and deleting are never automatic",
+   "One tested kill switch pauses all event handling without a redeploy",
+   "Irreversible voice actions need spoken confirmation",
+   "Every call has a path to a human"
+  ]
+ },
+ "solution": {
+  "pattern": "Event-driven handlers behind a streaming speech cascade",
+  "summary": "Calls run through streaming speech-to-text, a fast agent, and streaming text-to-speech, with a per-stage latency budget and barge-in handling. Queued events pass a kill switch and an idempotency claim before the triage agent proposes drafts. Both modes route actions through one allowlist, with confirmation or staff review for anything beyond lookup, label and draft. The audit trail feeds a daily digest and replay evals."
+ },
+ "nodes": [
+  {
+   "id": "uc",
+   "type": "usecase",
+   "label": "Voice front desk",
+   "does": "A property-services company answers its support line with a voice agent and also lets the same agent react to queued ticket events overnight.",
+   "why": "Callers hear delay and interruption within milliseconds, while queued events have no watcher at all, so both modes need harness-level controls.",
+   "inputs": [
+    "Inbound calls",
+    "Ticket events"
+   ],
+   "outputs": [
+    "Spoken answers",
+    "Draft replies"
+   ],
+   "risk": "Without timing and repeat controls, replies land late and queue retries produce duplicate drafts; the nodes below contain both.",
+   "days": [
+    28
+   ],
+   "concepts": [
+    "Ambient agent"
+   ]
+  },
+  {
+   "id": "obj",
+   "type": "objective",
+   "label": "Fast, safe, supervised",
+   "does": "Fixes the targets: a turn that feels natural, no repeated side effects, and every unwatched action reversible or reviewed.",
+   "why": "Gives the evals and metrics a definition of done before any component is tuned.",
+   "inputs": [
+    "Use case"
+   ],
+   "outputs": [
+    "Success criteria"
+   ],
+   "risk": "Vague targets hide tail latency and wrong actions; success is stated as tracked p95 latency and false-action rate.",
+   "days": [
+    28,
+    17
+   ],
+   "concepts": []
+  },
+  {
+   "id": "sol",
+   "type": "solution",
+   "label": "Cascade plus event handler",
+   "does": "Runs a streaming speech cascade for calls and an idempotent queue consumer for events, both behind one action allowlist and kill switch.",
+   "why": "One shared policy layer means the voice and ambient modes cannot drift apart on what the agent may do.",
+   "inputs": [
+    "Objective"
+   ],
+   "outputs": [
+    "Two entry routes"
+   ],
+   "risk": "Two modes can diverge in permissions; a single allowlist node serves both.",
+   "days": [
+    28,
+    19
+   ],
+   "concepts": []
+  },
+  {
+   "id": "n1",
+   "type": "input",
+   "label": "Caller audio stream",
+   "does": "Receives live call audio in short frames and passes them on without waiting for the caller to finish.",
+   "why": "Streaming from the first frame is what lets later stages overlap and hide latency.",
+   "inputs": [
+    "Phone audio"
+   ],
+   "outputs": [
+    "Audio frames"
+   ],
+   "risk": "Noise and echo of the agent's own voice cause false triggers; echo cancellation and a minimum speech duration filter them.",
+   "days": [
+    28
+   ],
+   "concepts": [
+    "Cascade"
+   ]
+  },
+  {
+   "id": "n2",
+   "type": "input",
+   "label": "Ticket event feed",
+   "does": "Emits events such as new ticket, edited ticket or overdue alert from the helpdesk into the queue.",
+   "why": "Ambient work starts from events, not conversation, so the source must be decoupled from the handler.",
+   "inputs": [
+    "Helpdesk changes"
+   ],
+   "outputs": [
+    "Ticket events"
+   ],
+   "risk": "Floods and malformed payloads arrive in bursts; the queue absorbs them and the claim step rejects bad ones.",
+   "days": [
+    28
+   ],
+   "concepts": [
+    "Ambient agent"
+   ]
+  },
+  {
+   "id": "n3",
+   "type": "tool",
+   "label": "Streaming speech-to-text",
+   "does": "Turns audio frames into partial and then final transcripts, with a confidence score on each critical value such as an address or date.",
+   "why": "Text at the seam gives the model, logs and guardrails something inspectable, which is the point of choosing a cascade.",
+   "inputs": [
+    "Audio frames"
+   ],
+   "outputs": [
+    "Partial transcript",
+    "Final transcript"
+   ],
+   "risk": "Misheard numbers get acted on; low confidence on a critical value triggers a spoken read-back instead of an action.",
+   "days": [
+    28,
+    17
+   ],
+   "concepts": [
+    "Cascade",
+    "Transcript"
+   ]
+  },
+  {
+   "id": "n4",
+   "type": "guardrail",
+   "label": "Turn-taking and barge-in",
+   "does": "Decides the caller has finished using voice activity plus a semantic completeness cue, and on interruption cancels playback and truncates the stored reply to what was heard.",
+   "why": "Silence thresholds alone cut callers off or add dead air, and a stale assistant turn corrupts later turns.",
+   "inputs": [
+    "Partial transcript",
+    "Playback position"
+   ],
+   "outputs": [
+    "End-of-turn signal",
+    "Truncated reply"
+   ],
+   "risk": "False barge-ins on backchannel make the agent seem unreliable; track the false barge-in rate on recorded calls.",
+   "days": [
+    28
+   ],
+   "concepts": [
+    "Turn-taking",
+    "Barge-in"
+   ]
+  },
+  {
+   "id": "n21",
+   "type": "guardrail",
+   "label": "Latency budget",
+   "does": "Splits the turn budget across end-of-speech, finalization, first token, tool call and first audio, and triggers a filler phrase when a stage overruns.",
+   "why": "Without a per-stage allowance nobody owns the slow tail that callers remember.",
+   "inputs": [
+    "Stage timings"
+   ],
+   "outputs": [
+    "Filler trigger",
+    "Budget alerts"
+   ],
+   "risk": "A single slow tool blows the turn; prefetch, caching and a spoken filler contain it, and p95 per stage is alerted.",
+   "days": [
+    28,
+    21,
+    17
+   ],
+   "concepts": [
+    "Tail latency",
+    "Time to first token"
+   ]
+  },
+  {
+   "id": "n8",
+   "type": "agent",
+   "label": "Voice turn agent",
+   "does": "Uses a small fast model with a short prompt to understand the request, pick a tool or reply, and stream the answer sentence by sentence.",
+   "why": "The conversational layer must be quick, so hard reasoning is kept out of the live turn.",
+   "inputs": [
+    "Final transcript",
+    "Caller context"
+   ],
+   "outputs": [
+    "Reply text",
+    "Proposed action"
+   ],
+   "risk": "A slow or over-ambitious model adds dead air or overreaches; model size and permitted actions are capped.",
+   "days": [
+    28,
+    21
+   ],
+   "concepts": [
+    "Time to first token"
+   ]
+  },
+  {
+   "id": "n5",
+   "type": "data",
+   "label": "Event queue",
+   "does": "Holds ticket events durably, delivers each at least once and retries failures with backoff.",
+   "why": "The queue absorbs spikes and lets a failed handler retry without losing the event.",
+   "inputs": [
+    "Ticket events"
+   ],
+   "outputs": [
+    "Delivered event"
+   ],
+   "risk": "Redelivery after timeouts means duplicates are normal; the next claim step makes them harmless.",
+   "days": [
+    28
+   ],
+   "concepts": [
+    "At-least-once delivery"
+   ]
+  },
+  {
+   "id": "n7",
+   "type": "guardrail",
+   "label": "Kill switch",
+   "does": "Checks one tested pause flag before every event and leaves held events in the queue while paused.",
+   "why": "Operators need to stop an unwatched agent at 3 a.m. without a redeploy.",
+   "inputs": [
+    "Pause flag",
+    "Delivered event"
+   ],
+   "outputs": [
+    "Proceed or hold"
+   ],
+   "risk": "An untested flag may not work; exercise it on a schedule and define what happens to events during a pause.",
+   "days": [
+    28,
+    19
+   ],
+   "concepts": [
+    "Kill switch"
+   ]
+  },
+  {
+   "id": "n6",
+   "type": "guardrail",
+   "label": "Idempotent claim",
+   "does": "Builds a key from ticket id and version, claims it in a durable store with a uniqueness guarantee, and skips or returns the stored result if it exists.",
+   "why": "Retries and duplicate deliveries must not repeat side effects such as extra drafts.",
+   "inputs": [
+    "Event",
+    "Ticket version"
+   ],
+   "outputs": [
+    "Claimed event",
+    "Skip record"
+   ],
+   "risk": "A claim made after the work starts lets duplicates through; claim first and write results under the same key.",
+   "days": [
+    28
+   ],
+   "concepts": [
+    "Idempotent handler",
+    "Idempotency key"
+   ]
+  },
+  {
+   "id": "n9",
+   "type": "agent",
+   "label": "Ambient triage agent",
+   "does": "Classifies the ticket, sets urgency, decides whether a human is needed and proposes a draft reply for non-urgent cases.",
+   "why": "Overnight triage saves staff time only if urgent items are surfaced and routine ones prepared.",
+   "inputs": [
+    "Claimed event",
+    "Ticket text"
+   ],
+   "outputs": [
+    "Triage label",
+    "Proposed draft"
+   ],
+   "risk": "Ticket bodies may carry injected instructions; the agent holds only draft rights and its output passes the allowlist.",
+   "days": [
+    28,
+    19
+   ],
+   "concepts": [
+    "Ambient agent"
+   ]
+  },
+  {
+   "id": "n12",
+   "type": "guardrail",
+   "label": "Action allowlist",
+   "does": "Checks every proposed action against a tiered list: lookup, label and draft run automatically, sending and refunding need confirmation or approval, deleting is not offered.",
+   "why": "Least privilege and reversibility tiers hold regardless of what the model says.",
+   "inputs": [
+    "Proposed action"
+   ],
+   "outputs": [
+    "Allow",
+    "Confirm",
+    "Deny"
+   ],
+   "risk": "A missing tier lets the agent act past its remit; unknown actions default to deny and are logged.",
+   "days": [
+    28,
+    20,
+    19
+   ],
+   "concepts": [
+    "Allowlist",
+    "Least privilege",
+    "Reversibility"
+   ]
+  },
+  {
+   "id": "n10",
+   "type": "tool",
+   "label": "Booking and ticket lookup",
+   "does": "Reads the caller's appointment or ticket status from the system of record, prefetched once the caller is identified and cached for static answers.",
+   "why": "Live answers must come from real records, and the lookup is the tool most likely to break the turn budget.",
+   "inputs": [
+    "Allowed call",
+    "Caller id"
+   ],
+   "outputs": [
+    "Record data"
+   ],
+   "risk": "A slow or stale lookup causes dead air or wrong answers; timeouts and a filler phrase cover the first, cache expiry the second.",
+   "days": [
+    28,
+    21
+   ],
+   "concepts": [
+    "Tool result"
+   ]
+  },
+  {
+   "id": "n11",
+   "type": "tool",
+   "label": "Draft reply tool",
+   "does": "Saves the proposed reply to the helpdesk as an unsent draft linked to the ticket.",
+   "why": "Drafting is reversible, so the agent can work unattended without sending anything to a customer.",
+   "inputs": [
+    "Proposed draft",
+    "Ticket id"
+   ],
+   "outputs": [
+    "Draft id"
+   ],
+   "risk": "A tool with send rights would turn mistakes into customer-visible ones; the tool exposes draft only.",
+   "days": [
+    28,
+    20
+   ],
+   "concepts": [
+    "Least privilege"
+   ]
+  },
+  {
+   "id": "n13",
+   "type": "human",
+   "label": "Spoken confirmation",
+   "does": "Reads back the value or action, such as a rescheduled visit, and waits for an explicit yes before the allowlist releases it.",
+   "why": "Voice has no screen, so irreversible actions need an audible check.",
+   "inputs": [
+    "Proposed action"
+   ],
+   "outputs": [
+    "Yes or no",
+    "Handoff request"
+   ],
+   "risk": "Callers say yes by reflex; read-back is short and repeated misunderstanding escalates to a person.",
+   "days": [
+    28,
+    20
+   ],
+   "concepts": [
+    "Escalation"
+   ]
+  },
+  {
+   "id": "n14",
+   "type": "tool",
+   "label": "Streaming text-to-speech",
+   "does": "Starts synthesis on the first sentence of the reply while the rest is still generating, and reports played position for barge-in.",
+   "why": "Overlapping generation and playback is the biggest lever on perceived latency.",
+   "inputs": [
+    "Reply text"
+   ],
+   "outputs": [
+    "Audio out",
+    "Played position"
+   ],
+   "risk": "Queued audio keeps playing after an interruption; barge-in cancels it and reports what was actually heard.",
+   "days": [
+    28,
+    21
+   ],
+   "concepts": [
+    "Cascade"
+   ]
+  },
+  {
+   "id": "n15",
+   "type": "output",
+   "label": "Spoken reply",
+   "does": "Plays the answer or confirmation to the caller and then listens for the next turn.",
+   "why": "This is the only output the caller perceives, so timing counts as much as correctness.",
+   "inputs": [
+    "Audio out"
+   ],
+   "outputs": [
+    "Caller hears reply"
+   ],
+   "risk": "A late reply invites talking over; latency is measured to first audio.",
+   "days": [
+    28
+   ],
+   "concepts": []
+  },
+  {
+   "id": "n18",
+   "type": "human",
+   "label": "Staff review queue",
+   "does": "Presents drafts awaiting approval, urgent flagged tickets and call handoffs with the transcript, so staff send, edit or reject.",
+   "why": "Sending is approval-tier, and urgent items need a person quickly.",
+   "inputs": [
+    "Drafts",
+    "Handoffs"
+   ],
+   "outputs": [
+    "Approved send",
+    "Rejection reason"
+   ],
+   "risk": "A long queue breeds rubber-stamping; drafts are batched by urgency and rejections feed evals.",
+   "days": [
+    28,
+    20
+   ],
+   "concepts": [
+    "Approval fatigue",
+    "Escalation"
+   ]
+  },
+  {
+   "id": "n16",
+   "type": "data",
+   "label": "Audit trail",
+   "does": "Records each event, key, model input, decision and action, plus call transcripts and stage timings, under a run id.",
+   "why": "It answers why the agent did something at 3 a.m. without guessing.",
+   "inputs": [
+    "Decisions",
+    "Skip records"
+   ],
+   "outputs": [
+    "Trace",
+    "Event log"
+   ],
+   "risk": "Missing inputs make incidents unexplainable; every handler writes before and after each action.",
+   "days": [
+    28,
+    17
+   ],
+   "concepts": [
+    "Audit trail",
+    "Trace"
+   ]
+  },
+  {
+   "id": "n17",
+   "type": "human",
+   "label": "Daily digest",
+   "does": "Sends the operator a summary with volume, categories, urgent items, errors, skipped duplicates, pauses and drafts awaiting review, exceptions first.",
+   "why": "Unwatched work is only trusted if a person sees what happened.",
+   "inputs": [
+    "Event log"
+   ],
+   "outputs": [
+    "Digest"
+   ],
+   "risk": "A digest full of routine items gets ignored; exceptions lead and a silent day triggers an alert.",
+   "days": [
+    28
+   ],
+   "concepts": [
+    "Daily digest"
+   ]
+  },
+  {
+   "id": "n19",
+   "type": "eval",
+   "label": "Replay evals",
+   "does": "Replays recorded calls and a day of events, including duplicates, out-of-order updates and injected text, through the system at speed.",
+   "why": "Ambient behavior is testable offline and voice failures need recorded hesitation and noise.",
+   "inputs": [
+    "Event log",
+    "Labeled cases"
+   ],
+   "outputs": [
+    "Eval results"
+   ],
+   "risk": "Clean synthetic data hides failures; the set includes noisy audio and adversarial tickets.",
+   "days": [
+    28,
+    17
+   ],
+   "concepts": [
+    "Replay mode",
+    "Eval case"
+   ]
+  },
+  {
+   "id": "n20",
+   "type": "metric",
+   "label": "Latency and false actions",
+   "does": "Tracks p95 turn latency per stage, false-action rate on a hand-labeled sample, false barge-ins and duplicate-skip counts.",
+   "why": "These are the measures that show whether the design works.",
+   "inputs": [
+    "Trace",
+    "Eval results"
+   ],
+   "outputs": [
+    "Dashboard",
+    "Alerts"
+   ],
+   "risk": "Averages hide the tail; report percentiles and define a false action before measuring.",
+   "days": [
+    28,
+    17,
+    21
+   ],
+   "concepts": [
+    "Tail latency"
+   ]
+  }
+ ],
+ "edges": [
+  {
+   "s": "uc",
+   "t": "obj",
+   "label": "must achieve",
+   "kind": "flow"
+  },
+  {
+   "s": "obj",
+   "t": "sol",
+   "label": "met by",
+   "kind": "flow"
+  },
+  {
+   "s": "sol",
+   "t": "n1",
+   "label": "starts with",
+   "kind": "flow"
+  },
+  {
+   "s": "sol",
+   "t": "n2",
+   "label": "starts with",
+   "kind": "flow"
+  },
+  {
+   "s": "n1",
+   "t": "n3",
+   "label": "audio frames",
+   "kind": "data"
+  },
+  {
+   "s": "n3",
+   "t": "n4",
+   "label": "partial text",
+   "kind": "data"
+  },
+  {
+   "s": "n4",
+   "t": "n21",
+   "label": "end of turn",
+   "kind": "flow"
+  },
+  {
+   "s": "n21",
+   "t": "n8",
+   "label": "stage budget",
+   "kind": "guard"
+  },
+  {
+   "s": "n8",
+   "t": "n12",
+   "label": "proposed action",
+   "kind": "guard"
+  },
+  {
+   "s": "n12",
+   "t": "n10",
+   "label": "allowed read",
+   "kind": "guard"
+  },
+  {
+   "s": "n10",
+   "t": "n14",
+   "label": "record text",
+   "kind": "data"
+  },
+  {
+   "s": "n12",
+   "t": "n13",
+   "label": "needs confirm",
+   "kind": "guard"
+  },
+  {
+   "s": "n13",
+   "t": "n14",
+   "label": "confirmed wording",
+   "kind": "flow"
+  },
+  {
+   "s": "n13",
+   "t": "n18",
+   "label": "declined, handoff",
+   "kind": "flow"
+  },
+  {
+   "s": "n14",
+   "t": "n15",
+   "label": "audio out",
+   "kind": "flow"
+  },
+  {
+   "s": "n14",
+   "t": "n4",
+   "label": "played position",
+   "kind": "feedback"
+  },
+  {
+   "s": "n2",
+   "t": "n5",
+   "label": "enqueue",
+   "kind": "flow"
+  },
+  {
+   "s": "n5",
+   "t": "n7",
+   "label": "delivered",
+   "kind": "flow"
+  },
+  {
+   "s": "n7",
+   "t": "n6",
+   "label": "proceed",
+   "kind": "guard"
+  },
+  {
+   "s": "n6",
+   "t": "n9",
+   "label": "claimed",
+   "kind": "flow"
+  },
+  {
+   "s": "n9",
+   "t": "n12",
+   "label": "proposed draft",
+   "kind": "guard"
+  },
+  {
+   "s": "n12",
+   "t": "n11",
+   "label": "allowed draft",
+   "kind": "guard"
+  },
+  {
+   "s": "n11",
+   "t": "n18",
+   "label": "draft to review",
+   "kind": "flow"
+  },
+  {
+   "s": "n7",
+   "t": "n16",
+   "label": "pause logged",
+   "kind": "data"
+  },
+  {
+   "s": "n6",
+   "t": "n16",
+   "label": "skip logged",
+   "kind": "data"
+  },
+  {
+   "s": "n9",
+   "t": "n16",
+   "label": "decision",
+   "kind": "data"
+  },
+  {
+   "s": "n8",
+   "t": "n16",
+   "label": "turn log",
+   "kind": "data"
+  },
+  {
+   "s": "n16",
+   "t": "n17",
+   "label": "summary",
+   "kind": "flow"
+  },
+  {
+   "s": "n16",
+   "t": "n19",
+   "label": "replay set",
+   "kind": "eval"
+  },
+  {
+   "s": "n19",
+   "t": "n20",
+   "label": "results",
+   "kind": "eval"
+  },
+  {
+   "s": "n14",
+   "t": "n20",
+   "label": "stage timings",
+   "kind": "eval"
+  }
+ ],
+ "paths": [
+  {
+   "id": "p1",
+   "name": "Voice turn happy path",
+   "kind": "happy",
+   "story": "A caller asks about a visit. Audio streams into text, the turn ends, and the agent calls the allowed lookup while the budget watches. The answer is spoken sentence by sentence.",
+   "steps": [
+    "uc",
+    "obj",
+    "sol",
+    "n1",
+    "n3",
+    "n4",
+    "n21",
+    "n8",
+    "n12",
+    "n10",
+    "n14",
+    "n15"
+   ]
+  },
+  {
+   "id": "p2",
+   "name": "Declined confirmation handoff",
+   "kind": "exception",
+   "story": "Recognition is unsure or the caller rejects the read-back. The action is not taken, and the call goes to staff with its transcript.",
+   "steps": [
+    "uc",
+    "obj",
+    "sol",
+    "n1",
+    "n3",
+    "n4",
+    "n21",
+    "n8",
+    "n12",
+    "n13",
+    "n18"
+   ]
+  },
+  {
+   "id": "p3",
+   "name": "Ambient draft review",
+   "kind": "human",
+   "story": "A new ticket event is delivered, claimed once, and triaged. The draft is saved unsent and reaches staff, who decide whether to send it.",
+   "steps": [
+    "uc",
+    "obj",
+    "sol",
+    "n2",
+    "n5",
+    "n7",
+    "n6",
+    "n9",
+    "n12",
+    "n11",
+    "n18"
+   ]
+  },
+  {
+   "id": "p4",
+   "name": "Paused or duplicate event",
+   "kind": "exception",
+   "story": "Operators pause the agent, or a redelivered event finds its key already claimed. Nothing runs twice, the skip is logged and shows up in the digest.",
+   "steps": [
+    "uc",
+    "obj",
+    "sol",
+    "n2",
+    "n5",
+    "n7",
+    "n6",
+    "n16",
+    "n17"
+   ]
+  },
+  {
+   "id": "p5",
+   "name": "Replay and tune",
+   "kind": "learn",
+   "story": "The audit trail feeds a replay set, the evals score false actions and latency, and the numbers show where to tune next.",
+   "steps": [
+    "uc",
+    "obj",
+    "sol",
+    "n2",
+    "n5",
+    "n7",
+    "n6",
+    "n9",
+    "n16",
+    "n19",
+    "n20"
+   ]
+  }
+ ]
+}

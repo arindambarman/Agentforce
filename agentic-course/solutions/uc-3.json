@@ -1,0 +1,689 @@
+{
+ "id": "uc-3",
+ "name": "Data analyst",
+ "day": 25,
+ "useCase": {
+  "title": "Governed text-to-insight for business questions",
+  "scenario": "A finance manager asks the analytics assistant for last quarter's net revenue by region before a review. The warehouse has thousands of tables, several revenue definitions and known traps such as test accounts and one-to-many joins.",
+  "actors": [
+   "Business user",
+   "Data analyst",
+   "Data owner",
+   "Analyst agent"
+  ]
+ },
+ "objective": {
+  "goal": "Answer business questions from the warehouse with correct numbers or clearly flagged uncertainty, always showing the definition and SQL used.",
+  "success": [
+   "Track execution accuracy on the gold set, including the worst case across repeated runs",
+   "Track the share of answers that reconcile with certified metrics",
+   "Track abstention on unanswerable gold questions",
+   "Track failures by bucket to see which class shrinks after each fix"
+  ],
+  "constraints": [
+   "Read-only access scoped to approved schemas and to the asking user's row and column rules",
+   "Single SELECT statements only, with a statement timeout and row limit",
+   "Query and turn caps per question to protect the warehouse budget",
+   "Ambiguous metrics need a human choice, never a silent default"
+  ]
+ },
+ "solution": {
+  "pattern": "Schema-linked loop with validator",
+  "summary": "The agent first looks up certified metric definitions in a semantic layer, then uses a schema browser to link the question to a few tables and join paths. It drafts one SELECT, which is checked by EXPLAIN and a parser-based validator and run through a read-only, user-scoped role. A result checker reconciles and tests invariants before charting, and failures loop back for revision or escalate to an analyst. Every answer carries its lineage, and a versioned gold set measures execution accuracy."
+ },
+ "nodes": [
+  {
+   "id": "uc",
+   "type": "usecase",
+   "label": "Data analyst agent",
+   "does": "Receives a plain-language business question such as quarterly net revenue by region and returns a number, a chart and the SQL behind it.",
+   "why": "The use case defines the question types and the trust bar: answers must be correct or visibly uncertain.",
+   "inputs": [
+    "Business question",
+    "User identity"
+   ],
+   "outputs": [
+    "Governed answer"
+   ],
+   "risk": "A confident wrong total erodes trust faster than a refusal; the rest of the map exists to prevent it.",
+   "days": [
+    25
+   ],
+   "concepts": []
+  },
+  {
+   "id": "obj",
+   "type": "objective",
+   "label": "Correct or flagged",
+   "does": "Sets the target: every answer carries its metric definition, filters, time range and SQL, and uncertain answers are labeled as such.",
+   "why": "Without a stated target, tuning drifts toward fluent SQL instead of accurate, explainable results.",
+   "inputs": [
+    "Success criteria",
+    "Constraints"
+   ],
+   "outputs": [
+    "Acceptance bar"
+   ],
+   "risk": "Optimizing for answered-rate pushes the agent to guess; abstention on unanswerable questions is part of the goal.",
+   "days": [
+    25,
+    16
+   ],
+   "concepts": [
+    "Abstention"
+   ]
+  },
+  {
+   "id": "sol",
+   "type": "solution",
+   "label": "Schema-linked validated loop",
+   "does": "Runs a loop of metric lookup, schema linking, single-SELECT drafting, validation, execution and result checks, with a human analyst for ambiguous metrics.",
+   "why": "Definitions, database limits and result checks each catch a different failure class that the model alone cannot.",
+   "inputs": [
+    "Question",
+    "Controls"
+   ],
+   "outputs": [
+    "Verified answer or escalation"
+   ],
+   "risk": "A loop with no cap retries on every error and burns warehouse budget; query and turn caps bound it.",
+   "days": [
+    25,
+    21
+   ],
+   "concepts": [
+    "Budget guard"
+   ]
+  },
+  {
+   "id": "in_q",
+   "type": "input",
+   "label": "Question intake",
+   "does": "Normalizes the question, captures the asking user and their row and column access scope, and extracts time range, metric words and filters mentioned.",
+   "why": "The user's identity must travel with the question so security follows the asker, not the agent's service account.",
+   "inputs": [
+    "Raw question",
+    "User identity"
+   ],
+   "outputs": [
+    "Structured question"
+   ],
+   "risk": "Dropping the identity turns the agent into a confused deputy that reads data the user cannot; the identity is attached at intake and passed to the executor.",
+   "days": [
+    25,
+    22
+   ],
+   "concepts": [
+    "Confused deputy"
+   ]
+  },
+  {
+   "id": "data_sem",
+   "type": "data",
+   "label": "Semantic layer",
+   "does": "Looks up certified metric definitions, dimensions, join paths and certified views, for example net revenue over a clean orders view with test accounts excluded.",
+   "why": "Fixing definitions once removes the largest error class, wrong metric definition, which no prompt tuning can fix.",
+   "inputs": [
+    "Metric words",
+    "Question"
+   ],
+   "outputs": [
+    "Metric definition",
+    "Certified view",
+    "Ambiguity flag"
+   ],
+   "risk": "Definitions go stale when the business changes; they are versioned next to the gold set and reviewed on change.",
+   "days": [
+    25
+   ],
+   "concepts": [
+    "Semantic layer",
+    "Metric definition",
+    "Certified view"
+   ]
+  },
+  {
+   "id": "human",
+   "type": "human",
+   "label": "Analyst review",
+   "does": "When the metric has several certified variants or none, an analyst picks the definition or approves an uncertified free-form query before it runs.",
+   "why": "Revenue as gross, net or recognized is a business decision; a silent choice is the worst behavior.",
+   "inputs": [
+    "Ambiguity flag",
+    "Candidate definitions"
+   ],
+   "outputs": [
+    "Chosen definition",
+    "Decline note"
+   ],
+   "risk": "Reviewers who approve everything add no control; show the definitions side by side and sample approvals for audit.",
+   "days": [
+    25,
+    24
+   ],
+   "concepts": [
+    "Escalation",
+    "Rubber-stamping"
+   ]
+  },
+  {
+   "id": "tool_schema",
+   "type": "tool",
+   "label": "Schema browser",
+   "does": "Offers search_schema and describe_table to find tables by description, list columns with types, comments and masked sample values, and show documented join paths.",
+   "why": "The warehouse has thousands of tables, so the agent narrows from a catalog instead of holding it all in the prompt.",
+   "inputs": [
+    "Candidate tables",
+    "Search terms"
+   ],
+   "outputs": [
+    "Column docs",
+    "Join paths"
+   ],
+   "risk": "Poor column comments cause the wrong column, such as created_at for shipped_at; metadata quality is treated as a maintained asset and sensitive samples are masked.",
+   "days": [
+    25,
+    22
+   ],
+   "concepts": [
+    "Agentic search",
+    "Just-in-time loading"
+   ]
+  },
+  {
+   "id": "agent_link",
+   "type": "agent",
+   "label": "Schema linking agent",
+   "does": "Maps the question terms to the few tables, columns and join keys needed, preferring certified views, and records the linking choice and why.",
+   "why": "Linking is where wrong table or column errors start; a small explicit step makes them inspectable.",
+   "inputs": [
+    "Structured question",
+    "Metric definition",
+    "Column docs"
+   ],
+   "outputs": [
+    "Link plan"
+   ],
+   "risk": "It can invent a column or pick a one-to-many join; identifiers are checked against the catalog and joins come from documented paths.",
+   "days": [
+    25
+   ],
+   "concepts": [
+    "Schema linking"
+   ]
+  },
+  {
+   "id": "agent_sql",
+   "type": "agent",
+   "label": "SQL generation loop",
+   "does": "Drafts one SELECT from the link plan, and on a validator or checker failure revises the query instead of starting over, keeping the previous SQL in state so follow-ups like now by region modify it.",
+   "why": "Modifying the last query keeps filters stable and makes the difference between two answers explainable.",
+   "inputs": [
+    "Link plan",
+    "Failure message"
+   ],
+   "outputs": [
+    "Candidate SQL"
+   ],
+   "risk": "The loop can oscillate or retry endlessly; a cap on attempts per question ends it with a decline or escalation.",
+   "days": [
+    25,
+    21
+   ],
+   "concepts": [
+    "Repair loop",
+    "Loop alarm"
+   ]
+  },
+  {
+   "id": "tool_explain",
+   "type": "tool",
+   "label": "EXPLAIN plan check",
+   "does": "Runs EXPLAIN on the candidate SQL and reports scans, missing join conditions and estimated rows against a cost ceiling.",
+   "why": "A cartesian join shows up in the plan before it ties up the shared warehouse.",
+   "inputs": [
+    "Candidate SQL"
+   ],
+   "outputs": [
+    "Plan",
+    "Row and cost estimate"
+   ],
+   "risk": "Estimates can be wrong; the statement timeout at the database is the backstop.",
+   "days": [
+    25,
+    21
+   ],
+   "concepts": [
+    "Statement timeout"
+   ]
+  },
+  {
+   "id": "g_validate",
+   "type": "guardrail",
+   "label": "Query validator",
+   "does": "Parses the SQL, allows a single SELECT, checks every table and column against the catalog, and enforces a row limit and the plan cost ceiling.",
+   "why": "Hallucinated columns and write statements must be rejected with an actionable message before execution.",
+   "inputs": [
+    "Candidate SQL",
+    "Plan",
+    "Catalog"
+   ],
+   "outputs": [
+    "Approved SQL",
+    "Rejection reason"
+   ],
+   "risk": "Regex checks can be evaded or misfire; the parser is the app-level check and the read-only role is the real control.",
+   "days": [
+    25,
+    21
+   ],
+   "concepts": [
+    "Allowlist",
+    "Guard"
+   ]
+  },
+  {
+   "id": "tool_sql",
+   "type": "tool",
+   "label": "Read-only SQL executor",
+   "does": "Runs the approved SQL through a read-only role scoped to approved schemas and the asking user's row and column rules, with a statement timeout, and returns row count, types, a capped sample and aggregates.",
+   "why": "Restrictions enforced at the database cannot be talked around by a prompt, and bounded results keep the model from computing by eye.",
+   "inputs": [
+    "Approved SQL",
+    "User identity"
+   ],
+   "outputs": [
+    "Bounded result"
+   ],
+   "risk": "A permissive role would allow writes or data the user cannot see; least privilege and user-scoped security contain it.",
+   "days": [
+    25,
+    22
+   ],
+   "concepts": [
+    "Least privilege",
+    "Statement timeout"
+   ]
+  },
+  {
+   "id": "g_check",
+   "type": "guardrail",
+   "label": "Result checker",
+   "does": "Reconciles the total with the certified dashboard number, compares row counts and distinct keys before and after joins, checks percentages lie in 0 to 100, and flags extreme swings against last period.",
+   "why": "Execution success proves little; a join that duplicated orders still returns a clean number.",
+   "inputs": [
+    "Bounded result",
+    "Reference total"
+   ],
+   "outputs": [
+    "Pass",
+    "Fail flags"
+   ],
+   "risk": "Thresholds that are too tight spam failures and too loose miss fan-out; set the tolerance with the data owner.",
+   "days": [
+    25,
+    16
+   ],
+   "concepts": [
+    "Join fan-out",
+    "Mechanical verification"
+   ]
+  },
+  {
+   "id": "tool_chart",
+   "type": "tool",
+   "label": "Chart tool",
+   "does": "Maps the verified result shape to a chart: a line for one metric over time, bars for categories, a sorted table when there are many categories.",
+   "why": "A deterministic mapping avoids misleading visuals and runs only after the data passes checks.",
+   "inputs": [
+    "Verified result"
+   ],
+   "outputs": [
+    "Chart spec"
+   ],
+   "risk": "A polished chart of a wrong number misleads; charting is gated behind the result checker.",
+   "days": [
+    25
+   ],
+   "concepts": []
+  },
+  {
+   "id": "agent_explain",
+   "type": "agent",
+   "label": "Answer composer",
+   "does": "Writes the answer with the metric definition, filters, time range, tables used, SQL and caveats, and marks free-form queries as uncertified.",
+   "why": "Explanation moves error detection to the person who knows the business.",
+   "inputs": [
+    "Verified result",
+    "Chart spec",
+    "SQL"
+   ],
+   "outputs": [
+    "Answer with lineage"
+   ],
+   "risk": "It may overstate certainty; the caveat text is generated from check flags, not from model judgment.",
+   "days": [
+    25
+   ],
+   "concepts": [
+    "Provenance"
+   ]
+  },
+  {
+   "id": "out",
+   "type": "output",
+   "label": "Answer with lineage",
+   "does": "Delivers the number, chart and lineage to the user, or a clear decline for unanswerable or unresolved questions, and logs the user, question, SQL and result size.",
+   "why": "The log supports audits and feeds the failure analysis.",
+   "inputs": [
+    "Answer or decline note"
+   ],
+   "outputs": [
+    "Delivered answer",
+    "Audit log entry"
+   ],
+   "risk": "Logs may contain sensitive values; log result size and masked samples rather than full rows.",
+   "days": [
+    25,
+    22
+   ],
+   "concepts": [
+    "Audit trail"
+   ]
+  },
+  {
+   "id": "gold_eval",
+   "type": "eval",
+   "label": "Gold-set eval",
+   "does": "Runs about 30 expert-written questions with gold SQL, expected results and metric definitions, including ambiguous and unanswerable ones, several times each, and classifies every failure.",
+   "why": "Execution accuracy on a gold set shows where to invest, usually the semantic layer or metadata, and catches regressions.",
+   "inputs": [
+    "Gold questions",
+    "Agent runs"
+   ],
+   "outputs": [
+    "Failure buckets",
+    "Accuracy"
+   ],
+   "risk": "A stale gold set blames correct answers; store the snapshot date and version it with the semantic layer.",
+   "days": [
+    25,
+    16
+   ],
+   "concepts": [
+    "Gold answer",
+    "Failure bucket",
+    "Regression suite"
+   ]
+  },
+  {
+   "id": "metric",
+   "type": "metric",
+   "label": "Execution accuracy",
+   "does": "Tracks the share of gold questions whose result set matches the gold result, with the mean and worst case across repeated runs, plus abstention on unanswerable ones.",
+   "why": "One number tied to results rather than SQL text shows whether changes help.",
+   "inputs": [
+    "Graded runs"
+   ],
+   "outputs": [
+    "Execution accuracy trend"
+   ],
+   "risk": "Matching SQL text instead of results would punish equivalent queries; results are compared after normalizing order, naming and tolerance.",
+   "days": [
+    25,
+    16
+   ],
+   "concepts": [
+    "Execution accuracy"
+   ]
+  }
+ ],
+ "edges": [
+  {
+   "s": "uc",
+   "t": "obj",
+   "label": "must achieve",
+   "kind": "flow"
+  },
+  {
+   "s": "obj",
+   "t": "sol",
+   "label": "met by",
+   "kind": "flow"
+  },
+  {
+   "s": "sol",
+   "t": "in_q",
+   "label": "starts with",
+   "kind": "flow"
+  },
+  {
+   "s": "in_q",
+   "t": "data_sem",
+   "label": "look up metric",
+   "kind": "data"
+  },
+  {
+   "s": "data_sem",
+   "t": "human",
+   "label": "ambiguous",
+   "kind": "guard"
+  },
+  {
+   "s": "human",
+   "t": "agent_link",
+   "label": "chosen definition",
+   "kind": "flow"
+  },
+  {
+   "s": "data_sem",
+   "t": "agent_link",
+   "label": "definition",
+   "kind": "data"
+  },
+  {
+   "s": "data_sem",
+   "t": "tool_schema",
+   "label": "narrow tables",
+   "kind": "data"
+  },
+  {
+   "s": "tool_schema",
+   "t": "agent_link",
+   "label": "column docs",
+   "kind": "data"
+  },
+  {
+   "s": "agent_link",
+   "t": "agent_sql",
+   "label": "link plan",
+   "kind": "data"
+  },
+  {
+   "s": "agent_sql",
+   "t": "tool_explain",
+   "label": "draft SQL",
+   "kind": "flow"
+  },
+  {
+   "s": "tool_explain",
+   "t": "g_validate",
+   "label": "plan",
+   "kind": "data"
+  },
+  {
+   "s": "g_validate",
+   "t": "tool_sql",
+   "label": "approved",
+   "kind": "guard"
+  },
+  {
+   "s": "g_validate",
+   "t": "agent_sql",
+   "label": "rejected",
+   "kind": "feedback"
+  },
+  {
+   "s": "tool_sql",
+   "t": "g_check",
+   "label": "result",
+   "kind": "data"
+  },
+  {
+   "s": "g_check",
+   "t": "agent_sql",
+   "label": "revise",
+   "kind": "feedback"
+  },
+  {
+   "s": "g_check",
+   "t": "tool_chart",
+   "label": "passed",
+   "kind": "guard"
+  },
+  {
+   "s": "g_check",
+   "t": "agent_explain",
+   "label": "passed",
+   "kind": "guard"
+  },
+  {
+   "s": "tool_chart",
+   "t": "agent_explain",
+   "label": "chart",
+   "kind": "data"
+  },
+  {
+   "s": "agent_explain",
+   "t": "out",
+   "label": "answer",
+   "kind": "flow"
+  },
+  {
+   "s": "g_check",
+   "t": "human",
+   "label": "escalate",
+   "kind": "feedback"
+  },
+  {
+   "s": "human",
+   "t": "out",
+   "label": "decline note",
+   "kind": "flow"
+  },
+  {
+   "s": "out",
+   "t": "gold_eval",
+   "label": "sampled runs",
+   "kind": "eval"
+  },
+  {
+   "s": "gold_eval",
+   "t": "metric",
+   "label": "score",
+   "kind": "eval"
+  },
+  {
+   "s": "gold_eval",
+   "t": "data_sem",
+   "label": "fix definitions",
+   "kind": "feedback"
+  },
+  {
+   "s": "in_q",
+   "t": "agent_link",
+   "label": "question terms",
+   "kind": "data"
+  }
+ ],
+ "paths": [
+  {
+   "id": "p1",
+   "name": "Happy path",
+   "kind": "happy",
+   "story": "A manager asks for net revenue by region last quarter. The semantic layer supplies the certified definition and view, the SQL passes the parser and plan check, the result reconciles with the dashboard, and the answer ships with a chart and lineage.",
+   "steps": [
+    "uc",
+    "obj",
+    "sol",
+    "in_q",
+    "data_sem",
+    "agent_link",
+    "agent_sql",
+    "tool_explain",
+    "g_validate",
+    "tool_sql",
+    "g_check",
+    "tool_chart",
+    "agent_explain",
+    "out"
+   ]
+  },
+  {
+   "id": "p2",
+   "name": "Fan-out caught",
+   "kind": "exception",
+   "story": "A draft joins customers to orders and the checker sees rows exceeding the base table and a total above the certified figure. Repeated revisions still fail, so the agent stops, escalates to an analyst, and the user gets a decline note instead of a wrong number.",
+   "steps": [
+    "uc",
+    "obj",
+    "sol",
+    "in_q",
+    "data_sem",
+    "tool_schema",
+    "agent_link",
+    "agent_sql",
+    "tool_explain",
+    "g_validate",
+    "tool_sql",
+    "g_check",
+    "human",
+    "out"
+   ]
+  },
+  {
+   "id": "p3",
+   "name": "Ambiguous metric",
+   "kind": "human",
+   "story": "The question says revenue and the layer has gross, net and recognized variants. An analyst chooses one, the agent runs the loop with that definition, and the answer states it explicitly.",
+   "steps": [
+    "uc",
+    "obj",
+    "sol",
+    "in_q",
+    "data_sem",
+    "human",
+    "agent_link",
+    "agent_sql",
+    "tool_explain",
+    "g_validate",
+    "tool_sql",
+    "g_check",
+    "agent_explain",
+    "out"
+   ]
+  },
+  {
+   "id": "p4",
+   "name": "Gold-set learning",
+   "kind": "learn",
+   "story": "Each release the gold questions run several times and failures are bucketed. Top buckets such as wrong metric or fan-out drive fixes to definitions and metadata, and execution accuracy is tracked for regressions.",
+   "steps": [
+    "uc",
+    "obj",
+    "sol",
+    "in_q",
+    "agent_link",
+    "agent_sql",
+    "tool_explain",
+    "g_validate",
+    "tool_sql",
+    "g_check",
+    "agent_explain",
+    "out",
+    "gold_eval",
+    "metric"
+   ]
+  }
+ ]
+}
