@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Idea Expander: 25 Steps Through Agentic AI</title>
+<style>
+:root{--bg:#0f1220;--panel:#171b2e;--panel2:#1e2340;--ink:#e8eaf6;--mute:#9aa1c4;--line:#2b3157;
+--l0:#5eb5ff;--l1:#ffc15e;--l2:#ff7e9d;--l3:#8be28b;--lroot:#c4a1ff}
+@media (prefers-color-scheme:light){:root{--bg:#f5f6fb;--panel:#fff;--panel2:#eef0fa;--ink:#1b1f3a;--mute:#5d6385;--line:#d9ddf0;
+--l0:#1a73d6;--l1:#b9780a;--l2:#c72f5a;--l3:#2e8b3e;--lroot:#6b3fc4}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{padding:18px 24px 10px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+h1{font-size:18px;margin:0;font-weight:650}h1 small{color:var(--mute);font-weight:400;margin-left:8px}
+.bar{flex:1;min-width:220px;height:8px;background:var(--panel2);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--l0),var(--l2),var(--l1));width:0;transition:width .4s}
+.step{font-variant-numeric:tabular-nums;color:var(--mute);font-size:14px}
+button{font:inherit;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--mute)}button:disabled{opacity:.4;cursor:default}
+main{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:20px;padding:10px 24px 40px;max-width:1180px;margin:0 auto}
+@media(max-width:860px){main{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px 24px}
+.badge{display:inline-block;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;padding:2px 9px;border-radius:99px;border:1px solid currentColor}
+.theme{color:var(--mute);font-size:13px;margin-left:8px}
+h2{font-size:26px;line-height:1.2;margin:12px 0 10px}
+.card p{margin:0 0 12px}
+.insight{border-left:3px solid var(--accent,var(--lroot));background:var(--panel2);padding:10px 14px;border-radius:0 8px 8px 0;margin:16px 0}
+.ponder{color:var(--mute);font-style:italic}
+.tags span{font-size:12px;color:var(--mute);margin-right:10px}
+h3{font-size:14px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:26px 0 10px}
+.opts{display:grid;gap:12px}
+.opt{text-align:left;padding:14px 16px;border-radius:12px;background:var(--panel);border:1px solid var(--line);display:block;width:100%;border-left:5px solid var(--c)}
+.opt:hover{background:var(--panel2);border-color:var(--c)}
+.opt b{display:block;font-size:16px}.opt span{color:var(--mute);font-size:14px}
+.opt kbd{float:right;font-size:12px;color:var(--mute);border:1px solid var(--line);border-radius:4px;padding:0 6px}
+aside .card{padding:16px}aside h3{margin-top:0}
+ol.trail{list-style:none;margin:0;padding:0;max-height:70vh;overflow:auto}
+ol.trail li{display:flex;gap:8px;align-items:baseline;padding:5px 6px;border-radius:6px;font-size:13px;cursor:pointer;border-left:3px solid var(--c)}
+ol.trail li:hover{background:var(--panel2)}ol.trail li.cur{background:var(--panel2);font-weight:600}
+ol.trail em{font-style:normal;color:var(--mute);min-width:20px;font-variant-numeric:tabular-nums}
+.bp{margin-top:8px}.bp li{margin:4px 0}.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.lens{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin-top:12px}.lens i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}
+</style></head><body>
+<header><h1>Idea Expander<small>25 steps through Agentic AI</small></h1><div class="bar"><i id="bar"></i></div><span class="step" id="step"></span>
+<button id="back">← Back</button><button id="restart">Restart</button></header>
+<main><section id="view"></section><aside><div class="card"><h3>Your path</h3><ol class="trail" id="trail"></ol>
+<div class="lens"><span><i style="background:var(--l0)"></i>Technical</span><span><i style="background:var(--l1)"></i>Business</span><span><i style="background:var(--l2)"></i>Society</span><span><i style="background:var(--l3)"></i>Frontier</span></div></div></aside></main>
+<script>
+const DATA=/*DATA*/[];
+const LENS=["Technical","Business","Society & Ethics","Frontier & Human"],TOTAL=25;
+const N={};DATA.forEach(n=>N[n.id]=n);
+const idOf=(s,l)=>s===1?"s1_root":`s${s}_${l}`;
+const colorOf=l=>l==="root"?"var(--lroot)":`var(--l${l})`;
+const nextOf=n=>{if(n.stage>=TOTAL)return[];if(n.stage===1)return[0,1,2,3].map(l=>N[idOf(2,l)]);
+ return[0,1,2].map(d=>N[idOf(n.stage+1,(n.lane+d)%4)]).filter(Boolean)};
+let path=["s1_root"];
+try{const p=JSON.parse(localStorage.getItem("ie_path")||"[]");if(p.length&&p.every(i=>N[i]))path=p}catch(e){}
+const save=()=>{try{localStorage.setItem("ie_path",JSON.stringify(path))}catch(e){}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const lensName=l=>l==="root"?"Overview":LENS[l];
+function md(){return`# My Agentic AI idea journey\n\n`+path.map((id,i)=>{const n=N[id];return`${i+1}. **${n.title}** (${lensName(n.lane)})${n.insight?` — ${n.insight}`:""}`}).join("\n")+
+ (()=>{const b=N[path[path.length-1]].blueprint;return b?`\n\n## Final blueprint\n${b.idea}\n\n`+b.bullets.map(x=>`- ${x}`).join("\n"):""})()}
+function render(){
+ const n=N[path[path.length-1]],c=colorOf(n.lane),opts=nextOf(n);
+ $("bar").style.width=(n.stage/TOTAL*100)+"%";$("step").textContent=`Step ${n.stage} of ${TOTAL}`;$("back").disabled=path.length<2;
+ let h=`<div class="card" style="--accent:${c}"><span class="badge" style="color:${c}">${lensName(n.lane)}</span><span class="theme">Step ${n.stage}</span>
+ <h2>${esc(n.title)}</h2>${n.discussion.map(p=>`<p>${esc(p)}</p>`).join("")}
+ <div class="insight"><b>Key insight:</b> ${esc(n.insight)}</div><p class="ponder">Consider: ${esc(n.ponder)}</p>
+ <div class="tags">${(n.tags||[]).map(t=>`<span>#${esc(t)}</span>`).join("")}</div></div>`;
+ if(opts.length){h+=`<h3>Where next? Choose a path (press ${opts.map((_,i)=>i+1).join(", ")})</h3><div class="opts">`+
+  opts.map((o,i)=>`<button class="opt" data-id="${o.id}" style="--c:${colorOf(o.lane)}"><kbd>${i+1}</kbd><b>${esc(o.entryLabel)}</b><span>${lensName(o.lane)} · ${esc(o.teaser)}</span></button>`).join("")+`</div>`;}
+ else{const b=n.blueprint;h+=`<h3>Your final blueprint</h3><div class="card" style="--accent:${c}"><p><b>${esc(b.idea)}</b></p><ul class="bp">${b.bullets.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>
+ <div class="row"><button id="copy">Copy journey as Markdown</button><button id="dl">Download .md</button><button id="again">Start a new journey</button></div>`;}
+ $("view").innerHTML=h;
+ $("trail").innerHTML=path.map((id,i)=>{const m=N[id];return`<li data-i="${i}" class="${i===path.length-1?"cur":""}" style="--c:${colorOf(m.lane)}"><em>${i+1}</em>${esc(m.title)}</li>`}).join("");
+ $("trail").lastElementChild.scrollIntoView({block:"nearest"});
+ document.querySelectorAll(".opt").forEach(b=>b.onclick=()=>go(b.dataset.id));
+ const cp=$("copy");if(cp){cp.onclick=()=>{navigator.clipboard.writeText(md()).then(()=>cp.textContent="Copied ✓")};
+  $("dl").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([md()],{type:"text/markdown"}));a.download="idea-journey.md";a.click()};$("again").onclick=reset}
+ save();window.scrollTo({top:0})}
+function go(id){path.push(id);render()}
+function reset(){path=["s1_root"];render()}
+$("back").onclick=()=>{if(path.length>1){path.pop();render()}};$("restart").onclick=reset;
+$("trail").onclick=e=>{const li=e.target.closest("li");if(li){path=path.slice(0,+li.dataset.i+1);render()}};
+addEventListener("keydown",e=>{const k=+e.key;if(k>=1&&k<=4){const b=document.querySelectorAll(".opt")[k-1];if(b)b.click()}else if(e.key==="Backspace"&&path.length>1){path.pop();render()}});
+render();
+</script></body></html>
