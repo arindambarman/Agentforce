@@ -1,0 +1,7 @@
+Region: SW (Cincinnati/Dayton)
+Rows: 0
+Per-field fill rate: n/a (0 rows)
+Pages fetched OK: 0
+Pages blocked: 4 (cliftonculturalarts.org, summerfair.org, findlaymarket.org, eventeny.com: getaddrinfo ENOTFOUND)
+Not attempted after blocks: 2 (leads logged in skipped-SW.csv)
+Note: WebSearch worked; WebFetch DNS failed for all hosts tried. Per SPEC, nothing filled from search snippets.

@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ohio vendor deadlines closing soon</title>
+<style>
+  :root { --fg:#1b1b1b; --bg:#fafaf7; --card:#fff; --accent:#0b5cad; --warn:#fff3cd; --warnb:#8a6d00; --line:#d6d6d0; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--fg); background:var(--bg); }
+  .wrap { max-width: 56rem; margin: 0 auto; padding: 1rem; }
+  a { color: var(--accent); }
+  a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid #ff9800; outline-offset: 2px; }
+  .skip { position:absolute; left:-999px; }
+  .skip:focus { left:1rem; top:1rem; background:#fff; padding:.5rem; z-index:10; }
+  .banner { background:var(--warn); border:2px solid var(--warnb); padding:.75rem 1rem; border-radius:.5rem; margin:1rem 0; }
+  table { width:100%; border-collapse:collapse; background:var(--card); }
+  caption { text-align:left; font-weight:600; padding:.5rem 0; }
+  th, td { text-align:left; padding:.6rem; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { background:#efefe8; }
+  .tag { display:inline-block; font-size:.8rem; border:1px solid var(--warnb); background:var(--warn); padding:0 .4rem; border-radius:.25rem; }
+  form { background:var(--card); border:1px solid var(--line); padding:1rem; border-radius:.5rem; }
+  label { display:block; font-weight:600; margin-bottom:.25rem; }
+  input[type=email] { width:100%; max-width:24rem; padding:.5rem; font-size:1rem; border:1px solid #666; border-radius:.25rem; }
+  button { padding:.55rem 1rem; font-size:1rem; background:var(--accent); color:#fff; border:0; border-radius:.25rem; cursor:pointer; }
+  small, .note { color:#444; }
+  @media (max-width: 40rem) {
+    thead { position:absolute; left:-9999px; }
+    tr { display:block; border:1px solid var(--line); margin-bottom:.75rem; background:var(--card); border-radius:.4rem; }
+    td { display:block; border:0; padding:.35rem .75rem; }
+    td::before { content: attr(data-label) ": "; font-weight:600; }
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+<div class="wrap">
+<header>
+  <h1>Ohio vendor deadlines closing soon</h1>
+  <p>Application deadlines for Ohio craft, art and food events. Always confirm on the organiser's own page before paying a fee.</p>
+</header>
+
+<main id="main">
+  <div class="banner" role="note">
+    <strong>PLACEHOLDER PAGE.</strong> The five rows below are fake sample data and must be replaced with real, verified rows before this page is published. Nothing here is a real event.
+  </div>
+
+  <section aria-labelledby="list-h">
+    <h2 id="list-h">Closing soon</h2>
+    <div id="table-host"><noscript>This page needs JavaScript to show the table. The data is in the page source (the JSON block with id "deadline-data").</noscript></div>
+    <p class="note">"Confirmed" means the organiser's own page states the 2027 dates. "Expected" means estimated from 2026 and not yet announced.</p>
+  </section>
+
+  <section aria-labelledby="signup-h">
+    <h2 id="signup-h">Get new deadlines by email</h2>
+    <p><strong>PLACEHOLDER signup.</strong> This is a plain mailto link, with no backend or list behind it. Replace the address below with one Arindam controls, or swap in a real signup form, before publishing.</p>
+    <form id="signup" action="mailto:PLACEHOLDER@example.invalid" method="post" enctype="text/plain">
+      <label for="email">Your email (placeholder form)</label>
+      <input id="email" name="email" type="email" autocomplete="email" required aria-describedby="email-help">
+      <p id="email-help"><small>Submitting opens your email app to send a message. [PLACEHOLDER: privacy and unsubscribe wording to be written by Arindam.]</small></p>
+      <button type="submit">Email me to sign up</button>
+    </form>
+  </section>
+</main>
+
+<footer>
+  <p><small>Compiled with AI tools from organisers' public pages; [PLACEHOLDER: describe what was reviewed]. Not a complete list; no guarantee of acceptance or sales. Report errors: [PLACEHOLDER contact].</small></p>
+</footer>
+</div>
+
+<!-- PLACEHOLDER DATA: replace every row with real, verified data (source_link must be the organiser's own page). -->
+<script type="application/json" id="deadline-data">
+[
+  {"event":"PLACEHOLDER Event A","city":"PLACEHOLDER City","deadline":"PLACEHOLDER DATE","date_status":"expected","booth_fee":"PLACEHOLDER","link":"https://example.invalid/placeholder-a"},
+  {"event":"PLACEHOLDER Event B","city":"PLACEHOLDER City","deadline":"PLACEHOLDER DATE","date_status":"confirmed","booth_fee":"PLACEHOLDER","link":"https://example.invalid/placeholder-b"},
+  {"event":"PLACEHOLDER Event C","city":"PLACEHOLDER City","deadline":"PLACEHOLDER DATE","date_status":"expected","booth_fee":"PLACEHOLDER","link":"https://example.invalid/placeholder-c"},
+  {"event":"PLACEHOLDER Event D","city":"PLACEHOLDER City","deadline":"PLACEHOLDER DATE","date_status":"confirmed","booth_fee":"PLACEHOLDER","link":"https://example.invalid/placeholder-d"},
+  {"event":"PLACEHOLDER Event E","city":"PLACEHOLDER City","deadline":"PLACEHOLDER DATE","date_status":"expected","booth_fee":"PLACEHOLDER","link":"https://example.invalid/placeholder-e"}
+]
+</script>
+<script>
+(function () {
+  var rows = [];
+  try { rows = JSON.parse(document.getElementById('deadline-data').textContent); } catch (e) { rows = []; }
+  // Sort by deadline when it is an ISO date; non-ISO values keep their order at the end.
+  var iso = /^\d{4}-\d{2}-\d{2}$/;
+  rows = rows.map(function (r, i) { r._i = i; return r; }).sort(function (a, b) {
+    var ai = iso.test(a.deadline), bi = iso.test(b.deadline);
+    if (ai && bi) return a.deadline < b.deadline ? -1 : a.deadline > b.deadline ? 1 : 0;
+    if (ai) return -1; if (bi) return 1; return a._i - b._i;
+  });
+  var host = document.getElementById('table-host');
+  if (!rows.length) { host.textContent = 'No rows to show.'; return; }
+  function el(tag, text, attrs) {
+    var n = document.createElement(tag);
+    if (text != null) n.textContent = text;
+    if (attrs) for (var k in attrs) n.setAttribute(k, attrs[k]);
+    return n;
+  }
+  var table = el('table');
+  table.appendChild(el('caption', 'Application deadlines (placeholder data)'));
+  var thead = el('thead'), hr = el('tr');
+  ['Event', 'City', 'Deadline', 'Dates', 'Booth fee', 'Apply'].forEach(function (h) { hr.appendChild(el('th', h, {scope: 'col'})); });
+  thead.appendChild(hr); table.appendChild(thead);
+  var tb = el('tbody');
+  rows.forEach(function (r) {
+    var tr = el('tr');
+    var c1 = el('td', null, {'data-label': 'Event'});
+    c1.appendChild(document.createTextNode(r.event + ' '));
+    if (/placeholder/i.test(r.event)) c1.appendChild(el('span', 'placeholder', {'class': 'tag'}));
+    tr.appendChild(c1);
+    tr.appendChild(el('td', r.city, {'data-label': 'City'}));
+    tr.appendChild(el('td', r.deadline, {'data-label': 'Deadline'}));
+    tr.appendChild(el('td', r.date_status, {'data-label': 'Dates'}));
+    tr.appendChild(el('td', r.booth_fee, {'data-label': 'Booth fee'}));
+    var c6 = el('td', null, {'data-label': 'Apply'});
+    var a = el('a', 'Organiser page', {href: r.link, rel: 'noopener', 'aria-label': 'Organiser page for ' + r.event});
+    c6.appendChild(a); tr.appendChild(c6);
+    tb.appendChild(tr);
+  });
+  table.appendChild(tb);
+  host.appendChild(table);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+Region: SE
+Rows: 0 (header only)
+Per-field fill rate: n/a (no rows)
+Pages fetched OK: 0
+Pages blocked (DNS ENOTFOUND, outside session allowed domains): 4 (dairybarn.org, www.surveymonkey.com x2, form.jotform.com)
+Searches run: 2 (leads only; snippets not used as data per SPEC)
+Note: per tool guidance, stopped after multiple hosts failed to resolve. Retry after the hosts are allowed in network settings.

@@ -1,0 +1,6 @@
+Region: NE
+Rows: 0
+Per-field fill rate: n/a (0 rows)
+Pages fetched OK: 0
+Pages blocked: 7 distinct fetch attempts, all failed with getaddrinfo ENOTFOUND (hosts: clevelandkurentovanje.com, form.jotform.com, clevelandbazaar.submittable.com, wrhs.org, eventeny.com, thecraftmap.com)
+Note: No rows written because SPEC forbids filling from memory or search snippets. WebSearch worked; WebFetch cannot resolve any host in this session.

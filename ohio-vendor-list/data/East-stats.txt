@@ -1,0 +1,6 @@
+Region: East
+rows: 0
+per-field fill rate: n/a (0 rows)
+pages fetched OK: 0
+pages blocked: 3 (www.visitcanton.com, www.akronartsexpo.org, zapplication.org: getaddrinfo ENOTFOUND, outside session allowed network domains)
+WebSearch worked; WebFetch did not resolve any host tried. Per SPEC, nothing filled from snippets/memory.

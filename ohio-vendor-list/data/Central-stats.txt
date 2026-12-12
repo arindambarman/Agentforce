@@ -1,0 +1,6 @@
+Region: Central
+rows: 0
+per-field fill rate: n/a (0 rows)
+pages fetched OK: 0
+pages blocked: 13 fetch attempts, all failed with DNS ENOTFOUND (www.eventeny.com, opportunities.wearecreativewest.org, www.mcconnellarts.org, www.columbusartsfestival.org, form.jotform.com, ohiocraft.org)
+Reason: session network allowlist blocks all fetch hosts; per SPEC no rows filled from search snippets or memory.

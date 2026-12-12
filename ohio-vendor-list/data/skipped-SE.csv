@@ -1,0 +1,5 @@
+event_name,reason,lead_url
+Dairy Barn Fest (Athens),fetch failed: DNS ENOTFOUND dairybarn.org (host not in session allowed domains); not filled from search snippet,https://dairybarn.org/craft-festivals/
+Hocking Hills Craft Show (Logan),fetch failed: DNS ENOTFOUND www.surveymonkey.com; not filled from snippet,https://www.surveymonkey.com/r/YJ7KD3H
+Hocking Hills Hillbilly Days (Logan),fetch failed: DNS ENOTFOUND www.surveymonkey.com; not filled from snippet,https://www.surveymonkey.com/r/3XYPFBJ
+Apple Pie Jamboree,fetch failed: DNS ENOTFOUND form.jotform.com; location unverified,https://form.jotform.com/262017566027152

@@ -1,0 +1,7 @@
+Region: NW (NW Ohio)  Date checked: 2026-12-12
+rows: 0
+per-field fill rate: n/a (0 rows)
+pages fetched OK: 0
+pages blocked: 5 distinct hosts attempted, all failed DNS resolution (www.eventeny.com, form.jotform.com, visitfindlay.com, defiance.osu.edu); 6 fetch attempts total. Further hosts not tried per tool guidance.
+WebSearch worked (2 queries); results used only as leads, not as data (SPEC forbids filling from snippets).
+skipped: 11 leads logged in skipped-NW.csv

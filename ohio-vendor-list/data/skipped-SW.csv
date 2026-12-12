@@ -1,0 +1,7 @@
+event_name,reason,lead_url
+CliftonFest (Clifton Cultural Arts Center),fetch blocked: DNS ENOTFOUND (host not in session allowlist),https://cliftonculturalarts.org/cliftonfest/call-to-artists-makers/
+Summerfair (Cincinnati),fetch blocked: DNS ENOTFOUND for www.summerfair.org; only aggregator (thecraftmap) lead seen,https://www.thecraftmap.com/fair/summerfair-cincinnati-oh
+Findlay Market Outdoor Market,fetch blocked: DNS ENOTFOUND,https://www.findlaymarket.org/outdoormarket
+Cincinnati Fall Avant-Garde Art & Craft Show (Eventeny),fetch blocked: DNS ENOTFOUND for www.eventeny.com,https://www.eventeny.com/events/2026-cincinnati-fall-avantgarde-art-craft-show-25297/
+Crafty Supermarket Holiday Show,not fetched; aggregator lead only and network blocked,https://www.thecraftmap.com/fair/crafty-supermarket-holiday-show-cincinnati-oh
+Apple Pie Jamboree (location unverified),not fetched; Jotform host untested and location not confirmed in SW,https://form.jotform.com/262017566027152
