@@ -36,6 +36,11 @@ ol.trail{list-style:none;margin:0;padding:0;max-height:70vh;overflow:auto}
 ol.trail li{display:flex;gap:8px;align-items:baseline;padding:5px 6px;border-radius:6px;font-size:13px;cursor:pointer;border-left:3px solid var(--c)}
 ol.trail li:hover{background:var(--panel2)}ol.trail li.cur{background:var(--panel2);font-weight:600}
 ol.trail em{font-style:normal;color:var(--mute);min-width:20px;font-variant-numeric:tabular-nums}
+ol.trail li{flex-wrap:wrap}ol.trail li>span{flex:1;min-width:0}ol.trail .tg{margin-left:auto;padding:0 6px;border:0;background:none;font-size:12px;color:var(--mute);line-height:1}
+.det{flex-basis:100%;font-size:12.5px;color:var(--mute);padding:4px 0 6px 28px;cursor:default}.det b{color:var(--ink)}
+.jr{display:grid;gap:14px;margin-top:10px}.jr .it{border-left:4px solid var(--c);padding:6px 0 6px 14px}
+.jr h4{margin:0 0 4px;font-size:15px}.jr p{margin:2px 0;font-size:14px}.jr .q{color:var(--mute);font-style:italic}
+textarea.note{width:100%;min-height:54px;margin-top:6px;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit;font-size:14px;resize:vertical}
 .bp{margin-top:8px}.bp li{margin:4px 0}.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
 .lens{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin-top:12px}.lens i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}
 </style></head><body>
@@ -53,13 +58,15 @@ const nextOf=n=>{if(n.stage>=TOTAL)return[];if(n.stage===1)return[0,1,2,3].map(l
  return[0,1,2].map(d=>N[idOf(n.stage+1,(n.lane+d)%4)]).filter(Boolean)};
 let path=["s1_root"];
 try{const p=JSON.parse(localStorage.getItem("ie_path")||"[]");if(p.length&&p.every(i=>N[i]))path=p}catch(e){}
+let notes={},open=new Set();try{notes=JSON.parse(localStorage.getItem("ie_notes")||"{}")}catch(e){}
+const saveNotes=()=>{try{localStorage.setItem("ie_notes",JSON.stringify(notes))}catch(e){}};
 const save=()=>{try{localStorage.setItem("ie_path",JSON.stringify(path))}catch(e){}};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const lensName=l=>l==="root"?"Overview":LENS[l];
-function md(){return`# My Agentic AI idea journey\n\n`+path.map((id,i)=>{const n=N[id];return`${i+1}. **${n.title}** (${lensName(n.lane)})${n.insight?` — ${n.insight}`:""}`}).join("\n")+
+function md(){return`# My Agentic AI idea journey\n\n`+path.map((id,i)=>{const n=N[id];return`${i+1}. **${n.title}** (${lensName(n.lane)})\n   - Learning: ${n.insight}\n   - Question: ${n.ponder}${notes[id]?`\n   - My note: ${notes[id].replace(/\n/g," ")}`:""}`}).join("\n")+
  (()=>{const b=N[path[path.length-1]].blueprint;return b?`\n\n## Final blueprint\n${b.idea}\n\n`+b.bullets.map(x=>`- ${x}`).join("\n"):""})()}
-function render(){
+function render(keep){
  const n=N[path[path.length-1]],c=colorOf(n.lane),opts=nextOf(n);
  $("bar").style.width=(n.stage/TOTAL*100)+"%";$("step").textContent=`Step ${n.stage} of ${TOTAL}`;$("back").disabled=path.length<2;
  let h=`<div class="card" style="--accent:${c}"><span class="badge" style="color:${c}">${lensName(n.lane)}</span><span class="theme">Step ${n.stage}</span>
@@ -69,18 +76,20 @@ function render(){
  if(opts.length){h+=`<h3>Where next? Choose a path (press ${opts.map((_,i)=>i+1).join(", ")})</h3><div class="opts">`+
   opts.map((o,i)=>`<button class="opt" data-id="${o.id}" style="--c:${colorOf(o.lane)}"><kbd>${i+1}</kbd><b>${esc(o.entryLabel)}</b><span>${lensName(o.lane)} · ${esc(o.teaser)}</span></button>`).join("")+`</div>`;}
  else{const b=n.blueprint;h+=`<h3>Your final blueprint</h3><div class="card" style="--accent:${c}"><p><b>${esc(b.idea)}</b></p><ul class="bp">${b.bullets.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>
+ <h3>Your learning journey</h3><div class="card"><div class="jr">${path.map((id,i)=>{const m=N[id];return`<div class="it" style="--c:${colorOf(m.lane)}"><h4>${i+1}. ${esc(m.title)} <span class="badge" style="color:${colorOf(m.lane)};font-size:10px">${lensName(m.lane)}</span></h4><p>${esc(m.discussion[0])}</p><p><b>Learning:</b> ${esc(m.insight)}</p><p class="q">${esc(m.ponder)}</p><textarea class="note" data-id="${id}" placeholder="My takeaway for this step…">${esc(notes[id]||"")}</textarea></div>`}).join("")}</div></div>
  <div class="row"><button id="copy">Copy journey as Markdown</button><button id="again">Start a new journey</button></div>`;}
  $("view").innerHTML=h;
- $("trail").innerHTML=path.map((id,i)=>{const m=N[id];return`<li data-i="${i}" class="${i===path.length-1?"cur":""}" style="--c:${colorOf(m.lane)}"><em>${i+1}</em>${esc(m.title)}</li>`}).join("");
- $("trail").lastElementChild.scrollIntoView({block:"nearest"});
+ $("trail").innerHTML=path.map((id,i)=>{const m=N[id];const o=open.has(id);return`<li data-i="${i}" class="${i===path.length-1?"cur":""}" style="--c:${colorOf(m.lane)}"><em>${i+1}</em><span>${esc(m.title)}</span><button class="tg" data-t="${id}" title="Show learning">${o?"▾":"▸"}</button>${o?`<div class="det"><b>${lensName(m.lane)}.</b> ${esc(m.teaser)}<br><b>Learning:</b> ${esc(m.insight)}<br><i>${esc(m.ponder)}</i></div>`:""}</li>`}).join("");
+ if(!keep)$("trail").lastElementChild.scrollIntoView({block:"nearest"});
+ document.querySelectorAll("textarea.note").forEach(a=>a.oninput=()=>{notes[a.dataset.id]=a.value;saveNotes()});
  document.querySelectorAll(".opt").forEach(b=>b.onclick=()=>go(b.dataset.id));
  const cp=$("copy");if(cp){cp.onclick=()=>{navigator.clipboard.writeText(md()).then(()=>cp.textContent="Copied ✓",()=>cp.textContent="Copy blocked: select the path list instead")};
 $("again").onclick=reset}
- save();window.scrollTo({top:0})}
+ save();if(!keep)window.scrollTo({top:0})}
 function go(id){path.push(id);render()}
 function reset(){path=["s1_root"];render()}
 $("back").onclick=()=>{if(path.length>1){path.pop();render()}};$("restart").onclick=reset;
-$("trail").onclick=e=>{const li=e.target.closest("li");if(li){path=path.slice(0,+li.dataset.i+1);render()}};
+$("trail").onclick=e=>{const tg=e.target.closest(".tg");if(tg){const k=tg.dataset.t;open.has(k)?open.delete(k):open.add(k);const y=$("trail").scrollTop;render(true);$("trail").scrollTop=y;return}if(e.target.closest(".det"))return;const li=e.target.closest("li");if(li){path=path.slice(0,+li.dataset.i+1);render()}};
 addEventListener("keydown",e=>{const k=+e.key;if(k>=1&&k<=4){const b=document.querySelectorAll(".opt")[k-1];if(b)b.click()}else if(e.key==="Backspace"&&path.length>1){path.pop();render()}});
 render();
 </script></body></html>
