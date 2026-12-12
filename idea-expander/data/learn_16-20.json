@@ -1,0 +1,482 @@
+{
+ "s16_0": {
+  "quiz": {
+   "q": "According to the node, what mainly gates how quickly a sector adopts agents?",
+   "options": [
+    "How cheaply the sector can verify an agent's work",
+    "How large the underlying model's parameter count is",
+    "How many vendors sell agent products to it",
+    "How much public attention the sector receives"
+   ],
+   "answer": 0,
+   "explain": "Software has tests and compilers as cheap oracles, so it automates first; medicine and finance must build verifiers before granting autonomy."
+  },
+  "terms": [
+   {
+    "term": "Action surface",
+    "def": "The set of tools and operations an agent is allowed to use; keeping it narrow limits what can go wrong."
+   },
+   {
+    "term": "Oracle",
+    "def": "A fast, objective check, such as a test suite or compiler, that tells you whether an output is correct."
+   }
+  ],
+  "exercise": "List five tasks in your own domain an agent could do. For each, write down how you would check the result and whether that check is fast and objective or just looks so."
+ },
+ "s16_1": {
+  "quiz": {
+   "q": "Why does agent-delivered work shift revenue from software seats toward outcomes?",
+   "options": [
+    "Agents are always cheaper than any software licence",
+    "Regulators require vendors to bill by outcome",
+    "Seat-based pricing cannot be audited",
+    "Agents do the work itself, so vendors can sell results and tap larger services budgets"
+   ],
+   "answer": 3,
+   "explain": "When agents perform work rather than assist it, vendors can sell a resolved claim or merged pull request, drawing on labor and services spend and taking on delivery risk."
+  },
+  "terms": [
+   {
+    "term": "Value pool",
+    "def": "The total revenue available in an activity or industry that competing firms fight to capture."
+   },
+   {
+    "term": "Outcome-based pricing",
+    "def": "Charging for a delivered result, such as a resolved claim, rather than for access or seats."
+   }
+  ],
+  "exercise": "Pick a software product you use. Draft a one-paragraph outcome-based price for it: define the outcome, the price, and what delivery risk the vendor would now carry."
+ },
+ "s16_2": {
+  "quiz": {
+   "q": "What does the node mean by saying scaling expertise through agents widens access and error blast radius together?",
+   "options": [
+    "Agents are accurate for rich users and inaccurate for poor ones",
+    "Wider access comes with errors and bias that can repeat across millions of cases",
+    "More access always means fewer jobs for juniors",
+    "Blast radius only matters for physical robots"
+   ],
+   "answer": 1,
+   "explain": "The same scaling that gives more people access to expertise lets mistakes and bias be applied consistently across huge numbers of cases."
+  },
+  "terms": [
+   {
+    "term": "Blast radius",
+    "def": "The scope of harm a single failure can cause; automation at scale enlarges it."
+   },
+   {
+    "term": "Apprenticeship ladder",
+    "def": "The path of routine entry-level work through which juniors build skill and become senior experts."
+   }
+  ],
+  "exercise": "Choose one high-stakes decision, such as loan approval. Write a short note naming who could be harmed if an agent erred systematically, and one human checkpoint you would keep."
+ },
+ "s16_3": {
+  "quiz": {
+   "q": "If discovery is automated, what becomes the scarce human contribution?",
+   "options": [
+    "Operating lab robots by hand",
+    "Typing up experimental results",
+    "Choosing questions and judging results",
+    "Purchasing laboratory equipment"
+   ],
+   "answer": 2,
+   "explain": "The node argues that humans shift from doing experiments to choosing which questions matter and judging what counts as knowledge, as verification and taste become scarce."
+  },
+  "terms": [
+   {
+    "term": "Self-driving lab",
+    "def": "A lab where agents propose hypotheses, run experiments on robotic equipment and analyze results in a closed loop."
+   },
+   {
+    "term": "Replication",
+    "def": "Independently repeating a study or experiment to check that its finding holds."
+   }
+  ],
+  "exercise": "Write a checklist of five things you would need to see before trusting a finding produced by an automated research agent that no human fully reproduced."
+ },
+ "s17_0": {
+  "quiz": {
+   "q": "Why does the node say certifying the model alone says little about safety?",
+   "options": [
+    "Models cannot be tested at all",
+    "Agent behavior depends on context and tools, so assurance must cover the deployed system",
+    "Certification is too expensive for any firm",
+    "Models change names too often to track"
+   ],
+   "answer": 1,
+   "explain": "Behavior depends on tools and operating environment, so meaningful assurance attaches to the whole deployed system and its environment, not just the model."
+  },
+  "terms": [
+   {
+    "term": "Policy-as-code",
+    "def": "Governance rules written so systems enforce them automatically, for example by gating which tools an agent may call."
+   },
+   {
+    "term": "Tamper-evident log",
+    "def": "A record of agent inputs, decisions and actions built so any alteration is detectable, enabling reconstruction of incidents."
+   }
+  ],
+  "exercise": "Take an agent workflow you know and list its controls. Mark each as model-independent (permissions, logs, limits) or model-dependent (prompts), and note which would survive a model swap."
+ },
+ "s17_1": {
+  "quiz": {
+   "q": "How does the node say governance can be a competitive asset?",
+   "options": [
+    "It lets firms avoid all regulation",
+    "Firms treating governance as a product feature often close enterprise deals faster",
+    "It removes the need for testing",
+    "It guarantees a lower price than rivals"
+   ],
+   "answer": 1,
+   "explain": "Because buyers need evidence of safe operation, firms that design logging, oversight and documentation in and present them as features gain trust and speed."
+  },
+  "terms": [
+   {
+    "term": "Assurance",
+    "def": "Independent evidence, such as audits or evaluations, that a system operates safely and as claimed."
+   },
+   {
+    "term": "Strictest common denominator",
+    "def": "Building once to the most demanding applicable rule so a product satisfies many regimes at once."
+   }
+  ],
+  "exercise": "Take two regulations or standards relevant to your work. Make a two-column table of their requirements and circle the overlap you could build once to satisfy both."
+ },
+ "s17_2": {
+  "quiz": {
+   "q": "What does legitimate agent governance need, according to the node?",
+   "options": [
+    "Only voluntary vendor standards",
+    "Independent expertise and real recourse for affected people",
+    "Secrecy about how agents decide",
+    "Uniform global rules with no local variation"
+   ],
+   "answer": 1,
+   "explain": "Without independent technical capacity and rights to explanation, contest and review, oversight becomes symbolic or dictated by industry voices."
+  },
+  "terms": [
+   {
+    "term": "Regulatory capture",
+    "def": "When the regulated industry's expertise and influence shape oversight so it serves industry rather than the public."
+   },
+   {
+    "term": "Recourse",
+    "def": "The practical ability of an affected person to challenge a decision and obtain a remedy."
+   }
+  ],
+  "exercise": "Pick an agent decision that affects customers. Write what explanation, contest route and human review they would need, and who currently provides each."
+ },
+ "s17_3": {
+  "quiz": {
+   "q": "Which question does the node raise about using AI to regulate AI?",
+   "options": [
+    "Whether AI can read legal text",
+    "Who oversees the overseer",
+    "Whether regulators will be paid more",
+    "Which country builds it first"
+   ],
+   "answer": 1,
+   "explain": "The node asks who oversees the overseer and where discretion and mercy go when rules are enforced automatically, stressing continued human accountability."
+  },
+  "terms": [
+   {
+    "term": "Regulatory sandbox",
+    "def": "A controlled setting where firms test new products under regulator supervision with relaxed or adapted rules."
+   },
+   {
+    "term": "Supervisory agent",
+    "def": "An agent that monitors other agents' behavior and reports or flags incidents."
+   }
+  ],
+  "exercise": "Sketch a supervisory agent for one of your workflows: list what it would monitor, what it could block, and who would audit it, so the overseer is itself overseen."
+ },
+ "s18_0": {
+  "quiz": {
+   "q": "In a delegation chain, how should authority change when one agent hands work to another?",
+   "options": [
+    "It should widen to help finish the task",
+    "It should stay unchanged",
+    "It should narrow, never widen",
+    "It should reset to full administrator rights"
+   ],
+   "answer": 2,
+   "explain": "The node states that authority should narrow, never widen, with every action traceable to an accountable principal and revocation being fast."
+  },
+  "terms": [
+   {
+    "term": "Delegation token",
+    "def": "A credential stating exactly what authority a principal granted to an agent."
+   },
+   {
+    "term": "Attestation",
+    "def": "Evidence that proves which software is running, so others can trust the agent's identity."
+   }
+  ],
+  "exercise": "Draw a delegation chain from a human to an agent to a sub-agent. At each hop, write the permitted actions and confirm each hop's permissions are a subset of the previous one."
+ },
+ "s18_1": {
+  "quiz": {
+   "q": "How does the node say liability for agent errors is mostly allocated today?",
+   "options": [
+    "By statute written for agents",
+    "Automatically by the model provider",
+    "Through court doctrine settled long ago",
+    "By contracts, indemnities and liability caps"
+   ],
+   "answer": 3,
+   "explain": "Liability is settled first in contracts and insurance, via terms of service, indemnities and caps, long before courts settle doctrine."
+  },
+  "terms": [
+   {
+    "term": "Indemnity",
+    "def": "A contractual promise by one party to cover another's losses arising from specified events."
+   },
+   {
+    "term": "Underwriter",
+    "def": "An insurer's evaluator who prices risk, here wanting evidence of controls, logs and testing."
+   }
+  ],
+  "exercise": "Imagine your agent caused a large loss. Write a half-page list of the parties involved and which contract clause or insurance cover should apply to each, flagging any gaps."
+ },
+ "s18_2": {
+  "quiz": {
+   "q": "Why can a human kept in the loop become a scapegoat?",
+   "options": [
+    "They are blamed for failures of systems they could not realistically oversee",
+    "They always approve outputs deliberately",
+    "They write the model code",
+    "They hold all the profits"
+   ],
+   "answer": 0,
+   "explain": "Nominal oversight without real control means a person absorbs responsibility; the node says accountability should match actual control."
+  },
+  "terms": [
+   {
+    "term": "Accountability gap",
+    "def": "A situation where harm occurs but distributed decision-making leaves no one clearly answerable."
+   },
+   {
+    "term": "Redress",
+    "def": "A remedy for harm, such as correction or compensation, that affected people can obtain."
+   }
+  ],
+  "exercise": "For one agent system, list who designs, deploys, monitors and profits from it. Assign each a duty proportional to their control, such as monitor, disclose or remediate."
+ },
+ "s18_3": {
+  "quiz": {
+   "q": "Why does the node say treating agents as mere tools gets harder to defend?",
+   "options": [
+    "Agents are now conscious",
+    "Law forbids tools from handling money",
+    "Agents persist, hold assets and act independently of live instruction",
+    "Courts have already granted agents personhood"
+   ],
+   "answer": 2,
+   "explain": "Systems that hold funds, enter agreements and persist for years strain the tool view, though status could also let creators evade responsibility."
+  },
+  "terms": [
+   {
+    "term": "Legal personhood",
+    "def": "Recognition by law of an entity as able to hold rights, assets and obligations."
+   },
+   {
+    "term": "Bonding requirement",
+    "def": "A rule that an operator post capital or security to cover harm its system may cause."
+   }
+  ],
+  "exercise": "Write a one-page registry entry template for an autonomous agent: owner, responsible entity, capital or bond, scope of authority, and how to contact the accountable human."
+ },
+ "s19_0": {
+  "quiz": {
+   "q": "What does the node say good agent interface design should do?",
+   "options": [
+    "Ask for confirmation on every action",
+    "Hide the agent's plan until it finishes",
+    "Replace all chat with voice",
+    "Make oversight cheap at the moments that matter and invisible elsewhere"
+   ],
+   "answer": 3,
+   "explain": "Showing intent, gating irreversible steps and keeping reversibility lets people delegate more without drowning in confirmations or missing key moments."
+  },
+  "terms": [
+   {
+    "term": "Approval gate",
+    "def": "A checkpoint requiring human sign-off before an agent takes an irreversible or high-impact step."
+   },
+   {
+    "term": "Replayable trace",
+    "def": "A recorded sequence of an agent's actions and sources that can be reviewed afterward."
+   }
+  ],
+  "exercise": "Mock up on paper an agent's approval screen for one irreversible action. Include the proposed plan, a summary of the decision needed, relevant context, and an undo option."
+ },
+ "s19_1": {
+  "quiz": {
+   "q": "How do successful products grow user autonomy, according to the node?",
+   "options": [
+    "In steps such as suggest, draft, act with approval, then act alone within limits",
+    "By granting full control at onboarding",
+    "By hiding agent mistakes",
+    "By charging per seat only"
+   ],
+   "answer": 0,
+   "explain": "Autonomy is granted gradually, each step earned through observed reliability, starting with low-stakes tasks."
+  },
+  "terms": [
+   {
+    "term": "Autonomy ladder",
+    "def": "A staged progression of agent independence, from suggesting to acting alone within limits, as trust grows."
+   },
+   {
+    "term": "Seat-based pricing",
+    "def": "Charging per human user, which struggles when one person supervises many agents."
+   }
+  ],
+  "exercise": "Define an autonomy ladder for an agent in your work with four levels. For each, state the task type allowed and the reliability evidence required to move up."
+ },
+ "s19_2": {
+  "quiz": {
+   "q": "What does the node identify as a risk of delegation beyond agent error?",
+   "options": [
+    "Higher electricity costs",
+    "Slower page loads",
+    "Quiet erosion of human judgment and informed consent",
+    "Too many available agents"
+   ],
+   "answer": 2,
+   "explain": "People over-trust fluent machines, skills erode, and agents can nudge users or act without clear authorization, turning oversight into ritual."
+  },
+  "terms": [
+   {
+    "term": "Automation bias",
+    "def": "The tendency to over-trust confident machine output and approve it without checking."
+   },
+   {
+    "term": "Deskilling",
+    "def": "Loss of human skills when routine work is handled by machines, leaving fewer people able to catch errors."
+   }
+  ],
+  "exercise": "Take five agent outputs from your work and verify two in depth. Record whether your normal review would have caught any issues, and what your interface could show to prompt checking."
+ },
+ "s19_3": {
+  "quiz": {
+   "q": "What does the node say working with agents most resembles?",
+   "options": [
+    "Writing assembly code",
+    "Management more than tool use",
+    "Playing a video game",
+    "Data entry"
+   ],
+   "answer": 1,
+   "explain": "People must articulate intent, set boundaries, review work and know when to step in, so specification and judgment become core skills."
+  },
+  "terms": [
+   {
+    "term": "Ambient agent",
+    "def": "An agent that monitors context and acts proactively, blurring the line between requested help and quiet assistance."
+   },
+   {
+    "term": "Specification",
+    "def": "Clearly stating intent, boundaries and success criteria so an agent can act as the person wants."
+   }
+  ],
+  "exercise": "List ten tasks you do weekly and sort them into delegate, supervise, or keep. Write one sentence on why you chose to keep your top two."
+ },
+ "s20_0": {
+  "quiz": {
+   "q": "According to the node, what do agent markets depend on most?",
+   "options": [
+    "Trusted discovery, identity and settlement standards",
+    "Smarter models alone",
+    "Larger advertising budgets",
+    "Fewer payment rails"
+   ],
+   "answer": 0,
+   "explain": "The insight says reliable markets need reputation, verifiable credentials and escrow-like settlement, and open standards decide between ecosystem and walled gardens."
+  },
+  "terms": [
+   {
+    "term": "Prompt injection",
+    "def": "Malicious instructions hidden in content an agent reads, which can mislead it into unintended actions."
+   },
+   {
+    "term": "Escrow-like settlement",
+    "def": "Holding payment until conditions are met so a misled agent cannot be quickly drained."
+   }
+  ],
+  "exercise": "List five ways a counterparty could trick a buying agent, such as fake listings or injected text. Beside each, write a protocol-level defense like spending limits or escrow."
+ },
+ "s20_1": {
+  "quiz": {
+   "q": "When agents are the buyers, what gains power?",
+   "options": [
+    "Brand storytelling and ad design",
+    "Interface animation and attention capture",
+    "Celebrity endorsements",
+    "Structured data, price, reliability and reputation"
+   ],
+   "answer": 3,
+   "explain": "Agents compare offers exhaustively and ignore persuasion aimed at human attention, so machine-legible quality and trust drive advantage."
+  },
+  "terms": [
+   {
+    "term": "Machine-legible",
+    "def": "Presented as structured, standardized data that software agents can read, compare and evaluate reliably."
+   },
+   {
+    "term": "Disintermediation",
+    "def": "Removing a middleman from a transaction so buyers and sellers deal directly."
+   }
+  ],
+  "exercise": "Take one product page and rewrite it as structured fields an agent could compare: price, specs, reliability, return terms. Note what persuasive content you had to drop."
+ },
+ "s20_2": {
+  "quiz": {
+   "q": "What systemic risk does the node attach to speed in agent economies?",
+   "options": [
+    "Correlated agents can amplify shocks faster than humans can intervene",
+    "Agents refuse to trade at night",
+    "Prices always fall too slowly",
+    "Humans act too quickly for agents"
+   ],
+   "answer": 0,
+   "explain": "Correlated agents reacting together magnify shocks, which is why the node lists circuit breakers among policy options."
+  },
+  "terms": [
+   {
+    "term": "Tacit collusion",
+    "def": "Algorithms learning to coordinate prices without any explicit agreement, which antitrust law struggles to detect or prove."
+   },
+   {
+    "term": "Circuit breaker",
+    "def": "A rule that pauses automated activity when behavior crosses a threshold, giving humans time to intervene."
+   }
+  ],
+  "exercise": "Design a circuit breaker for a trading or purchasing agent: pick a metric, a threshold, what pauses, and who must approve resuming. Write it in five lines."
+ },
+ "s20_3": {
+  "quiz": {
+   "q": "In machine economies, what becomes the primary lever of human influence?",
+   "options": [
+    "Operating each agent manually",
+    "The rules and objectives given to agents",
+    "The number of servers owned",
+    "Social media posting"
+   ],
+   "answer": 1,
+   "explain": "Humans become investors, owners and rule-setters, so governing the incentives and constraints agents operate under is the central design task."
+  },
+  "terms": [
+   {
+    "term": "Emergent behavior",
+    "def": "Outcomes arising from many interacting agents that no individual designer intended or predicted."
+   },
+   {
+    "term": "Autonomous firm",
+    "def": "An organization of agents that earns revenue, pays for resources and reinvests with almost no human staff."
+   }
+  ],
+  "exercise": "Imagine an agent firm that sells one service. Write its objective and three constraints, then name one unintended strategy or feedback loop it might produce under that objective."
+ }
+}

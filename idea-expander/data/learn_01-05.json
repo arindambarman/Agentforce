@@ -1,0 +1,410 @@
+{
+ "s1_root": {
+  "quiz": {
+   "q": "According to the node, what is the key change when a model becomes agentic rather than merely responsive?",
+   "options": [
+    "It generates longer answers to each prompt, so the main challenge remains the quality of generated text",
+    "It pursues a goal inside a loop of steps, tool calls and observations, shifting the hard problems toward control and trust",
+    "It replaces the language model with fixed code, so reliability problems disappear entirely",
+    "It answers faster by caching earlier replies, so cost becomes the only meaningful concern"
+   ],
+   "answer": 1,
+   "explain": "Agentic systems decide steps, call tools and adjust, so the model is one part of a loop. That moves the hard problems from generation quality to control, accountability and trust."
+  },
+  "terms": [
+   {
+    "term": "Agentic AI",
+    "def": "Systems that pursue a goal by deciding steps, calling tools, observing results and adjusting, rather than only responding to a single prompt."
+   },
+   {
+    "term": "Agent loop",
+    "def": "The repeated cycle of deciding an action, executing it, observing the result and adjusting until the task is done or handed back."
+   }
+  ],
+  "exercise": "List three AI use cases you know. For each, write one sentence on how it would change if the system could act, not just advise, and name the new risk that creates."
+ },
+ "s2_0": {
+  "quiz": {
+   "q": "How does the engineering view place a system on the autonomy spectrum, and what default does it recommend?",
+   "options": [
+    "By counting model parameters; use the largest model available so flexibility is always maximised",
+    "By measuring response speed; use full autonomy first and add fixed logic only after failures",
+    "By asking who controls the flow, developer or model; use the least autonomy that solves the problem",
+    "By checking the user interface; use whichever pattern gives the most conversational experience"
+   ],
+   "answer": 2,
+   "explain": "The node says autonomy is who controls execution flow. More model control adds variance, cost and testing difficulty, so add freedom only where fixed logic demonstrably fails."
+  },
+  "terms": [
+   {
+    "term": "Autonomy spectrum",
+    "def": "A range from deterministic workflows, where code fixes the sequence, to open loops where the model chooses actions and when to stop."
+   },
+   {
+    "term": "Deterministic workflow",
+    "def": "A pipeline where developer code fixes the sequence of steps and a model only fills in a particular step."
+   }
+  ],
+  "exercise": "Pick one workflow you use. Sketch it as a fixed pipeline with a single model step on paper, then list what evidence would show that approach fails and real agent freedom is needed."
+ },
+ "s2_1": {
+  "quiz": {
+   "q": "Which approach to delegation does the business perspective describe as sensible?",
+   "options": [
+    "Match autonomy to stakes, start supervised, measure errors honestly, and promote agents as they earn trust",
+    "Give every agent full autonomy immediately, since fewer people in the loop always lowers total cost",
+    "Keep a human approving every task permanently, because agents cannot build a useful track record",
+    "Grant autonomy to the costliest and most irreversible decisions first, where savings are largest"
+   ],
+   "answer": 0,
+   "explain": "Fewer humans lowers unit cost but raises the cost of mistakes. The node recommends more autonomy for low-risk, reversible work and promotion up the ladder only after a track record."
+  },
+  "terms": [
+   {
+    "term": "Delegation ladder",
+    "def": "Rungs of increasing agent freedom: assistants draft for humans, copilots act within guardrails, autonomous agents finish tasks and report afterwards."
+   },
+   {
+    "term": "Reversibility",
+    "def": "How easily an action's effects can be undone; high reversibility makes a task safer to hand to a more autonomous agent."
+   }
+  ],
+  "exercise": "Write down five tasks from your team. Score each for volume, stakes and reversibility from 1 to 3, then pick the one best suited to a first step up the delegation ladder."
+ },
+ "s2_2": {
+  "quiz": {
+   "q": "What does the responsibility-and-control view conclude about accountability as autonomy increases?",
+   "options": [
+    "Accountability transfers to the agent itself, so oversight features become unnecessary for deployers",
+    "Accountability is shared evenly and automatically, so no one needs to document the agent's actions",
+    "Accountability lapses until law settles it, so developers should wait before adding any controls",
+    "Accountability stays with people, so teams must build meaningful oversight, clear records and the ability to stop the agent"
+   ],
+   "answer": 3,
+   "explain": "The node says responsibility does not move with the decision. Oversight must be designed as a feature: real review, records of what and why, and a stop capability."
+  },
+  "terms": [
+   {
+    "term": "Meaningful human review",
+    "def": "Oversight where a person genuinely evaluates an agent's action, rather than rubber-stamping outputs they do not understand."
+   },
+   {
+    "term": "Audit record",
+    "def": "A clear log of what an agent did and why, enabling someone to answer for its actions afterwards."
+   }
+  ],
+  "exercise": "Imagine an agent that sends customer emails. Draft a one-page log template listing who authorised each action, what was done, why, and how to stop it."
+ },
+ "s2_3": {
+  "quiz": {
+   "q": "As agents handle longer stretches of work, how does the node describe the lasting human role?",
+   "options": [
+    "Performing all practice work personally, so that skills never erode while agents sit idle",
+    "Specifying intent, supervising and judging, and choosing what not to delegate, much like a manager's role",
+    "Typing every instruction step by step, because agents cannot act on high-level intent",
+    "Competing with agents on speed, since performance is the only reason to keep decisions human"
+   ],
+   "answer": 1,
+   "explain": "The insight says the human contribution shifts to intent, judgement and the choice of what not to delegate, some of it for dignity, trust or meaning rather than performance."
+  },
+  "terms": [
+   {
+    "term": "Task horizon",
+    "def": "The length of task an agent can carry out without help, stretching from single actions to hours of coordinated work."
+   },
+   {
+    "term": "Intent specification",
+    "def": "Communicating a goal precisely enough that an agent can pursue a long delegation as the person actually wants."
+   }
+  ],
+  "exercise": "Write a short delegation brief for a task you would hand an agent for a full day. Include the goal, constraints, what counts as done, and one decision you will keep yourself."
+ },
+ "s3_0": {
+  "quiz": {
+   "q": "Why does the node say agent evaluation must examine trajectories, not just final answers?",
+   "options": [
+    "Errors compound across steps, and plausible plans can rest on wrong assumptions or loop without terminating",
+    "Final answers are never available from agents, so only intermediate text can be inspected at all",
+    "Trajectories are cheaper to store than answers, so they are preferred purely for cost reasons",
+    "Reasoning models skip intermediate steps, so the plan is the only thing that can be graded"
+   ],
+   "answer": 0,
+   "explain": "The discussion lists compounding errors, coherent-looking plans on wrong assumptions and non-terminating loops. Planning must be revised against observation, so steps matter."
+  },
+  "terms": [
+   {
+    "term": "Plan-act-observe cycle",
+    "def": "A loop where the agent runs one subtask, observes the outcome, then revises its plan instead of following it blindly to the end."
+   },
+   {
+    "term": "Reflection step",
+    "def": "A stage in which the agent critiques its own earlier output, trading extra latency and cost for greater reliability."
+   }
+  ],
+  "exercise": "Take any multi-step AI task you have run, write out each intermediate step it took, and mark the first step where a wrong assumption could have entered unnoticed."
+ },
+ "s3_1": {
+  "quiz": {
+   "q": "How should organisations judge the cost of agent reasoning, according to the node?",
+   "options": [
+    "By cost per individual call, always choosing the cheapest model regardless of whether tasks succeed",
+    "By maximum thinking depth, applying the deepest reasoning to every request to avoid mistakes",
+    "By cost per completed outcome, routing simple tasks to cheap paths and spending deep reasoning only where value justifies it",
+    "By average latency alone, since slower responses always indicate higher quality in finished work"
+   ],
+   "answer": 2,
+   "explain": "The node treats reasoning depth as a budget. A pricier agent that finishes once can beat a cheaper one needing retries and human clean-up, so outcome cost is the right measure."
+  },
+  "terms": [
+   {
+    "term": "Cost per completed outcome",
+    "def": "Total spend divided by tasks actually finished successfully, including retries and human clean-up, rather than price per model call."
+   },
+   {
+    "term": "Difficulty routing",
+    "def": "Sending simple requests down cheap, fast paths and using deeper reasoning only when the task or a confidence check demands it."
+   }
+  ],
+  "exercise": "Choose three tasks and rank them by how much deliberation each deserves. Estimate roughly what a failed attempt costs you in retries or clean-up for each, and note which should get deeper reasoning."
+ },
+ "s3_2": {
+  "quiz": {
+   "q": "Why does the node caution against treating an agent's written reasoning as proof of correctness?",
+   "options": [
+    "Written reasoning is always deliberately falsified, so agents should be prevented from showing any plan",
+    "Reasoning traces are too short to read, so reviewers cannot gain any useful evidence from them",
+    "Explanations only matter for technical staff, so affected people have no need to challenge outcomes",
+    "A fluent rationale may not faithfully reflect what drove the output, so independent checks and contestability are needed"
+   ],
+   "answer": 3,
+   "explain": "The discussion says a rationale can be plausible while omitting or distorting real factors. It is useful evidence, not proof, so pair it with logging, bias testing and the right to contest."
+  },
+  "terms": [
+   {
+    "term": "Faithful explanation",
+    "def": "A stated rationale that accurately reflects the factors that actually drove a model's output, which cannot be assumed from fluency."
+   },
+   {
+    "term": "Contestability",
+    "def": "The ability of an affected person to learn what was decided about them and challenge the outcome."
+   }
+  ],
+  "exercise": "Ask an AI assistant to explain a recommendation, then list two independent checks, such as data lookups or a second reviewer, that could verify the explanation without relying on its own words."
+ },
+ "s3_3": {
+  "quiz": {
+   "q": "What does the node identify as the durable human role as machine planning improves?",
+   "options": [
+    "Executing every plan manually, since agents are unable to carry out steps they have generated",
+    "Choosing the goals and constraints worth planning for, while agents explore options at a scale individuals cannot",
+    "Competing on search speed, because machines will never be able to evaluate more than a few options",
+    "Avoiding planning altogether, since agents will set their own goals without needing any human input"
+   ],
+   "answer": 1,
+   "explain": "The insight states that the frontier is long-horizon, self-correcting planning, while people contribute foresight, values and goal-setting, which should stay thoughtful rather than hurried."
+  },
+  "terms": [
+   {
+    "term": "Long-horizon planning",
+    "def": "Maintaining a coherent strategy across very long tasks, adapting to surprises and recognising when one's own plan has gone wrong."
+   },
+   {
+    "term": "World model",
+    "def": "A learned representation of how situations evolve, which an agent can use to search over possible futures before acting."
+   }
+  ],
+  "exercise": "Write a goal-and-constraints brief of five lines for a planning problem in your field, then list three questions you would ask an agent exploring thousands of options for it."
+ },
+ "s4_0": {
+  "quiz": {
+   "q": "What does the node say about the Model Context Protocol and the risks of connected tools?",
+   "options": [
+    "It removes the need for permissions, since standard interfaces guarantee that tool output is safe",
+    "It only applies to browsers, so databases and APIs still require fully custom integrations always",
+    "It standardises how tools, data and prompts reach models, but each tool is a trust boundary needing least privilege",
+    "It prevents injected instructions automatically, so sandboxing is optional for connected enterprise systems"
+   ],
+   "answer": 2,
+   "explain": "The discussion credits protocols with reuse but warns of a new attack surface: untrusted tool output can carry injected instructions, so permissions and sandboxing remain essential."
+  },
+  "terms": [
+   {
+    "term": "Function calling",
+    "def": "The model emits a structured call, the runtime executes it against an API, database or browser, and the result returns as context."
+   },
+   {
+    "term": "Model Context Protocol",
+    "def": "A standard for how applications expose tools, data and prompts to models, reducing the need for custom integrations."
+   }
+  ],
+  "exercise": "Pick one internal system and write a tool definition for it: a clear name, one narrow purpose, typed inputs, and the worst thing an agent could do with it."
+ },
+ "s4_1": {
+  "quiz": {
+   "q": "How does the node say open protocols change enterprise strategy?",
+   "options": [
+    "Integration cost and lock-in fall, so advantage moves to governed tool catalogues, proprietary data and workflow design",
+    "Integration becomes impossible, so enterprises should let each team wire up connections independently",
+    "Vendors gain more leverage, so buyers should commit to a single platform for every capability",
+    "Data and workflows stop mattering, so differentiation depends only on which model is selected"
+   ],
+   "answer": 0,
+   "explain": "The insight says standard protocols cut integration cost and lock-in. Enterprises should keep a governed catalogue with ownership, versioning and audit instead of ad hoc team connections."
+  },
+  "terms": [
+   {
+    "term": "Governed tool catalogue",
+    "def": "A list of approved agent tools with clear ownership, versioning and audit, controlling which agents may use which capabilities."
+   },
+   {
+    "term": "Vendor lock-in",
+    "def": "Dependence on one supplier that makes switching costly; shared standard interfaces make changing models or agent platforms easier."
+   }
+  ],
+  "exercise": "Draft a six-row catalogue table for tools an agent might call. Use columns for tool name, owner, version, allowed agents and audit method, and fill in plausible entries from your workplace."
+ },
+ "s4_2": {
+  "quiz": {
+   "q": "What is the best practical safeguard for agent tool permissions, per the node?",
+   "options": [
+    "Issue broad permanent credentials so agents never stall, relying on the model to avoid mistakes",
+    "Hide logs from users to protect privacy, since records of agent actions create extra risk",
+    "Trust all text read from documents, because web content cannot affect an agent's instructions",
+    "Scope credentials narrowly and temporarily, log actions fully, and require explicit human approval for consequential acts"
+   ],
+   "answer": 3,
+   "explain": "The node applies least privilege: only what a task needs, for as long as needed. Prompt injection, privacy and consent concerns are met by scoped credentials, logs and reversible actions."
+  },
+  "terms": [
+   {
+    "term": "Least privilege",
+    "def": "Granting an agent only the permissions a task requires and only for as long as required, limiting damage from mistakes or manipulation."
+   },
+   {
+    "term": "Prompt injection",
+    "def": "Text in a web page or document that tries to hijack an agent's instructions and redirect what it does."
+   }
+  ],
+  "exercise": "List ten actions an email-handling agent could take. Mark which need explicit human approval, which can be scoped to read-only, and which must never be permitted at all."
+ },
+ "s4_3": {
+  "quiz": {
+   "q": "Which challenge does the node highlight for an open web of agents that discover and negotiate?",
+   "options": [
+    "Choosing a single color scheme, because visual consistency determines whether agents cooperate",
+    "Establishing identity, reputation and escalation norms so one agent can know whether to trust another",
+    "Eliminating all coordination, since agents work best when they never interact with counterparts",
+    "Removing humans from every decision, as fast opaque interactions are inherently desirable to people"
+   ],
+   "answer": 1,
+   "explain": "The discussion raises identity, reputation, payment and trust between agents, plus fast opaque interactions no human watches. The insight says these norms are still being invented."
+  },
+  "terms": [
+   {
+    "term": "Agent discovery",
+    "def": "The way agents advertise capabilities and find counterparts, which early agent-to-agent protocols begin to address."
+   },
+   {
+    "term": "Escalation default",
+    "def": "A sensible rule for when an agent must stop and hand a decision to a human, especially in fast machine-to-machine exchanges."
+   }
+  ],
+  "exercise": "Write a checklist of five things you would need to verify about an unknown agent, such as identity, owner and limits, before letting your own agent negotiate with it."
+ },
+ "s5_0": {
+  "quiz": {
+   "q": "What does context engineering involve, according to the node?",
+   "options": [
+    "Selecting, ordering and compressing instructions, tool results and history, since irrelevant or stale material can hurt performance",
+    "Filling the window with every available document, because more context always improves agent quality",
+    "Avoiding memory entirely, since a model can reason well over information it was never shown",
+    "Letting the agent store everything it sees, because stored facts never need correcting or expiring"
+   ],
+   "answer": 0,
+   "explain": "The node says a model reasons only over its context window, attention is finite and stale material degrades results, so memory needs deliberate write, retrieve and expire policies."
+  },
+  "terms": [
+   {
+    "term": "Context engineering",
+    "def": "Choosing, ordering and compressing the instructions, tool results and history placed in a model's context window."
+   },
+   {
+    "term": "Memory hygiene",
+    "def": "Practices governing what an agent writes to memory, when it retrieves it, and how wrong or stale entries are corrected or expired."
+   }
+  ],
+  "exercise": "Take a long prompt you use and cut it by half, keeping only what the task needs. Note what you removed and whether you expect any change in the answer quality."
+ },
+ "s5_1": {
+  "quiz": {
+   "q": "Why does the node treat persistent agent memory as a strategic matter?",
+   "options": [
+    "It is a purely technical feature, so leaders can leave ownership questions entirely to engineers",
+    "It carries no sensitive data, so access controls, retention and deletion rules are unnecessary",
+    "It compounds into a hard-to-copy asset and switching cost, so ownership, portability and governance need deliberate decisions",
+    "It locks every customer in forever, so portability should be avoided as a design goal"
+   ],
+   "answer": 2,
+   "explain": "Accumulated context creates differentiated service and switching costs, but also obligations: sensitive data, access controls, retention, deletion on request and portability when changing vendors."
+  },
+  "terms": [
+   {
+    "term": "Switching cost",
+    "def": "The loss a customer or company faces when moving to another provider, which accumulated agent context can increase."
+   },
+   {
+    "term": "Memory portability",
+    "def": "The ability to export an agent's accumulated context so it can move with the company when changing vendors."
+   }
+  ],
+  "exercise": "List what an agent would remember after six months of serving your team. Mark each item as sensitive or not, name its owner, and say how you would export it."
+ },
+ "s5_2": {
+  "quiz": {
+   "q": "What does good practice for agent memory look like from the privacy perspective?",
+   "options": [
+    "Memory is hidden from users, because showing stored information would make the agent less helpful",
+    "Deletion only removes visible entries, since summaries and backups are outside the user's concern",
+    "Agents reinforce past preferences strictly, since narrowing choices is a benefit of long memory",
+    "Users can see, correct and truly delete what is remembered, including derived summaries and backups"
+   ],
+   "answer": 3,
+   "explain": "The node says consent, purpose limitation and access matter centrally, and deletion must actually take effect, including derived summaries and backups, with forgetting designed in transparently."
+  },
+  "terms": [
+   {
+    "term": "Purpose limitation",
+    "def": "Using stored personal information only for the purpose it was gathered, a central question when agents hold long memory."
+   },
+   {
+    "term": "Right to be forgotten",
+    "def": "A person's ability to have stored information about them erased in ways that genuinely take effect, including derived data."
+   }
+  ],
+  "exercise": "Trace one fact a user tells your system through every place it might be stored, such as logs, summaries and backups, and write how you would prove a deletion removed it."
+ },
+ "s5_3": {
+  "quiz": {
+   "q": "What shift does the node describe as agents gain continuous memory across sessions?",
+   "options": [
+    "They become unable to learn, since persistent history prevents any updating of earlier knowledge",
+    "They move from tools toward long-term collaborators, so curating memory and keeping healthy boundaries becomes a human skill",
+    "They stop making errors, because everything an agent remembered earlier is automatically reliable",
+    "They lose all relevance to people, since attachment and over-reliance cannot occur with software"
+   ],
+   "answer": 1,
+   "explain": "The discussion notes open problems like catastrophic forgetting and unchecked earlier guesses, plus benefits and risks of companionship; humans may curate agent memory like managing a notebook."
+  },
+  "terms": [
+   {
+    "term": "Catastrophic forgetting",
+    "def": "An open problem where an agent learning new information loses previously learned knowledge, complicating learning from experience across sessions."
+   },
+   {
+    "term": "Memory consolidation",
+    "def": "Deciding which experiences to keep and merge into durable knowledge, separating reliable facts from earlier guesses."
+   }
+  ],
+  "exercise": "Write two short lists for a long-term collaborator agent: five things it should remember about your work, and three things you would insist it forget, with a reason for each."
+ }
+}

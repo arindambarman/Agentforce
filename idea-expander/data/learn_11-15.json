@@ -1,0 +1,482 @@
+{
+ "s11_0": {
+  "quiz": {
+   "q": "What is the best way to tell whether a wrong agent answer came from retrieval or reasoning?",
+   "options": [
+    "Rely on the final answer's fluency as the main signal",
+    "Measure retrieval quality separately from generation quality",
+    "Swap to a larger model whenever answers look wrong",
+    "Retrieve once per question and skip any reformulation"
+   ],
+   "answer": 1,
+   "explain": "Because a missed document looks the same as one that never existed, retrieval must be measured on its own to tell retrieval failures from reasoning failures."
+  },
+  "terms": [
+   {
+    "term": "Reranker",
+    "def": "A model step that reorders retrieved candidate passages so the most relevant ones come first."
+   },
+   {
+    "term": "Hybrid search",
+    "def": "Combining keyword matching with vector similarity search to improve what gets retrieved."
+   }
+  ],
+  "exercise": "Take five questions your agent got wrong. For each, check manually whether the needed passage was retrieved at all, then label the failure as retrieval or reasoning."
+ },
+ "s11_1": {
+  "quiz": {
+   "q": "According to the node, what mainly caps the value an enterprise agent delivers?",
+   "options": [
+    "Only which frontier model the company selects",
+    "The number of tools connected to the agent",
+    "How fast the agent can generate text",
+    "Quality and governance of the knowledge it can reach"
+   ],
+   "answer": 3,
+   "explain": "The node argues that when models are broadly available, the governed, well-curated knowledge an agent reaches caps its value."
+  },
+  "terms": [
+   {
+    "term": "Data stewardship",
+    "def": "Assigned ownership of a knowledge domain, including authority, upkeep, retirement of stale content and access rules."
+   },
+   {
+    "term": "Authoritative source",
+    "def": "The designated record of truth for a topic that agents should defer to when sources conflict."
+   }
+  ],
+  "exercise": "List ten knowledge sources your team uses. Mark each as authoritative, duplicated, stale or unclear in ownership, then pick the one you would fix first."
+ },
+ "s11_2": {
+  "quiz": {
+   "q": "Which principle does the node give for avoiding privacy breaches in grounded agents?",
+   "options": [
+    "Access controls must travel with the content, not sit only at the app",
+    "A correct answer cannot breach privacy",
+    "Grounding removes all consent concerns",
+    "Provenance matters less than fluency"
+   ],
+   "answer": 0,
+   "explain": "An agent can expose a record to the wrong person even when every sentence is accurate, so permissions must follow the content."
+  },
+  "terms": [
+   {
+    "term": "Provenance",
+    "def": "The traceable origin of a piece of content, letting people check where an answer's evidence came from."
+   },
+   {
+    "term": "Data poisoning",
+    "def": "Deliberately inserting misleading content into sources so a grounded system repeats it as fact."
+   }
+  ],
+  "exercise": "Pick one document type your agent might retrieve. Write down who should see it, what personal data it holds, and how the agent would cite its source."
+ },
+ "s11_3": {
+  "quiz": {
+   "q": "Which gap does the node identify as the deepest for organizational memory?",
+   "options": [
+    "Static text already stored in document repositories",
+    "Public web pages indexed by search engines",
+    "Tacit knowledge that experts hold but never documented",
+    "Structured tables that SQL queries can reach"
+   ],
+   "answer": 2,
+   "explain": "The node calls tacit knowledge the deepest gap, since expert judgment is rarely written down and resists capture."
+  },
+  "terms": [
+   {
+    "term": "Tacit knowledge",
+    "def": "Judgment and know-how experienced people carry without having documented it."
+   },
+   {
+    "term": "Knowledge graph",
+    "def": "A structure linking entities and their relationships so facts can be connected and reconciled."
+   }
+  ],
+  "exercise": "Interview a colleague for 15 minutes about one decision they make routinely. Write the rules of thumb they describe that appear in no document."
+ },
+ "s12_0": {
+  "quiz": {
+   "q": "How should teams approach agent inference cost, according to the node?",
+   "options": [
+    "Minimize the per-token price above everything else",
+    "Treat cost, latency and quality together, measured per completed task",
+    "Use the largest model for every step",
+    "Avoid caching to keep answers fresh"
+   ],
+   "answer": 1,
+   "explain": "The node says inference cost is a design property of the whole agent loop, so optimization is measured per completed task, not per call."
+  },
+  "terms": [
+   {
+    "term": "Prompt caching",
+    "def": "Reusing the processed form of repeated context so it is not recomputed on every call."
+   },
+   {
+    "term": "Model router",
+    "def": "A component that sends each request to the cheapest model likely to succeed, escalating when needed."
+   }
+  ],
+  "exercise": "Sketch an agent task as a list of model calls, including a retry. Estimate tokens per call roughly and total them to see the cost of one successful task."
+ },
+ "s12_1": {
+  "quiz": {
+   "q": "Which measure does the node say sustainable agent businesses should track?",
+   "options": [
+    "Seat count and monthly login totals",
+    "Raw token price at list rates",
+    "Cost per resolved outcome, including oversight and error handling",
+    "Demo performance under ideal conditions"
+   ],
+   "answer": 2,
+   "explain": "Agent products carry real marginal cost, so sustainability depends on cost per successful outcome, fully loaded with oversight."
+  },
+  "terms": [
+   {
+    "term": "Marginal cost",
+    "def": "The extra cost of serving one more unit of use, which agent tasks incur through compute."
+   },
+   {
+    "term": "Outcome-based pricing",
+    "def": "Charging only when an agreed definition of success is met, aligning vendor and customer incentives."
+   }
+  ],
+  "exercise": "Invent a simple agent product. Assume a per-task compute cost and a price, then compute margin if your heaviest user doubles usage under a flat subscription."
+ },
+ "s12_2": {
+  "quiz": {
+   "q": "What fairness risk does the node attach to concentrated, costly frontier access?",
+   "options": [
+    "Efficiency gains always reduce total consumption",
+    "Energy use is irrelevant once models are trained",
+    "Inference footprint shrinks when agents run continuously",
+    "Concentrated access can leave smaller firms and countries dependent"
+   ],
+   "answer": 3,
+   "explain": "The node warns that expensive, concentrated capability can price out smaller firms, public bodies and lower-income countries."
+  },
+  "terms": [
+   {
+    "term": "Inference footprint",
+    "def": "The ongoing energy and resource use of serving a model, which grows as agents run continuously."
+   },
+   {
+    "term": "Market concentration",
+    "def": "A situation where a few providers control a critical resource such as chips or frontier models."
+   }
+  ],
+  "exercise": "Choose one AI service you use. Write three sentences on what its provider discloses about energy use, and what you would want disclosed."
+ },
+ "s12_3": {
+  "quiz": {
+   "q": "What does the node say becomes scarce as machine reasoning gets cheap and abundant?",
+   "options": [
+    "Scarcity moves toward judgment about what deserves thought",
+    "Human thought becomes worthless once reasoning is cheap",
+    "Only raw capability will matter to buyers",
+    "People will stop deciding how much analysis to buy"
+   ],
+   "answer": 0,
+   "explain": "The node says that as machine reasoning gets cheaper, scarcity shifts to taste, attention, trust and choosing what is worth thinking about."
+  },
+  "terms": [
+   {
+    "term": "On-device model",
+    "def": "A smaller model that runs locally on a laptop or phone, changing privacy, latency and control."
+   },
+   {
+    "term": "Metered reasoning",
+    "def": "Pricing or allocating machine thinking by the unit, letting users dial how much compute a problem gets."
+   }
+  ],
+  "exercise": "List five decisions you made this week. For each, note whether unlimited cheap expert analysis would change how you decide, and which you would still do slowly."
+ },
+ "s13_0": {
+  "quiz": {
+   "q": "What engineering response does the node recommend to the open versus closed model question?",
+   "options": [
+    "Commit to one provider's SDK for simplicity",
+    "Abstract the model behind an interface and keep your own evaluations",
+    "Pick whichever model type carries the better label",
+    "Avoid fine-tuning because it raises complexity"
+   ],
+   "answer": 1,
+   "explain": "The node recommends treating the model as a replaceable component, with abstraction and evaluation suites enabling swaps when quality or price shifts."
+  },
+  "terms": [
+   {
+    "term": "Open-weight model",
+    "def": "A model whose trained parameters can be downloaded, self-hosted and fine-tuned, though data and code may not be fully released."
+   },
+   {
+    "term": "Portability",
+    "def": "The ability to swap one model or provider for another without rebuilding the system."
+   }
+  ],
+  "exercise": "Write a three-function interface for calling a language model in your project, then list five test prompts you would rerun to check a replacement model."
+ },
+ "s13_1": {
+  "quiz": {
+   "q": "Where do most mature organizations land on the build-versus-buy question?",
+   "options": [
+    "Choose one closed provider for everything",
+    "Self-host every model regardless of cost",
+    "Choose strictly by whether a model is open",
+    "A portfolio: premium closed for hard cases, open for volume or sensitive work"
+   ],
+   "answer": 3,
+   "explain": "The node says mature organizations mix models, using a gateway to route, and decide on economics, compliance and strategic value rather than ideology."
+  },
+  "terms": [
+   {
+    "term": "Vendor lock-in",
+    "def": "Dependence on one provider that leaves you exposed to its price changes, deprecations and policy shifts."
+   },
+   {
+    "term": "Model gateway",
+    "def": "A routing layer that directs requests among several models according to task, cost or sensitivity."
+   }
+  ],
+  "exercise": "List your AI dependencies and score each from 1 to 5 on how painful a provider term change would be. Name one you would add an exit option for."
+ },
+ "s13_2": {
+  "quiz": {
+   "q": "What does the node conclude governance should focus on?",
+   "options": [
+    "Target capabilities and accountability rather than distribution model alone",
+    "Ban all open releases as the safe default",
+    "Trust closed providers since they control access",
+    "Leave decisions to each company's discretion"
+   ],
+   "answer": 0,
+   "explain": "The node argues both openness and secrecy carry risks, so governance should focus on capabilities and accountability mechanisms in either world."
+  },
+  "terms": [
+   {
+    "term": "Independent evaluation",
+    "def": "Assessment of a model's behavior and risks by parties outside the company that built it."
+   },
+   {
+    "term": "Incident reporting",
+    "def": "A disclosure norm requiring that harmful events involving a model be reported so others can learn and respond."
+   }
+  ],
+  "exercise": "Write a short two-column table of one risk of open weights and one risk of closed access, then name one governance mechanism that addresses both."
+ },
+ "s13_3": {
+  "quiz": {
+   "q": "What does the node say is ultimately at stake in the commons versus gatekeeper debate?",
+   "options": [
+    "How many parameters the largest model has",
+    "Which lab publishes the most benchmarks",
+    "Whether people can understand, modify and own tools that mediate their work",
+    "Whether models run in a data center"
+   ],
+   "answer": 2,
+   "explain": "The node frames the commons-versus-gatekeeper question as one of agency: whether people and communities can understand, modify and own their tools."
+  },
+  "terms": [
+   {
+    "term": "Model commons",
+    "def": "A shared ecosystem where communities build, adapt and own models rather than only buying them from a few labs."
+   },
+   {
+    "term": "Agency",
+    "def": "The capacity of people and communities to understand, change and control the tools they rely on."
+   }
+  ],
+  "exercise": "Name one local language, niche domain or community need that large vendors probably underserve. Describe what a small specialized model for it would need to be trained on."
+ },
+ "s14_0": {
+  "quiz": {
+   "q": "What does the node say makes autonomous agents safe in real systems?",
+   "options": [
+    "Trusting the model to self-limit its actions",
+    "Scoped identity, full traceability and risk-based human checkpoints",
+    "Giving each agent the broadest credentials for flexibility",
+    "Approving every single action by hand"
+   ],
+   "answer": 1,
+   "explain": "The node states that safe autonomy comes from scoped identity, traceability and checkpoints placed by risk, not from trusting the model."
+  },
+  "terms": [
+   {
+    "term": "Least privilege",
+    "def": "Granting an agent only the minimum permissions its task requires, limiting damage from mistakes."
+   },
+   {
+    "term": "Idempotent action",
+    "def": "An operation that can be repeated safely, producing the same result as running it once."
+   }
+  ],
+  "exercise": "Choose one agent action in your workplace. Classify it as irreversible, high-value or routine, and decide whether to approve each, sample, or automate it."
+ },
+ "s14_1": {
+  "quiz": {
+   "q": "According to the node, where do real returns from agents come from?",
+   "options": [
+    "Automating one step inside an unchanged process",
+    "Running more pilots with the same workflows",
+    "Selecting the most capable model available",
+    "Redesigning the workflow and operating model around what agents do well"
+   ],
+   "answer": 3,
+   "explain": "The node argues that bolting agents onto old workflows just moves bottlenecks, while redesigning the process around agent strengths yields real returns."
+  },
+  "terms": [
+   {
+    "term": "Pilot purgatory",
+    "def": "A state where an organization launches pilots repeatedly but cannot scale them into production value."
+   },
+   {
+    "term": "Operating model",
+    "def": "How an organization structures roles, controls, incentives and workflows to deliver its work."
+   }
+  ],
+  "exercise": "Pick one process and map its steps. Mark each step that exists because of a human limitation, and redraw it assuming parallel, always-on agents."
+ },
+ "s14_2": {
+  "quiz": {
+   "q": "What should organizations do before deploying agents in decisions affecting people?",
+   "options": [
+    "Define accountability and an appeal path before deployment",
+    "Assume the agent's vendor is responsible",
+    "Wait to assign ownership until an error occurs",
+    "Collect staff data to monitor oversight performance"
+   ],
+   "answer": 0,
+   "explain": "The node says organizations should define accountability, appeal routes and audit-ready records before deployment so people can contest outcomes."
+  },
+  "terms": [
+   {
+    "term": "Appeal path",
+    "def": "A defined way for an affected person to contest an automated outcome and have a human review it."
+   },
+   {
+    "term": "Change management",
+    "def": "Structured consultation, transparency and training that helps workers adapt fairly to new ways of working."
+   }
+  ],
+  "exercise": "Choose one automated decision at your organization. Write who explains it, who can reverse it, and what record would be needed to contest it."
+ },
+ "s14_3": {
+  "quiz": {
+   "q": "What does the node say the discipline of managing human and agent teams rests on?",
+   "options": [
+    "Eliminating managers once agents handle execution",
+    "Maximizing automation with no training investment",
+    "Delegation, evaluation and preserved human learning",
+    "Treating agents as identical to human hires"
+   ],
+   "answer": 2,
+   "explain": "The node says managing human-agent teams is becoming its own discipline built on delegation, evaluation and keeping human learning alive."
+  },
+  "terms": [
+   {
+    "term": "Agent-native organization",
+    "def": "A firm designed from the outset around teams in which people and agents collaborate."
+   },
+   {
+    "term": "Agent operations",
+    "def": "A role focused on running, tuning and monitoring agents and handling their escalations."
+   }
+  ],
+  "exercise": "Write a one-page brief you would give an agent teammate for a recurring task: goal, boundaries, escalation triggers and how you would review its output."
+ },
+ "s15_0": {
+  "quiz": {
+   "q": "What paradox does the node identify about supervising agents?",
+   "options": [
+    "Evaluating agents requires no domain knowledge",
+    "Oversight needs expertise that delegating routine work can erode",
+    "Exposure estimates reliably predict adoption",
+    "Jobs are automated all at once as whole units"
+   ],
+   "answer": 1,
+   "explain": "The node describes a paradox: judging agent output needs expertise that traditionally came from the routine work now being delegated."
+  },
+  "terms": [
+   {
+    "term": "Task decomposition",
+    "def": "Analyzing a job as a bundle of separate tasks with differing potential for automation."
+   },
+   {
+    "term": "Exposure estimate",
+    "def": "An orientation-level measure of how much work could be affected by automation, not a prediction."
+   }
+  ],
+  "exercise": "List ten tasks from your role. Mark each as well-specified, digital and verifiable or not, and guess which an agent could draft while you still check."
+ },
+ "s15_1": {
+  "quiz": {
+   "q": "What strategic risk does the node attach to automating entry-level work?",
+   "options": [
+    "Junior roles contribute nothing beyond output",
+    "Savings from automation are always permanent",
+    "Demand never expands when services get cheaper",
+    "Firms may lose the apprenticeship ladder that grows future senior judgment"
+   ],
+   "answer": 3,
+   "explain": "The node warns that junior roles combined output with apprenticeship, so absorbing that work risks a later shortage of senior judgment."
+  },
+  "terms": [
+   {
+    "term": "Entry-level pipeline",
+    "def": "The sequence of junior roles through which people build the experience needed for senior positions."
+   },
+   {
+    "term": "Apprenticeship",
+    "def": "Learning a craft by doing real work alongside experienced practitioners."
+   }
+  ],
+  "exercise": "Sketch how a junior analyst would learn your team's judgment if routine tasks were automated. Propose two deliberate learning activities to replace them."
+ },
+ "s15_2": {
+  "quiz": {
+   "q": "What obligation does the node say remains even if new jobs emerge?",
+   "options": [
+    "Share the costs and gains of transition fairly",
+    "Treat displacement as a purely financial problem",
+    "Assume new jobs will match displaced workers' skills",
+    "Leave adjustment costs to the affected workers"
+   ],
+   "answer": 0,
+   "explain": "The node says the promise of new jobs does not remove the near-term obligation to distribute transition costs and gains fairly."
+  },
+  "terms": [
+   {
+    "term": "Portable benefits",
+    "def": "Benefits such as health or retirement coverage that travel with a worker between jobs and employers."
+   },
+   {
+    "term": "Wage insurance",
+    "def": "A policy that tops up pay for displaced workers who take a lower-paid new job."
+   }
+  ],
+  "exercise": "Write a five-line proposal for how a company deploying agents should support affected staff, then note one trade-off a critic would raise."
+ },
+ "s15_3": {
+  "quiz": {
+   "q": "What does the node say society ultimately decides about automated work?",
+   "options": [
+    "How many tasks agents can complete per hour",
+    "Whether craft work always remains unvalued",
+    "Whether freed capacity becomes human flourishing or just more throughput",
+    "Which model gets released first"
+   ],
+   "answer": 2,
+   "explain": "The node says technology sets what is possible but society's institutions and values decide whether freed capacity yields flourishing or more throughput."
+  },
+  "terms": [
+   {
+    "term": "Craft",
+    "def": "Skilled, human-made work valued partly because a person did it with care and mastery."
+   },
+   {
+    "term": "Human flourishing",
+    "def": "A life in which people grow, find purpose and connect, beyond merely producing output."
+   }
+  ],
+  "exercise": "Write a short paragraph describing how you would spend a freed-up day each week, and which parts of your current work you would keep doing by hand."
+ }
+}

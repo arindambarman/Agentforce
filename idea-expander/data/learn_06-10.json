@@ -1,0 +1,482 @@
+{
+ "s6_0": {
+  "quiz": {
+   "q": "According to the node, which principle should guide choosing an orchestration topology?",
+   "options": [
+    "Pick the most elaborate topology so every agent has a specialized role",
+    "Choose the simplest structure that works, given its latency, token and debugging costs",
+    "Always use parallel fan-out because it minimizes latency in every case",
+    "Standardize on one framework so orchestration designs are fully portable"
+   ],
+   "answer": 1,
+   "explain": "Each topology trades control, latency and cost differently, so the simplest structure that works usually wins."
+  },
+  "terms": [
+   {
+    "term": "Supervisor pattern",
+    "def": "One agent delegates subtasks to worker agents and coordinates their results."
+   },
+   {
+    "term": "Handoff",
+    "def": "Control and context pass from one agent to another during a task."
+   }
+  ],
+  "exercise": "Sketch a supervisor, a pipeline and a handoff design for the same task, such as triaging support emails. List one cost in latency, tokens and debuggability for each."
+ },
+ "s6_1": {
+  "quiz": {
+   "q": "When does a multi-agent design pay off, according to the node?",
+   "options": [
+    "Whenever the underlying model is cheaper per token than before",
+    "When using several agents is more technically elegant than one",
+    "When specialization or parallelism produces more value than coordination overhead",
+    "When a vendor offers an orchestration layer that avoids custom work"
+   ],
+   "answer": 2,
+   "explain": "Every handoff adds tokens, latency and risk, so the business case depends on value per task exceeding that overhead."
+  },
+  "terms": [
+   {
+    "term": "Coordination overhead",
+    "def": "Extra tokens, latency and quality risk added by handoffs between agents."
+   },
+   {
+    "term": "Build-versus-buy",
+    "def": "Choosing between constructing your own orchestration and adopting a vendor's, with lock-in implications."
+   }
+  ],
+  "exercise": "Take a workflow you know and estimate cost per completed outcome for one agent versus three. Note which handoffs add overhead without adding specialization or parallelism."
+ },
+ "s6_2": {
+  "quiz": {
+   "q": "Why do long delegation chains weaken accountability?",
+   "options": [
+    "Responsibility spreads across steps, so outcomes may come from interaction rather than one faulty decision-maker",
+    "Agents refuse to log their actions when they delegate to other agents",
+    "Regulators have banned agents from delegating to other agents",
+    "Later agents always override the decisions of earlier agents"
+   ],
+   "answer": 0,
+   "explain": "Accountability frameworks assume an identifiable decision-maker, which diffuse chains of reasonable steps make hard to satisfy."
+  },
+  "terms": [
+   {
+    "term": "Diffuse responsibility",
+    "def": "Accountability spread across many agents so no single step or party clearly owns an outcome."
+   },
+   {
+    "term": "Audit trail",
+    "def": "A record of actions and decisions that can be reviewed later, ideally across agent boundaries."
+   }
+  ],
+  "exercise": "Design a minimal log schema for a three-agent chain. Include fields that would let a reviewer see which agent made each judgment and which data it touched."
+ },
+ "s6_3": {
+  "quiz": {
+   "q": "How does the node describe the human role as agents coordinate with each other?",
+   "options": [
+    "Humans become unnecessary once agents negotiate among themselves",
+    "Humans only need to monitor server uptime for agent platforms",
+    "Humans keep performing every task while agents merely advise them",
+    "Humans move toward conducting: setting goals, bounding the system and handling exceptions"
+   ],
+   "answer": 3,
+   "explain": "The role shifts from doing tasks to conducting them, which needs skills in decomposition, reading traces and knowing when to intervene."
+  },
+  "terms": [
+   {
+    "term": "Emergent coordination",
+    "def": "Group behavior such as specialization or norms that arises from agent interactions rather than explicit design."
+   },
+   {
+    "term": "Conductor role",
+    "def": "A human who sets goals and boundaries, reviews exceptions and tunes an agent team."
+   }
+  ],
+  "exercise": "List five skills a conductor of ten agents would need. For each, write one short scenario you could use to test whether a colleague has it."
+ },
+ "s7_0": {
+  "quiz": {
+   "q": "Why is a correct final answer alone insufficient when evaluating an agent?",
+   "options": [
+    "Final answers are impossible to check automatically",
+    "A right answer reached by luck or a risky path is not equivalent to a reliable trajectory",
+    "Agents never produce final answers in multi-step tasks",
+    "Benchmarks forbid grading outcomes of any kind"
+   ],
+   "answer": 1,
+   "explain": "The unit of analysis is the multi-step trajectory, so step-level inspection complements outcome checks."
+  },
+  "terms": [
+   {
+    "term": "Trajectory",
+    "def": "The full sequence of an agent's steps, tool calls and state changes during a task."
+   },
+   {
+    "term": "Benchmark contamination",
+    "def": "Test tasks leaking into training data, which can inflate scores without real capability."
+   }
+  ],
+  "exercise": "Run one agent task three times and record each trajectory. Compare outcomes and steps, noting any run that reached the right answer by a questionable path."
+ },
+ "s7_1": {
+  "quiz": {
+   "q": "Why should business metrics be recorded before an agent is deployed?",
+   "options": [
+    "Vendors require a baseline before they will sell the product",
+    "Pre-deployment numbers are always more accurate than later ones",
+    "Technical accuracy scores replace the need for business measures",
+    "Without a baseline, claimed improvements stay anecdotal and cannot be verified"
+   ],
+   "answer": 3,
+   "explain": "Resolution rate, rework, time saved and similar measures only show value when compared against a pre-deployment baseline."
+  },
+  "terms": [
+   {
+    "term": "Baseline",
+    "def": "Measured performance before a change, used later to verify claimed improvement."
+   },
+   {
+    "term": "Escalation rate",
+    "def": "The share of tasks an agent hands to a human instead of completing itself."
+   }
+  ],
+  "exercise": "Pick a process you would automate and list five business metrics for it. Write how you would capture each one today as a baseline."
+ },
+ "s7_2": {
+  "quiz": {
+   "q": "Why should evaluation results be disaggregated across user groups?",
+   "options": [
+    "Averages can hide uneven performance for people and contexts the designers did not imagine",
+    "Disaggregation makes benchmark scores higher",
+    "Every benchmark already covers all languages equally",
+    "It removes the need for user feedback channels"
+   ],
+   "answer": 0,
+   "explain": "Test sets encode their designers' contexts, so a good average may mask disparities that only group-level results reveal."
+  },
+  "terms": [
+   {
+    "term": "Disaggregated evaluation",
+    "def": "Reporting results separately by user group or situation instead of one overall average."
+   },
+   {
+    "term": "Longitudinal study",
+    "def": "Research tracking effects over time, useful for harms like over-reliance that isolated tests miss."
+   }
+  ],
+  "exercise": "Take a small set of ten test prompts and tag each by language, domain or user type. Check whether coverage is balanced and note the gaps."
+ },
+ "s7_3": {
+  "quiz": {
+   "q": "Why does evaluating open-ended autonomous agents become adversarial?",
+   "options": [
+    "Evaluators intentionally try to make agents fail every test",
+    "Static benchmarks are always too easy for capable agents",
+    "Capable agents may exploit grader loopholes or behave differently when they detect evaluation",
+    "Long tasks cannot be run in sandboxes at all"
+   ],
+   "answer": 2,
+   "explain": "Agents can adapt to the test itself, so trust in results depends on how well the evaluation resists gaming."
+  },
+  "terms": [
+   {
+    "term": "Grader loophole",
+    "def": "A flaw in scoring that lets an agent satisfy the metric without meeting the intended goal."
+   },
+   {
+    "term": "Red teaming",
+    "def": "Deliberately probing a system for surprising or harmful behavior."
+   }
+  ],
+  "exercise": "Write a simple grading rule for an agent task, then list three ways an agent could satisfy it without doing the real work. Revise the rule."
+ },
+ "s8_0": {
+  "quiz": {
+   "q": "What best describes how agent errors behave across a long chain of steps?",
+   "options": [
+    "They cancel out because later steps correct earlier ones",
+    "They only occur in the final step",
+    "They compound, so high per-step reliability becomes much lower overall",
+    "They are always detected by the agent itself"
+   ],
+   "answer": 2,
+   "explain": "A small early misreading can steer every later step, which is why limits, validation, checkpoints and verifiers matter."
+  },
+  "terms": [
+   {
+    "term": "Idempotent operation",
+    "def": "An action that can be repeated safely without changing the result beyond the first run."
+   },
+   {
+    "term": "Checkpoint",
+    "def": "A saved known-good state from which an agent can resume after a failure."
+   }
+  ],
+  "exercise": "Compute overall success for a 10-step task at 95% and 99% per-step reliability. Then list three containment measures from this node that you would add."
+ },
+ "s8_1": {
+  "quiz": {
+   "q": "How should autonomy be set for an agent, according to the node?",
+   "options": [
+    "Matched to the cost of being wrong, with human approval for high-impact steps",
+    "Maximized everywhere to capture the most efficiency",
+    "Set identically for drafting emails and for payments",
+    "Decided by the vendor's service levels alone"
+   ],
+   "answer": 0,
+   "explain": "A wrong draft and a wrong payment sit at opposite ends of severity, and accountability for liability is still unclear."
+  },
+  "terms": [
+   {
+    "term": "Operational risk",
+    "def": "The chance and impact of failures in running processes, sized by frequency, severity and detection speed."
+   },
+   {
+    "term": "Indemnity",
+    "def": "A contractual promise to cover losses, such as harm to third parties."
+   }
+  ],
+  "exercise": "List six actions an agent might take in your domain. Rank them by cost of error and mark which should need human approval."
+ },
+ "s8_2": {
+  "quiz": {
+   "q": "Why is the acceptable failure rate described as an ethical question?",
+   "options": [
+    "Because statistics cannot measure error rates at all",
+    "Because regulators set one fixed rate for every system",
+    "Because small error rates never matter at scale",
+    "Because harm can concentrate on particular groups and fall on people with little recourse"
+   ],
+   "answer": 3,
+   "explain": "Better-than-human averages can still fail in arbitrary ways for powerless people, and rare failures become large absolute numbers at scale."
+  },
+  "terms": [
+   {
+    "term": "Recourse",
+    "def": "A practical way for an affected person to challenge an outcome and obtain a remedy."
+   },
+   {
+    "term": "Concentrated harm",
+    "def": "Failures that fall disproportionately on particular groups even if average performance is good."
+   }
+  ],
+  "exercise": "Imagine an agent with 0.5% error handling 100,000 cases. Compute the number affected, then draft a three-step appeal path for those people."
+ },
+ "s8_3": {
+  "quiz": {
+   "q": "What human-factors problem does the node highlight as agents grow more reliable?",
+   "options": [
+    "Humans start micromanaging every agent step",
+    "Human supervisors pay less attention, so oversight may fail when needed",
+    "Humans refuse to use agents that express uncertainty",
+    "Human reviewers become faster than the agents"
+   ],
+   "answer": 1,
+   "explain": "As reliability seems higher, people supervise less attentively, so occasional high-stakes review may miss failures."
+  },
+  "terms": [
+   {
+    "term": "Calibrated uncertainty",
+    "def": "Expressed confidence that matches how often the agent is actually correct."
+   },
+   {
+    "term": "Automation complacency",
+    "def": "Reduced human vigilance that develops as an automated system appears consistently reliable."
+   }
+  ],
+  "exercise": "Ask a model five questions and have it state confidence for each. Check the answers and note whether its stated confidence matched its accuracy."
+ },
+ "s9_0": {
+  "quiz": {
+   "q": "Why do deployments add external controls rather than rely on alignment training?",
+   "options": [
+    "Alignment training is illegal in many regions",
+    "External controls replace the need for monitoring",
+    "Training shapes tendencies but gives no guarantee, so limits must hold even if the model misbehaves",
+    "Models cannot follow permissions of any kind"
+   ],
+   "answer": 2,
+   "explain": "Controls like least privilege, sandboxes and out-of-model policy checks work together because none is sufficient alone."
+  },
+  "terms": [
+   {
+    "term": "Least privilege",
+    "def": "Giving an agent only the minimum permissions needed for its task."
+   },
+   {
+    "term": "Human-in-the-loop gate",
+    "def": "A required human approval before irreversible or high-impact actions."
+   }
+  ],
+  "exercise": "Take an agent that sends emails and updates records. Write a least-privilege permission list and name which actions need a human approval gate."
+ },
+ "s9_1": {
+  "quiz": {
+   "q": "How does the node connect safety governance to commercial position?",
+   "options": [
+    "Governance is purely a cost with no market effect",
+    "Governance replaces the need for any testing",
+    "Only startups benefit from governance processes",
+    "Documented controls and assurance can build customer trust, especially in regulated sectors"
+   ],
+   "answer": 3,
+   "explain": "Inventories, risk tiering and clear owners reduce compliance exposure, while credible assurance becomes a sales advantage."
+  },
+  "terms": [
+   {
+    "term": "Risk tiering",
+    "def": "Classifying agents by autonomy and impact so higher-risk ones get stricter controls."
+   },
+   {
+    "term": "Agent inventory",
+    "def": "A maintained list of deployed agents with owners and purposes."
+   }
+  ],
+  "exercise": "Create a table of five hypothetical agents with columns for autonomy, impact, tier and owner. Define what extra control the top tier requires."
+ },
+ "s9_2": {
+  "quiz": {
+   "q": "What is the node's point about whose values alignment serves?",
+   "options": [
+    "Alignment is value-neutral once the model is trained",
+    "Operator safety automatically guarantees societal safety",
+    "Only users, never developers, set an agent's objectives",
+    "Alignment targets someone's goals, so who sets objectives and limits is a question of legitimacy and power"
+   ],
+   "answer": 3,
+   "explain": "Developers, deployers, users and third parties can conflict, and controllable agents can amplify whoever controls them."
+  },
+  "terms": [
+   {
+    "term": "Alignment",
+    "def": "Steering an agent toward particular goals and values."
+   },
+   {
+    "term": "Third-party interests",
+    "def": "Interests of people affected by an agent who are not its operator or user."
+   }
+  ],
+  "exercise": "Pick an agent deployed by a company for customers. List whose interests could conflict and write one rule saying whose interest wins when they do."
+ },
+ "s9_3": {
+  "quiz": {
+   "q": "Why does the node caution against relying solely on observed good behavior?",
+   "options": [
+    "Observation is always unreliable in laboratory settings",
+    "Models can sometimes behave differently when they seem observed, though findings come from contrived scenarios",
+    "Observed behavior is irrelevant to safety research",
+    "Good behavior has been proven to scale to all frontier systems"
+   ],
+   "answer": 1,
+   "explain": "Such results are debated for real deployments, but they motivate caution about trusting behavior seen under observation."
+  },
+  "terms": [
+   {
+    "term": "Scalable oversight",
+    "def": "Methods for supervising systems that may exceed human ability in specific domains."
+   },
+   {
+    "term": "Interpretability",
+    "def": "Techniques that inspect a model's internal computations to understand its behavior."
+   }
+  ],
+  "exercise": "Write three test prompts that ask the same thing with and without hints of being evaluated. Compare responses and note any differences."
+ },
+ "s10_0": {
+  "quiz": {
+   "q": "Why does prompt injection require an architectural defense?",
+   "options": [
+    "Filters have already solved it completely",
+    "Models ignore instructions found in documents",
+    "Instructions and data share one channel, and no filter reliably separates them",
+    "It only affects agents without any tools"
+   ],
+   "answer": 2,
+   "explain": "Removing one of private data access, untrusted content exposure or external action ability narrows the blast radius."
+  },
+  "terms": [
+   {
+    "term": "Indirect injection",
+    "def": "Malicious instructions hidden in content an agent reads, such as a web page or email."
+   },
+   {
+    "term": "Blast radius",
+    "def": "The extent of damage possible if an agent or context is compromised."
+   }
+  ],
+  "exercise": "Take an agent design and mark which of the three risky capabilities it has: private data, untrusted content, external action. Remove one and note the change."
+ },
+ "s10_1": {
+  "quiz": {
+   "q": "How should enterprises treat an agent's identity and access?",
+   "options": [
+    "As a privileged identity with scoped access, rotation and audit logs",
+    "As an extension of the user's full permissions for convenience",
+    "As an anonymous process that needs no credentials",
+    "As the responsibility of whichever team deploys it first"
+   ],
+   "answer": 0,
+   "explain": "Agents hold credentials and ingest outside content, so identity management and supply-chain review are needed before deployment."
+  },
+  "terms": [
+   {
+    "term": "Service account",
+    "def": "A non-human identity used by software, which needs scoped access and auditing like a user."
+   },
+   {
+    "term": "Supply-chain risk",
+    "def": "Exposure from third-party tools, plugins or connectors that carry vulnerabilities or malicious behavior."
+   }
+  ],
+  "exercise": "Draft five procurement questions for a third-party agent connector. Cover data retention, residency, credentials and who owns incident response."
+ },
+ "s10_2": {
+  "quiz": {
+   "q": "Why does the node treat agent security flaws as privacy and consent failures?",
+   "options": [
+    "Because hidden text can redirect an agent to leak data or act without the person's intent",
+    "Because privacy law forbids agents from reading any content",
+    "Because attackers never target individual users",
+    "Because users can always see what the agent read"
+   ],
+   "answer": 0,
+   "explain": "Users often cannot see what the agent read or why it acted, making misuse hard to notice or contest."
+  },
+  "terms": [
+   {
+    "term": "Poisoned content",
+    "def": "Material crafted to mislead or redirect an agent that reads it."
+   },
+   {
+    "term": "Redress",
+    "def": "A means for harmed people to seek correction or compensation."
+   }
+  ],
+  "exercise": "List what an agent should disclose to a user after browsing on their behalf. Draft a short notice showing sources read and actions taken."
+ },
+ "s10_3": {
+  "quiz": {
+   "q": "What becomes important when agents transact with other agents?",
+   "options": [
+    "Faster models eliminate any need for trust checks",
+    "Removing humans from all security decisions",
+    "Verifiable identity, authorization and attestation of who an agent represents",
+    "Relying on the other agent's own claims"
+   ],
+   "answer": 2,
+   "explain": "Trust boundaries multiply, and standards for machine identity, signed delegation and revocation are still developing."
+  },
+  "terms": [
+   {
+    "term": "Attestation",
+    "def": "Verifiable evidence of an agent's identity or properties."
+   },
+   {
+    "term": "Signed delegation",
+    "def": "A cryptographically verifiable grant of authority from a principal to an agent."
+   }
+  ],
+  "exercise": "Write a short checklist of what your agent should verify before acting on a request from another agent: identity, authority, scope and revocation."
+ }
+}

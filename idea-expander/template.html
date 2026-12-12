@@ -10,7 +10,7 @@
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 header{padding:18px 24px 10px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
 h1{font-size:18px;margin:0;font-weight:650}h1 small{color:var(--mute);font-weight:400;margin-left:8px}
-.bar{flex:1;min-width:220px;height:8px;background:var(--panel2);border-radius:99px;overflow:hidden}
+header button{padding:5px 9px;font-size:14px}h1 small{display:none}@media(min-width:1280px){h1 small{display:inline}}.bar{flex:1;min-width:120px;height:8px;background:var(--panel2);border-radius:99px;overflow:hidden}
 .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--l0),var(--l2),var(--l1));width:0;transition:width .4s}
 .step{font-variant-numeric:tabular-nums;color:var(--mute);font-size:14px}
 button{font:inherit;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer}
@@ -41,15 +41,32 @@ ol.trail li{flex-wrap:wrap}ol.trail li>span{flex:1;min-width:0}ol.trail .tg{marg
 .jr{display:grid;gap:14px;margin-top:10px}.jr .it{border-left:4px solid var(--c);padding:6px 0 6px 14px}
 .jr h4{margin:0 0 4px;font-size:15px}.jr p{margin:2px 0;font-size:14px}.jr .q{color:var(--mute);font-style:italic}
 textarea.note{width:100%;min-height:54px;margin-top:6px;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit;font-size:14px;resize:vertical}
+.lc{margin-top:14px;padding:16px 20px}.lc h3{margin:0 0 8px}.qo{display:grid;gap:8px}
+.qb{text-align:left;padding:9px 12px;border-radius:9px;line-height:1.4}.qb.ok{border-color:#2e9e4f;background:color-mix(in srgb,#2e9e4f 22%,var(--panel))}
+.qb.bad{border-color:#d6455d;background:color-mix(in srgb,#d6455d 20%,var(--panel))}.qb:disabled{opacity:1;cursor:default}
+.fb{margin:10px 0 0}.okt b{color:#2e9e4f}.badt b{color:#d6455d}dl{margin:0}dt{font-weight:650;margin-top:6px}dd{margin:0;color:var(--mute);font-size:14px}
+#ov{position:fixed;inset:0;background:rgba(5,7,20,.62);display:flex;align-items:flex-start;justify-content:center;padding:4vh 16px;z-index:9;overflow:auto}
+#ov[hidden]{display:none}#ovc{background:var(--panel);border:1px solid var(--line);border-radius:14px;width:min(720px,100%);padding:20px 24px}
+#ovc header{padding:0 0 10px;justify-content:space-between}#ovc h2{margin:0;font-size:20px}
+input.srch{width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);font:inherit;margin-bottom:10px}
+.fc{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:26px;min-height:140px;text-align:center;font-size:18px}
+.fc small{display:block;color:var(--mute);font-size:12px;text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}
+.stat{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0 14px}.stat div{background:var(--panel2);border-radius:10px;padding:8px 14px;font-size:13px;color:var(--mute)}.stat b{display:block;font-size:22px;color:var(--ink)}
+.lb{display:flex;align-items:center;gap:8px;font-size:13px;margin:4px 0}.lb span{width:130px}.lb i{display:block;height:9px;border-radius:5px;background:var(--c)}
+.map{display:grid;grid-template-columns:24px repeat(4,1fr);gap:3px;font-size:10px;color:var(--mute);max-width:360px}
+.map div.c{height:13px;border-radius:3px;border:1px solid var(--line)}.map div.v{background:color-mix(in srgb,var(--c) 28%,transparent);border-color:var(--c)}
+.map div.p{background:var(--c);border-color:var(--c)}.map div.h{text-align:center;color:var(--ink);font-weight:600}
 .bp{margin-top:8px}.bp li{margin:4px 0}.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
 .lens{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin-top:12px}.lens i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}
 </style></head><body>
 <header><h1>Idea Expander<small>25 steps through Agentic AI</small></h1><div class="bar"><i id="bar"></i></div><span class="step" id="step"></span>
-<button id="back">← Back</button><button id="restart">Restart</button></header>
+<button id="bGl">Glossary</button><button id="bRv">Review</button><button id="bPr">Progress</button><button id="back">← Back</button><button id="restart">Restart</button></header>
 <main><section id="view"></section><aside><div class="card"><h3>Your path</h3><ol class="trail" id="trail"></ol>
 <div class="lens"><span><i style="background:var(--l0)"></i>Technical</span><span><i style="background:var(--l1)"></i>Business</span><span><i style="background:var(--l2)"></i>Society</span><span><i style="background:var(--l3)"></i>Frontier</span></div></div></aside></main>
+<div id="ov" hidden><div id="ovc"><header><h2 id="ovt"></h2><button id="ovx">Close ✕</button></header><div id="ovb"></div></div></div>
 <script>
 const DATA=/*DATA*/[];
+const LEARN=/*LEARN*/{};
 const LENS=["Technical","Business","Society & Ethics","Frontier & Human"],TOTAL=25;
 const N={};DATA.forEach(n=>N[n.id]=n);
 const idOf=(s,l)=>s===1?"s1_root":`s${s}_${l}`;
@@ -60,11 +77,29 @@ let path=["s1_root"];
 try{const p=JSON.parse(localStorage.getItem("ie_path")||"[]");if(p.length&&p.every(i=>N[i]))path=p}catch(e){}
 let notes={},open=new Set();try{notes=JSON.parse(localStorage.getItem("ie_notes")||"{}")}catch(e){}
 const saveNotes=()=>{try{localStorage.setItem("ie_notes",JSON.stringify(notes))}catch(e){}};
+let qa={},seen=new Set(),cards={};
+try{qa=JSON.parse(localStorage.getItem("ie_qa")||"{}")}catch(e){}
+try{seen=new Set(JSON.parse(localStorage.getItem("ie_seen")||"[]"))}catch(e){}
+try{cards=JSON.parse(localStorage.getItem("ie_cards")||"{}")}catch(e){}
+const persist=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const save=()=>{try{localStorage.setItem("ie_path",JSON.stringify(path))}catch(e){}};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const lensName=l=>l==="root"?"Overview":LENS[l];
-function md(){return`# My Agentic AI idea journey\n\n`+path.map((id,i)=>{const n=N[id];return`${i+1}. **${n.title}** (${lensName(n.lane)})\n   - Learning: ${n.insight}\n   - Question: ${n.ponder}${notes[id]?`\n   - My note: ${notes[id].replace(/\n/g," ")}`:""}`}).join("\n")+
+function learnHtml(n){const L=LEARN[n.id];if(!L)return"";const q=L.quiz,a=qa[n.id];
+ let h=`<div class="card lc"><h3>Knowledge check</h3><p><b>${esc(q.q)}</b></p><div class="qo">`+q.options.map((o,i)=>{const cl=a===undefined?"":i===q.answer?"ok":i===a?"bad":"";
+  return`<button class="qb ${cl}" data-q="${i}" ${a!==undefined?"disabled":""}>${"ABCD"[i]}. ${esc(o)}</button>`}).join("")+`</div>`;
+ if(a!==undefined)h+=`<p class="fb ${a===q.answer?"okt":"badt"}"><b>${a===q.answer?"Correct.":"Not quite."}</b> ${esc(q.explain)}</p>`;
+ return h+`</div><div class="card lc"><h3>Key terms</h3><dl>${L.terms.map(x=>`<dt>${esc(x.term)}</dt><dd>${esc(x.def)}</dd>`).join("")}</dl></div><div class="card lc"><h3>Try it</h3><p style="margin:0">${esc(L.exercise)}</p></div>`}
+function report(ids){let ans=0,ok=0,wrong=[],un=0;const lc=[0,0,0,0];
+ ids.forEach(id=>{const n=N[id],L=LEARN[id];if(typeof n.lane==="number")lc[n.lane]++;if(!L)return;
+  if(qa[id]===undefined)un++;else{ans++;if(qa[id]===L.quiz.answer)ok++;else wrong.push(id)}});return{ans,ok,wrong,un,lc}}
+const bars=lc=>{const m=Math.max(1,...lc);return lc.map((v,i)=>`<div class="lb"><span>${LENS[i]}</span><i style="--c:${colorOf(i)};width:${v/m*180}px"></i>${v}</div>`).join("")};
+function reportHtml(ids){const r=report(ids);const low=r.lc.indexOf(Math.min(...r.lc));
+ return`<div class="stat"><div><b>${r.ok}/${r.ans}</b>quiz correct</div><div><b>${r.un}</b>unanswered</div><div><b>${ids.length}</b>steps</div></div>${bars(r.lc)}
+ <p style="font-size:14px;color:var(--mute)">Least explored lens on this path: <b style="color:${colorOf(low)}">${LENS[low]}</b>. Restart and favour it to see the topic from a new angle.</p>`+
+ (r.wrong.length?`<h3>Worth revisiting</h3>`+r.wrong.map(id=>`<p style="font-size:14px"><b>${esc(N[id].title)}</b><br>${esc(LEARN[id].quiz.explain)}</p>`).join(""):(r.ans?`<p style="color:#2e9e4f"><b>No missed questions on this path.</b></p>`:""))}
+function md(){return`# My Agentic AI idea journey\n\n`+(()=>{const r=report(path);return`Quiz: ${r.ok}/${r.ans} correct · Lens balance: ${LENS.map((l,i)=>l+" "+r.lc[i]).join(", ")}\n\n`})()+path.map((id,i)=>{const n=N[id];return`${i+1}. **${n.title}** (${lensName(n.lane)})\n   - Learning: ${n.insight}\n   - Question: ${n.ponder}${notes[id]?`\n   - My note: ${notes[id].replace(/\n/g," ")}`:""}`}).join("\n")+
  (()=>{const b=N[path[path.length-1]].blueprint;return b?`\n\n## Final blueprint\n${b.idea}\n\n`+b.bullets.map(x=>`- ${x}`).join("\n"):""})()}
 function render(keep){
  const n=N[path[path.length-1]],c=colorOf(n.lane),opts=nextOf(n);
@@ -72,16 +107,18 @@ function render(keep){
  let h=`<div class="card" style="--accent:${c}"><span class="badge" style="color:${c}">${lensName(n.lane)}</span><span class="theme">Step ${n.stage}</span>
  <h2>${esc(n.title)}</h2>${n.discussion.map(p=>`<p>${esc(p)}</p>`).join("")}
  <div class="insight"><b>Key insight:</b> ${esc(n.insight)}</div><p class="ponder">Consider: ${esc(n.ponder)}</p>
- <div class="tags">${(n.tags||[]).map(t=>`<span>#${esc(t)}</span>`).join("")}</div></div>`;
+ <div class="tags">${(n.tags||[]).map(t=>`<span>#${esc(t)}</span>`).join("")}</div></div>`+learnHtml(n);
  if(opts.length){h+=`<h3>Where next? Choose a path (press ${opts.map((_,i)=>i+1).join(", ")})</h3><div class="opts">`+
   opts.map((o,i)=>`<button class="opt" data-id="${o.id}" style="--c:${colorOf(o.lane)}"><kbd>${i+1}</kbd><b>${esc(o.entryLabel)}</b><span>${lensName(o.lane)} · ${esc(o.teaser)}</span></button>`).join("")+`</div>`;}
  else{const b=n.blueprint;h+=`<h3>Your final blueprint</h3><div class="card" style="--accent:${c}"><p><b>${esc(b.idea)}</b></p><ul class="bp">${b.bullets.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>
- <h3>Your learning journey</h3><div class="card"><div class="jr">${path.map((id,i)=>{const m=N[id];return`<div class="it" style="--c:${colorOf(m.lane)}"><h4>${i+1}. ${esc(m.title)} <span class="badge" style="color:${colorOf(m.lane)};font-size:10px">${lensName(m.lane)}</span></h4><p>${esc(m.discussion[0])}</p><p><b>Learning:</b> ${esc(m.insight)}</p><p class="q">${esc(m.ponder)}</p><textarea class="note" data-id="${id}" placeholder="My takeaway for this step…">${esc(notes[id]||"")}</textarea></div>`}).join("")}</div></div>
+ <h3>Mastery report</h3><div class="card">${reportHtml(path)}</div><h3>Your learning journey</h3><div class="card"><div class="jr">${path.map((id,i)=>{const m=N[id];return`<div class="it" style="--c:${colorOf(m.lane)}"><h4>${i+1}. ${esc(m.title)} <span class="badge" style="color:${colorOf(m.lane)};font-size:10px">${lensName(m.lane)}</span></h4><p>${esc(m.discussion[0])}</p><p><b>Learning:</b> ${esc(m.insight)}</p><p class="q">${esc(m.ponder)}</p><textarea class="note" data-id="${id}" placeholder="My takeaway for this step…">${esc(notes[id]||"")}</textarea></div>`}).join("")}</div></div>
  <div class="row"><button id="copy">Copy journey as Markdown</button><button id="again">Start a new journey</button></div>`;}
  $("view").innerHTML=h;
  $("trail").innerHTML=path.map((id,i)=>{const m=N[id];const o=open.has(id);return`<li data-i="${i}" class="${i===path.length-1?"cur":""}" style="--c:${colorOf(m.lane)}"><em>${i+1}</em><span>${esc(m.title)}</span><button class="tg" data-t="${id}" title="Show learning">${o?"▾":"▸"}</button>${o?`<div class="det"><b>${lensName(m.lane)}.</b> ${esc(m.teaser)}<br><b>Learning:</b> ${esc(m.insight)}<br><i>${esc(m.ponder)}</i></div>`:""}</li>`}).join("");
  if(!keep)$("trail").lastElementChild.scrollIntoView({block:"nearest"});
  document.querySelectorAll("textarea.note").forEach(a=>a.oninput=()=>{notes[a.dataset.id]=a.value;saveNotes()});
+seen.add(n.id);persist("ie_seen",[...seen]);
+ document.querySelectorAll(".qb").forEach(b=>b.onclick=()=>{qa[n.id]=+b.dataset.q;persist("ie_qa",qa);render(true)});
  document.querySelectorAll(".opt").forEach(b=>b.onclick=()=>go(b.dataset.id));
  const cp=$("copy");if(cp){cp.onclick=()=>{navigator.clipboard.writeText(md()).then(()=>cp.textContent="Copied ✓",()=>cp.textContent="Copy blocked: select the path list instead")};
 $("again").onclick=reset}
@@ -91,5 +128,30 @@ function reset(){path=["s1_root"];render()}
 $("back").onclick=()=>{if(path.length>1){path.pop();render()}};$("restart").onclick=reset;
 $("trail").onclick=e=>{const tg=e.target.closest(".tg");if(tg){const k=tg.dataset.t;open.has(k)?open.delete(k):open.add(k);const y=$("trail").scrollTop;render(true);$("trail").scrollTop=y;return}if(e.target.closest(".det"))return;const li=e.target.closest("li");if(li){path=path.slice(0,+li.dataset.i+1);render()}};
 addEventListener("keydown",e=>{const k=+e.key;if(k>=1&&k<=4){const b=document.querySelectorAll(".opt")[k-1];if(b)b.click()}else if(e.key==="Backspace"&&path.length>1){path.pop();render()}});
+const ov=$("ov");const closeOv=()=>{ov.hidden=true};$("ovx").onclick=closeOv;ov.onclick=e=>{if(e.target===ov)closeOv()};
+addEventListener("keydown",e=>{if(e.key==="Escape")closeOv()});
+const openOv=(t,h)=>{$("ovt").textContent=t;$("ovb").innerHTML=h;ov.hidden=false;ov.scrollTop=0};
+$("bGl").onclick=()=>{const m=new Map();[...seen].forEach(id=>{const L=LEARN[id];if(L)L.terms.forEach(x=>{const k=x.term.toLowerCase();if(!m.has(k))m.set(k,{...x,step:N[id].title})})});
+ const items=[...m.values()].sort((a,b)=>a.term.localeCompare(b.term));
+ openOv(`Glossary (${items.length} terms)`,`<input class="srch" placeholder="Search terms…" id="gs"><div id="gl"></div>`);
+ const draw=q=>{$("gl").innerHTML=items.filter(x=>(x.term+x.def).toLowerCase().includes(q)).map(x=>`<dl><dt>${esc(x.term)}</dt><dd>${esc(x.def)} <i>· from “${esc(x.step)}”</i></dd></dl>`).join("")||"<p>No terms yet. Visit steps to collect them.</p>"};
+ draw("");$("gs").oninput=e=>draw(e.target.value.toLowerCase())};
+const INT=[0,1,3,7,14].map(d=>d*864e5);
+function deck(){const out=[];[...seen].forEach(id=>{const L=LEARN[id],n=N[id];if(!L)return;
+ out.push({k:"k:"+id,f:`Key learning of “${n.title}”?`,b:n.insight});L.terms.forEach((x,i)=>out.push({k:`t:${id}:${i}`,f:`Define: ${x.term}`,b:x.def}))});return out}
+$("bRv").onclick=()=>{const all=deck(),now=Date.now();let q=all.filter(c=>!cards[c.k]||cards[c.k].due<=now).sort(()=>Math.random()-.5).slice(0,12);
+ const mastered=()=>all.filter(c=>cards[c.k]&&cards[c.k].box>=3).length;
+ const show=()=>{if(!q.length){openOv("Review",`<p><b>${all.length?"You're all caught up.":"No cards yet."}</b> ${all.length?"Cards return as their review dates arrive.":"Visit a few steps first: each adds flashcards."}</p><div class="stat"><div><b>${all.length}</b>cards</div><div><b>${mastered()}</b>mastered</div></div>`);return}
+  const c=q[0];openOv(`Review · ${q.length} left`,`<div class="fc"><small>Front</small>${esc(c.f)}<div id="bk" hidden style="margin-top:16px;color:var(--mute);font-size:16px"><small>Answer</small>${esc(c.b)}</div></div>
+  <div class="row"><button id="rv">Reveal</button><span id="rt" hidden><button id="ag">Again</button> <button id="gt">Got it</button></span></div>`);
+  $("rv").onclick=()=>{$("bk").hidden=false;$("rt").hidden=false;$("rv").hidden=true};
+  const rate=ok=>{const s=cards[c.k]||{box:0};s.box=ok?Math.min(4,s.box+1):0;s.due=Date.now()+(ok?INT[s.box]:0);cards[c.k]=s;persist("ie_cards",cards);q.shift();if(!ok)q.push(c);show()};
+  $("ag").onclick=()=>rate(false);$("gt").onclick=()=>rate(true)};show()};
+$("bPr").onclick=()=>{const cur=new Set(path);let g='<div class="map"><div></div>'+LENS.map((l,i)=>`<div class="h" title="${l}" style="color:${colorOf(i)}">${l[0]}</div>`).join("");
+ for(let s=2;s<=25;s++){g+=`<div>${s}</div>`;for(let l=0;l<4;l++){const id=idOf(s,l),cl=cur.has(id)?"p":seen.has(id)?"v":"";g+=`<div class="c ${cl}" style="--c:${colorOf(l)}" title="${esc(N[id].title)}"></div>`}}
+ const all=[...seen],r=report(all);
+ openOv("Your progress",`<div class="stat"><div><b>${seen.size}/${DATA.length}</b>topics explored</div><div><b>${r.ok}/${r.ans}</b>quiz correct (all time)</div><div><b>${all.filter(id=>cards[ "k:"+id]&&cards["k:"+id].box>=3).length}</b>insights mastered</div></div>
+ <h3>Lens coverage (all journeys)</h3>${bars(r.lc)}<h3>Journey map</h3><p style="font-size:13px;color:var(--mute)">Filled = this path · tinted = visited before · rows are steps 2–25</p>${g}</div>
+ <h3>This path</h3>${reportHtml(path)}`)};
 render();
 </script></body></html>

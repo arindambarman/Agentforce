@@ -1,0 +1,482 @@
+{
+ "s21_0": {
+  "quiz": {
+   "q": "What most determines how well an autonomous discovery agent works?",
+   "options": [
+    "The size of the language model that proposes hypotheses",
+    "How cheap and trustworthy its verifier is",
+    "The number of papers it retrieves per day",
+    "How fluent its written explanations are"
+   ],
+   "answer": 1,
+   "explain": "Models cheaply propose plausible but wrong ideas, so value depends on fast, reliable evaluators such as simulations or tests. Without them the agent is mostly a suggestion engine."
+  },
+  "terms": [
+   {
+    "term": "Verifier",
+    "def": "A fast, trustworthy check, such as a test, simulation or assay, that tells whether a proposed idea actually works."
+   },
+   {
+    "term": "Search-and-refine loop",
+    "def": "A cycle where a model proposes candidates, a scorer evaluates them, and results guide the next proposals."
+   }
+  ],
+  "exercise": "Pick a task you do weekly and list three ways to check an AI-generated answer automatically. Rank them by speed and trustworthiness, then note which you would trust to run unattended."
+ },
+ "s21_1": {
+  "quiz": {
+   "q": "According to the node, where is the likely moat in automated research?",
+   "options": [
+    "The base model, because capabilities keep diverging",
+    "Replacing scientists with cheaper agents",
+    "Proprietary data and physical experiment capacity",
+    "Publishing more papers than competitors"
+   ],
+   "answer": 2,
+   "explain": "Models converge in capability, while proprietary experimental data and lab capacity are harder to copy. The business case is more candidates tested per dollar."
+  },
+  "terms": [
+   {
+    "term": "Value capture",
+    "def": "Which party in a value chain, such as model vendors or data owners, ends up earning the profits."
+   },
+   {
+    "term": "Candidates tested per dollar",
+    "def": "The business metric for research agents: how many promising options get experimentally tested for each unit of spend."
+   }
+  ],
+  "exercise": "Choose an R&D-heavy industry and sketch a table of four players (model provider, lab vendor, data owner, incumbent). For each, write one sentence on what makes them hard to replace."
+ },
+ "s21_2": {
+  "quiz": {
+   "q": "When do agents make science more auditable rather than noisier?",
+   "options": [
+    "When they generate as many papers as possible",
+    "When journals ban agent contributions",
+    "When reviewers read every output manually",
+    "When institutions demand complete provenance and independent replication"
+   ],
+   "answer": 3,
+   "explain": "Agent trajectories can be logged more completely than lab notebooks, but only if institutions require those logs and replication instead of rewarding speed and volume."
+  },
+  "terms": [
+   {
+    "term": "Provenance",
+    "def": "A complete record of where a result came from, including code, prompts, tool calls and failed attempts."
+   },
+   {
+    "term": "Trajectory",
+    "def": "The full sequence of steps an agent took, such as reasoning, tool calls and outputs, while completing a task."
+   }
+  ],
+  "exercise": "Run any agent or chatbot task and save everything: prompts, outputs, retries. Then ask a colleague whether they could reproduce your result from the log alone. Note what was missing."
+ },
+ "s21_3": {
+  "quiz": {
+   "q": "What division of labor does the node describe as plausible?",
+   "options": [
+    "Agents choose which questions matter; humans iterate",
+    "Humans set taste and direction; agents widen search and handle tedious iteration",
+    "Agents and humans both avoid ambiguous problems",
+    "Humans verify; agents handle all interpretation"
+   ],
+   "answer": 1,
+   "explain": "Agents explore defined spaces quickly, while deciding which questions deserve answering stays a human act of taste. The risk is atrophy of human intuition."
+  },
+  "terms": [
+   {
+    "term": "Atrophy",
+    "def": "Loss of skill or intuition through disuse, here when people let machines always supply the next step."
+   },
+   {
+    "term": "Taste",
+    "def": "The sense of which questions are worth pursuing, which the node treats as a human judgment."
+   }
+  ],
+  "exercise": "Ask an AI assistant for ten research questions in your field. Rank them by importance before reading its reasoning, then write two sentences on why your top pick matters."
+ },
+ "s22_0": {
+  "quiz": {
+   "q": "What does the node say most constrains physical agents?",
+   "options": [
+    "Data scarcity and reliability, not just high-level reasoning",
+    "A lack of language understanding",
+    "Excess data from teleoperation",
+    "The absence of any classical control"
+   ],
+   "answer": 0,
+   "explain": "Physical actions are slow, noisy and irreversible, and data is scarce versus text. Small changes in friction or lighting can break a policy, so safety layers remain."
+  },
+  "terms": [
+   {
+    "term": "Sim-to-real gap",
+    "def": "The performance drop when a behavior learned in simulation is transferred to real hardware."
+   },
+   {
+    "term": "Teleoperation data",
+    "def": "Recordings of humans remotely controlling robots, used to train learned policies."
+   }
+  ],
+  "exercise": "List five ways a robot's environment might differ from its training conditions, such as lighting or object shape. For each, write one cheap test that would reveal whether a policy breaks."
+ },
+ "s22_1": {
+  "quiz": {
+   "q": "What should buyers of robots ask about, according to the node?",
+   "options": [
+    "Demo polish and humanoid appearance",
+    "Mean time between interventions and remaining human labor",
+    "The model's parameter count",
+    "How many languages the robot speaks"
+   ],
+   "answer": 1,
+   "explain": "Demos hide reliability. Measuring interventions and residual human work reveals real cost, and constrained, repetitive settings like logistics are where robots pay off first."
+  },
+  "terms": [
+   {
+    "term": "Robots-as-a-service",
+    "def": "A model where vendors keep the robots and charge for use, shifting capital risk away from customers."
+   },
+   {
+    "term": "Mean time between interventions",
+    "def": "Average run time before a human must step in to fix or help the robot."
+   }
+  ],
+  "exercise": "Draft five questions a warehouse manager should ask a robot vendor beyond the demo. Make each question answerable with a number, such as hours or percent."
+ },
+ "s22_2": {
+  "quiz": {
+   "q": "Why does embodiment raise the bar for assurance and accountability?",
+   "options": [
+    "Robots use more electricity than software",
+    "Software mistakes are never reversible",
+    "Failures can injure people or damage property, and liability is spread across parties",
+    "Existing standards already cover adaptive behavior fully"
+   ],
+   "answer": 2,
+   "explain": "A robot's error is physical and hard to undo, and manufacturer, integrator, operator and model provider may share responsibility. Machinery standards predate learned behavior."
+  },
+  "terms": [
+   {
+    "term": "Human override",
+    "def": "A mechanism letting a person interrupt or take control of an automated system."
+   },
+   {
+    "term": "Liability",
+    "def": "Legal responsibility for harm, which for robots may be shared among several parties."
+   }
+  ],
+  "exercise": "Pick a robot, such as a delivery or care robot. Write a table naming four parties who might be responsible for a failure, and one question each should answer after an incident."
+ },
+ "s22_3": {
+  "quiz": {
+   "q": "Why might giving agents bodies change how people respond to them?",
+   "options": [
+    "People attribute minds and feelings to humanoid machines readily",
+    "Bodies make agents less accurate",
+    "Humans ignore physical machines",
+    "Bodies guarantee agents understand causality"
+   ],
+   "answer": 0,
+   "explain": "The node notes humanoid forms invite attachment or manipulation, so designers choose, deliberately or not, whether machines present as tools, colleagues or near-persons."
+  },
+  "terms": [
+   {
+    "term": "Embodied data",
+    "def": "Learning data from sensors and actions in the physical world, offering signals about causality and consequence."
+   },
+   {
+    "term": "Grounding",
+    "def": "Connecting a system's knowledge to real-world experience rather than text alone."
+   }
+  ],
+  "exercise": "Describe the same helper robot in three framings: tool, colleague, companion. For each, write one design choice (name, voice, face) and one risk of over-reliance."
+ },
+ "s23_0": {
+  "quiz": {
+   "q": "What is the working principle for resilience against long-horizon failure?",
+   "options": [
+    "Trust one excellent safeguard",
+    "Defense in depth with reversibility",
+    "Maximum autonomy from the start",
+    "Rely on a single vendor for consistency"
+   ],
+   "answer": 1,
+   "explain": "No single technique is sufficient. Layered defenses, human interruption and rollback, audit logs and model diversity avoid single points of failure."
+  },
+  "terms": [
+   {
+    "term": "Defense in depth",
+    "def": "Layering several independent safeguards so that failure of one does not cause overall failure."
+   },
+   {
+    "term": "Graduated autonomy",
+    "def": "Granting agents more independence only as they demonstrate reliability."
+   }
+  ],
+  "exercise": "Take an agent workflow you know and list four defenses: one preventive, one detecting, one for rollback, one for audit. Mark which single failure would still hurt most."
+ },
+ "s23_1": {
+  "quiz": {
+   "q": "Why is dependence on a few model providers a board-level issue?",
+   "options": [
+    "Providers charge identical prices",
+    "Concentration means one failure or policy change can propagate across sectors",
+    "Insurers refuse all AI coverage",
+    "Traditional actuarial history is abundant"
+   ],
+   "answer": 1,
+   "explain": "Correlated outages and shared systematic errors are hard to price because history doesn't exist yet. Firms with fallbacks and vendor diversity survive shocks others cannot."
+  },
+  "terms": [
+   {
+    "term": "Concentration risk",
+    "def": "Danger that arises when many organizations depend on the same few suppliers, so one failure spreads widely."
+   },
+   {
+    "term": "Correlated outage",
+    "def": "A failure hitting many users at once because they share the same underlying provider."
+   }
+  ],
+  "exercise": "List your team's AI dependencies. Write what would happen if the main model provider were unavailable for two days, and draft a one-paragraph fallback process."
+ },
+ "s23_2": {
+  "quiz": {
+   "q": "What does the node say societal resilience depends on?",
+   "options": [
+    "Safer models alone",
+    "Replacing human skills with automation",
+    "Faster adoption of agents",
+    "Preserved institutions, skills and redundancy"
+   ],
+   "answer": 3,
+   "explain": "Gradual risks like eroded trust and deskilling are hard to attribute. Independent audit, competition policy and the ability to operate without the technology build resilience."
+  },
+  "terms": [
+   {
+    "term": "Deskilling",
+    "def": "The gradual loss of professional skills when people delegate tasks to machines."
+   },
+   {
+    "term": "Redundancy",
+    "def": "Backup capacity or alternative ways of doing a critical function if the main system fails."
+   }
+  ],
+  "exercise": "Choose one critical function in your organization. Write how it would run for a day with no AI tools, and name one skill you would need to keep practiced."
+ },
+ "s23_3": {
+  "quiz": {
+   "q": "What stance does the node recommend toward long-horizon AI risk?",
+   "options": [
+    "Dismiss it as speculation",
+    "Treat catastrophe as certain",
+    "Calibrated humility with sustained practical attention",
+    "Wait until timelines are known"
+   ],
+   "answer": 2,
+   "explain": "Both dismissal and alarm can reflect temperament more than evidence. Near-term and long-term risks are connected, and fear paralyzes while complacency blinds."
+  },
+  "terms": [
+   {
+    "term": "Calibrated humility",
+    "def": "Holding uncertainty honestly, neither overconfident nor dismissive, and updating as evidence arrives."
+   },
+   {
+    "term": "Existential alarm",
+    "def": "Strong concern that AI could cause catastrophic or species-level harm, one end of the debate."
+   }
+  ],
+  "exercise": "Write down three AI-risk claims you hold, each with a confidence percentage. Add one piece of evidence that would change each number, and revisit in a month."
+ },
+ "s24_0": {
+  "quiz": {
+   "q": "Which technical bets does the node favor?",
+   "options": [
+    "Prompt scaffolding that patches current model weaknesses",
+    "Infrastructure for measurement, control and trust",
+    "Building a bigger proprietary base model",
+    "Single-provider integrations"
+   ],
+   "answer": 1,
+   "explain": "Capability commoditizes, while evaluation harnesses, observability, permissions and orchestration gain value as models improve. Keep models swappable."
+  },
+  "terms": [
+   {
+    "term": "Evaluation harness",
+    "def": "A test setup that scores agent performance on realistic tasks, repeatably."
+   },
+   {
+    "term": "Observability",
+    "def": "Tracing and logging that make an agent system's behavior visible and debuggable."
+   }
+  ],
+  "exercise": "Write five real tasks with expected good outputs as a mini evaluation set. Run two different AI models on them and note which scores differ."
+ },
+ "s24_1": {
+  "quiz": {
+   "q": "What gives a business durable positioning according to the node?",
+   "options": [
+    "Building a generic horizontal agent layer",
+    "Depending on one provider's roadmap",
+    "Owning a specific workflow and its outcomes",
+    "Competing on demos"
+   ],
+   "answer": 2,
+   "explain": "Vertical agents with deep integration, trusted data and accountability for measured results are stickier and harder for platforms and incumbents to displace."
+  },
+  "terms": [
+   {
+    "term": "Vertical agent",
+    "def": "An agent built for one domain's workflow, with deep integration and domain-specific accountability."
+   },
+   {
+    "term": "Outcome pricing",
+    "def": "Charging based on measured results, such as resolved cases, instead of usage or seats."
+   }
+  ],
+  "exercise": "Choose a workflow, such as invoice disputes. Define one measurable outcome, a price per outcome, and the biggest adoption obstacle in change management."
+ },
+ "s24_2": {
+  "quiz": {
+   "q": "Why do analysts have leverage in AI governance?",
+   "options": [
+    "Governance needs people who understand both the technology and deployment realities",
+    "Philosophy alone determines policy",
+    "Technical details never matter",
+    "Regulators prefer non-technical advice"
+   ],
+   "answer": 0,
+   "explain": "The node says ethical positions ignoring how systems are really built tend to be ignored. Documenting incidents and proposing measurable standards makes governance practical."
+  },
+  "terms": [
+   {
+    "term": "Accountability chain",
+    "def": "The assignment of responsibility across the agents and humans involved in a decision or action."
+   },
+   {
+    "term": "Measurable standard",
+    "def": "A governance requirement framed so compliance can be tested, rather than a vague principle."
+   }
+  ],
+  "exercise": "Take one governance principle, such as transparency. Rewrite it as a standard with a specific measurable test, then note one operational constraint that might make it hard."
+ },
+ "s24_3": {
+  "quiz": {
+   "q": "What becomes more valuable as agents commoditize routine execution?",
+   "options": [
+    "Raw speed at routine analysis",
+    "Memorizing tool interfaces",
+    "Avoiding adjacent fields",
+    "Judgment, taste and cross-disciplinary fluency"
+   ],
+   "answer": 3,
+   "explain": "The goal is to direct machines wisely, not outpace them. Framing problems, judging quality and spanning fields compound when production is cheap."
+  },
+  "terms": [
+   {
+    "term": "Cross-disciplinary fluency",
+    "def": "Working knowledge of adjacent fields so you can communicate across them and spot boundary problems."
+   },
+   {
+    "term": "Learning practice",
+    "def": "A routine of small experiments, written reflections and peer challenge that builds skill over time."
+   }
+  ],
+  "exercise": "Run a small experiment: have an agent do a task, then write three sentences on where its output was subtly wrong. Keep it as the first entry in a learning log."
+ },
+ "s25_0": {
+  "quiz": {
+   "q": "What does the verifiable agent runtime provide?",
+   "options": [
+    "A new frontier base model",
+    "Scoped permissions, full trajectory logs, evaluators, rollback and human escalation",
+    "Marketing for model vendors",
+    "Only a user interface for chat"
+   ],
+   "answer": 1,
+   "explain": "It sits between any model and its tools and provides verification and reversibility by default. Starting narrow with a measurable verifier avoids scaffolding the next model absorbs."
+  },
+  "terms": [
+   {
+    "term": "Checkpoint and rollback",
+    "def": "Saving system state at points so actions can be undone if something goes wrong."
+   },
+   {
+    "term": "Risk-tier escalation",
+    "def": "Routing agent actions to human review based on how risky they are."
+   }
+  ],
+  "exercise": "Sketch a one-page runtime diagram for an agent that edits files: list its permissions, what it logs, one evaluator, and which action would need human approval."
+ },
+ "s25_1": {
+  "quiz": {
+   "q": "Why can an outcome-priced vertical agent firm be defensible?",
+   "options": [
+    "It uses one model provider exclusively",
+    "It sells generic tools to every industry",
+    "It avoids guarantees to limit risk",
+    "It owns a workflow end to end, guarantees results and stays multi-model"
+   ],
+   "answer": 3,
+   "explain": "Buyers distrust demos and value measured outcomes. Vertical depth, proprietary data and multi-model design resist generic platforms and provider hostage-taking."
+  },
+  "terms": [
+   {
+    "term": "Multi-model architecture",
+    "def": "A design that can run on several model providers, so none can hold the business hostage."
+   },
+   {
+    "term": "Verified outcome",
+    "def": "A result that has been confirmed against agreed criteria, used as the unit of pricing."
+   }
+  ],
+  "exercise": "Pick claims processing, lab operations or compliance review. Write a one-paragraph offer: the guaranteed outcome, the price per verified outcome, and your fallback if a model fails."
+ },
+ "s25_2": {
+  "quiz": {
+   "q": "What does credibility of an independent agent audit practice depend on?",
+   "options": [
+    "Fee income from audited vendors",
+    "Independence, transparent methods and technical competence",
+    "Secrecy about test protocols",
+    "Avoiding incident analysis"
+   ],
+   "answer": 1,
+   "explain": "The node warns funding must avoid capture by those being audited, using models like consortia or fees with firewalls, while reviewing trajectories and publishing anonymized incidents."
+  },
+  "terms": [
+   {
+    "term": "Regulatory capture",
+    "def": "When an overseer comes to serve the interests of those it is meant to oversee, often through funding."
+   },
+   {
+    "term": "Incident learning",
+    "def": "Systematically analyzing failures, often anonymized and published, so others avoid repeating them."
+   }
+  ],
+  "exercise": "Draft a five-item audit checklist for an AI agent, such as logs, permissions and tests. Add one rule that protects the auditor's independence."
+ },
+ "s25_3": {
+  "quiz": {
+   "q": "How does the node say judgment improves?",
+   "options": [
+    "Watching vendor demos",
+    "Delegating decisions to agents",
+    "Recorded predictions, small experiments and challenging peers",
+    "Avoiding adjacent fields"
+   ],
+   "answer": 2,
+   "explain": "Judgment is built through deliberate practice: record predictions before results, review calibration over time and share findings with peers who challenge conclusions."
+  },
+  "terms": [
+   {
+    "term": "Calibration",
+    "def": "How closely your stated confidence matches how often you are actually right."
+   },
+   {
+    "term": "Prediction log",
+    "def": "A written record of forecasts made before seeing results, reviewed later to improve judgment."
+   }
+  ],
+  "exercise": "Before running an AI task, write your prediction of its result and confidence. Compare afterward, and record the gap in a simple log for later calibration review."
+ }
+}
