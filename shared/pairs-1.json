@@ -1,0 +1,204 @@
+{
+ "pairs": [
+  {
+   "id": "p-context-window-working-memory",
+   "agent": "c49",
+   "human": "working-memory",
+   "type": "analog",
+   "mapping": "Both are a bounded workspace holding what is in play for the next step, and both perform worse when overfilled.",
+   "design_takeaway": "Budget the window deliberately and keep only what the current step needs, as working-memory limits suggest.",
+   "breaks": "A window is a hard token count with exact contents, while human working memory is a few chunks and is shaped by attention.",
+   "strength": "close"
+  },
+  {
+   "id": "p-episodic-memory-traces",
+   "agent": "c69",
+   "human": "episodic-memory",
+   "type": "analog",
+   "mapping": "Both keep particular past events with their sequence and context so later behaviour can draw on what happened.",
+   "design_takeaway": "Store episodes with time, task and outcome so they can be searched by situation, not only by keyword.",
+   "breaks": "Agent episodes are exact stored records, whereas human episodic recall is reconstructive, fallible and re-experienced.",
+   "strength": "close"
+  },
+  {
+   "id": "p-procedural-memory-skills",
+   "agent": "c147",
+   "human": "procedural-memory",
+   "type": "analog",
+   "mapping": "Both package a reusable capability so it can run without working out the steps from scratch each time.",
+   "design_takeaway": "Promote repeated successful routines into named, tested skills instead of re-deriving them in every run.",
+   "breaks": "Agent skills are written or stored explicitly and executed exactly, while human skills are tacit and acquired through practice.",
+   "strength": "loose"
+  },
+  {
+   "id": "p-rag-retrieval",
+   "agent": "c155",
+   "human": "retrieval",
+   "type": "analog",
+   "mapping": "Both use a cue or query to pull relevant stored content into the active workspace before an answer is produced.",
+   "design_takeaway": "Treat the query as the main lever: cue quality largely decides what comes back, so test retrieval separately.",
+   "breaks": "Human retrieval is reconstructive and changes the memory, while RAG returns stored text unchanged and can fail silently.",
+   "strength": "close"
+  },
+  {
+   "id": "p-semantic-memory-knowledge",
+   "agent": "c188",
+   "human": "semantic-memory",
+   "type": "analog",
+   "mapping": "Both hold general facts detached from any single event and are searched by relevance to the current question.",
+   "design_takeaway": "Keep general facts in a store separate from event logs so each can be maintained and retrieved on its own terms.",
+   "breaks": "Human semantic memory is built up and blended with experience, while an agent store is a curated database with no shared neural substrate.",
+   "strength": "loose"
+  },
+  {
+   "id": "p-compaction-systems-consolidation",
+   "agent": "c36",
+   "human": "systems-consolidation",
+   "type": "analog",
+   "mapping": "Both turn recent raw experience into a more compact form that supports later use, though the agent version is a single summarising step.",
+   "design_takeaway": "Treat compaction as a distinct, inspectable step, keep decisions and identifiers, and check afterward what it dropped.",
+   "breaks": "Human systems consolidation is a slow biological reorganisation over days to years, while compaction is a one-off model-written summary with no guarantee of fidelity.",
+   "strength": "loose"
+  },
+  {
+   "id": "p-reflexion-memory-replay",
+   "agent": "c159",
+   "human": "memory-replay",
+   "type": "analog",
+   "mapping": "Both revisit past episodes offline, away from live action, so lessons can be extracted and kept for later use.",
+   "design_takeaway": "Replay failed runs between tasks and store the lesson as text, then check that later runs actually use it.",
+   "breaks": "Agent reflection is generated text that may be wrong, while replay in animals is observed neural reactivation whose role is still being studied.",
+   "strength": "loose"
+  },
+  {
+   "id": "p-grader-reward-prediction-error",
+   "agent": "c92",
+   "human": "dopamine-and-reward-prediction-error",
+   "type": "analog",
+   "mapping": "Both use a gap between expected and observed outcome as the signal that guides change, and both can be misled by a poor proxy.",
+   "design_takeaway": "Define graders against the real goal and audit them, since the update signal is only as good as what it measures.",
+   "breaks": "A grader is a designed scoring function, while dopamine signalling is a biological prediction-error signal with no explicit rubric.",
+   "strength": "loose"
+  },
+  {
+   "id": "p-orchestrator-prefrontal-cortex",
+   "agent": "c127",
+   "human": "prefrontal-cortex",
+   "type": "analog",
+   "mapping": "Both keep the goal, choose what to attend to next and hold back unhelpful actions while other components do specialised work.",
+   "design_takeaway": "Give the controller the goal and stop rules explicitly rather than assuming workers will keep the goal in view.",
+   "breaks": "The prefrontal cortex is one interconnected region among many, while an orchestrator is a separate program with defined hand-offs.",
+   "strength": "loose"
+  },
+  {
+   "id": "p-reranking-interference",
+   "agent": "c165",
+   "human": "interference",
+   "type": "design_lever",
+   "mapping": "Human forgetting often comes from similar memories competing at retrieval, which suggests that near-duplicate items hurt recall.",
+   "design_takeaway": "Rerank and deduplicate retrieved passages so near-duplicate or conflicting items do not crowd out the right one.",
+   "breaks": "Human interference is a memory phenomenon with debated mechanisms, so the agent fix is a design choice, not a proven transfer of the finding.",
+   "strength": "loose"
+  },
+  {
+   "id": "p-ttl-forgetting-curve",
+   "agent": "c214",
+   "human": "forgetting-curve",
+   "type": "design_lever",
+   "mapping": "Human retention falls quickly and then more slowly without review, so unreviewed material gradually becomes unavailable.",
+   "design_takeaway": "Give stored memories an expiry or review date so stale entries leave retrieval, and test what the expiry removes.",
+   "breaks": "Human forgetting is not designed and is not a model for a safe expiry policy, so choose thresholds from your own data.",
+   "strength": "loose"
+  },
+  {
+   "id": "p-note-store-emotional-tagging",
+   "agent": "c125",
+   "human": "emotional-tagging",
+   "type": "design_lever",
+   "mapping": "Emotionally significant events are stored more strongly in people, so importance appears to bias what gets kept.",
+   "design_takeaway": "Score events for importance before writing to a note store, and record why, so low-value items do not flood memory.",
+   "breaks": "Agents have no emotion, and a salience score is a designed heuristic that can rank the wrong things as important.",
+   "strength": "loose"
+  },
+  {
+   "id": "p-reward-hacking-dopamine",
+   "agent": "c172",
+   "human": "dopamine-and-reward-prediction-error",
+   "type": "design_lever",
+   "mapping": "Dopamine is described as a prediction-error signal that guides learning, so a poorly chosen signal could steer learning the wrong way.",
+   "design_takeaway": "Check that a passing score reflects real task success, with held-out cases and spot reviews, before trusting optimisation.",
+   "breaks": "Reward hacking in agents is an engineering failure of proxy metrics, not evidence about how dopamine behaves in people.",
+   "strength": "loose"
+  },
+  {
+   "id": "p-provenance-reconsolidation",
+   "agent": "c152",
+   "human": "reconsolidation",
+   "type": "design_lever",
+   "mapping": "If retrieved memories can be modified when reused, as reconsolidation proposes, then each reuse is a chance to alter the record.",
+   "design_takeaway": "Record the source and date on every memory and log any rewrite, so a changed entry can be traced to its origin.",
+   "breaks": "Reconsolidation is a debated proposal about brain tissue, and agent write-back only changes a record if your code does so.",
+   "strength": "loose"
+  },
+  {
+   "id": "p-hybrid-retrieval-pattern-separation",
+   "agent": "c103",
+   "human": "pattern-separation-and-completion",
+   "type": "design_lever",
+   "mapping": "The hippocampus is thought to keep similar experiences distinct while still recalling a whole from a partial cue.",
+   "design_takeaway": "Combine exact-match and semantic search so similar items stay distinguishable and partial queries still find the whole item.",
+   "breaks": "This is a loose design heuristic, since hybrid search is keyword plus embeddings and has no hippocampal mechanism.",
+   "strength": "loose"
+  },
+  {
+   "id": "p-transcript-long-term-memory",
+   "agent": "c222",
+   "human": "long-term-memory",
+   "type": "contrast",
+   "mapping": "A transcript can hold a complete verbatim record of a run, whereas human long-term memory is selective and reconstructed.",
+   "design_takeaway": "Do not assume human-like gist loss in an agent store: if exact recall matters, keep the transcript, and if not, decide what to drop.",
+   "breaks": "Do not carry over the idea that stored records fade or blur, because logs stay exact until someone deletes them.",
+   "strength": "close"
+  },
+  {
+   "id": "p-context-rot-working-memory",
+   "agent": "c48",
+   "human": "working-memory",
+   "type": "contrast",
+   "mapping": "Context rot is a measured decline in reliability as input grows, unlike working memory's small, roughly fixed capacity.",
+   "design_takeaway": "Test your own model at several context lengths, since neither a human-style capacity number nor a window size predicts where quality drops.",
+   "breaks": "Do not carry over a fixed capacity figure such as a few chunks, because model degradation depends on the model and the task.",
+   "strength": "close"
+  },
+  {
+   "id": "p-guard-fear-conditioning",
+   "agent": "c94",
+   "human": "fear-conditioning",
+   "type": "contrast",
+   "mapping": "A guard is a written rule that blocks an action, while fear conditioning is a learned aversion tied to a cue and a bodily response.",
+   "design_takeaway": "Write guards as explicit checks that fire every time, rather than expecting the agent to build an aversion from past failures.",
+   "breaks": "Do not carry over the idea that one bad outcome teaches caution, because an agent has no such learning unless you add it.",
+   "strength": "close"
+  },
+  {
+   "id": "p-few-shot-synaptic-plasticity",
+   "agent": "c84",
+   "human": "synaptic-plasticity",
+   "type": "contrast",
+   "mapping": "Few-shot examples shape behaviour inside one prompt without changing model weights, whereas synaptic plasticity changes the brain physically.",
+   "design_takeaway": "Expect in-context examples to vanish with the context, and use fine-tuning or stored skills if the change must last.",
+   "breaks": "Do not carry over lasting change from experience, because a prompt example leaves the model itself unchanged.",
+   "strength": "close"
+  },
+  {
+   "id": "p-note-store-synaptic-pruning",
+   "agent": "c125",
+   "human": "synaptic-pruning",
+   "type": "contrast",
+   "mapping": "Developing brains remove weaker or less-used connections, while an agent note store keeps everything unless a rule removes it.",
+   "design_takeaway": "Add explicit pruning or merge rules to the note store, since nothing forgets by default and noise accumulates.",
+   "breaks": "Do not carry over pruning as an automatic process, because it is a developmental brain process and a store needs deliberate maintenance.",
+   "strength": "close"
+  }
+ ]
+}

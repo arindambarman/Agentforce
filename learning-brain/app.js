@@ -14,7 +14,7 @@
   const badge = (n) => `<span class="badge ev-${n.evidence}" title="${esc(EVD[n.evidence])}">${n.evidence}</span>`;
   const dayLine = (d) => `Day ${d}: ${esc(G.days[d - 1] || "")}`;
 
-  const NAV = [["home", "Overview"], ["graph", "Knowledge graph"], ["journeys", "Learning journeys"], ["train", "Training influence map"], ["approaches", "Approach library"], ["bridge", "Bridge to agentic systems"], ["myths", "Myths and facts"], ["all", "All elements"]];
+  const NAV = [["home", "Overview"], ["graph", "Knowledge graph"], ["journeys", "Learning journeys"], ["train", "Training influence map"], ["approaches", "Approach library"], ["course", "Course design check"], ["bridge", "Bridge to agentic systems"], ["myths", "Myths and facts"], ["all", "All elements"]];
   function renderRail(r) {
     const theme = localStorage.getItem("brain-theme");
     rail.className = "rail" + (rail.classList.contains("open") ? " open" : "");
@@ -62,6 +62,45 @@
     ${groups.map((g) => `<section class="blk"><h2>${esc(g)}</h2><div class="grid">${A.filter((a) => a.group === g).map((a) => `<div class="card"><h3>${esc(a.name)}</h3><span class="badge ev-${a.evidence}">${a.evidence}</span><p class="sub">${esc(a.description)}</p><h5 class="m">Example content</h5><ul class="sub">${a.examples.map((x) => `<li>${esc(x)}</li>`).join("")}</ul><div class="keep"><b>Watch out.</b> ${esc(a.watch_out)}</div><p><a class="btn primary" href="#train-${a.id}">Highlight in graph</a> <span class="m">${a.effects.length} elements mapped</span></p></div>`).join("")}</div></section>`).join("")}
     <section class="blk"><h2>Trainable elements no approach reaches</h2>${unc.length ? `<div class="pchips">${unc.map((n) => `<a class="pchip" href="#n-${n.id}" style="--wc:${themeCol(n.theme)}">${esc(n.label)}</a>`).join("")}</div>` : `<p class="sub">Every directly, indirectly or state-trainable element is reached by at least one approach.</p>`}</section>
     <div class="callout warn"><b>Influence is not rewiring.</b> These effects describe how content design changes attention, practice, motivation and habits. Strengths are qualitative and vary by learner, subject and context.</div>`;
+  }
+  // ---- course design check
+  const courseUnion = (ds) => { const s = new Set(); ds.forEach((d) => (((G.dayappr || {})[d] || {}).approaches || []).forEach((x) => s.add(x))); return [...s]; };
+  const csel = new Set([...Array(30)].map((_, i) => i + 1));
+  function coursePage() {
+    const DA = G.dayappr || {};
+    if (!Object.keys(DA).length) return `<div class="hero"><div class="eyebrow">Course design check</div><h1>Course design check</h1><p class="lead">Day tags are not available yet.</p></div>`;
+    return `<div class="hero"><div class="eyebrow">Course design check</div><h1>Which learning processes does the 30-day course reach?</h1><p class="lead">Each study day is tagged with the training approaches its content really uses. Select days to see which elements of the learning system those approaches can influence, what they leave out, and which approach would add the most. The tags are a draft from the day content and need your review.</p></div>
+    <section class="blk"><h2>Days</h2><div class="pchips" id="cdays">${[...Array(30)].map((_, i) => `<button class="pchip sm" data-d="${i + 1}" aria-pressed="true" title="${esc(G.days[i] || "")}">${i + 1}</button>`).join("")}<button class="pchip sm" data-all="1">All</button><button class="pchip sm" data-none="1">None</button></div><p class="sub" id="cdaytxt"></p></section>
+    <div id="cres"></div><div class="callout warn"><b>Read with care.</b> Tags show what content contains, not whether learners learn. Suggestions come from the approach library mapping and are qualitative.</div>`;
+  }
+  function courseCalc() {
+    const DA = G.dayappr, ds = [...csel], used = courseUnion(ds), A = G.approaches, SC = BG.SC, byA = {}; A.forEach((a) => (byA[a.id] = a));
+    const cov = {}; used.forEach((id) => byA[id] && byA[id].effects.forEach((e) => { if (e.direction !== "may_impair") cov[e.node] = Math.max(cov[e.node] || 0, SC[e.strength]); }));
+    const trainable = G.nodes.filter((n) => ["direct", "indirect", "state"].includes((G.trainability[n.id] || {}).level));
+    const gaps = trainable.filter((n) => !cov[n.id]).sort((x, y) => y.deg - x.deg);
+    const adds = A.filter((a) => !used.includes(a.id)).map((a) => { const g = new Set(a.effects.filter((e) => e.direction !== "may_impair" && !cov[e.node] && trainable.some((n) => n.id === e.node)).map((e) => e.node)); return { a, g: [...g] }; }).filter((x) => x.g.length).sort((x, y) => y.g.length - x.g.length).slice(0, 5);
+    const days = {}; used.forEach((id) => (days[id] = ds.filter((d) => ((DA[d] || {}).approaches || []).includes(id))));
+    const sug = {}; ds.forEach((d) => ((DA[d] || {}).suggest || []).forEach((id) => (sug[id] = sug[id] || []).push(d)));
+    return { used, cov, gaps, adds, days, sug, byA, trainable };
+  }
+  function courseDraw() {
+    const host = document.getElementById("cres"); if (!host) return;
+    const c = courseCalc(), tn = (id) => (c.byA[id] || {}).name || id;
+    const theme = G.themes.map((t) => { const ns = G.nodes.filter((n) => n.theme === t.id), k = ns.filter((n) => c.cov[n.id]).length; return `<div class="cov"><span>${esc(t.name)}</span><div class="bar"><i style="width:${Math.round((k / ns.length) * 100)}%;background:${themeCol(t.id)}"></i></div><b>${k}/${ns.length}</b></div>`; }).join("");
+    host.innerHTML = `<div class="stats"><div><b>${csel.size}</b><span>days selected</span></div><div><b>${c.used.length}</b><span>of ${G.approaches.length} approaches used</span></div><div><b>${Object.keys(c.cov).length}</b><span>elements strengthened</span></div><div><b>${c.gaps.length}</b><span>trainable elements missed</span></div></div>
+    <div class="row"><section class="blk"><h2>Coverage by theme</h2><div class="covs">${theme}</div><p class="sub">Elements strengthened by at least one approach used on the selected days.</p><a class="btn primary" href="#train-course" id="cgraph">Colour the graph with these approaches</a></section>
+    <section class="blk"><h2>Approaches the course uses</h2>${c.used.length ? c.used.map((id) => `<div class="cov" style="grid-template-columns:1fr auto"><a href="#train-${id}">${esc(tn(id))}</a><b>${c.days[id].length} day${c.days[id].length === 1 ? "" : "s"}</b></div>`).join("") : `<p class="sub">No days selected.</p>`}</section></div>
+    <section class="blk"><h2>Best additions</h2>${c.adds.length ? `<div class="grid">${c.adds.map((x) => `<div class="card"><h3>${esc(x.a.name)}</h3><p class="sub">Would add ${x.g.length} trainable element${x.g.length === 1 ? "" : "s"} the course does not reach yet:</p><div class="pchips">${x.g.slice(0, 8).map((id) => `<a class="pchip" href="#n-${id}" style="--wc:${themeCol(byId[id].theme)}">${esc(byId[id].label)}</a>`).join("")}</div><p><a href="#train-${x.a.id}">See it in the graph</a></p></div>`).join("")}</div>` : `<p class="sub">The selected approaches already reach every trainable element.</p>`}</section>
+    <section class="blk"><h2>Trainable elements not reached</h2>${c.gaps.length ? `<div class="pchips">${c.gaps.slice(0, 24).map((n) => `<a class="pchip" href="#n-${n.id}" style="--wc:${themeCol(n.theme)}">${esc(n.label)}</a>`).join("")}${c.gaps.length > 24 ? `<span class="m">+${c.gaps.length - 24} more</span>` : ""}</div>` : `<p class="sub">None.</p>`}</section>
+    <section class="blk"><h2>Day-level suggestions</h2>${Object.keys(c.sug).length ? Object.keys(c.sug).map((id) => `<div class="cov" style="grid-template-columns:1fr auto"><span><b>${esc(tn(id))}</b> <span class="m">suggested on days ${c.sug[id].join(", ")}</span></span></div>`).join("") : `<p class="sub">No suggestions for the selected days.</p>`}</section>`;
+    document.getElementById("cdaytxt").textContent = csel.size ? "Tagged approaches per day: hover a day number." : "";
+    window.__courseAp = c.used;
+  }
+  function courseInit() {
+    const box = document.getElementById("cdays"); if (!box) return;
+    const sync = () => box.querySelectorAll("[data-d]").forEach((b) => { b.setAttribute("aria-pressed", csel.has(+b.dataset.d)); const t = (((G.dayappr || {})[b.dataset.d] || {}).approaches || []).map((id) => (G.approaches.find((x) => x.id === id) || {}).name).join(", "); b.title = "Day " + b.dataset.d + ": " + (G.days[b.dataset.d - 1] || "") + " | " + (t || "no approach tagged"); });
+    box.onclick = (e) => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.d) { const d = +b.dataset.d; csel.has(d) ? csel.delete(d) : csel.add(d); } else if (b.dataset.all) [...Array(30)].forEach((_, i) => csel.add(i + 1)); else if (b.dataset.none) csel.clear(); sync(); courseDraw(); };
+    sync(); courseDraw();
   }
   function journeysPage() {
     return `<div class="hero"><div class="eyebrow">Guided paths</div><h1>Learning journeys</h1><p class="lead">Each journey walks a path through the graph, highlighting the elements in order with a short explanation at every step.</p></div><div class="grid">${G.journeys.map((j, i) => `<a class="card jcard" href="#journey-${j.id}"><span class="eyebrow">Journey ${i + 1} · ${j.steps.length} steps</span><h3>${esc(j.name)}</h3><p class="sub">${esc(j.blurb)}</p><ol>${j.steps.slice(0, 5).map((s) => `<li>${esc(byId[s.id].label)}</li>`).join("")}${j.steps.length > 5 ? "<li>...</li>" : ""}</ol></a>`).join("")}</div>`;
@@ -121,6 +160,7 @@
     return `<div class="hero"><div class="eyebrow">${esc(themeName(n.theme))} · ${esc(n.kind)}</div><h1>${esc(n.label)}</h1><div>${badge(n)} <span class="sub">${esc(EVD[n.evidence])}</span></div><p class="lead">${esc(n.summary)}</p><div class="pchips"><a class="btn" href="#all">All elements</a><a class="btn primary" href="#graph" data-focus="${n.id}">Show in knowledge graph</a></div></div>
     <section class="blk"><h2>How it works</h2><div class="card"><p>${esc(n.explain)}</p></div></section>
     <section class="blk"><h2>What it means for learning</h2><div class="card"><p>${esc(n.for_learning)}</p><p class="sub"><b>Example.</b> ${esc(n.example)}</p></div>${n.caveat ? `<div class="keep"><b>Keep in mind.</b> ${esc(n.caveat)}</div>` : ""}</section>
+    ${BG.xmapBox(G, n) ? `<section class="blk"><h2>Agentic parallels</h2>${BG.xmapBox(G, n)}</section>` : ""}
     ${b ? `<section class="blk"><h2>${n.theme === "J" ? "Human parallel" : "Agentic systems parallel"}</h2><div class="bridgebox"><b>${esc(b.analog)}</b><span>${esc(b.mapping)}</span><span class="sub"><b>Where it breaks:</b> ${esc(b.limit)}</span>${(b.days || []).length ? `<span class="sub"><b>In the Agentic systems mastery course:</b> ${b.days.map(dayLine).join("; ")}</span>` : ""}</div></section>` : ""}
     <section class="blk"><h2>Training influence</h2>${BG.trainBox(G, n, true)}</section>
     <section class="blk"><h2>Connected elements</h2><figure class="figure" style="margin:0"><div class="scroll">${mindmap(n)}</div><figcaption class="sub" style="padding:6px">Click any element to open its page. Hover a leaf to read why it connects.</figcaption></figure></section>
@@ -135,7 +175,8 @@
       if (r === "home") html = home();
       else if (r === "graph") { html = graphPage(); after = () => BrainGraph.init(G, { focus: window.__bgFocus }); }
       else if (r === "approaches") html = approachesPage();
-      else if ((m = /^train(?:-([\w-]+))?$/.exec(r))) { html = trainPage(); const ap = m[1] && G.approaches.some((a) => a.id === m[1]) ? [m[1]] : []; after = () => BrainGraph.init(G, { lens: "approach", ap }); }
+      else if (r === "course") { html = coursePage(); after = courseInit; }
+      else if ((m = /^train(?:-([\w-]+))?$/.exec(r))) { html = trainPage(); const ap = m[1] === "course" ? (window.__courseAp || courseUnion([...Array(30)].map((_, i) => i + 1))) : m[1] && G.approaches.some((x) => x.id === m[1]) ? [m[1]] : []; after = () => BrainGraph.init(G, { lens: "approach", ap }); }
       else if (r === "journeys") html = journeysPage();
       else if ((m = /^journey-(\w+)$/.exec(r))) { html = journeyPage(m[1]); const j = G.journeys.find((x) => x.id === m[1]); if (j) after = () => BrainGraph.init(G, { journey: j }); }
       else if (r === "bridge") html = bridgePage();

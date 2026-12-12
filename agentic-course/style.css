@@ -457,3 +457,5 @@ a.pchip { text-decoration: none; }
 .solstrip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
 .solstrip:empty { display: none; }
 .solbtn { display: inline-block; margin: 2px 0 8px; font-size: 13.5px; }
+
+.hbox { display: grid; gap: 8px; } .hrow { border-top: 1px solid var(--line, #ddd); padding-top: 8px; } .hrow:first-of-type { border-top: 0; padding-top: 0; } .hrow p { margin: 3px 0; }

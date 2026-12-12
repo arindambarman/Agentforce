@@ -24,7 +24,12 @@
     else h += `<p class="sub">No approach in the library is mapped to this element.</p>`;
     return h + `</div>`;
   }
-  window.BG = { esc, themeCol, EV, EVD, LTN, SHORT, phrase, GROUPS, LT, TL, SC, effBy, trainBox };
+  const AGENT_URL = "https://claude.ai/artifact/DeK3B2Z4h1BKJ7Nb7avd96", XT = { analog: "Analog", design_lever: "Design lever", contrast: "Contrast" };
+  function xmapBox(G, n) {
+    const ps = (G.xmap || []).filter((p) => p.human === n.id); if (!ps.length) return "";
+    return `<div class="bridgebox xm"><b>Agentic parallels · ${ps.length}</b><span class="sub">From the shared concept map. Opens the agentic course in a new tab.</span>${ps.map((p) => `<div class="xrow"><div><a class="pchip" target="_blank" rel="noopener" href="${AGENT_URL}#el-${p.agent}">${esc(p.agent_label)}</a><span class="rrel">${XT[p.type]}</span><span class="m">${p.strength}</span> <a target="_blank" rel="noopener" href="${AGENT_URL}#day-${p.agent_day}-study">Day ${p.agent_day} study guide</a></div><p>${esc(p.mapping)}</p><p class="sub"><b>Design takeaway:</b> ${esc(p.design_takeaway)}</p><p class="sub"><b>Where it breaks:</b> ${esc(p.breaks)}</p></div>`).join("")}</div>`;
+  }
+  window.BG = { xmapBox, AGENT_URL, esc, themeCol, EV, EVD, LTN, SHORT, phrase, GROUPS, LT, TL, SC, effBy, trainBox };
 
   window.BrainGraph = { init };
   function init(G, opts) {
@@ -141,7 +146,7 @@
       h += `<div class="pchips"><a class="btn" href="#n-${n.id}">Open full page with mind map</a></div>`;
       h += `<h4>How it works</h4><p>${esc(n.explain)}</p><h4>What it means for learning</h4><p>${esc(n.for_learning)}</p><h4>Example</h4><p>${esc(n.example)}</p>`;
       if (n.caveat) h += `<div class="keep"><b>Keep in mind.</b> ${esc(n.caveat)}</div>`;
-      h += bridgeBox(n) + trainBox(G, n);
+      h += bridgeBox(n) + xmapBox(G, n) + trainBox(G, n);
       const L = adj[n.id], counts = {}; L.forEach((l) => (counts[l.type] = (counts[l.type] || 0) + 1));
       h += `<h4>How it connects · ${L.length} links</h4><p class="sub">The linked elements are highlighted in the graph. Hover a row to find its link.</p><div class="pchips"><button class="rsum${typeFocus ? "" : " on"}" data-tf="">All ${L.length}</button>${LT.filter((t) => counts[t]).map((t) => `<button class="rsum${typeFocus === t ? " on" : ""}" data-tf="${t}">${esc(LTN[t])} ${counts[t]}</button>`).join("")}</div>`;
       LT.forEach((t) => { if (typeFocus && typeFocus !== t) return; [[L.filter((l) => l.type === t && l.s === n.id), 0], [L.filter((l) => l.type === t && l.t === n.id), 1]].forEach(([rows, k]) => { if (!rows.length) return; h += `<details class="rgroup" ${rows.length <= 5 || typeFocus ? "open" : ""}><summary>${GROUPS[t][k]} <span class="m">${rows.length}</span></summary>${rows.map((l) => relRow(l, n)).join("")}</details>`; }); });

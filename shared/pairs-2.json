@@ -1,0 +1,204 @@
+{
+ "pairs": [
+  {
+   "id": "p-context-window-cognitive-load",
+   "agent": "c49",
+   "human": "cognitive-load",
+   "type": "analog",
+   "mapping": "A fixed-capacity workspace where irrelevant material crowds out useful material plays a similar role in both.",
+   "design_takeaway": "Budget the window, remove irrelevant content and structure what stays, rather than only adding more.",
+   "breaks": "A window is a hard token limit with uniform access, while working memory is smaller, decays quickly and draws on long-term knowledge.",
+   "strength": "close"
+  },
+  {
+   "id": "p-context-rot-attention",
+   "agent": "c48",
+   "human": "attention",
+   "type": "analog",
+   "mapping": "Both describe selective processing of a limited input set, where more material can dilute what matters for the output.",
+   "design_takeaway": "Place critical facts where they are used and test with probes instead of assuming everything in context is used equally.",
+   "breaks": "Transformer attention is a learned weighting over tokens in parallel, not a limited-capacity, goal-driven spotlight.",
+   "strength": "loose"
+  },
+  {
+   "id": "p-plan-and-execute-executive-function",
+   "agent": "c136",
+   "human": "executive-function",
+   "type": "analog",
+   "mapping": "Keeping a goal, choosing the next step and replanning loosely resembles goal maintenance and flexibility in executive control.",
+   "design_takeaway": "Make planning and stop conditions explicit components that can be inspected and tested.",
+   "breaks": "Agent control is an explicit program or prompt, while human executive control is distributed, resource-limited and affected by fatigue.",
+   "strength": "loose"
+  },
+  {
+   "id": "p-calibration-metacognition",
+   "agent": "c20",
+   "human": "metacognition",
+   "type": "analog",
+   "mapping": "Comparing automated grades with human labels to see how far a grader can be trusted resembles checking one's own judgments against outside feedback.",
+   "design_takeaway": "Measure grader agreement with human labels on real cases before using the grader as a gate.",
+   "breaks": "A grader is a separate component checked against labels, not a mind monitoring itself, and agreement on a sample does not guarantee future accuracy.",
+   "strength": "loose"
+  },
+  {
+   "id": "p-compaction-chunking",
+   "agent": "c36",
+   "human": "chunking",
+   "type": "analog",
+   "mapping": "Packing many tokens into a compact summary frees context space, as a chunk frees working memory capacity.",
+   "design_takeaway": "Compact deliberately, keep identifiers and decisions, and verify afterward that needed facts survived.",
+   "breaks": "A summary is lossy text from a model, while a chunk is a bound memory structure whose detail stays retrievable.",
+   "strength": "loose"
+  },
+  {
+   "id": "p-few-shot-worked-examples",
+   "agent": "c84",
+   "human": "worked-examples",
+   "type": "analog",
+   "mapping": "Complete solved examples in a prompt guide a model toward a procedure or format, much as worked examples show a novice the steps.",
+   "design_takeaway": "Choose a few clear, varied complete examples and check that outputs do not just copy their surface form.",
+   "breaks": "Prompt examples shape only the current context and build no lasting schema unless training changes the weights.",
+   "strength": "close"
+  },
+  {
+   "id": "p-grader-feedback",
+   "agent": "c92",
+   "human": "feedback",
+   "type": "analog",
+   "mapping": "A grader scores output against a target, much as feedback tells a learner how performance compares with a goal.",
+   "design_takeaway": "Wire grader results into an explicit revision step, since a score alone changes nothing.",
+   "breaks": "Human learners interpret feedback through motivation and emotion, while a grader signal is only used if engineers connect it.",
+   "strength": "close"
+  },
+  {
+   "id": "p-held-out-set-transfer",
+   "agent": "c98",
+   "human": "transfer-of-learning",
+   "type": "analog",
+   "mapping": "Testing on unseen cases resembles checking whether learning carries over to a different context.",
+   "design_takeaway": "Keep a held-out set untouched during tuning so reported gains reflect generalization, not familiarity.",
+   "breaks": "Held-out sets sample a defined distribution, while human transfer depends on each person's prior knowledge and is hard to predict.",
+   "strength": "close"
+  },
+  {
+   "id": "p-context-poisoning-task-switching",
+   "agent": "c47",
+   "human": "task-switching-cost",
+   "type": "analog",
+   "mapping": "Earlier content lingering and interfering with later work loosely resembles carry-over costs when a person switches tasks.",
+   "design_takeaway": "Separate unrelated tasks into fresh contexts or clear stale material before starting a new one.",
+   "breaks": "An agent can get a clean context at no attentional penalty, but a person cannot erase the previous task.",
+   "strength": "loose"
+  },
+  {
+   "id": "p-regression-suite-spaced-practice",
+   "agent": "c160",
+   "human": "spaced-practice",
+   "type": "design_lever",
+   "mapping": "Spacing in human learning suggests that repeated checks spread over time may reveal decay that a single pass misses.",
+   "design_takeaway": "Run regression checks on a recurring schedule across model and prompt changes, not only once at release.",
+   "breaks": "Human spacing benefits concern forgetting curves, while agents do not forget, so the case for scheduling rests on drift and change.",
+   "strength": "loose"
+  },
+  {
+   "id": "p-continuous-evals-interleaving",
+   "agent": "c50",
+   "human": "interleaving",
+   "type": "design_lever",
+   "mapping": "Interleaving finding suggests mixing task types in practice can expose weaknesses that blocked practice hides.",
+   "design_takeaway": "Sample production traces across varied task types in each regrading run instead of one category at a time.",
+   "breaks": "Interleaving effects come from human discrimination and memory processes, and the evidence does not show it improves agent evals.",
+   "strength": "loose"
+  },
+  {
+   "id": "p-probe-question-retrieval-practice",
+   "agent": "c146",
+   "human": "retrieval-practice",
+   "type": "design_lever",
+   "mapping": "Testing recall of earlier material is a strong human learning method, and a probe question likewise tests what survived.",
+   "design_takeaway": "Add late probe questions needing early facts to check whether context management preserved them.",
+   "breaks": "In humans testing itself strengthens memory, while an agent probe only measures and leaves the model unchanged.",
+   "strength": "close"
+  },
+  {
+   "id": "p-failure-bucket-deliberate-practice",
+   "agent": "c78",
+   "human": "deliberate-practice",
+   "type": "design_lever",
+   "mapping": "Deliberate practice targets specific weaknesses with feedback, as failure buckets focus fixes on the worst categories.",
+   "design_takeaway": "Sort failures into named buckets and fix the largest or costliest first rather than tweaking at random.",
+   "breaks": "Agents do not tire or lose motivation, and fixes change prompts or code rather than gradually adapting neural circuits.",
+   "strength": "loose"
+  },
+  {
+   "id": "p-fault-injection-desirable-difficulties",
+   "agent": "c83",
+   "human": "desirable-difficulties",
+   "type": "design_lever",
+   "mapping": "Short-term difficulty can aid long-term human learning, and injected faults likewise make tests harder to reveal weak recovery.",
+   "design_takeaway": "Include injected failures in tests so recovery paths are exercised before real failures occur.",
+   "breaks": "Desirable difficulty concerns durable human memory, while fault injection verifies code paths and builds no learner skill.",
+   "strength": "loose"
+  },
+  {
+   "id": "p-reflexion-self-explanation",
+   "agent": "c159",
+   "human": "self-explanation",
+   "type": "design_lever",
+   "mapping": "Explaining steps to oneself helps humans find gaps, which suggests prompting an agent to write lessons from failed attempts.",
+   "design_takeaway": "Store short lessons from failures and measure on held-out tasks whether they actually improve later attempts.",
+   "breaks": "A model's written reasoning may not faithfully reflect its internal process, and the human result does not prove reflection works for agents.",
+   "strength": "loose"
+  },
+  {
+   "id": "p-structured-notes-sleep",
+   "agent": "c202",
+   "human": "sleep",
+   "type": "contrast",
+   "mapping": "Human sleep is linked to memory stabilization, whereas an agent has no rest state and keeps only the notes someone writes.",
+   "design_takeaway": "Do not assume agents consolidate between sessions, so schedule explicit note writing or review if continuity matters.",
+   "breaks": "Writing notes changes text read later and not the model weights, and agents neither sleep nor tire.",
+   "strength": "close"
+  },
+  {
+   "id": "p-circuit-breaker-stress-recovery",
+   "agent": "c30",
+   "human": "mindfulness-and-stress-recovery",
+   "type": "contrast",
+   "mapping": "A circuit breaker stops calls after failures and retests after a cool-down, while people recover from stress through biological and psychological processes.",
+   "design_takeaway": "Treat cool-downs as engineered thresholds and timers, and do not assume agents experience or need stress recovery.",
+   "breaks": "Agents have no stress or rumination, so the human recovery literature gives no basis for tuning breaker settings.",
+   "strength": "close"
+  },
+  {
+   "id": "p-rag-context-dependent-memory",
+   "agent": "c155",
+   "human": "context-dependent-memory",
+   "type": "contrast",
+   "mapping": "Human recall can be slightly helped by matching setting, while RAG works by putting retrieved text explicitly into the prompt.",
+   "design_takeaway": "Do not rely on matching circumstances to cue an agent, and supply needed passages explicitly.",
+   "breaks": "The human effect is small and inconsistent, whereas agent recall of supplied text depends on retrieval quality and context contents.",
+   "strength": "loose"
+  },
+  {
+   "id": "p-procedural-memory-automaticity",
+   "agent": "c147",
+   "human": "automaticity",
+   "type": "contrast",
+   "mapping": "Human automaticity emerges gradually from practice and frees attention, whereas stored procedures in an agent are text or files that someone writes.",
+   "design_takeaway": "Do not expect stored procedures to become fluent through repetition, and test and update them explicitly.",
+   "breaks": "Stored how-to text is read each time and can go stale, while human routines run with little attention but can also drift.",
+   "strength": "close"
+  },
+  {
+   "id": "p-objective-drift-mind-wandering",
+   "agent": "c126",
+   "human": "mind-wandering",
+   "type": "contrast",
+   "mapping": "Mind-wandering is attention drifting to unrelated thoughts, while objective drift is a worker answering an adjacent question because of an ambiguous brief.",
+   "design_takeaway": "Fix drift by tightening the brief and result contract, not by treating it as lapses of attention.",
+   "breaks": "Agents have no inner stream of thought to wander, and drift here is a specification failure, not a spontaneous attention shift.",
+   "strength": "close"
+  }
+ ]
+}

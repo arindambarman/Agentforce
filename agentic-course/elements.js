@@ -111,6 +111,7 @@
       h += `<section class="blk"><h2>What this day covers</h2><div class="card"><p class="lead">${esc(n.sum || "")}</p><ol class="esec">${(D.g.sections[n.day] || []).map((s, i) => `<li><a href="#day-${n.day}-study" data-sec="${i}">${esc(s)}</a></li>`).join("")}</ol></div></section>`;
     }
     if (n.type === "concept") h += `<section class="blk" id="elsol"></section>`;
+    h += `<section class="blk" id="elhuman"></section>`;
     h += `<section class="blk"><h2>Connected elements</h2><figure class="diagram" style="margin:0"><div class="scroll"><div class="mm">${mindmap(n, D, gs)}</div></div><figcaption>Click any element to open its page. Hover a leaf for the reason it connects.</figcaption></figure></section>`;
     h += `<section class="blk"><h2>How it connects · ${L.length} link${L.length === 1 ? "" : "s"}</h2>${gs.map((x) => `<details class="rgroup" ${x.items.length <= 6 ? "open" : ""}><summary>${x.title} <span class="m">${x.items.length}</span></summary>${x.items.map((l) => row(D, l, n)).join("")}</details>`).join("")}</section>`;
     return h;
@@ -132,6 +133,7 @@
       const n = id && D.byId[id];
       if (id && !n) { host.innerHTML = `<div class="callout warn">No such element. <a href="#elements">Browse all elements</a>.</div>`; return; }
       host.innerHTML = n ? elementHTML(n, D) : indexHTML(D);
+      if (n && window.humanElement) window.humanElement(n.id, host.querySelector("#elhuman"));
       if (n && n.type === "concept" && window.solUsage) window.solUsage(n.id, host.querySelector("#elsol"));
       if (n) {
         host.addEventListener("click", (e) => { const a = e.target.closest("a[data-sec]"); if (a) window.__pendingSec = +a.dataset.sec; const gA = e.target.closest("a[data-graph]"); if (gA) window.__focusNode = gA.dataset.graph; });

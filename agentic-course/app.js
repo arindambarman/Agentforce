@@ -120,6 +120,7 @@
         if (routeName() !== "day-" + n + "-" + part) return;
         if (part === "study") {
           body.innerHTML = renderStudy(data) + studyNav(n);
+          if (window.humanDay) { const hd = document.createElement("div"); body.insertBefore(hd, body.querySelector(".pager")); window.humanDay(n, hd); }
           if (window.__pendingSec != null) { const t = document.getElementById("sec-" + window.__pendingSec); window.__pendingSec = null; if (t) { t.scrollIntoView(); t.classList.add("flash"); setTimeout(() => t.classList.remove("flash"), 2200); } }
           body.querySelectorAll(".tocb").forEach((b) => b.onclick = () => document.getElementById("sec-" + b.dataset.sec).scrollIntoView({ behavior: "smooth" }));
           body.querySelectorAll(".copy").forEach((b) => b.onclick = () => { try { navigator.clipboard.writeText(data.code[+b.dataset.code].code).then(() => { b.textContent = "Copied"; }, () => { b.textContent = "Select text"; }); } catch (e) { b.textContent = "Select text"; } });

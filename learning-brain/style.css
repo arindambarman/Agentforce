@@ -132,3 +132,4 @@ table.mx td a { display: block; font-weight: 600; text-decoration: none; } table
 table.mx td.mx3 { background: #0d9488; } table.mx td.mx3 a { color: #fff; } table.mx td.mx2 { background: color-mix(in srgb, #0d9488 55%, var(--surface)); } table.mx td.mx1 { background: color-mix(in srgb, #0d9488 25%, var(--surface)); }
 .lgrp { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; width: 100%; } .lgrp .m { width: 130px; font-size: 11px; } .pchip.sm { font-size: 12.5px; padding: 3px 9px; }
 #glens2 { flex-direction: column; align-items: flex-start; gap: 4px; }
+.xm .xrow { border-top: 1px solid var(--line); padding-top: 6px; margin-top: 6px; } .xm .xrow p { margin: 2px 0; font-size: 13.5px; }
