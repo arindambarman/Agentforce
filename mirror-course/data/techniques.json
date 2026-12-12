@@ -1,0 +1,444 @@
+{
+ "techniques": [
+  {
+   "id": "predict-first",
+   "name": "Predict First",
+   "origin_field": "Education science (predict-observe-explain)",
+   "origin_practice": "Science educators ask students to commit to a written prediction before a demonstration, then observe the result and explain any mismatch.",
+   "in_course": "Before each worked example or lab run, the learner writes what they expect an agent to do and why, then compares it with the actual behaviour.",
+   "neuro": [
+    "predictive-coding",
+    "curiosity",
+    "generation-effect",
+    "metacognition"
+   ],
+   "evidence": "strong",
+   "caveat": "Gains depend on the prediction being a real commitment and on feedback arriving soon after.",
+   "steps": [
+    "Write your prediction and a confidence number.",
+    "Run or read the example.",
+    "Note the gap between prediction and result.",
+    "Explain the gap in one sentence."
+   ],
+   "minutes": 8
+  },
+  {
+   "id": "see-one-build-one-teach-one",
+   "name": "See one, build one, teach one",
+   "origin_field": "Medical training",
+   "origin_practice": "Clinical trainees traditionally watch a procedure, perform it under supervision, then teach it to a junior colleague.",
+   "in_course": "Each concept is seen as a worked example, rebuilt from a blank file, and then explained aloud to a peer or an imagined colleague.",
+   "neuro": [
+    "worked-examples",
+    "generation-effect",
+    "teaching-others",
+    "procedural-memory"
+   ],
+   "evidence": "established",
+   "caveat": "Medicine now pairs it with simulation and competency checks, since a single pass is not enough for skill.",
+   "steps": [
+    "Study one complete worked example.",
+    "Rebuild it without looking.",
+    "Explain it to someone else.",
+    "Fix what the explanation exposed."
+   ],
+   "minutes": 45
+  },
+  {
+   "id": "flight-sim-scenarios",
+   "name": "Flight Simulator Scenarios",
+   "origin_field": "Aviation simulators",
+   "origin_practice": "Pilots rehearse rare emergencies in simulators with scripted faults, so responses are practised safely before they are needed.",
+   "in_course": "Learners run agents against scripted faults such as a failing tool, a poisoned document or a runaway loop, in a sandbox.",
+   "neuro": [
+    "procedural-memory",
+    "transfer-of-learning",
+    "deliberate-practice",
+    "stress-response"
+   ],
+   "evidence": "strong",
+   "caveat": "Simulator fidelity matters, and skills learned in a sandbox may not carry over fully to real systems.",
+   "steps": [
+    "Pick a scripted fault.",
+    "Predict the agent's response.",
+    "Run the scenario in a sandbox.",
+    "Record what you would change."
+   ],
+   "minutes": 40
+  },
+  {
+   "id": "after-action-review",
+   "name": "After-Action Review",
+   "origin_field": "Military training",
+   "origin_practice": "Units hold a structured debrief after an exercise asking what was intended, what happened, why, and what to sustain or improve.",
+   "in_course": "After each lab the learner answers four questions about their own build and their own process, and records one change.",
+   "neuro": [
+    "feedback",
+    "metacognition",
+    "self-explanation",
+    "emotional-tagging"
+   ],
+   "evidence": "strong",
+   "caveat": "Reviews work best in a blame-free setting and become a ritual if no change follows.",
+   "steps": [
+    "State the intended result.",
+    "State what actually happened.",
+    "Find the causes.",
+    "Choose one sustain and one improve."
+   ],
+   "minutes": 20
+  },
+  {
+   "id": "pre-mortem",
+   "name": "Pre-Mortem",
+   "origin_field": "Decision research",
+   "origin_practice": "Teams imagine a project has already failed and list reasons why, which surfaces risks that optimism hides.",
+   "in_course": "Before shipping an agent design the learner imagines it failed in production and lists the most likely causes.",
+   "neuro": [
+    "prefrontal-cortex",
+    "executive-function",
+    "elaboration",
+    "emotion-regulation"
+   ],
+   "evidence": "strong",
+   "caveat": "It improves risk listing but does not guarantee the right risks are found.",
+   "steps": [
+    "Assume the design failed.",
+    "List reasons independently.",
+    "Rank by likelihood and impact.",
+    "Add a mitigation for the top three."
+   ],
+   "minutes": 15
+  },
+  {
+   "id": "failure-case-clinic",
+   "name": "Failure Case Clinic",
+   "origin_field": "Medicine (morbidity and mortality conference)",
+   "origin_practice": "Clinicians review cases with poor outcomes to learn about system causes rather than to assign blame.",
+   "in_course": "The learner studies a real or constructed agent failure trace and traces the chain of causes to a fix.",
+   "neuro": [
+    "feedback",
+    "interference",
+    "self-explanation",
+    "emotional-tagging"
+   ],
+   "evidence": "strong",
+   "caveat": "Case reviews suffer from hindsight bias, so causes can look more obvious than they were.",
+   "steps": [
+    "Read the failure trace.",
+    "List the chain of events.",
+    "Name the root and contributing causes.",
+    "Propose a guard and a test."
+   ],
+   "minutes": 25
+  },
+  {
+   "id": "shu-ha-ri",
+   "name": "Shu-Ha-Ri",
+   "origin_field": "Japanese martial arts",
+   "origin_practice": "Students first copy the master's form exactly, then vary it, then depart from it to create their own style.",
+   "in_course": "Lab guidance fades across the weeks: full examples first, then constraints only, then the learner's own design.",
+   "neuro": [
+    "worked-examples",
+    "chunking",
+    "automaticity",
+    "expertise"
+   ],
+   "evidence": "emerging",
+   "caveat": "The staged model is a tradition and a teaching heuristic; fading scaffolds is better supported than the specific three-stage framing.",
+   "steps": [
+    "Copy the form exactly.",
+    "Vary one element deliberately.",
+    "Work from constraints only.",
+    "Design your own and defend it."
+   ],
+   "minutes": 90
+  },
+  {
+   "id": "slow-loop-drill",
+   "name": "Slow Loop Drill",
+   "origin_field": "Music practice",
+   "origin_practice": "Musicians slow a hard passage until it is error-free, loop it, and raise the tempo in small steps.",
+   "in_course": "The learner steps through an agent loop one iteration at a time, inspecting each model call and tool result before running it at speed.",
+   "neuro": [
+    "cerebellum",
+    "procedural-memory",
+    "deliberate-practice",
+    "cognitive-load"
+   ],
+   "evidence": "strong",
+   "caveat": "Slow practice builds accuracy but skills must also be tested at full speed and in varied conditions.",
+   "steps": [
+    "Run the loop one step at a time.",
+    "Inspect state after each step.",
+    "Fix the first error found.",
+    "Speed up and repeat."
+   ],
+   "minutes": 25
+  },
+  {
+   "id": "trace-puzzles",
+   "name": "Trace Puzzles",
+   "origin_field": "Chess position puzzles",
+   "origin_practice": "Chess players solve many short positions from real games, which builds a library of recognised patterns.",
+   "in_course": "Learners read short real agent traces, each with a hidden defect, and name the fault before seeing the answer.",
+   "neuro": [
+    "chunking",
+    "schema",
+    "pattern-separation-and-completion",
+    "retrieval-practice"
+   ],
+   "evidence": "strong",
+   "caveat": "Pattern recognition from puzzles in one domain does not by itself prove skill in building systems.",
+   "steps": [
+    "Read the trace once.",
+    "Name the faulty step.",
+    "Check against the answer.",
+    "Write the pattern in one line."
+   ],
+   "minutes": 15
+  },
+  {
+   "id": "periodized-load",
+   "name": "Periodized Load",
+   "origin_field": "Sports training",
+   "origin_practice": "Athletes vary training volume and intensity in planned waves with easier days, building toward a peak.",
+   "in_course": "Daily difficulty follows a planned wave across the 30 days, with lighter days before boss days.",
+   "neuro": [
+    "yerkes-dodson-curve",
+    "stress-response",
+    "cognitive-load",
+    "exercise"
+   ],
+   "evidence": "strong",
+   "caveat": "Sports periodization evidence is mainly physical; its cognitive carry-over is plausible but less tested.",
+   "steps": [
+    "Check today's load rating.",
+    "Match effort and goals to it.",
+    "Log how it felt afterwards.",
+    "Adjust the next day if needed."
+   ],
+   "minutes": 5
+  },
+  {
+   "id": "immersion-hour",
+   "name": "Immersion Hour",
+   "origin_field": "Language learning",
+   "origin_practice": "Learners spend focused blocks using only the target language so that it becomes the working medium.",
+   "in_course": "For one hour the learner reads, writes and talks only in the topic's vocabulary, using official docs and their own code, with no other tasks.",
+   "neuro": [
+    "context-dependent-memory",
+    "encoding",
+    "attention",
+    "flow-state"
+   ],
+   "evidence": "strong",
+   "caveat": "Immersion helps but without feedback it can fossilise errors.",
+   "steps": [
+    "Silence notifications.",
+    "Use only today's vocabulary.",
+    "Narrate your work aloud.",
+    "List new terms at the end."
+   ],
+   "minutes": 60
+  },
+  {
+   "id": "red-team-hypotheses",
+   "name": "Red Team Hypotheses",
+   "origin_field": "Intelligence analysis and red teaming",
+   "origin_practice": "Analysts list competing hypotheses and look for evidence that disproves each, and red teams attack a plan to find weaknesses.",
+   "in_course": "The learner lists ways an agent could be misled or misused and tests the strongest attack against it.",
+   "neuro": [
+    "prefrontal-cortex",
+    "executive-function",
+    "elaboration",
+    "self-explanation"
+   ],
+   "evidence": "strong",
+   "caveat": "Red teams find known classes of faults but cannot prove a system is safe.",
+   "steps": [
+    "List competing hypotheses.",
+    "Look for disconfirming evidence.",
+    "Attack the most likely one.",
+    "Record the defence."
+   ],
+   "minutes": 30
+  },
+  {
+   "id": "pre-flight-checklist",
+   "name": "Pre-Flight Checklist",
+   "origin_field": "Aviation and surgical checklists",
+   "origin_practice": "Short checklists confirm critical steps before takeoff or incision, catching errors that memory misses.",
+   "in_course": "Before running or deploying an agent the learner walks a short checklist of permissions, limits, tests and rollback.",
+   "neuro": [
+    "prospective-memory",
+    "working-memory",
+    "executive-function",
+    "attention"
+   ],
+   "evidence": "strong",
+   "caveat": "Checklists help most when short and used sincerely; long ones are skipped.",
+   "steps": [
+    "Open the checklist.",
+    "Verify each item aloud.",
+    "Stop on any failed item.",
+    "Add an item after any miss."
+   ],
+   "minutes": 5
+  },
+  {
+   "id": "confidence-ledger",
+   "name": "Confidence Ledger",
+   "origin_field": "Forecasting",
+   "origin_practice": "Forecasters record probability estimates and later score them, which reveals whether stated confidence matches outcomes.",
+   "in_course": "The learner logs a confidence percentage before each lab and each answer, then compares it with the result.",
+   "neuro": [
+    "metacognition",
+    "feedback",
+    "prefrontal-cortex",
+    "self-efficacy"
+   ],
+   "evidence": "strong",
+   "caveat": "Calibration improves with feedback but varies by domain and may not transfer.",
+   "steps": [
+    "Write a prediction with a confidence number.",
+    "Do the task.",
+    "Record the outcome.",
+    "Review gaps weekly."
+   ],
+   "minutes": 5
+  },
+  {
+   "id": "sleep-bookends",
+   "name": "Sleep Bookends",
+   "origin_field": "Sleep research and athlete recovery",
+   "origin_practice": "Sleep after learning supports consolidation, and athletes schedule recovery as part of training.",
+   "in_course": "Each day opens with a short review of last night's material and closes with a shutdown routine that protects sleep.",
+   "neuro": [
+    "sleep",
+    "systems-consolidation",
+    "slow-wave-sleep",
+    "circadian-rhythm"
+   ],
+   "evidence": "strong",
+   "caveat": "Sleep helps memory on average; individual needs differ and it cannot replace practice.",
+   "steps": [
+    "Stop new work early.",
+    "Write a brief shutdown note.",
+    "Keep a regular bedtime.",
+    "Recall the key points next morning."
+   ],
+   "minutes": 10
+  },
+  {
+   "id": "teach-back-pairs",
+   "name": "Teach-Back Pairs",
+   "origin_field": "Feynman technique and peer teaching",
+   "origin_practice": "Learners explain an idea in plain terms to another person and note where they stumble.",
+   "in_course": "The learner explains the day's concept to a peer in three minutes and the listener asks one why question.",
+   "neuro": [
+    "teaching-others",
+    "self-explanation",
+    "elaboration",
+    "social-learning"
+   ],
+   "evidence": "strong",
+   "caveat": "Benefits depend on genuinely retrieving and organising the content, not just reading it aloud.",
+   "steps": [
+    "Explain it plainly in three minutes.",
+    "Note where you stumble.",
+    "Answer one why question.",
+    "Revise your notes."
+   ],
+   "minutes": 10
+  },
+  {
+   "id": "echo-schedule",
+   "name": "Echo Schedule",
+   "origin_field": "Spaced repetition",
+   "origin_practice": "Flashcard systems schedule reviews at growing intervals so items are recalled just before they fade.",
+   "in_course": "The learner writes four cards daily and reviews them after one, three, seven and fourteen days.",
+   "neuro": [
+    "spaced-practice",
+    "retrieval-practice",
+    "forgetting-curve",
+    "long-term-potentiation"
+   ],
+   "evidence": "established",
+   "caveat": "Cards suit facts and patterns better than complex skills, and exact intervals are not magic.",
+   "steps": [
+    "Write four cards.",
+    "Review from memory.",
+    "Mark hits and misses.",
+    "Reschedule by result."
+   ],
+   "minutes": 15
+  },
+  {
+   "id": "interleaved-blend",
+   "name": "Interleaved Blend",
+   "origin_field": "Motor learning (variable practice)",
+   "origin_practice": "Athletes and musicians mix skills within a session rather than blocking one at a time, which feels harder but aids retention.",
+   "in_course": "About a fifth of each day revisits earlier topics so skills are chosen, not just repeated.",
+   "neuro": [
+    "interleaving",
+    "interference",
+    "transfer-of-learning",
+    "desirable-difficulties"
+   ],
+   "evidence": "strong",
+   "caveat": "Learners often feel it works worse, and benefits are smaller for very new material.",
+   "steps": [
+    "Choose two earlier topics.",
+    "Mix a task from each.",
+    "Decide which approach fits.",
+    "Note any confusion."
+   ],
+   "minutes": 20
+  },
+  {
+   "id": "boss-incident",
+   "name": "Boss Incident",
+   "origin_field": "Game design (mastery over points)",
+   "origin_practice": "Games use hard encounters that test accumulated skills rather than reward grinding for points.",
+   "in_course": "On days 7, 14, 22 and 28 the learner faces an unseen incident scenario and shows mastery by handling it.",
+   "neuro": [
+    "dopamine-and-reward-prediction-error",
+    "intrinsic-motivation",
+    "flow-state",
+    "stress-response"
+   ],
+   "evidence": "emerging",
+   "caveat": "Game mechanics can motivate, but extrinsic rewards may reduce interest if overused.",
+   "steps": [
+    "Read the incident cold.",
+    "Plan before acting.",
+    "Resolve and document.",
+    "Review with the ledger."
+   ],
+   "minutes": 90
+  },
+  {
+   "id": "mirror-practice",
+   "name": "Mirror Practice",
+   "origin_field": "The course's own principle",
+   "origin_practice": "Not a field practice: this course applies each agent concept to the learner's own study habits.",
+   "in_course": "Each day's agent topic has a matching exercise on the learner's own learning, such as a context budget for working memory.",
+   "neuro": [
+    "metacognition",
+    "transfer-of-learning",
+    "elaboration",
+    "self-explanation"
+   ],
+   "evidence": "emerging",
+   "caveat": "The analogy is a thinking aid, not an equivalence, and has not been tested as a method.",
+   "steps": [
+    "Name the agent concept.",
+    "Find its human counterpart.",
+    "Apply it to your own study.",
+    "State where the analogy fails."
+   ],
+   "minutes": 10
+  }
+ ]
+}

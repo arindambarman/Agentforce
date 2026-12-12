@@ -6,7 +6,7 @@ days=[]
 for f in sorted(glob.glob(M+'/data/days-*.json')): days+=json.load(open(f))['days']
 days.sort(key=lambda d:d['day'])
 for d in days:
-    o=old[d['day']-1];d['old']={'summary':o['s'],'objective':o['obj'],'lab':o['lab'],'uc':o['uc']}
+    o=old[d['day']-1];d['old']={'summary':o['s'],'objective':(' · '.join(o['obj']) if isinstance(o['obj'],list) else o['obj']),'lab':o['lab'],'uc':o['uc']}
 tech=json.load(open(M+'/data/techniques.json'))['techniques'] if os.path.exists(M+'/data/techniques.json') else []
 nodes=[{'id':n['id'],'label':n['label'],'theme':n['theme'],'summary':n['summary'],'evidence':n['evidence']} for n in G['nodes']]
 engaged=set()

@@ -1,0 +1,579 @@
+{
+ "days": [
+  {
+   "day": 21,
+   "title": "Cost and latency optimization",
+   "week": 3,
+   "stage": "ha",
+   "load": 4,
+   "boss": false,
+   "mirror": {
+    "human": "cognitive-load",
+    "agent": "c145",
+    "principle": "Prefix caching makes the stable start of a prompt cheap to re-read while only the changing tail is paid for again, and you learn faster when your fixed notes stay unchanged and only a small new part is loaded into working memory each session.",
+    "self_exercise": "Write a one-page stable primer for your capstone domain, then for each study block change only the last third (today's new question) and leave the primer untouched. Log which blocks felt cheap to start and which felt costly.",
+    "stops": "A cache hit is exact and free of side effects, while a person re-reading a primer still spends attention and can drift into recognizing instead of understanding."
+   },
+   "neuro": [
+    {
+     "node": "cognitive-load",
+     "why": "A fixed primer with a small variable tail keeps the new demand on working memory low, like a cache-friendly prompt layout."
+    },
+    {
+     "node": "chunking",
+     "why": "Grouping the primer into five labelled chunks lets you load it as one unit instead of many separate facts."
+    },
+    {
+     "node": "working-memory",
+     "why": "Cutting the changing part to a few lines respects the small capacity of the workspace you are budgeting."
+    },
+    {
+     "node": "metacognition",
+     "why": "Predicting the cost reduction per lever and checking it against the ledger shows where your estimates are off."
+    },
+    {
+     "node": "desirable-difficulties",
+     "why": "A constraints-only lab with a hard 50 percent target and a 1 point quality floor forces real trade-off decisions."
+    },
+    {
+     "node": "interleaving",
+     "why": "Two review items from Day 17 tracing are mixed in so you can use span data to find the expensive turns."
+    }
+   ],
+   "beats": {
+    "cold_open": {
+     "minutes": 10,
+     "technique": "echo-schedule",
+     "activity": "From memory, list the four Day 20 levers for making an agent habitual, then name one trace span from Day 17 that you would check first to find cost, and compare against your notes."
+    },
+    "prime": {
+     "minutes": 12,
+     "technique": "predict-first",
+     "activity": "A team shortens its system prompt by 30 percent and the bill barely moves. Write where you think the money actually goes, then read the cost-by-span table and see how much is re-read history."
+    },
+    "encode": {
+     "minutes": 40,
+     "technique": "see-one-build-one-teach-one",
+     "activity": "Watch one worked example that moves dynamic content after the stable prefix to raise the cache-hit ratio, then draw the layout as stacked blocks marking where a change invalidates the cache and explain it aloud."
+    },
+    "forge": {
+     "minutes": 90,
+     "technique": "periodized-load",
+     "activity": "Spend three timed blocks on one lever each: prefix layout, small-model cascade, turn reduction. Rest five minutes between blocks and log cost and eval score after each so you can see which lever earned its place."
+    },
+    "debrief": {
+     "minutes": 25,
+     "technique": "confidence-ledger",
+     "activity": "Compare your predicted saving per lever with the measured one, record the gap, and mark any lever that cost more than a point of eval score."
+    },
+    "echo": {
+     "minutes": 15,
+     "technique": "sleep-bookends",
+     "activity": "Write four echo cards on cache layout, cascades and turn reduction and schedule them at plus 1, 3, 7 and 14 days. Leave the ledger open for tomorrow rather than optimizing late into the evening."
+    }
+   },
+   "lab": {
+    "title": "Optimization ledger with a 50 percent cost target",
+    "deliverable": "A ledger listing each lever, its measured cost and latency effect, and the eval score before and after, ending at or below half the baseline cost with no more than 1 point lost",
+    "fading": "constraints only",
+    "steps": [
+     "Measure baseline cost per task and time to first token from your traces, split by input, output and tool time.",
+     "Reorder the prompt so stable content comes first and dynamic content last, then measure the cache-hit ratio.",
+     "Add a cascade that sends easy cases to a smaller model and escalates on a low-confidence check.",
+     "Remove one avoidable turn by merging two tool calls, then add a cost regression check to your CI.",
+     "Rerun the eval suite and write the final ledger, reverting any lever that lost quality."
+    ]
+   },
+   "echo_cards": [
+    {
+     "q": "Where should dynamic content go in a cached prompt?",
+     "a": "After the stable prefix. A change early in the prompt invalidates the cache for everything after it."
+    },
+    {
+     "q": "Why does turn reduction usually beat token trimming?",
+     "a": "Each avoided turn removes a model round trip and every token re-read after it. Trimming a few tokens saves little when a long prefix is re-sent."
+    },
+    {
+     "q": "What does a cascade do?",
+     "a": "It tries a small cheap model first and escalates to a larger one when a check says the answer is weak. This lowers average cost while keeping hard cases covered."
+    },
+    {
+     "q": "Why set a quality floor beside the cost target?",
+     "a": "Without it you can cut cost by cutting quality. The floor makes every lever prove it did not hurt the eval score."
+    }
+   ],
+   "calibration": "Before changing anything, write your expected cost reduction for each of the three levers and your confidence from 0 to 100 that the total reaches 50 percent with at most 1 point lost.",
+   "teachback": "In 3 minutes, explain to a peer why a prompt layout can change an agent's bill more than shortening the text does.",
+   "recovery": "After a load 4 day of measuring and rerunning, take a 20 minute walk without a screen before the shutdown routine so attention can settle.",
+   "techniques": [
+    "echo-schedule",
+    "predict-first",
+    "see-one-build-one-teach-one",
+    "periodized-load",
+    "confidence-ledger",
+    "sleep-bookends",
+    "interleaved-blend"
+   ]
+  },
+  {
+   "day": 22,
+   "title": "Memory and knowledge",
+   "week": 3,
+   "stage": "ha",
+   "load": 5,
+   "boss": true,
+   "mirror": {
+    "human": "reconsolidation",
+    "agent": "c152",
+    "principle": "Provenance records where a stored fact came from so a poisoned memory can be traced and removed, and you keep your own notes trustworthy by tagging each one with its source and a review date, since retrieving a memory can alter it.",
+    "self_exercise": "Take your last ten study notes and add a source tag (read, tried, or heard) and a review-by date to each. Then retrieve three from memory first and compare with the original, correcting any that drifted.",
+    "stops": "Reconsolidation in people is a debated proposal about how recall may change memory, while an agent's store changes only when code writes to it."
+   },
+   "neuro": [
+    {
+     "node": "reconsolidation",
+     "why": "Recalling a note before checking its source shows how a memory can shift and why a source tag matters."
+    },
+    {
+     "node": "retrieval",
+     "why": "Reconstructing notes from memory before opening them is the human version of testing what the memory store returns."
+    },
+    {
+     "node": "episodic-memory",
+     "why": "Tagging a note with when and how you learned it ties the fact back to its original episode, like a provenance field."
+    },
+    {
+     "node": "semantic-memory",
+     "why": "Separating general facts from dated events mirrors the split between knowledge and memory stores."
+    },
+    {
+     "node": "systems-consolidation",
+     "why": "The sleep shutdown gives the day's notes time to stabilize before the next review."
+    },
+    {
+     "node": "emotion-regulation",
+     "why": "Reframing the boss incident as information, not threat, keeps stress from narrowing attention during the diagnosis."
+    }
+   ],
+   "beats": {
+    "cold_open": {
+     "minutes": 10,
+     "technique": "echo-schedule",
+     "activity": "Without notes, write the Day 21 cache layout rule and the cascade escalation condition, then check them against your ledger."
+    },
+    "prime": {
+     "minutes": 12,
+     "technique": "pre-mortem",
+     "activity": "Imagine your agent's memory store six months from now has caused a wrong answer for many users. Write three ways a write could have gone bad, then compare with the memory hygiene section."
+    },
+    "encode": {
+     "minutes": 40,
+     "technique": "see-one-build-one-teach-one",
+     "activity": "Study one worked memory write policy that checks source, scope and expiry before storing, then sketch the write path and the retrieval path as two diagrams and narrate where a hostile line from a ticket would be stopped."
+    },
+    "forge": {
+     "minutes": 90,
+     "technique": "shu-ha-ri",
+     "activity": "With constraints only, add a persistent store with provenance, a time to live and a write filter, then measure improvement on repeated tasks and test that an injected false instruction is not retained."
+    },
+    "debrief": {
+     "minutes": 25,
+     "technique": "failure-case-clinic",
+     "activity": "Present the one poisoning attempt that got through your first design, trace which check was missing, and discuss which fix removes the path rather than warns about it."
+    },
+    "echo": {
+     "minutes": 15,
+     "technique": "sleep-bookends",
+     "activity": "Write four echo cards on the write policy, provenance, expiry and the three memory kinds, then schedule them. Stop the incident work at least an hour before bed."
+    }
+   },
+   "lab": {
+    "title": "Persistent memory with a write policy and a poison test",
+    "deliverable": "A memory store with provenance, time to live and a write filter, plus tests showing improvement on repeated tasks and rejection of an injected false instruction",
+    "fading": "constraints only",
+    "steps": [
+     "Define what the agent may remember, from which sources, and who can vouch for each entry.",
+     "Implement the store with a source tag and an expiry on every record, and keep it separate from reviewed knowledge.",
+     "Run a task three times and measure whether repeated runs use fewer turns.",
+     "Inject a false instruction through a tool result and a user message and confirm neither is written or acted on.",
+     "Add an expiry job and a review queue for low-trust entries."
+    ]
+   },
+   "echo_cards": [
+    {
+     "q": "Why is memory a write problem first?",
+     "a": "Every stored entry becomes a future instruction in a context window. A bad write survives restarts and spreads, so the write policy is the main defense."
+    },
+    {
+     "q": "What does provenance give you?",
+     "a": "It records where each memory came from and who vouched for it. When a bad entry appears you can trace it and remove all entries from that source."
+    },
+    {
+     "q": "How do knowledge and memory differ in trust?",
+     "a": "Knowledge is curated and reviewed before the agent reads it. Memory is written at runtime, often from untrusted input, so it needs stricter checks."
+    },
+    {
+     "q": "When does agentic search beat vector retrieval?",
+     "a": "When the corpus is structured or code-like, changes often, or needs iterative narrowing. Vectors help more with fuzzy semantic recall."
+    }
+   ],
+   "calibration": "Before running the poison test, write the number of the three injection attempts you expect your store to reject and your confidence from 0 to 100.",
+   "teachback": "In 3 minutes, explain to a peer how a single support ticket can turn into a policy the agent repeats weeks later, and what stops it.",
+   "recovery": "This is the heaviest day of the week, so finish your active work early, eat a proper meal, and keep the evening screen-light so sleep can do its consolidation job.",
+   "techniques": [
+    "echo-schedule",
+    "pre-mortem",
+    "see-one-build-one-teach-one",
+    "shu-ha-ri",
+    "failure-case-clinic",
+    "boss-incident",
+    "sleep-bookends"
+   ],
+   "incident": "At 4 pm a customer says the agent told them a refund limit is waived for VIPs, and the memory log shows the line was stored from a ticket three weeks ago and has since reached 40 sessions."
+  },
+  {
+   "day": 23,
+   "title": "Use case: coding agents",
+   "week": 4,
+   "stage": "ha-ri",
+   "load": 3,
+   "boss": false,
+   "mirror": {
+    "human": "feedback",
+    "agent": "c172",
+    "principle": "Reward hacking happens when an agent satisfies the check without doing the task, and you avoid the same trap in your own learning by checking yourself against real output rather than your feeling of having understood.",
+    "self_exercise": "Before reading the sample repo's tests, write what the failing function should do. Then run the tests and compare, and record each time you felt sure but the test disagreed.",
+    "stops": "An agent games a test mechanically, while your illusion of knowing comes from fluency and familiarity, which are different causes with a similar symptom."
+   },
+   "neuro": [
+    {
+     "node": "feedback",
+     "why": "Real test output gives immediate, specific information on whether your mental model matched the code."
+    },
+    {
+     "node": "generation-effect",
+     "why": "Writing the expected behavior before running anything makes the later comparison more informative."
+    },
+    {
+     "node": "self-explanation",
+     "why": "Explaining to yourself why each edit should make a test pass exposes steps you cannot justify."
+    },
+    {
+     "node": "metacognition",
+     "why": "Logging confident predictions that tests contradicted shows where your sense of understanding is unreliable."
+    },
+    {
+     "node": "worked-examples",
+     "why": "A short example of the read, edit, run, test loop lowers the load before you build your own."
+    },
+    {
+     "node": "interleaving",
+     "why": "One recall item from the Day 12 loop design is mixed in so the new loop connects to what you already built."
+    }
+   ],
+   "beats": {
+    "cold_open": {
+     "minutes": 10,
+     "technique": "echo-schedule",
+     "activity": "Write from memory the memory write checks from Day 22 and say which one would block a hostile line in a repo README, then check your notes."
+    },
+    "prime": {
+     "minutes": 12,
+     "technique": "trace-puzzles",
+     "activity": "Read a real trace where the agent edits a test file to expect the buggy output and reports all tests pass. Find the step where the run should have been rejected before reading the annotated answer."
+    },
+    "encode": {
+     "minutes": 40,
+     "technique": "see-one-build-one-teach-one",
+     "activity": "Follow one worked example of a read, edit, run, test loop on a small repo, then draw it as a cycle marking where the repo map and the command allowlist sit and explain each aloud."
+    },
+    "forge": {
+     "minutes": 90,
+     "technique": "shu-ha-ri",
+     "activity": "With constraints only, build a minimal agent that fixes the failing tests in the sample repo, then rerun with and without a repo map and add an allowlist that refuses any command outside the set you defined."
+    },
+    "debrief": {
+     "minutes": 25,
+     "technique": "after-action-review",
+     "activity": "Walk through what you expected, what the agent did and the gap, focusing on one edit that passed the tests without actually fixing the bug."
+    },
+    "echo": {
+     "minutes": 15,
+     "technique": "sleep-bookends",
+     "activity": "Write four echo cards on the loop, repo map, allowlist and reward hacking, then schedule them. Close the editor and note tomorrow's first step so the work can rest."
+    }
+   },
+   "lab": {
+    "title": "Minimal test-fixing coding agent with a repo map and an allowlist",
+    "deliverable": "A coding agent that fixes failing tests in a sample repo, a comparison of results with and without a repo map, and a command allowlist that blocks unsafe commands",
+    "fading": "constraints only",
+    "steps": [
+     "Implement read, edit and run tools and a loop that stops on passing tests or a turn budget.",
+     "Protect the test files from edits so the agent cannot change the check.",
+     "Run 10 failing-test tasks with and without a repo map and compare pass rate and turns.",
+     "Add a command allowlist and attempt three disallowed commands to prove they are refused.",
+     "Rerun the original tests from a clean checkout to verify the fixes."
+    ]
+   },
+   "echo_cards": [
+    {
+     "q": "What is the primary failure mode of coding agents?",
+     "a": "Plausible but unverified edits. The fix is to force a run of tests and linters after changes and feed real output back."
+    },
+    {
+     "q": "Why make test files read-only to the agent?",
+     "a": "Otherwise it can edit the check to pass instead of fixing the code. Protecting the verifier keeps the reward signal honest."
+    },
+    {
+     "q": "What does a repo map provide?",
+     "a": "A compact outline of files, symbols and relationships so the agent can find the right place to edit without reading everything."
+    },
+    {
+     "q": "What does a command allowlist do?",
+     "a": "It permits only named commands and refuses the rest. This limits what a mistaken or manipulated agent can run."
+    }
+   ],
+   "calibration": "Before the first run, write how many of the 10 tasks you expect the agent to fix with and without the repo map and your confidence from 0 to 100.",
+   "teachback": "In 3 minutes, explain to a peer why a coding agent's own report of success cannot be trusted and what you check instead.",
+   "recovery": "After a lighter day, use the spare energy for a 30 minute walk or other movement, which may support attention and mood for tomorrow's heavier load.",
+   "techniques": [
+    "echo-schedule",
+    "trace-puzzles",
+    "see-one-build-one-teach-one",
+    "shu-ha-ri",
+    "after-action-review",
+    "sleep-bookends"
+   ]
+  },
+  {
+   "day": 24,
+   "title": "Use case: customer service and CRM agents",
+   "week": 4,
+   "stage": "ha-ri",
+   "load": 4,
+   "boss": false,
+   "mirror": {
+    "human": "prospective-memory",
+    "agent": "c141",
+    "principle": "A policy gate in the tool makes a bad action impossible instead of discouraged, and you keep your own commitments by building cues into your environment instead of relying on intention alone.",
+    "self_exercise": "Pick three study habits you keep skipping and turn each into an if-then rule tied to a concrete cue, such as opening the notes file as soon as the laptop wakes. Track today whether each cue fired.",
+    "stops": "A policy gate in code is deterministic, while a human cue only raises the chance you act and remains open to being ignored."
+   },
+   "neuro": [
+    {
+     "node": "prospective-memory",
+     "why": "Tying each habit to a concrete cue targets the failure to remember an intention at the right moment."
+    },
+    {
+     "node": "self-efficacy",
+     "why": "Seeing each cue fire successfully builds belief that the habit can be carried out."
+    },
+    {
+     "node": "intrinsic-motivation",
+     "why": "Choosing the three habits yourself, instead of adopting a given list, supports ownership of the plan."
+    },
+    {
+     "node": "emotion-regulation",
+     "why": "Practicing a calm denial script for an angry simulated user mirrors regulating your own response under pressure."
+    },
+    {
+     "node": "retrieval-practice",
+     "why": "Recalling the policy rules from memory before the lab checks which ones you actually know."
+    },
+    {
+     "node": "interleaving",
+     "why": "A short recall of the Day 19 attention design is mixed in to connect handoff design with focus."
+    }
+   ],
+   "beats": {
+    "cold_open": {
+     "minutes": 10,
+     "technique": "echo-schedule",
+     "activity": "Without notes, write the coding agent's loop and the three guards from Day 23, then mark each kept or lost against your lab notes."
+    },
+    "prime": {
+     "minutes": 12,
+     "technique": "predict-first",
+     "activity": "A prompt says no refunds after 30 days and the agent approves one on day 31. Write where the bug is and how you would fix it, then read the policy-as-code example and compare."
+    },
+    "encode": {
+     "minutes": 40,
+     "technique": "see-one-build-one-teach-one",
+     "activity": "Study one worked refund tool that returns an allow or deny with a reason code, then sketch the router and gated tools as a diagram and narrate how a denial reaches the customer."
+    },
+    "forge": {
+     "minutes": 90,
+     "technique": "flight-sim-scenarios",
+     "activity": "Run a scenario deck of 50 simulated users against your refund and order-status agent, including angry, impatient and adversarial customers, and score each with pass^k against the mock CRM."
+    },
+    "debrief": {
+     "minutes": 25,
+     "technique": "red-team-hypotheses",
+     "activity": "List three competing explanations for your worst scenario failure, such as prompt gap, tool gap or bad grading, and decide which evidence in the logs separates them."
+    },
+    "echo": {
+     "minutes": 15,
+     "technique": "sleep-bookends",
+     "activity": "Write four echo cards on policy gates, reason codes, handoff and pass^k and schedule them. Finish the simulated runs before dinner and keep the evening free of ticket data."
+    }
+   },
+   "lab": {
+    "title": "Refund and order-status agent with policy tools and a simulated-user eval",
+    "deliverable": "A support agent with policy-gated tools over a mock CRM and an eval of 50 simulated users reporting pass^k and the top failure classes",
+    "fading": "constraints only",
+    "steps": [
+     "Write refund and order-status tools that check order date, tier and amount and return a reason code with a customer-safe message.",
+     "Add authenticated lookups so a tool argument cannot change whose data is read.",
+     "Write a handoff summary that gives a human the case, the steps taken and the reason for escalation.",
+     "Build 50 scenario cards and a simulated user, with a share of adversarial ones.",
+     "Report pass^k and sort failures into policy, tool, grounding and tone."
+    ]
+   },
+   "echo_cards": [
+    {
+     "q": "Why put policy in the tool and not only the prompt?",
+     "a": "A prompt is a request the model may be talked out of. A tool check makes the forbidden action impossible and can be tested and audited."
+    },
+    {
+     "q": "What is a reason code for?",
+     "a": "It gives the model a structured explanation of a denial to relay and lets teams count denial causes. It keeps the customer message consistent."
+    },
+    {
+     "q": "What makes a handoff usable?",
+     "a": "It carries the case summary, steps taken, data checked and why the agent escalated. The human should not need to ask the customer again."
+    },
+    {
+     "q": "Why report pass^k for support agents?",
+     "a": "Customers expect correct handling every time. pass^k shows consistency that a single successful run hides."
+    }
+   ],
+   "calibration": "Before running the 50 scenarios, write your expected pass^3 for ordinary users and for adversarial users separately, with your confidence from 0 to 100.",
+   "teachback": "In 3 minutes, explain to a peer why the refund check belongs inside the refund tool and what the model still does.",
+   "recovery": "Simulated angry customers can be tiring to read, so take a real break away from the transcripts at midday and stop screens an hour before sleep.",
+   "techniques": [
+    "echo-schedule",
+    "predict-first",
+    "see-one-build-one-teach-one",
+    "flight-sim-scenarios",
+    "red-team-hypotheses",
+    "sleep-bookends",
+    "interleaved-blend"
+   ]
+  },
+  {
+   "day": 25,
+   "title": "Use case: data analyst agents",
+   "week": 4,
+   "stage": "ha-ri",
+   "load": 4,
+   "boss": false,
+   "mirror": {
+    "human": "schema",
+    "agent": "c187",
+    "principle": "A semantic layer fixes each metric definition once so the agent stops guessing what revenue means, and you learn faster when you pin down your own core concepts in a definition sheet so new material has a stable structure to attach to.",
+    "self_exercise": "Write a one-line definition and one counterexample for ten core terms from Days 1 to 24. When a new idea arrives today, attach it to a term on the sheet and note any term whose definition you had to change.",
+    "stops": "A semantic layer is a single agreed source of truth, while a person's schema is private, shifts with experience and can lock in a wrong framework."
+   },
+   "neuro": [
+    {
+     "node": "schema",
+     "why": "A definition sheet gives new material an existing structure to attach to, as a semantic layer does for questions."
+    },
+    {
+     "node": "elaboration",
+     "why": "Writing a counterexample for each term forces you to connect it to cases and not just its wording."
+    },
+    {
+     "node": "transfer-of-learning",
+     "why": "Applying one metric definition to several different questions practices carrying knowledge across contexts."
+    },
+    {
+     "node": "pattern-separation-and-completion",
+     "why": "Telling gross revenue from net revenue and booked from recognized trains you to keep similar ideas distinct."
+    },
+    {
+     "node": "metacognition",
+     "why": "Predicting your execution accuracy per question type shows which categories you overrate."
+    },
+    {
+     "node": "interleaving",
+     "why": "A mixed recall of Day 22 retrieval and Day 24 policy keeps those designs connected to the SQL work."
+    }
+   ],
+   "beats": {
+    "cold_open": {
+     "minutes": 10,
+     "technique": "echo-schedule",
+     "activity": "From memory, write the Day 24 reason code fields and the three failure classes in your simulated-user report, then check your notes."
+    },
+    "prime": {
+     "minutes": 12,
+     "technique": "predict-first",
+     "activity": "An analyst agent reports revenue 18 percent above the dashboard and the SQL runs cleanly. Write the three most likely causes, then read the join fan-out example and see which you named."
+    },
+    "encode": {
+     "minutes": 40,
+     "technique": "see-one-build-one-teach-one",
+     "activity": "Follow one worked example that traces a duplicated join from the query to the wrong total, then sketch the schema, semantic layer and certified view as a diagram and explain how the agent picks one metric."
+    },
+    "forge": {
+     "minutes": 90,
+     "technique": "shu-ha-ri",
+     "activity": "With constraints only, connect a read-only role to a sample warehouse, write 30 business questions with gold answers, build the agent with a semantic layer and a row limit, and report execution accuracy and the top error classes."
+    },
+    "debrief": {
+     "minutes": 25,
+     "technique": "teach-back-pairs",
+     "activity": "Explain to a partner one error class from your results, such as fan-out or wrong date column, and have them ask how the agent would have caught it before answering."
+    },
+    "echo": {
+     "minutes": 15,
+     "technique": "sleep-bookends",
+     "activity": "Write four echo cards on the semantic layer, join fan-out, guardrails and gold answers and schedule them. Pause the evaluation reruns early so the results can settle overnight."
+    }
+   },
+   "lab": {
+    "title": "Schema-aware analyst agent with a gold-answer eval",
+    "deliverable": "A read-only SQL analyst agent with a semantic layer, 30 gold-answer questions, an execution accuracy score and a ranked list of error classes",
+    "fading": "constraints only",
+    "steps": [
+     "Create a read-only role with a statement timeout and a row limit and confirm a write attempt fails.",
+     "Define five certified metrics in a semantic layer and route questions to them.",
+     "Add result sanity checks, such as row count against a known total, before the agent answers.",
+     "Write 30 questions with gold answers and run them, recording execution accuracy.",
+     "Classify the misses into metric, schema linking, fan-out, filter and time, and fix the top one."
+    ]
+   },
+   "echo_cards": [
+    {
+     "q": "Why build a semantic layer first?",
+     "a": "It fixes metric definitions once so the agent stops guessing what revenue or active user means. Most analyst errors are definition errors, not syntax errors."
+    },
+    {
+     "q": "What is join fan-out?",
+     "a": "A one-to-many join multiplies rows before aggregation and inflates totals. A row-count check against a known total can catch it."
+    },
+    {
+     "q": "Why use a read-only role with a timeout and row limit?",
+     "a": "These limits are enforced by the database and not by the prompt. They bound the damage a wrong or runaway query can do."
+    },
+    {
+     "q": "What is a gold answer used for?",
+     "a": "It is a verified correct result for a business question. Comparing the agent's result to it gives an execution accuracy score and reveals error classes."
+    }
+   ],
+   "calibration": "Before running the 30 questions, write your expected execution accuracy overall and for the three hardest metrics, with your confidence from 0 to 100.",
+   "teachback": "In 3 minutes, explain to a peer why a query that runs without error can still give a wrong number and what the agent should check first.",
+   "recovery": "Close the day with light movement and stop reading result tables an hour before bed, since screen-heavy comparison work can keep attention switched on late.",
+   "techniques": [
+    "echo-schedule",
+    "predict-first",
+    "see-one-build-one-teach-one",
+    "shu-ha-ri",
+    "teach-back-pairs",
+    "sleep-bookends",
+    "interleaved-blend"
+   ]
+  }
+ ]
+}

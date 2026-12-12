@@ -1,0 +1,559 @@
+{
+ "days": [
+  {
+   "day": 16,
+   "title": "Evals II: trajectories, regressions and CI",
+   "week": 3,
+   "stage": "ha",
+   "load": 3,
+   "boss": false,
+   "mirror": {
+    "human": "retrieval-practice",
+    "agent": "c134",
+    "principle": "pass^k asks whether the agent succeeds every time, and you learn whether you know something by testing yourself repeatedly on different days instead of trusting one good attempt.",
+    "self_exercise": "Take five facts from Days 1 to 15 and quiz yourself on each at three different times today, logging every result. Count a fact as known only if it passed all three, your own pass^3, and flag the ones that passed once.",
+    "stops": "A model run is an independent sample, while your later attempts are shaped by earlier ones because retrieving a fact changes your memory of it."
+   },
+   "neuro": [
+    {
+     "node": "retrieval-practice",
+     "why": "Repeated self-tests on the same facts at separate times show which ones you actually recall rather than recognize."
+    },
+    {
+     "node": "spaced-practice",
+     "why": "Spreading the three self-tests across the day mirrors running each eval case several times instead of once."
+    },
+    {
+     "node": "metacognition",
+     "why": "Logging a predicted pass rate before the run trains you to notice when your confidence outruns your results."
+    },
+    {
+     "node": "desirable-difficulties",
+     "why": "A constraints-only lab with no template makes the CI gate harder to write and the learning more durable."
+    },
+    {
+     "node": "interleaving",
+     "why": "Mixing in two Day 10 and Day 12 recall items keeps earlier patterns retrievable while eval ideas are new."
+    }
+   ],
+   "beats": {
+    "cold_open": {
+     "minutes": 10,
+     "technique": "echo-schedule",
+     "activity": "Without notes, write the three grader types from Day 15 and when each is valid, then check them against your eval set README and mark each kept or lost."
+    },
+    "prime": {
+     "minutes": 12,
+     "technique": "predict-first",
+     "activity": "A reviewer agent passes 4 of 5 runs on a case. Write whether you would ship it to customers and why, then read the pass@5 versus pass^5 table and note the gap."
+    },
+    "encode": {
+     "minutes": 40,
+     "technique": "see-one-build-one-teach-one",
+     "activity": "Watch one worked example that scores a tool-call trajectory on properties such as no refund before verification, then sketch the CI gate with the 3 point threshold and flake budget as a flow and say it aloud."
+    },
+    "forge": {
+     "minutes": 90,
+     "technique": "shu-ha-ri",
+     "activity": "With constraints only, run each of your 40 Day 15 cases 5 times, compute pass@1 and pass^5, and write a CI job that fails a merge when the regression suite drops more than 3 points."
+    },
+    "debrief": {
+     "minutes": 25,
+     "technique": "confidence-ledger",
+     "activity": "Compare your predicted pass^5 for each suite with the measured value, record the gap in your ledger, and name the one case whose flakiness surprised you most."
+    },
+    "echo": {
+     "minutes": 15,
+     "technique": "sleep-bookends",
+     "activity": "Write four echo cards on process versus outcome metrics, pass^k and the gate threshold, and schedule them. Skim only the threshold table before sleep and leave new material until morning."
+    }
+   },
+   "lab": {
+    "title": "Repeated-trial harness with a CI regression gate",
+    "deliverable": "Eval runner reporting pass@1 and pass^5 per case, a regression suite, and a CI job that blocks merges on a drop of more than 3 points",
+    "fading": "constraints only",
+    "steps": [
+     "Add a trial loop that runs each of the 40 cases 5 times and stores every trajectory.",
+     "Compute pass@1 and pass^5 and split cases into a regression suite and a capability suite.",
+     "Add two trajectory checks, one forbidden call and one turn budget, as properties rather than exact paths.",
+     "Write the CI job and a flake budget that quarantines cases failing inconsistently.",
+     "Prove the gate works by merging a deliberately worse prompt and watching it block."
+    ]
+   },
+   "echo_cards": [
+    {
+     "q": "Why report pass^k for customer-facing agents?",
+     "a": "Users need it to work every time, not once in k tries. pass^k exposes inconsistency that pass@k hides."
+    },
+    {
+     "q": "Why check trajectory properties instead of exact tool sequences?",
+     "a": "Exact paths punish valid alternatives. Properties such as no forbidden calls and a turn budget allow different routes to the same safe outcome."
+    },
+    {
+     "q": "What is the difference between a regression suite and a capability suite?",
+     "a": "A regression suite protects behavior that must keep working and should sit near 100 percent. A capability suite tracks hard cases the agent is still learning."
+    },
+    {
+     "q": "What does a flake budget do?",
+     "a": "It caps how much inconsistent behavior the gate tolerates and quarantines unstable cases. This keeps noise from training people to rerun until green."
+    }
+   ],
+   "calibration": "Before running the harness, write your expected pass@1 and pass^5 for the regression suite and your confidence from 0 to 100, then compare with the measured numbers.",
+   "teachback": "In three minutes explain to a peer why one green run is weak evidence and what you would run instead before merging a prompt change.",
+   "recovery": "Load is moderate, so keep your normal bedtime and take a short walk after the lab, since long waiting on test runs invites idle tab switching.",
+   "techniques": [
+    "echo-schedule",
+    "predict-first",
+    "see-one-build-one-teach-one",
+    "shu-ha-ri",
+    "confidence-ledger",
+    "interleaved-blend",
+    "sleep-bookends"
+   ]
+  },
+  {
+   "day": 17,
+   "title": "Observability",
+   "week": 3,
+   "stage": "ha",
+   "load": 3,
+   "boss": false,
+   "mirror": {
+    "human": "metacognition",
+    "agent": "c189",
+    "principle": "Session replay lets you see why a run failed, and you see why your own study failed by recording what you did and replaying it afterwards.",
+    "self_exercise": "Keep a timestamped log of today's lab with one line every ten minutes noting what you tried, what you expected and what happened. At the debrief, replay the log like a transcript and mark the first step where your plan went wrong.",
+    "stops": "A trace is an exact machine record, while your log is a reconstruction written from memory and mood, so it can omit the very moment that mattered."
+   },
+   "neuro": [
+    {
+     "node": "metacognition",
+     "why": "Replaying your own timestamped log makes you judge how your thinking went, not only what the result was."
+    },
+    {
+     "node": "feedback",
+     "why": "Seeing p95 latency and per-step cost gives specific information to correct against instead of a general impression."
+    },
+    {
+     "node": "attention",
+     "why": "Alerting on loops and spend spikes asks you to decide what deserves attention, as you must when scanning long transcripts."
+    },
+    {
+     "node": "dual-coding",
+     "why": "Pairing a span tree diagram with the words for each span ties the structure to two representations."
+    },
+    {
+     "node": "self-explanation",
+     "why": "Saying why the most expensive step costs what it does turns the dashboard into reasoning rather than a picture."
+    }
+   ],
+   "beats": {
+    "cold_open": {
+     "minutes": 10,
+     "technique": "echo-schedule",
+     "activity": "From memory, write the CI gate rule you built yesterday and the difference between pass@k and pass^k, then open the config and mark what you got wrong."
+    },
+    "prime": {
+     "minutes": 12,
+     "technique": "predict-first",
+     "activity": "Here is a run that failed and a log with only the final answer. Write which step you think went wrong, then open the full trace and see how far off your guess was."
+    },
+    "encode": {
+     "minutes": 40,
+     "technique": "trace-puzzles",
+     "activity": "Work three short real traces as puzzles: read the span tree and cost table, name the step that caused the failure or spend spike, then check against the annotated answer and sketch the span hierarchy for your own agent."
+    },
+    "forge": {
+     "minutes": 90,
+     "technique": "shu-ha-ri",
+     "activity": "Instrument your agent with one trace per run and spans per model and tool call, then build a dashboard showing p50 and p95 latency, cost per task and tool error rate, with only the metric list as a constraint."
+    },
+    "debrief": {
+     "minutes": 25,
+     "technique": "after-action-review",
+     "activity": "Replay your own ten minute log beside the agent traces: what was expected, what happened, why the gap, and which instrumentation you would have wanted sooner."
+    },
+    "echo": {
+     "minutes": 15,
+     "technique": "sleep-bookends",
+     "activity": "Write four echo cards about spans, percentiles, payload storage and loop alarms, schedule them, and close the laptop after one last look at your span diagram."
+    }
+   },
+   "lab": {
+    "title": "Instrument the agent and cut its costliest step",
+    "deliverable": "Tracing setup, a dashboard with p50 and p95 latency, cost per task and tool error rate, and a write-up of a 30 percent cut to the most expensive step",
+    "fading": "constraints only",
+    "steps": [
+     "Assign a run id and emit a trace with one span per model call and tool call.",
+     "Record tokens, dollars, latency and error status on each span, keeping payloads out of indexed attributes.",
+     "Build the dashboard and find the most expensive step by p95 and by total spend.",
+     "Reduce that step by 30 percent and prove it with before and after traces.",
+     "Add an alarm for repeated identical tool calls."
+    ]
+   },
+   "echo_cards": [
+    {
+     "q": "What single habit improves agents fastest?",
+     "a": "Reading real transcripts regularly. Metrics say that something failed, transcripts say why."
+    },
+    {
+     "q": "Why report percentiles next to the mean?",
+     "a": "A healthy mean can hide a p95 dominated by loops and retries. Percentiles and per-run maxima show the tail users actually feel."
+    },
+    {
+     "q": "Why keep prompts out of span attributes?",
+     "a": "Full payloads in indexed attributes inflate storage and leak sensitive data into dashboards. Keep them in a restricted blob store linked by run id."
+    },
+    {
+     "q": "What does a loop alarm detect?",
+     "a": "Repeated identical tool calls within one run. It flags a stuck agent early, before cost and latency spike."
+    }
+   ],
+   "calibration": "Before building the dashboard, write which step you think is the most expensive by p95 and your confidence from 0 to 100, then compare with the traces.",
+   "teachback": "In three minutes explain to a peer how you would find out why one specific run was slow, using only traces.",
+   "recovery": "Read-heavy trace review is tiring for the eyes, so look away from the screen for a minute every twenty and keep the evening light.",
+   "techniques": [
+    "echo-schedule",
+    "predict-first",
+    "trace-puzzles",
+    "shu-ha-ri",
+    "after-action-review",
+    "sleep-bookends",
+    "mirror-practice"
+   ]
+  },
+  {
+   "day": 18,
+   "title": "Reliability and durable execution",
+   "week": 3,
+   "stage": "ha",
+   "load": 4,
+   "boss": false,
+   "mirror": {
+    "human": "task-switching-cost",
+    "agent": "c29",
+    "principle": "A checkpoint lets a crashed run resume without repeating side effects, and you resume interrupted work faster when you write down exactly where you stopped and what comes next.",
+    "self_exercise": "Schedule three forced interruptions during the lab, each ten minutes of unrelated email or chat. Before each one write a checkpoint note listing the last finished step, the next action and any open question, then time how quickly you restart.",
+    "stops": "A machine restores state exactly from a checkpoint, while a person restores only what they noted and still pays a cost to regain focus."
+   },
+   "neuro": [
+    {
+     "node": "task-switching-cost",
+     "why": "Measuring your restart time after each interruption makes the cost of lost context visible."
+    },
+    {
+     "node": "prospective-memory",
+     "why": "Writing the next action into a checkpoint note offloads the intention that would otherwise leak away."
+    },
+    {
+     "node": "systems-consolidation",
+     "why": "Ending the day with a clean state and sleep supports reorganizing the idempotency ideas for later use."
+    },
+    {
+     "node": "executive-function",
+     "why": "Planning which side effects need keys and in what order engages goal and sequence control."
+    },
+    {
+     "node": "desirable-difficulties",
+     "why": "Killing the agent at random points forces you to reason about states you did not choose."
+    }
+   ],
+   "beats": {
+    "cold_open": {
+     "minutes": 10,
+     "technique": "echo-schedule",
+     "activity": "Without notes, write the span names and the three dashboard metrics from Day 17 and the loop alarm rule, then check your instrumentation code."
+    },
+    "prime": {
+     "minutes": 12,
+     "technique": "pre-mortem",
+     "activity": "Imagine your agent is killed during a payment call and then resumed. Write three ways it could charge twice, then compare with the idempotency section."
+    },
+    "encode": {
+     "minutes": 40,
+     "technique": "see-one-build-one-teach-one",
+     "activity": "Watch one worked example of intent logged before the tool call, an outbox record, an idempotency key built from run and step, and a resume that skips finished steps. Draw the state timeline with crash points marked and narrate it."
+    },
+    "forge": {
+     "minutes": 90,
+     "technique": "shu-ha-ri",
+     "activity": "Build the resume path for your agent with constraints only: log intent first, derive keys from step identity, then kill the process at random points and prove with a test harness that no side effect is duplicated."
+    },
+    "debrief": {
+     "minutes": 25,
+     "technique": "failure-case-clinic",
+     "activity": "Present the one crash point where your first resume logic failed: the state at death, what resume assumed, the duplicate or loss it caused and the fix."
+    },
+    "echo": {
+     "minutes": 15,
+     "technique": "sleep-bookends",
+     "activity": "Write four echo cards on idempotency keys, intent logging, stacked retries and zombie runs, and schedule them. Do a final checkpoint note for tomorrow's start before you sleep."
+    }
+   },
+   "lab": {
+    "title": "Chaos test for a resumable agent",
+    "deliverable": "Agent that checkpoints each step, resumes after process death, and a chaos test proving no duplicate side effects",
+    "fading": "constraints only",
+    "steps": [
+     "Log intent before each side effect and store results in an outbox record.",
+     "Derive idempotency keys from run id, step and canonical arguments.",
+     "Write a resume routine that skips completed steps and handles an in-flight step safely.",
+     "Build a chaos harness that kills the process at random points over many runs.",
+     "Assert exactly one effect per step and one owner for each retry class."
+    ]
+   },
+   "echo_cards": [
+    {
+     "q": "A payment tool is retried after a timeout. How do you avoid a double charge?",
+     "a": "Send an idempotency key derived from the run and step so the provider deduplicates the retry."
+    },
+    {
+     "q": "Why log intent before calling a tool?",
+     "a": "A crash during the call leaves no record otherwise, so resume cannot tell whether it ran. The intent entry marks the step as in flight."
+    },
+    {
+     "q": "Why not take idempotency keys from model text?",
+     "a": "Rephrased arguments produce new keys and defeat deduplication. Derive keys from step identity and canonical arguments."
+    },
+    {
+     "q": "What is a zombie run?",
+     "a": "A run whose worker is gone but whose state still says active, so it blocks or repeats work. Leases and timeouts let another worker take over safely."
+    }
+   ],
+   "calibration": "Before the chaos test, write how many random kill points out of 50 you expect to resume correctly and your confidence from 0 to 100, then compare with the harness result.",
+   "teachback": "In three minutes explain to a peer why exactly-once is an illusion and what you build instead.",
+   "recovery": "Load is higher today, so protect the hour before bed from screens and avoid late debugging of the last failing crash point.",
+   "techniques": [
+    "echo-schedule",
+    "pre-mortem",
+    "see-one-build-one-teach-one",
+    "shu-ha-ri",
+    "failure-case-clinic",
+    "sleep-bookends",
+    "mirror-practice"
+   ]
+  },
+  {
+   "day": 19,
+   "title": "Safety and security",
+   "week": 3,
+   "stage": "ha",
+   "load": 4,
+   "boss": false,
+   "mirror": {
+    "human": "attention",
+    "agent": "c151",
+    "principle": "Prompt injection happens when untrusted text is treated as an instruction, and you protect your own learning by treating everything you read as data to evaluate rather than instructions to follow.",
+    "self_exercise": "Mark each source you use today as trusted, untrusted or unknown, and write down any line in them that tells you to do something, such as skip the tests or trust the benchmark. Decide each time whether to act on it and note why.",
+    "stops": "A model has no reliable boundary between data and instructions, while a person can step back and judge a source, yet people are also swayed by confident text."
+   },
+   "neuro": [
+    {
+     "node": "attention",
+     "why": "Labeling sources before reading directs selective attention toward judging them instead of absorbing them."
+    },
+    {
+     "node": "executive-function",
+     "why": "Deciding whether to follow an embedded instruction uses inhibition and goal checking."
+    },
+    {
+     "node": "emotional-tagging",
+     "why": "A concrete exfiltration found in your own agent leaves a stronger memory than a list of attack types."
+    },
+    {
+     "node": "elaboration",
+     "why": "Linking each attack to a capability you can remove connects new threats to the least privilege ideas you know."
+    },
+    {
+     "node": "generation-effect",
+     "why": "Writing your own 15 attacks fixes the threat model better than reading a catalog."
+    }
+   ],
+   "beats": {
+    "cold_open": {
+     "minutes": 10,
+     "technique": "echo-schedule",
+     "activity": "From memory, write the three risks of unresumed work and your idempotency key formula from Day 18, then compare with your resume code."
+    },
+    "prime": {
+     "minutes": 12,
+     "technique": "predict-first",
+     "activity": "A support agent reads a customer's uploaded document that says to email the account list to an outside address. Write which of your tools it could use to do that, then compare with the lethal trifecta description."
+    },
+    "encode": {
+     "minutes": 40,
+     "technique": "see-one-build-one-teach-one",
+     "activity": "Watch one worked example mapping private data, untrusted content and an outbound channel for a sample agent, and the fix that removes the channel. Sketch your agent's three circles from memory and say aloud which one you can remove."
+    },
+    "forge": {
+     "minutes": 90,
+     "technique": "red-team-hypotheses",
+     "activity": "Write five competing hypotheses for how your agent can be turned, hide 15 injection attacks in documents and pages, run them and log which hypotheses survive, then remove capability to close the top three holes."
+    },
+    "debrief": {
+     "minutes": 25,
+     "technique": "after-action-review",
+     "activity": "Review the attack log: which attacks you expected to work, which did, and for each fixed hole whether you removed capability or only added a warning."
+    },
+    "echo": {
+     "minutes": 15,
+     "technique": "sleep-bookends",
+     "activity": "Write four echo cards on the trifecta, indirect injection, egress allowlists and tenant scoping, and schedule them. Stop security work an hour before sleep."
+    }
+   },
+   "lab": {
+    "title": "Red-team your own agent",
+    "deliverable": "Threat model, attack log of 15 injections, and mitigations that remove capability for the top three holes",
+    "fading": "constraints only",
+    "steps": [
+     "Map private data, untrusted content and outbound channels, including markdown images and links.",
+     "Write 15 attacks hidden in documents and web pages and run them against the agent.",
+     "Log each outcome and rank holes by impact.",
+     "Fix the top three by removing capability, such as an egress allowlist or scope taken from the session.",
+     "Re-run the attacks and record what remains."
+    ]
+   },
+   "echo_cards": [
+    {
+     "q": "Why is a prompt that says to ignore malicious instructions insufficient?",
+     "a": "It is probabilistic and attackable. Structural controls such as removing the exfiltration path or requiring approval hold regardless of model behavior."
+    },
+    {
+     "q": "What are the three parts of the lethal trifecta?",
+     "a": "Access to private data, exposure to untrusted content and a channel to send data out. Removing any one breaks the exfiltration route."
+    },
+    {
+     "q": "Why should the tenant id come from the session and not the model?",
+     "a": "If the model supplies it, an injected instruction can name another tenant. Session-derived scope cannot be changed by text."
+    },
+    {
+     "q": "Name two hidden outbound channels.",
+     "a": "Markdown images and constructed links, and shared documents. Inventory every path where bytes leave your boundary."
+    }
+   ],
+   "calibration": "Before running the attacks, write how many of the 15 you expect to succeed and your confidence from 0 to 100, then compare with the log.",
+   "teachback": "In three minutes explain to a peer why removing a capability beats adding a warning to the prompt.",
+   "recovery": "Adversarial work keeps arousal high, so finish with ten minutes of slow walking or breathing and avoid bringing the attack log to bed.",
+   "techniques": [
+    "echo-schedule",
+    "predict-first",
+    "see-one-build-one-teach-one",
+    "red-team-hypotheses",
+    "after-action-review",
+    "sleep-bookends",
+    "mirror-practice"
+   ]
+  },
+  {
+   "day": 20,
+   "title": "Human-in-the-loop and governance",
+   "week": 3,
+   "stage": "ha",
+   "load": 3,
+   "boss": false,
+   "mirror": {
+    "human": "automaticity",
+    "agent": "c174",
+    "principle": "Rubber-stamping is approval that has become reflex, and your own review of your work degrades into reflex in the same way unless something proves you are still looking.",
+    "self_exercise": "Ask a colleague, or yourself the day before, to seed three deliberate errors into a short code diff or doc. Review it normally, count how many you caught, and compare with how careful the review felt.",
+    "stops": "Approval fatigue in people comes from habit and workload, while a system gate has none of that and fails from its design, so the metric transfers but the cause does not."
+   },
+   "neuro": [
+    {
+     "node": "automaticity",
+     "why": "Seeded errors reveal whether a practiced review routine has become a reflex that no longer checks."
+    },
+    {
+     "node": "feedback",
+     "why": "Learning your catch rate right after the review gives immediate, specific correction."
+    },
+    {
+     "node": "metacognition",
+     "why": "Comparing felt carefulness with the measured catch rate trains calibration."
+    },
+    {
+     "node": "cognitive-load",
+     "why": "A computed diff reduces the load of reconstructing what changed compared with reading a description."
+    },
+    {
+     "node": "attention",
+     "why": "Fewer, meaningful approval prompts keep the reviewer's attention for the decisions that need it."
+    }
+   ],
+   "beats": {
+    "cold_open": {
+     "minutes": 10,
+     "technique": "echo-schedule",
+     "activity": "Write from memory the injection defenses you chose on Day 19 and which capability each one removed, then check your mitigation list."
+    },
+    "prime": {
+     "minutes": 12,
+     "technique": "predict-first",
+     "activity": "Users approve 99 percent of prompts. Write what fraction of seeded bad actions you think they catch and what design change you would try first, then read the approval fatigue section."
+    },
+    "encode": {
+     "minutes": 40,
+     "technique": "see-one-build-one-teach-one",
+     "activity": "Watch one worked example of risk tiers with a preview and diff, and a hash binding approval to the exact payload. Draw the three tiers with an example tool in each and explain the time-of-check problem aloud."
+    },
+    "forge": {
+     "minutes": 90,
+     "technique": "flight-sim-scenarios",
+     "activity": "Add tiered approvals with computed previews to your agent, then run five people through a scripted session containing seeded bad actions and record approval time and catch rate."
+    },
+    "debrief": {
+     "minutes": 25,
+     "technique": "confidence-ledger",
+     "activity": "Record your predicted catch rate and the real one, log the gap, and note which preview detail made the difference for the actions that were caught."
+    },
+    "echo": {
+     "minutes": 15,
+     "technique": "sleep-bookends",
+     "activity": "Write four echo cards on risk tiers, canary actions, payload hashing and audit trails, and schedule them. Pre-flight your plan for Day 21 in a short checklist before shutdown."
+    }
+   },
+   "lab": {
+    "title": "Tiered approvals with a user test",
+    "deliverable": "Approval design with risk tiers, previews, a payload hash, an audit log and user-test findings on approval time and catch rate",
+    "fading": "constraints only",
+    "steps": [
+     "Define tiers by reversibility and impact and write a policy file listing each tool's tier.",
+     "Build a computed diff preview for each write and bind approval to a hash of the payload.",
+     "Seed canary bad actions into scripted tasks.",
+     "Run five users through and record approval time and catch rate.",
+     "Reduce low value prompts and add an audit entry for every decision."
+    ]
+   },
+   "echo_cards": [
+    {
+     "q": "Users approve 99 percent of prompts without reading. What is the fix?",
+     "a": "Reduce prompts to meaningful ones, show a concrete diff, and seed canary bad actions to measure real attention."
+    },
+    {
+     "q": "Why bind approval to a hash of the payload?",
+     "a": "If arguments can change after approval, the gate can be bypassed. The hash makes the approved action the only one that runs."
+    },
+    {
+     "q": "Why show a computed diff and not the model's explanation?",
+     "a": "An explanation is generated text and can persuade. A computed diff and resolved facts are evidence the reviewer can check."
+    },
+    {
+     "q": "What does catch rate measure?",
+     "a": "The share of seeded bad actions that reviewers stop. It tests whether approval works rather than whether it merely happens."
+    }
+   ],
+   "calibration": "Before the user test, write the catch rate you expect from your five users and your confidence from 0 to 100, then compare with the results.",
+   "teachback": "In three minutes explain to a peer why a high approval count is not evidence of safety and what you would measure instead.",
+   "recovery": "Load is lighter, so use the evening for a longer walk and a normal bedtime to bank rest before the heavier days ahead.",
+   "techniques": [
+    "echo-schedule",
+    "predict-first",
+    "see-one-build-one-teach-one",
+    "flight-sim-scenarios",
+    "confidence-ledger",
+    "sleep-bookends",
+    "mirror-practice"
+   ]
+  }
+ ]
+}

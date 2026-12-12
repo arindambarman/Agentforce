@@ -1,0 +1,572 @@
+{
+ "days": [
+  {
+   "day": 26,
+   "title": "Use case: computer-use and browser agents",
+   "week": 4,
+   "stage": "ha-ri",
+   "load": 4,
+   "boss": false,
+   "mirror": {
+    "human": "context-dependent-memory",
+    "agent": "c38",
+    "principle": "A browser agent breaks when the page layout changes, and you recall best in the setting where you learned, so you learn most robustly by deliberately varying where and how you practice.",
+    "self_exercise": "Study today's material in two different places or postures, then take a closed-book recall check in a third setting and compare scores across the three.",
+    "stops": "Human context effects are modest and depend on cues you cannot see, while an agent breaks on explicit changes to the page structure that you can inspect."
+   },
+   "neuro": [
+    {
+     "node": "context-dependent-memory",
+     "why": "Studying in varied settings tests whether recall depends on the room you learned in."
+    },
+    {
+     "node": "transfer-of-learning",
+     "why": "Recalling in a third, unfamiliar setting is a direct check on whether knowledge transfers."
+    },
+    {
+     "node": "interleaving",
+     "why": "Mixing yesterday's support-agent topics into today's browser work forces you to choose a strategy, not repeat one."
+    },
+    {
+     "node": "feedback",
+     "why": "Each verified browser step gives the same quick correction signal you need for your own practice."
+    },
+    {
+     "node": "desirable-difficulties",
+     "why": "Changing the page layout between runs makes the lab harder in a way that exposes brittle selectors."
+    }
+   ],
+   "beats": {
+    "cold_open": {
+     "minutes": 10,
+     "technique": "echo-schedule",
+     "activity": "Without notes, list the six domains you have met so far and write the main risk metric for each from Day 23 to Day 25, then check against your echo cards."
+    },
+    "prime": {
+     "minutes": 12,
+     "technique": "predict-first",
+     "activity": "Sketch what a form-filling agent does when a cookie banner shifts the layout, write your guess at its success rate over 20 runs, then read the hook about the vendor portal."
+    },
+    "encode": {
+     "minutes": 40,
+     "technique": "see-one-build-one-teach-one",
+     "activity": "Watch one worked run of an observe, act, verify loop with a DOM read and a screenshot fallback. Redraw the loop from memory and explain aloud why each step re-checks the page."
+    },
+    "forge": {
+     "minutes": 95,
+     "technique": "slow-loop-drill",
+     "activity": "Build a browser agent for a sandboxed form, then slow the loop to one action at a time, verifying the page state before each click and logging what changed."
+    },
+    "debrief": {
+     "minutes": 25,
+     "technique": "failure-case-clinic",
+     "activity": "Present the run where the layout shifted: what the agent saw, which step should have caught it, and which verification would have stopped the incomplete submission."
+    },
+    "echo": {
+     "minutes": 15,
+     "technique": "pre-flight-checklist",
+     "activity": "Write four echo cards on API-first fit, element targeting, step verification and sandbox containment, schedule them, and run a short checklist of Day 27 inputs before shutdown."
+    }
+   },
+   "lab": {
+    "title": "Sandboxed browser agent with step verification",
+    "deliverable": "A browser agent that completes a form task in a disposable sandbox, with a per-step verification log and a measured completion rate over repeated runs",
+    "fading": "constraints only",
+    "steps": [
+     "Choose a form task with no usable API and justify the GUI choice in two lines.",
+     "Target elements by role and label, with coordinate clicks only as a fallback.",
+     "Verify the page state after every action and stop on any mismatch.",
+     "Run 20 times, shifting the layout on some runs, and record completion rate.",
+     "Add a domain allowlist and a credential vault reference, and document one containment test."
+    ]
+   },
+   "echo_cards": [
+    {
+     "q": "When should you choose a computer-use agent over an API?",
+     "a": "Only when no usable API or export exists and volume justifies the latency. Even then, shrink the GUI part and hand the rest to ordinary code."
+    },
+    {
+     "q": "Why verify after every action?",
+     "a": "A mis-click can leave the page in an unexpected state, and later steps then compound the error with confidence. A check after each step catches it early."
+    },
+    {
+     "q": "Why prefer element targeting over coordinates?",
+     "a": "Element targets by role or label survive layout shifts, while coordinates break when anything moves. Coordinates stay as a last fallback."
+    },
+    {
+     "q": "What does containment add for a browser agent?",
+     "a": "A disposable environment, a credential vault and a domain allowlist limit what a wrong click or hostile page can reach."
+    }
+   ],
+   "calibration": "Before the 20 runs, write the completion rate you expect with and without layout shifts and your confidence from 0 to 100.",
+   "teachback": "In three minutes explain to a peer why a GUI agent is the last resort and how you would shrink the part it handles.",
+   "recovery": "Screens dominate today, so take a 20 minute walk away from monitors after the lab and rest your eyes before sleep.",
+   "techniques": [
+    "echo-schedule",
+    "predict-first",
+    "see-one-build-one-teach-one",
+    "slow-loop-drill",
+    "failure-case-clinic",
+    "pre-flight-checklist",
+    "interleaved-blend"
+   ]
+  },
+  {
+   "day": 27,
+   "title": "Use case: deep research and knowledge work",
+   "week": 4,
+   "stage": "ha-ri",
+   "load": 4,
+   "boss": false,
+   "mirror": {
+    "human": "elaboration",
+    "agent": "c32",
+    "principle": "A research agent must tie every claim to the source that supports it, and you understand a topic only as well as you can link each of your own statements to a reason or source.",
+    "self_exercise": "Write a one-page summary of today's reading, then mark every claim with the exact passage that supports it and cross out any claim you cannot support.",
+    "stops": "Your unsupported claims come from gaps in your own understanding, while an agent's come from generating fluent text without grounding, so the fix differs even though the audit looks alike."
+   },
+   "neuro": [
+    {
+     "node": "elaboration",
+     "why": "Linking each claim to a reason or source forces richer connections than rereading."
+    },
+    {
+     "node": "generation-effect",
+     "why": "Writing your own summary before checking the source makes the later correction stick."
+    },
+    {
+     "node": "self-explanation",
+     "why": "Stating why a source supports a claim exposes steps you assumed."
+    },
+    {
+     "node": "metacognition",
+     "why": "Counting your unsupported claims shows how sure you felt versus how grounded you were."
+    },
+    {
+     "node": "schema",
+     "why": "Placing sources into a map of the topic helps you spot where a claim contradicts what you knew."
+    }
+   ],
+   "beats": {
+    "cold_open": {
+     "minutes": 10,
+     "technique": "echo-schedule",
+     "activity": "Write from memory the four verification steps of a browser agent and the containment rule that limited damage, then compare with yesterday's cards."
+    },
+    "prime": {
+     "minutes": 12,
+     "technique": "predict-first",
+     "activity": "Estimate what share of a polished brief's citations really support their claims, write a number, then open the hook and compare."
+    },
+    "encode": {
+     "minutes": 40,
+     "technique": "see-one-build-one-teach-one",
+     "activity": "Study a worked example of a lead agent that fans out to parallel searchers and writes only from a note store. Sketch the architecture and explain how a citation check differs from a citation list."
+    },
+    "forge": {
+     "minutes": 100,
+     "technique": "red-team-hypotheses",
+     "activity": "Build a small research agent with a note store and claim-level citations, then list competing explanations for any claim that fails and test which source or retrieval step caused it."
+    },
+    "debrief": {
+     "minutes": 25,
+     "technique": "confidence-ledger",
+     "activity": "Log your predicted support rate against the measured rate, and note which claims you felt sure about that the check rejected."
+    },
+    "echo": {
+     "minutes": 15,
+     "technique": "sleep-bookends",
+     "activity": "Write four echo cards on claim support, source independence, contradictions and effort budgets, and schedule them. Review the lab output once before sleep, then stop."
+    }
+   },
+   "lab": {
+    "title": "Claim-supported research brief",
+    "deliverable": "A short brief on a chosen topic with a citation for every claim, a claim support rate on a sample and a list of stated gaps and contradictions",
+    "fading": "constraints only",
+    "steps": [
+     "Pick a question with conflicting sources and set an effort and token budget.",
+     "Run parallel searchers that write findings and source quotes to a note store.",
+     "Draft the brief from notes only, citing a quote for each claim.",
+     "Check a sample of 20 claims against the quoted passages and compute support rate.",
+     "Add a gaps section listing contradictions and what evidence is missing."
+    ]
+   },
+   "echo_cards": [
+    {
+     "q": "What is the main quality measure for a research brief?",
+     "a": "Claim support, meaning each statement follows from evidence that was actually retrieved. Fluency says nothing about it."
+    },
+    {
+     "q": "Why write the brief from a note store only?",
+     "a": "It keeps claims tied to saved quotes, so a citation check has something concrete to test against."
+    },
+    {
+     "q": "Why does source independence matter?",
+     "a": "Ten pages repeating one origin count as one source. Independent confirmation is what raises confidence."
+    },
+    {
+     "q": "What belongs in a gaps section?",
+     "a": "Contradictions between sources and claims with weak or missing evidence, so a reader knows where not to rely on the brief."
+    }
+   ],
+   "calibration": "Before the check, write the claim support rate you expect for your brief and your confidence from 0 to 100.",
+   "teachback": "In three minutes explain to a peer why a flawless brief can still be hollow and how you would measure it.",
+   "recovery": "Reading is heavy today, so break it into blocks with short pauses and stop work at least an hour before bed.",
+   "techniques": [
+    "echo-schedule",
+    "predict-first",
+    "see-one-build-one-teach-one",
+    "red-team-hypotheses",
+    "confidence-ledger",
+    "sleep-bookends",
+    "teach-back-pairs"
+   ]
+  },
+  {
+   "day": 28,
+   "title": "Use case: voice and ambient agents",
+   "week": 4,
+   "stage": "ha-ri",
+   "load": 5,
+   "boss": true,
+   "mirror": {
+    "human": "prospective-memory",
+    "agent": "c7",
+    "principle": "An ambient agent acts when an event arrives with no one watching, and you remember to do things later only if a cue in your environment fires the intention.",
+    "self_exercise": "Set three if-then cues for tomorrow, for example if I open the laptop then I review my echo cards, and record tonight which fired and which you missed.",
+    "stops": "Your cues fail through forgetting and distraction, while an ambient handler fails through duplicates, timing and permissions, so the lesson is design cues, not copy the failure modes."
+   },
+   "neuro": [
+    {
+     "node": "prospective-memory",
+     "why": "Event-triggered intentions mirror how an ambient agent waits for a cue."
+    },
+    {
+     "node": "attention",
+     "why": "A well-placed cue pulls attention to the task at the right moment without constant monitoring."
+    },
+    {
+     "node": "stress-response",
+     "why": "The unseen incident at the end of the day produces real time pressure that you practice working under."
+    },
+    {
+     "node": "emotional-tagging",
+     "why": "Handling a live failure leaves a stronger trace than reading about one."
+    },
+    {
+     "node": "feedback",
+     "why": "The debrief gives specific correction on your first response to the incident."
+    },
+    {
+     "node": "sleep",
+     "why": "Overnight rest after the hardest day helps consolidate what you practiced."
+    }
+   ],
+   "beats": {
+    "cold_open": {
+     "minutes": 10,
+     "technique": "echo-schedule",
+     "activity": "Write from memory the claim support steps from yesterday and one source independence check, then score yourself against your cards."
+    },
+    "prime": {
+     "minutes": 12,
+     "technique": "predict-first",
+     "activity": "Predict how many duplicate drafts a queue consumer produces if the same event is delivered three times, write your answer and the first fix you would try, then read the hook."
+    },
+    "encode": {
+     "minutes": 40,
+     "technique": "see-one-build-one-teach-one",
+     "activity": "Trace one worked event handler with an idempotency key, a dedupe store, a daily digest and a kill switch. Draw the flow and explain aloud why at-least-once delivery forces idempotency."
+    },
+    "forge": {
+     "minutes": 80,
+     "technique": "trace-puzzles",
+     "activity": "Build an event-driven ticket triage handler, then replay recorded traces with duplicates, out-of-order events and a failing tool to find where actions repeat or leak."
+    },
+    "debrief": {
+     "minutes": 25,
+     "technique": "after-action-review",
+     "activity": "After the incident, write what happened, what you expected, what the trace showed and what you would change in the handler."
+    },
+    "echo": {
+     "minutes": 15,
+     "technique": "sleep-bookends",
+     "activity": "Write four echo cards on idempotency keys, least privilege, digests and kill switches, schedule them, and shut down with a firm stop time to protect sleep."
+    }
+   },
+   "lab": {
+    "title": "Ambient ticket triage handler",
+    "deliverable": "An event-driven handler with an idempotency key, rate limit, daily digest, audit log and tested kill switch, plus replayed traces showing duplicate handling",
+    "fading": "constraints only",
+    "steps": [
+     "Define the trigger events and the smallest permission set the handler needs.",
+     "Add an idempotency key and dedupe so repeated events do not repeat actions.",
+     "Write every action to an audit log and send a daily digest instead of live alerts.",
+     "Replay traces with duplicates and failures, then trigger the kill switch.",
+     "Record false actions per hundred events and one fix."
+    ]
+   },
+   "echo_cards": [
+    {
+     "q": "Why must ambient handlers be idempotent?",
+     "a": "Queues deliver at least once, so the same event can arrive again. An idempotency key prevents repeated actions and duplicate drafts."
+    },
+    {
+     "q": "What dominates voice agent design?",
+     "a": "Latency and turn-taking, including barge-in. Timing logic is code, so you budget milliseconds and track percentiles."
+    },
+    {
+     "q": "Why a daily digest for ambient agents?",
+     "a": "It lets a person review what happened in one place without alert fatigue, which keeps oversight real."
+    },
+    {
+     "q": "What makes a kill switch trustworthy?",
+     "a": "It is tested, reachable by a named person, and stops new actions quickly. An untested one gives false comfort."
+    }
+   ],
+   "calibration": "Before the incident, write how quickly you expect to contain it, which control you will reach for first, and your confidence from 0 to 100.",
+   "teachback": "In three minutes explain to a peer why unwatched agents need controls in code rather than in the prompt.",
+   "recovery": "This is the heaviest day of the week, so keep the evening light, avoid screens for the last hour and aim for a full night of sleep.",
+   "techniques": [
+    "echo-schedule",
+    "predict-first",
+    "see-one-build-one-teach-one",
+    "trace-puzzles",
+    "boss-incident",
+    "after-action-review",
+    "sleep-bookends"
+   ],
+   "incident": "An ambient triage agent starts sending the same customer reply every few minutes after an upstream retry storm, and the kill switch has never been tested in production."
+  },
+  {
+   "day": 29,
+   "title": "Capstone build and hardening",
+   "week": 5,
+   "stage": "ri",
+   "load": 5,
+   "boss": false,
+   "mirror": {
+    "human": "desirable-difficulties",
+    "agent": "c28",
+    "principle": "Chaos testing injects faults to see how a system degrades, and you harden your own skill by adding controlled difficulty and checking how it holds.",
+    "self_exercise": "Explain your capstone from memory under a changed condition, such as a timer or an unfamiliar listener, and log where your account falls apart.",
+    "stops": "A system under a seeded fault is unharmed by the test, while a person under pressure can lose confidence, so keep the difficulty moderate and recoverable."
+   },
+   "neuro": [
+    {
+     "node": "desirable-difficulties",
+     "why": "Adding controlled faults and pressure to your own run-through exposes weak spots that easy practice hides."
+    },
+    {
+     "node": "yerkes-dodson-curve",
+     "why": "Moderate pressure sharpens performance, and too much degrades it, so you tune the difficulty."
+    },
+    {
+     "node": "deliberate-practice",
+     "why": "The hardening log targets specific weaknesses with a fix and a retest."
+    },
+    {
+     "node": "metacognition",
+     "why": "Comparing your readiness rating with the checklist evidence trains honest self-assessment."
+    },
+    {
+     "node": "retrieval-practice",
+     "why": "Recalling your design aloud without notes shows what you actually own."
+    },
+    {
+     "node": "self-efficacy",
+     "why": "Documented fixes with passing retests build a grounded sense of capability."
+    }
+   ],
+   "beats": {
+    "cold_open": {
+     "minutes": 10,
+     "technique": "echo-schedule",
+     "activity": "Write from memory the ambient handler controls from Day 28 and the incident response order you used, then compare with the cards."
+    },
+    "prime": {
+     "minutes": 12,
+     "technique": "pre-mortem",
+     "activity": "Imagine your capstone failed in its first week of use, write the three most likely causes and a metric for each, then compare with the hook and checklist."
+    },
+    "encode": {
+     "minutes": 40,
+     "technique": "see-one-build-one-teach-one",
+     "activity": "Study a worked hardening log with a finding, severity, fix and covering test. Sketch the pipeline of evals, red team, chaos and readiness checklist and teach one stage aloud."
+    },
+    "forge": {
+     "minutes": 110,
+     "technique": "shu-ha-ri",
+     "activity": "Run your own hardening pass on your capstone design: repeat trials for pass^k, an attacker pass from someone fresh, one seeded fault and a rollback you actually perform."
+    },
+    "debrief": {
+     "minutes": 25,
+     "technique": "confidence-ledger",
+     "activity": "Compare your predicted pass^k and readiness rating with measured results, and log each gap with the finding that explains it."
+    },
+    "echo": {
+     "minutes": 15,
+     "technique": "pre-flight-checklist",
+     "activity": "Write four echo cards on pass^k, the hardening log, post-write faults and rollback drills, schedule them, and check tomorrow's defense materials before you close."
+    }
+   },
+   "lab": {
+    "title": "Capstone hardening pass",
+    "deliverable": "A hardening log with severity, fix and covering test for each finding, eval results with pass^k, a red-team report, a chaos test result, cost on samples and a signed readiness checklist",
+    "fading": "own design",
+    "steps": [
+     "Freeze features and write a readiness checklist with owner, date and measurable criteria.",
+     "Run the frozen eval set several times and report pass^k with failures sliced.",
+     "Have a fresh attacker try your threat model cases and add each hit to a regression set.",
+     "Seed a fault after a write, observe the outcome and perform the rollback.",
+     "Compute cost per task on a sample and update the hardening log."
+    ]
+   },
+   "echo_cards": [
+    {
+     "q": "Why report pass^k rather than a single pass rate?",
+     "a": "It measures how often every one of k runs succeeds, which shows reliability. A single pass hides run-to-run variance."
+    },
+    {
+     "q": "What is a hardening log for?",
+     "a": "It records each finding with severity, fix and the test that now covers it. It becomes the evidence for your defense."
+    },
+    {
+     "q": "Why seed a fault after a write?",
+     "a": "It tests recovery when state has already changed, where retries can double-post. It checks idempotency and rollback."
+    },
+    {
+     "q": "Why perform the rollback rather than document it?",
+     "a": "An untried rollback often fails when needed. Doing it once shows whether the steps and permissions work."
+    }
+   ],
+   "calibration": "Before the hardening pass, write your expected pass^k, the number of findings and your confidence from 0 to 100.",
+   "teachback": "In three minutes explain to a peer which evidence would convince you to launch your capstone and which would stop you.",
+   "recovery": "Load stays maximal, so keep a fixed stop time tonight, eat a proper meal and put the laptop away early to protect tomorrow's defense.",
+   "techniques": [
+    "echo-schedule",
+    "pre-mortem",
+    "see-one-build-one-teach-one",
+    "shu-ha-ri",
+    "confidence-ledger",
+    "pre-flight-checklist",
+    "periodized-load"
+   ]
+  },
+  {
+   "day": 30,
+   "title": "Capstone defense and launch plan",
+   "week": 5,
+   "stage": "ri",
+   "load": 5,
+   "boss": false,
+   "mirror": {
+    "human": "teaching-others",
+    "agent": "t30",
+    "principle": "A defense is an argument you must explain and justify to others, and teaching shows you what you truly understand and where your explanation breaks.",
+    "self_exercise": "Present your capstone argument to a peer without slides, then ask them to record every question you could not answer and rewrite those as a study list.",
+    "stops": "A panel judges your system and reasoning, while a teaching exercise measures only your explanation, so it does not replace evidence from tests."
+   },
+   "neuro": [
+    {
+     "node": "teaching-others",
+     "why": "Explaining your design to a listener exposes gaps that silent review hides."
+    },
+    {
+     "node": "retrieval",
+     "why": "Defending from memory is an unaided recall of your architecture, evidence and limits."
+    },
+    {
+     "node": "emotion-regulation",
+     "why": "Naming nerves before the panel and breathing slowly keeps pressure from degrading your answers."
+    },
+    {
+     "node": "social-learning",
+     "why": "Questions from peers show perspectives you did not consider."
+    },
+    {
+     "node": "feedback",
+     "why": "Specific panel comments and a rehearsal debrief give targeted corrections."
+    },
+    {
+     "node": "spaced-practice",
+     "why": "Spread rehearsals with gaps between them give steadier recall than one long run."
+    }
+   ],
+   "beats": {
+    "cold_open": {
+     "minutes": 10,
+     "technique": "echo-schedule",
+     "activity": "Write from memory your hardening log's top three findings and the metric that would stop your launch, then check against the log."
+    },
+    "prime": {
+     "minutes": 12,
+     "technique": "red-team-hypotheses",
+     "activity": "Take your own capstone and list three alternative explanations a skeptical panel might offer for your best result, then write the evidence that would separate them."
+    },
+    "encode": {
+     "minutes": 40,
+     "technique": "see-one-build-one-teach-one",
+     "activity": "Review one worked fifteen minute defense structure with one argument, a failure showcase and honest limits. Outline your own and explain it aloud in under three minutes."
+    },
+    "forge": {
+     "minutes": 100,
+     "technique": "teach-back-pairs",
+     "activity": "Deliver your fifteen minute defense to a peer or small panel, take hard questions, concede and bound where needed, and write a staged launch plan with kill criteria."
+    },
+    "debrief": {
+     "minutes": 25,
+     "technique": "after-action-review",
+     "activity": "Review the defense: what you intended to show, what the panel took away, which answers were weak and what you would change in the launch plan."
+    },
+    "echo": {
+     "minutes": 15,
+     "technique": "mirror-practice",
+     "activity": "Write four echo cards on your capstone's main claim, its limits, the rollout stages and the kill criteria, schedule them, and write one learning habit from this course to keep."
+    }
+   },
+   "lab": {
+    "title": "Defense and staged launch plan",
+    "deliverable": "A fifteen minute defense with one argument, a failure showcase and honest limits, plus a staged launch plan with shadow, canary and widening stages, named owners and pre-signed kill criteria",
+    "fading": "own design",
+    "steps": [
+     "Write the single argument in four claims: autonomy level, evidence, risks and response.",
+     "Choose a failure to show on purpose and the control that now covers it.",
+     "Draft likely questions and rehearse concede-and-bound and defer-with-a-date answers.",
+     "Write rollout stages with exit metrics and named owners.",
+     "Define kill criteria for safety, cost and pass^k floor and get them signed."
+    ]
+   },
+   "echo_cards": [
+    {
+     "q": "What is a defense in this course?",
+     "a": "An argument that this design and autonomy level are justified, backed by evidence, with risks and responses stated."
+    },
+    {
+     "q": "Why show a failure on purpose?",
+     "a": "It proves you found the weakness and added a control, which builds more trust than a smooth demo."
+    },
+    {
+     "q": "What are the rollout stages?",
+     "a": "Shadow mode, then a canary, then wider release, each with exit metrics. Each stage limits damage if you are wrong."
+    },
+    {
+     "q": "What are pre-signed kill criteria?",
+     "a": "Thresholds for safety incidents, cost or reliability agreed before launch so stopping is a decision already made."
+    }
+   ],
+   "calibration": "Before the defense, write which question you fear most, your predicted panel score and your confidence from 0 to 100.",
+   "teachback": "In three minutes explain to a peer how your launch plan limits harm if your design turns out to be wrong.",
+   "recovery": "After the defense, take a real break, eat well and sleep fully, because rest is part of consolidating the whole month.",
+   "techniques": [
+    "echo-schedule",
+    "red-team-hypotheses",
+    "see-one-build-one-teach-one",
+    "teach-back-pairs",
+    "after-action-review",
+    "mirror-practice",
+    "confidence-ledger"
+   ]
+  }
+ ]
+}
