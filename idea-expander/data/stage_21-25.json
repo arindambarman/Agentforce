@@ -1,0 +1,418 @@
+[
+ {
+  "id": "s21_0",
+  "stage": 21,
+  "lane": 0,
+  "title": "Architectures of Automated Discovery",
+  "entryLabel": "Inside the loop: how research agents actually work",
+  "teaser": "Hypothesis generation, tool use, simulation and verification: the technical anatomy of agents that run experiments.",
+  "discussion": [
+   "Research agents typically chain several capabilities: literature retrieval, hypothesis generation, experiment design, code or instrument execution, and result interpretation. The loop closes when outcomes feed back into the next hypothesis. Most working systems pair a generative model that proposes ideas with external tools, such as simulators, solvers or lab instruments, that ground those ideas in something checkable rather than in fluent text.",
+   "The hard engineering problem is verification. Language models propose plausible but wrong ideas cheaply, so the system's value depends on fast, trustworthy evaluators: unit tests, simulations, formal proofs, assay readouts. Where a cheap automatic scorer exists, search-and-refine loops can work well. Where evaluation requires months of wet-lab work or human judgment, throughput collapses and the agent becomes mostly a suggestion engine."
+  ],
+  "insight": "Autonomous discovery works in proportion to how cheap and trustworthy your verifier is.",
+  "ponder": "In your domain, what is the fastest honest verifier you could attach to a hypothesis generator?",
+  "tags": [
+   "discovery",
+   "verification",
+   "tool-use"
+  ]
+ },
+ {
+  "id": "s21_1",
+  "stage": 21,
+  "lane": 1,
+  "title": "The Economics of Machine Researchers",
+  "entryLabel": "Follow the money: who profits from automated R&D",
+  "teaser": "R&D-heavy industries see agent-driven discovery as a cost curve shift. Who captures the value?",
+  "discussion": [
+   "R&D-intensive sectors such as pharmaceuticals, materials and chemicals spend heavily on search through huge possibility spaces, so agents that prune that space promise real leverage. The business case rarely rests on replacing scientists. It rests on increasing the number of promising candidates tested per dollar, and on shortening cycles between idea and evidence.",
+   "Value capture is unsettled. Model providers, lab-automation vendors, data owners and incumbents with proprietary experimental data all have claims. Proprietary data and physical lab capacity look more defensible than the models themselves, which converge in capability. Expect partnerships that pair a general agent platform with a domain owner's data, and expect disputes over who owns resulting intellectual property."
+  ],
+  "insight": "The moat in automated research is likely proprietary data and physical experiment capacity, not the model.",
+  "ponder": "If models commoditize, which asset in a discovery pipeline would you still pay a premium for?",
+  "tags": [
+   "R&D",
+   "moats",
+   "pharma"
+  ]
+ },
+ {
+  "id": "s21_2",
+  "stage": 21,
+  "lane": 2,
+  "title": "Credit, Reproducibility and Scientific Trust",
+  "entryLabel": "Who gets credit when an agent makes the discovery?",
+  "teaser": "Automated research strains authorship norms, peer review and reproducibility. What keeps science trustworthy?",
+  "discussion": [
+   "Science runs on trust mechanisms: attribution, peer review, replication and transparent methods. Agents that generate hundreds of hypotheses and papers stress all of them. Reviewers may be overwhelmed by volume, plausible but flawed results can slip through, and journals must decide how to treat agent contributions and who is accountable for errors.",
+   "Reproducibility is both the risk and the opportunity. An agent's full trajectory, including code, prompts, tool calls and failed attempts, can be logged far more completely than a human lab notebook. Standards that require such logs and independent replication could make science more auditable, but only if institutions insist on them rather than rewarding speed and volume."
+  ],
+  "insight": "Agents can make science more auditable or more noisy, depending on whether institutions demand complete provenance.",
+  "ponder": "What minimum provenance record would you require before trusting an agent-generated finding?",
+  "tags": [
+   "reproducibility",
+   "authorship",
+   "trust"
+  ]
+ },
+ {
+  "id": "s21_3",
+  "stage": 21,
+  "lane": 3,
+  "title": "Curiosity Without a Mind?",
+  "entryLabel": "Can a machine be genuinely curious?",
+  "teaser": "If agents generate and test ideas, what remains distinctly human in the practice of science?",
+  "discussion": [
+   "Science is more than hypothesis testing. It involves choosing which questions matter, noticing anomalies that don't fit, and reframing a field's concepts. Agents can already explore well-defined spaces quickly. Whether they can originate a new paradigm, or merely recombine existing ones, is an open question that should be treated as open rather than settled by either enthusiasm or dismissal.",
+   "A plausible division of labor is emerging: humans set taste, values and direction, while agents widen the search and handle tedious iteration. That shifts the scientist's role toward curation, interpretation and judgment about significance. The risk is atrophy, where people stop developing deep intuition because the machine always supplies the next step."
+  ],
+  "insight": "Agents may widen the search, but deciding which questions deserve answering remains a human act of taste.",
+  "ponder": "Which part of your own thinking would you be uncomfortable delegating to a research agent, and why?",
+  "tags": [
+   "curiosity",
+   "judgment",
+   "science"
+  ]
+ },
+ {
+  "id": "s22_0",
+  "stage": 22,
+  "lane": 0,
+  "title": "From Language Models to Robot Control",
+  "entryLabel": "The technical leap from chat to physical action",
+  "teaser": "Vision-language-action models, simulation and the sim-to-real gap define how agents get a body.",
+  "discussion": [
+   "Physical agents extend the perceive-plan-act loop into the real world. Recent approaches adapt large vision-language models to output robot actions directly, or use them as high-level planners over lower-level controllers. Training leans on teleoperation data, video, and large-scale simulation, then transfers learned behavior to hardware.",
+   "The core constraints differ from software agents. Physical actions are slow, irreversible and subject to noise, wear and contact dynamics. Data is scarce compared with text. Latency and safety margins matter, so reliable systems usually keep classical control and safety layers beneath learned policies. The sim-to-real gap remains a central engineering challenge."
+  ],
+  "insight": "Physical agents are bottlenecked by data and reliability, not by high-level reasoning alone.",
+  "ponder": "Where would you place the boundary between a learned policy and a hard-coded safety layer?",
+  "tags": [
+   "robotics",
+   "VLA",
+   "sim-to-real"
+  ]
+ },
+ {
+  "id": "s22_1",
+  "stage": 22,
+  "lane": 1,
+  "title": "Where Robots Earn Their Keep",
+  "entryLabel": "Which industries will pay for embodied agents first?",
+  "teaser": "Warehouses, factories, and structured environments come first. The business case for general-purpose robots is harder.",
+  "discussion": [
+   "Deployment tends to start where environments are structured and tasks repeat: logistics, manufacturing, inspection and agriculture. There, even partial autonomy pays off, and failures are bounded. General-purpose humanoids pursue a broader market, but must clear hurdles in reliability, unit cost, safety certification and maintenance before they compete with specialized machines.",
+   "Business models matter as much as hardware. Robots-as-a-service shifts capital risk from customers to vendors and aligns pricing with uptime. Integration, support and workflow redesign often cost more than the machine itself. Buyers should ask less about demos and more about mean time between interventions and the human labor still required."
+  ],
+  "insight": "Embodied AI wins first in constrained settings where reliability can be measured and priced.",
+  "ponder": "What intervention rate would make a robot economically viable in a workflow you know?",
+  "tags": [
+   "robotics",
+   "deployment",
+   "unit-economics"
+  ]
+ },
+ {
+  "id": "s22_2",
+  "stage": 22,
+  "lane": 2,
+  "title": "Safety When Software Has Hands",
+  "entryLabel": "What changes when an agent can move in the world?",
+  "teaser": "Physical autonomy turns errors into injuries. Liability, standards and labor impacts need serious attention.",
+  "discussion": [
+   "A software agent's mistake can often be undone. A robot's mistake can injure someone or damage property. This raises the bar for testing, certification and fail-safe design, and it complicates liability: manufacturer, integrator, operator and model provider may all share responsibility. Existing machinery standards were not written with learned, adaptive behavior in mind.",
+   "Societal effects extend beyond safety. Physical automation can displace workers in logistics, care and manufacturing, concentrating gains with capital owners. Robots in homes and care settings raise privacy, dignity and dependency concerns, since they sense continuously. Governance needs to cover data collection, human override, and transition support for affected workers."
+  ],
+  "insight": "Embodiment makes agent failures physical, so assurance and accountability must mature before scale.",
+  "ponder": "Who should be liable when a learned policy causes harm that no one explicitly programmed?",
+  "tags": [
+   "safety",
+   "liability",
+   "labor"
+  ]
+ },
+ {
+  "id": "s22_3",
+  "stage": 22,
+  "lane": 3,
+  "title": "Intelligence Needs a Body?",
+  "entryLabel": "Does real understanding require a physical body?",
+  "teaser": "Embodiment debates ask whether grounding in the world changes what machines can know and how we relate.",
+  "discussion": [
+   "Some researchers argue that intelligence is shaped by interaction with the physical world, and that systems trained only on text lack grounding. Others point to models that display surprising competence without a body. The question remains unresolved, but embodied data from sensors and actions offers a distinct source of learning about causality, physics and consequence.",
+   "Humans also respond to bodies differently. People attribute minds and feelings to humanoid machines readily, which can foster comfort, attachment or manipulation. Companion and care robots will test how much emotional reliance is healthy. Designers choose, deliberately or not, whether machines present as tools, colleagues or something closer to persons."
+  ],
+  "insight": "Giving agents bodies may change both what they learn and how readily we project minds onto them.",
+  "ponder": "Should physical agents be designed to look unlike humans to avoid false attributions of mind?",
+  "tags": [
+   "embodiment",
+   "grounding",
+   "anthropomorphism"
+  ]
+ },
+ {
+  "id": "s23_0",
+  "stage": 23,
+  "lane": 0,
+  "title": "Engineering for Long-Horizon Failure",
+  "entryLabel": "Designing systems that fail safely over years",
+  "teaser": "Misalignment, drift and cascading failures need technical defenses that scale with agent autonomy.",
+  "discussion": [
+   "Long-horizon risks arise when agents act with growing autonomy over extended periods. Technical concerns include goal misspecification, reward hacking, drift from original intent, undetected deception, and correlated failures when many agents share one model. Mitigations under active research include interpretability, scalable oversight, adversarial evaluation, sandboxing and graduated autonomy tied to demonstrated reliability.",
+   "Resilience also means architecture. Avoid single points of failure, keep humans able to interrupt and roll back, log decisions for audit, and diversify models and vendors in critical systems. Monitoring should look for slow, systemic degradation as well as dramatic incidents. No single technique is sufficient; defense in depth is the working principle."
+  ],
+  "insight": "Resilience comes from layered defenses and reversibility, not from trusting any one safeguard.",
+  "ponder": "Which failure mode in your systems would go unnoticed longest, and what would reveal it?",
+  "tags": [
+   "alignment",
+   "resilience",
+   "oversight"
+  ]
+ },
+ {
+  "id": "s23_1",
+  "stage": 23,
+  "lane": 1,
+  "title": "Pricing Tail Risk",
+  "entryLabel": "How should firms price risks that haven't happened yet?",
+  "teaser": "Insurance, audit and governance markets are forming around agent risk. Boards must weigh slow, unlikely, severe harms.",
+  "discussion": [
+   "Companies adopting agents face risks that are hard to quantify: correlated outages from a shared model provider, systemic errors replicated at scale, regulatory shifts and reputational damage. Traditional actuarial methods rely on history that doesn't yet exist, so insurers, auditors and standards bodies are building new assessment practices while uncertainty remains high.",
+   "Strategic resilience is a competitive factor. Firms that invest in monitoring, fallback processes and vendor diversity may move slower in good times but survive shocks that cripple others. Concentration is a systemic worry: if many institutions depend on a few providers, a single failure or policy change propagates across entire sectors."
+  ],
+  "insight": "Dependence on a few model providers makes concentration risk a board-level business issue.",
+  "ponder": "If your main model provider disappeared for a month, which processes would stop and what is your fallback?",
+  "tags": [
+   "risk",
+   "insurance",
+   "concentration"
+  ]
+ },
+ {
+  "id": "s23_2",
+  "stage": 23,
+  "lane": 2,
+  "title": "Societal Resilience in an Agentic World",
+  "entryLabel": "What keeps societies robust as agents spread?",
+  "teaser": "Institutions, information ecosystems and democratic processes face slow-moving pressures from pervasive automation.",
+  "discussion": [
+   "Societal risk is often gradual rather than catastrophic: erosion of trust in information as synthetic content proliferates, concentration of power among those controlling the most capable systems, deskilling of professions, and weakened accountability when decisions are delegated to opaque processes. These effects compound and are hard to attribute, which makes them easy to neglect.",
+   "Resilience is built through institutions as much as technology: independent audit capacity, public-interest research, civic education, competition policy, and international coordination on high-stakes capabilities. Preserving human skills and redundancy in critical functions matters too. Societies handle shocks better when they retain the ability to operate without the technology."
+  ],
+  "insight": "Societal resilience depends on preserved institutions, skills and redundancy, not only on safer models.",
+  "ponder": "Which civic function would you keep deliberately human-capable even if automation were cheaper?",
+  "tags": [
+   "governance",
+   "institutions",
+   "resilience"
+  ]
+ },
+ {
+  "id": "s23_3",
+  "stage": 23,
+  "lane": 3,
+  "title": "Living With Powerful Unknowns",
+  "entryLabel": "How do we think clearly about distant, uncertain risks?",
+  "teaser": "Long-horizon thinking mixes technical uncertainty with philosophy, fear and hope. Calibration is difficult.",
+  "discussion": [
+   "Debates about long-term AI risk range from dismissal to existential alarm, and both extremes can be driven by temperament as much as evidence. Honest engagement means holding uncertainty: acknowledging that some trajectories are plausible, that timelines are unpredictable, and that near-term harms and long-term risks are not competing causes but connected ones.",
+   "There is also a human question of meaning and agency. If machines increasingly handle cognitive work, what do people value in themselves? Preparing means cultivating adaptability, ethical reflection and the ability to coordinate collectively. Fear can paralyze and complacency can blind, so sustained, practical attention is the more useful posture."
+  ],
+  "insight": "Calibrated humility, not certainty in either direction, is the useful stance toward long-horizon AI risk.",
+  "ponder": "What evidence would change your current belief about how fast and how far agent autonomy will go?",
+  "tags": [
+   "uncertainty",
+   "meaning",
+   "foresight"
+  ]
+ },
+ {
+  "id": "s24_0",
+  "stage": 24,
+  "lane": 0,
+  "title": "What to Build: Technical Bets",
+  "entryLabel": "Choose your technical bet for the next two years",
+  "teaser": "Evaluation, memory, orchestration and safety infrastructure are candidate areas where builders can still differentiate.",
+  "discussion": [
+   "Model capability is improving quickly and often commoditizing, so durable technical bets tend to sit around the model: evaluation harnesses that reflect real tasks, observability and tracing, memory and context management, permission and identity layers for agents, and reliable orchestration with recovery from failure. These are unglamorous, yet they decide whether agents work in production.",
+   "Pick bets that gain value as models improve rather than being absorbed by them. Scaffolding that compensates for a weakness may vanish with the next release, while infrastructure for trust, control and measurement stays needed. Build thin, test against real workflows, and keep the ability to swap models underneath."
+  ],
+  "insight": "Favor infrastructure for measurement, control and trust, since it appreciates as models improve.",
+  "ponder": "Which component of your stack would still be valuable if models doubled in capability next year?",
+  "tags": [
+   "strategy",
+   "infrastructure",
+   "evals"
+  ]
+ },
+ {
+  "id": "s24_1",
+  "stage": 24,
+  "lane": 1,
+  "title": "What to Bet On: Business Positioning",
+  "entryLabel": "Decide where to place your commercial bets",
+  "teaser": "Vertical depth, proprietary workflows and distribution can beat horizontal agent platforms. Choose carefully.",
+  "discussion": [
+   "In a crowded field, durable positions usually come from owning a specific workflow in a specific domain, with deep integration, trusted data access and accountability for outcomes. Horizontal platforms face pressure from model providers and incumbents. Vertical agents that sell measured results, such as resolved cases or closed books, create clearer value and stickier customers.",
+   "Beware of bets that depend on a single provider's roadmap, or on a capability gap that will close. Test willingness to pay early, price against outcomes where possible, and invest in the unglamorous work of change management. Organizations rarely fail from lack of technology; they stall on process, ownership and trust."
+  ],
+  "insight": "Own a specific workflow and its outcomes rather than competing as a generic agent layer.",
+  "ponder": "What outcome could you contractually guarantee that a generic platform could not?",
+  "tags": [
+   "strategy",
+   "verticals",
+   "positioning"
+  ]
+ },
+ {
+  "id": "s24_2",
+  "stage": 24,
+  "lane": 2,
+  "title": "What to Study: Ethics and Governance",
+  "entryLabel": "Pick the societal questions worth your attention",
+  "teaser": "Accountability, auditing, labor transition and information integrity are open problems that need informed practitioners.",
+  "discussion": [
+   "Several questions deserve sustained study: how to assign accountability across chains of agents and humans, how to audit systems that act autonomously, how to share the gains and burdens of automation, and how to keep information environments trustworthy. These are not only philosophical; they translate into concrete policy, contract and product design choices.",
+   "Analysts have leverage here because practical governance needs people who understand both the technology and its deployment realities. Contribute by documenting real incidents, proposing measurable standards, and testing proposals against operational constraints. Ethical positions that ignore how systems are really built tend to be ignored in return."
+  ],
+  "insight": "Practical governance needs people fluent in both how agents work and how institutions function.",
+  "ponder": "Which governance question could you make measurably better using evidence from your own work?",
+  "tags": [
+   "governance",
+   "accountability",
+   "study"
+  ]
+ },
+ {
+  "id": "s24_3",
+  "stage": 24,
+  "lane": 3,
+  "title": "What to Become: Your Personal Path",
+  "entryLabel": "Shape the kind of practitioner you will be",
+  "teaser": "Skills, judgment and curiosity compound. Decide what to cultivate as agents absorb routine work.",
+  "discussion": [
+   "As agents absorb routine analysis, differentiation shifts toward framing problems, judging quality, understanding context and communicating across disciplines. Cultivate hands-on fluency by building and breaking agent systems yourself, plus domain depth that lets you spot subtle errors. Taste, the sense of what is worth doing, becomes more valuable as production gets cheaper.",
+   "Stay curious about adjacent fields such as robotics, biology and policy, since the interesting problems sit at boundaries. Keep a learning practice: small experiments, written reflections, and a community that challenges you. The goal is not to out-compete machines at speed, but to direct them wisely and remain someone whose judgment others rely on."
+  ],
+  "insight": "Judgment, taste and cross-disciplinary fluency compound as agents commoditize routine execution.",
+  "ponder": "What small experiment could you run this month to test a skill you expect to matter in five years?",
+  "tags": [
+   "career",
+   "judgment",
+   "learning"
+  ]
+ },
+ {
+  "id": "s25_0",
+  "stage": 25,
+  "lane": 0,
+  "title": "Blueprint: A Verifiable Agent Runtime",
+  "entryLabel": "Final blueprint: build the trust layer for agents",
+  "teaser": "A concrete technical synthesis: an open runtime that makes agent actions testable, traceable and reversible.",
+  "discussion": [
+   "The synthesis of earlier themes is that capability is commoditizing while trust, verification and control remain scarce. Discovery agents need fast verifiers, physical agents need safety layers, and long-horizon resilience needs reversibility and audit. A shared runtime that provides these properties by default addresses all three.",
+   "The runtime sits between any model and its tools. It enforces scoped permissions, records full trajectories, runs task-specific evaluators, supports checkpoint and rollback, and escalates to humans by risk tier. Starting narrow, in one domain with a measurable verifier, avoids the trap of building generic scaffolding that the next model release absorbs."
+  ],
+  "insight": "Build the layer that makes agent actions verifiable and reversible, since that value grows as models improve.",
+  "ponder": "What is the smallest domain where you could prove, with data, that such a runtime reduces costly errors?",
+  "tags": [
+   "blueprint",
+   "runtime",
+   "verification"
+  ],
+  "blueprint": {
+   "idea": "TrustRail: an open, model-agnostic agent runtime that wraps tool use with scoped permissions, full trajectory logging, task-specific verifiers, checkpoint-and-rollback and risk-tiered human escalation.",
+   "bullets": [
+    "Pick one workflow with a cheap, objective verifier and define its success metric.",
+    "Prototype a thin proxy that logs every tool call and enforces permission scopes.",
+    "Add checkpoint and rollback, then measure error cost avoided versus a baseline agent.",
+    "Publish the trace format openly and test it against two different model providers."
+   ]
+  }
+ },
+ {
+  "id": "s25_1",
+  "stage": 25,
+  "lane": 1,
+  "title": "Blueprint: Outcome-Priced Vertical Agents",
+  "entryLabel": "Final blueprint: sell results, not software seats",
+  "teaser": "A concrete business synthesis: a vertical agent service priced on verified outcomes with built-in resilience.",
+  "discussion": [
+   "The business lessons converge on vertical depth, proprietary data and accountability. Buyers distrust demos and value measured outcomes, while concentration risk and tail events make resilience a selling point. A firm that owns one workflow end to end, guarantees results and documents its fallbacks can occupy a defensible position.",
+   "Choose a domain with structured work, measurable outputs and costly delays, such as claims processing, lab operations or compliance review. Price per verified outcome, share risk with the customer, and keep multi-model architecture so no provider can hold the business hostage. Invest early in change management, since adoption, not technology, usually sets the pace."
+  ],
+  "insight": "Defensibility comes from owning a workflow, guaranteeing its outcomes and staying independent of any single model provider.",
+  "ponder": "Which workflow would a customer let you price on verified outcomes, and what would they need to see first?",
+  "tags": [
+   "blueprint",
+   "outcomes",
+   "verticals"
+  ],
+  "blueprint": {
+   "idea": "OutcomeWorks: a vertical agent service for one regulated back-office workflow, priced per verified result, with multi-model failover and documented fallback processes.",
+   "bullets": [
+    "Interview ten operators to pick a workflow with measurable output and costly delays.",
+    "Run a paid pilot priced per verified outcome with a clear baseline.",
+    "Build multi-model failover and a human fallback, and test them with deliberate outages.",
+    "Convert pilot data into a case study and an insurance-ready risk summary."
+   ]
+  }
+ },
+ {
+  "id": "s25_2",
+  "stage": 25,
+  "lane": 2,
+  "title": "Blueprint: An Independent Agent Audit Practice",
+  "entryLabel": "Final blueprint: build public-interest assurance for agents",
+  "teaser": "A concrete societal synthesis: independent auditing and incident learning that keep autonomous systems accountable.",
+  "discussion": [
+   "Across themes, the shared gap is accountability: who checks that agent systems are doing what they claim, who learns from incidents, and who protects people affected by them. Science needs provenance, physical systems need assurance, and societies need institutions that can examine opaque systems independent of the vendors that build them.",
+   "An audit and incident-learning practice can fill this gap. It develops standard test protocols, reviews trajectories and controls, publishes anonymized incident analyses, and advises regulators and deployers. Credibility depends on independence, transparent methods and technical competence. Funding models, such as consortia or fees with firewalls, must be designed to avoid capture by the entities being audited."
+  ],
+  "insight": "Independent, technically competent assurance is the missing institution for accountable autonomous systems.",
+  "ponder": "How would you fund an auditor so that its independence survives pressure from the companies it reviews?",
+  "tags": [
+   "blueprint",
+   "audit",
+   "accountability"
+  ],
+  "blueprint": {
+   "idea": "Open Agent Assurance Lab: an independent nonprofit that develops audit protocols, reviews agent deployments and publishes anonymized incident analyses for regulators and the public.",
+   "bullets": [
+    "Draft an open audit protocol covering permissions, logging, human override and failure handling.",
+    "Recruit a small pilot group of deployers willing to share traces under confidentiality.",
+    "Publish a first anonymized incident taxonomy and invite public critique.",
+    "Design a funding structure with firewalls, such as a multi-party consortium, before accepting revenue."
+   ]
+  }
+ },
+ {
+  "id": "s25_3",
+  "stage": 25,
+  "lane": 3,
+  "title": "Blueprint: A Practitioner's Judgment Lab",
+  "entryLabel": "Final blueprint: cultivate judgment in an agentic world",
+  "teaser": "A concrete personal and frontier synthesis: a deliberate practice to build taste, calibration and cross-field fluency.",
+  "discussion": [
+   "The human thread in all earlier themes is judgment: choosing questions, interpreting evidence, setting limits and deciding what to delegate. As agents grow more capable, the scarce skill is knowing when to trust them, when to overrule them and what is worth pursuing. That skill is built through deliberate practice, not by watching demos.",
+   "A personal lab can structure this. Run regular small experiments with agents, record predictions before seeing results, and review calibration over time. Rotate through adjacent fields such as robotics, science and policy. Share findings with a small peer group that challenges conclusions. The aim is a track record of sound decisions under uncertainty."
+  ],
+  "insight": "Judgment improves through recorded predictions, small experiments and peers who challenge you.",
+  "ponder": "What prediction about agents could you write down today and check against reality in six months?",
+  "tags": [
+   "blueprint",
+   "judgment",
+   "practice"
+  ],
+  "blueprint": {
+   "idea": "The Judgment Lab: a personal, peer-supported practice of logged predictions, small agent experiments and cross-field study that builds calibrated taste for directing autonomous systems.",
+   "bullets": [
+    "Start a prediction journal with confidence levels and review it monthly.",
+    "Run one small agent experiment per month in a different domain, such as science or robotics.",
+    "Form a peer group of three to five practitioners to critique each other's conclusions.",
+    "Write up one lesson per quarter, including mistakes, to refine your own judgment."
+   ]
+  }
+ }
+]

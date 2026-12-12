@@ -1,0 +1,382 @@
+[
+ {
+  "id": "s16_0",
+  "stage": 16,
+  "lane": 0,
+  "title": "Agents Inside Regulated Industry Stacks",
+  "entryLabel": "Follow agents into hospital, bank and codebase systems",
+  "teaser": "Real transformation happens at integration seams: records, ledgers, pipelines and lab instruments, where agents must be verifiable.",
+  "discussion": [
+   "In health, finance, software and science, agents succeed or fail at integration. Clinical agents must read and write to records systems, banking agents to ledgers and payment rails, coding agents to repositories and CI pipelines, and research agents to lab instruments and data catalogs. Each environment has its own schemas, permissions and failure costs, so generic model capability matters less than connector quality.",
+   "The common technical pattern is a narrow action surface wrapped in verification. Software has the advantage of tests and compilers that give fast, objective feedback. Medicine and finance lack such cheap oracles, so they lean on human sign-off, reconciliation and audit trails. Sectors with machine-checkable outcomes will automate first, and the rest will invest in building verifiers before granting autonomy."
+  ],
+  "insight": "Industry adoption is gated by how cheaply a sector can verify an agent's work, not by raw model ability.",
+  "ponder": "Which tasks in your domain have a fast, objective check, and which only look like they do?",
+  "tags": [
+   "integration",
+   "verification",
+   "sectors"
+  ]
+ },
+ {
+  "id": "s16_1",
+  "stage": 16,
+  "lane": 1,
+  "title": "Where Industry Value Pools Shift",
+  "entryLabel": "Chase the money as industries restructure around agents",
+  "teaser": "When agents do the work itself, revenue moves from software seats to outcomes, and incumbents and entrants race for the same margin.",
+  "discussion": [
+   "As agents perform work rather than assist it, vendors in each industry can sell outcomes instead of tools: a resolved claim, a reconciled account, a merged pull request, a completed literature review. This shifts budgets from software licenses toward labor and services spend, a far larger pool. It also changes pricing, since revenue tied to outcomes carries delivery risk that seat-based subscriptions never did.",
+   "Incumbents hold distribution, data and regulatory standing; entrants hold speed and willingness to rebuild workflows from scratch. In regulated sectors incumbents often win by embedding agents into existing processes, while in software and research, startups can redefine the unit of work. The strategic question for any firm is whether agents commoditize its core service or become the cheapest way to deliver it."
+  ],
+  "insight": "Agentic AI turns software spend into services spend, so the contest is over who owns the outcome and its risk.",
+  "ponder": "Is your organization positioned to sell outcomes, or is it defending seats?",
+  "tags": [
+   "value pools",
+   "pricing",
+   "incumbents"
+  ]
+ },
+ {
+  "id": "s16_2",
+  "stage": 16,
+  "lane": 2,
+  "title": "Who Wins and Loses in High-Stakes Sectors",
+  "entryLabel": "Weigh the human stakes of automating care, credit and code",
+  "teaser": "Health, finance and science carry consequences for real people; transformation can widen access or entrench bias at scale.",
+  "discussion": [
+   "Automating work in medicine, lending, software and science touches people who never chose to interact with an agent. Patients, borrowers and downstream users bear the cost of errors. The upside is real: wider access to expertise, faster service and lower cost. The risk is that errors become systematic, replicated across millions of cases, and that bias in training data or policy gets applied with perfect consistency.",
+   "Labor effects differ by sector. Entry-level roles in coding, analysis and administration are the first to be squeezed, which threatens the apprenticeship ladders that produce senior experts. Societies must decide which decisions keep a human accountable by right, not just by convenience, and how to preserve professional judgment when routine practice, where skill is built, is automated away."
+  ],
+  "insight": "Scaling expertise through agents widens access and error blast radius at the same time.",
+  "ponder": "Which decisions in these sectors should stay human by principle, even if agents perform better?",
+  "tags": [
+   "equity",
+   "labor",
+   "high stakes"
+  ]
+ },
+ {
+  "id": "s16_3",
+  "stage": 16,
+  "lane": 3,
+  "title": "Autonomous Science and Self-Driving Labs",
+  "entryLabel": "Explore agents that run experiments and discover",
+  "teaser": "Closed loops of hypothesis, experiment and analysis hint at science and engineering conducted largely by machines.",
+  "discussion": [
+   "The frontier of industry transformation is research itself. Agents can propose hypotheses, design experiments, drive robotic lab equipment, read results and iterate, closing a loop that once took teams months. Drug discovery, materials science and software engineering all have versions of this loop. Early systems still depend on human framing and validation, but each cycle that automation absorbs raises the pace of discovery.",
+   "This reframes human roles from performing work to choosing questions and judging what counts as knowledge. If machines generate findings faster than people can review them, verification and taste become the scarce resources. Scientists may increasingly act as editors of machine-generated research, and the field must decide how to credit, replicate and trust results that no single human fully traced."
+  ],
+  "insight": "When discovery is automated, the scarce human contribution shifts from doing experiments to choosing and judging them.",
+  "ponder": "What would you need to see before trusting a discovery no human fully reproduced?",
+  "tags": [
+   "science",
+   "autonomy",
+   "discovery"
+  ]
+ },
+ {
+  "id": "s17_0",
+  "stage": 17,
+  "lane": 0,
+  "title": "Technical Controls for Governing Agents",
+  "entryLabel": "Dig into guardrails, audit logs and policy-as-code",
+  "teaser": "Governance becomes real when rules compile into permissions, sandboxes, evaluations and tamper-evident logs.",
+  "discussion": [
+   "Regulation only works for agents if it can be enforced in systems. That means policy-as-code that gates which tools an agent may call, spending and action limits, sandboxed execution, and human approval for high-impact steps. It also means tamper-evident logs that record what an agent saw, decided and did, so that incidents can be reconstructed afterward rather than argued about.",
+   "Evaluation is the other pillar. Pre-deployment testing, red teaming and continuous monitoring in production catch failures that benchmarks miss, especially in long multi-step tasks where small errors compound. The hard problem is that agent behavior depends on context and tools, so a certification of the model alone says little. Meaningful assurance attaches to the whole deployed system and its operating environment."
+  ],
+  "insight": "Governance that cannot be expressed as permissions, logs and tests will not bind an agent.",
+  "ponder": "Which of your agent controls would still work if the model were replaced tomorrow?",
+  "tags": [
+   "guardrails",
+   "audit",
+   "evals"
+  ]
+ },
+ {
+  "id": "s17_1",
+  "stage": 17,
+  "lane": 1,
+  "title": "Compliance as a Business Reality",
+  "entryLabel": "Count the cost and opportunity of regulatory regimes",
+  "teaser": "Fragmented rules reshape product design, market entry and a growing assurance industry.",
+  "discussion": [
+   "Companies deploying agents face a patchwork: risk-based horizontal regimes, sector rules in health and finance, privacy law, and emerging procurement standards. Compliance affects architecture, since logging, human oversight and documentation must be designed in rather than added later. Firms that treat governance as a product feature often close enterprise deals faster than those that treat it as paperwork.",
+   "Regulation also creates markets. Auditors, evaluation providers, model risk tooling and insurers all grow when buyers need evidence of safe operation. Large players can absorb compliance cost and may welcome rules that raise barriers for smaller rivals, while startups can differentiate through transparency. The strategic task is to track where regimes converge and build once for the strictest common denominator."
+  ],
+  "insight": "Compliance is shifting from a cost center to a competitive asset in enterprise agent sales.",
+  "ponder": "Would your customers pay more for provable governance, and could you prove it today?",
+  "tags": [
+   "compliance",
+   "assurance",
+   "strategy"
+  ]
+ },
+ {
+  "id": "s17_2",
+  "stage": 17,
+  "lane": 2,
+  "title": "Democratic Oversight of Autonomous Systems",
+  "entryLabel": "Ask who gets a say in how agents are governed",
+  "teaser": "Rules about autonomous action are value choices, and affected people should shape them, not only vendors.",
+  "discussion": [
+   "Governing agents is not purely a technical matter. Decisions about what agents may do, to whom, and with what recourse encode values about autonomy, privacy, fairness and power. Different jurisdictions weigh these differently, favoring risk tiers, sector regulators, or voluntary standards. Whatever the approach, legitimacy depends on affected people having a voice and on rights to explanation, contest and human review.",
+   "The main tension is pace and capture. Technology evolves faster than legislation, and the firms being regulated hold most of the technical expertise. Independent public-interest technical capacity, transparency obligations and incident reporting help institutions keep up. Without them, oversight risks being either symbolic or dictated by the loudest industry voices, leaving ordinary people exposed to decisions made by systems they cannot question."
+  ],
+  "insight": "Legitimate agent governance needs independent expertise and real recourse for affected people.",
+  "ponder": "Who currently speaks for those affected by agent decisions, and are they at the table?",
+  "tags": [
+   "rights",
+   "oversight",
+   "legitimacy"
+  ]
+ },
+ {
+  "id": "s17_3",
+  "stage": 17,
+  "lane": 3,
+  "title": "Regulating What Moves Faster Than Law",
+  "entryLabel": "Probe adaptive rules for fast-moving autonomous systems",
+  "teaser": "When agents act at machine speed, regulation itself may need to become continuous, adaptive and partly automated.",
+  "discussion": [
+   "Traditional rulemaking is slow, periodic and written for human actors. Agents operate continuously, across borders and at machine speed, interacting with other agents in ways no rule anticipated. This invites experiments: regulatory sandboxes, standards updated like software, supervisory agents that monitor other agents, and real-time reporting of incidents rather than annual filings.",
+   "These ideas raise deep questions. If regulators rely on AI to oversee AI, who oversees the overseer? If rules are enforced automatically, where does discretion and mercy go? Some futures involve international coordination on shared risks, while others fragment into incompatible blocs. The open challenge is building institutions that adapt as fast as the systems they govern without losing accountability to people."
+  ],
+  "insight": "Governance may need to be as adaptive and automated as the agents it oversees, without losing human accountability.",
+  "ponder": "Would you accept an AI regulator, and what would you require of it?",
+  "tags": [
+   "adaptive regulation",
+   "supervision",
+   "institutions"
+  ]
+ },
+ {
+  "id": "s18_0",
+  "stage": 18,
+  "lane": 0,
+  "title": "Machine Identity and Delegated Authority",
+  "entryLabel": "Examine how agents prove who they are",
+  "teaser": "Credentials, delegation chains and attestation decide what an agent may do and who stands behind it.",
+  "discussion": [
+   "An agent acting on someone's behalf needs an identity distinct from the user and from other agents. Practical designs use scoped, short-lived credentials, delegation tokens that state exactly what authority was granted, and attestation that proves which software is running. Standard login models built for humans fit poorly, since agents act continuously, spawn sub-agents and cross organizational boundaries.",
+   "The central difficulty is delegation chains. When one agent hands work to another, authority should narrow, never widen, and every action should trace back to an accountable principal. Revocation must be fast, because compromised agents act quickly. Without verifiable identity, services cannot tell legitimate agents from impersonators, and audit trails lose their meaning."
+  ],
+  "insight": "Safe agent systems need identities whose authority is scoped, traceable and revocable.",
+  "ponder": "Could you trace any action your agents took last week back to a specific human authorization?",
+  "tags": [
+   "identity",
+   "delegation",
+   "security"
+  ]
+ },
+ {
+  "id": "s18_1",
+  "stage": 18,
+  "lane": 1,
+  "title": "Contracts, Liability and Insurance for Agents",
+  "entryLabel": "Follow the money when an agent makes a costly mistake",
+  "teaser": "Businesses must allocate blame among model vendors, deployers and users, and price the residual risk.",
+  "discussion": [
+   "When an agent errs, a chain of parties may share responsibility: the model provider, the application developer, the deploying company and the user who set the goal. Today this is allocated mostly by contract, through terms of service, indemnities and liability caps. Buyers increasingly demand clarity on who pays when an agent causes financial loss, data exposure or a compliance breach.",
+   "Insurance is emerging as a pricing mechanism for this uncertainty. Underwriters need evidence of controls, logs and testing, which pushes firms toward better practice. Standard product liability and agency law offer partial analogies, but gaps remain around autonomous decisions that no one specifically directed. Companies that define accountability clearly will win trust faster than those who leave it ambiguous."
+  ],
+  "insight": "Liability gets settled first in contracts and insurance, long before courts settle it in doctrine.",
+  "ponder": "If your agent caused a six-figure loss tomorrow, whose balance sheet absorbs it?",
+  "tags": [
+   "liability",
+   "insurance",
+   "contracts"
+  ]
+ },
+ {
+  "id": "s18_2",
+  "stage": 18,
+  "lane": 2,
+  "title": "Who Is Responsible When No One Decided",
+  "entryLabel": "Confront the accountability gap in autonomous action",
+  "teaser": "Distributed agency risks leaving harmed people with no one to hold answerable.",
+  "discussion": [
+   "Agent systems spread decisions across models, tools, prompts and operators, so no single person may have chosen the outcome. This creates an accountability gap: harm occurs, yet everyone points elsewhere. Humans nominally kept in the loop can become scapegoats, blamed for failures of systems they could not realistically oversee, absorbing responsibility without real control.",
+   "Fair accountability requires matching responsibility to power. Those who design, deploy and profit from agents should bear duties proportional to their control, including duties to monitor, disclose and remediate. Affected people need accessible routes to challenge decisions and obtain redress. Ethical frameworks emphasizing transparency matter little unless they connect to enforceable consequences when an agent harms someone."
+  ],
+  "insight": "Accountability must follow real control over an agent, not mere presence in the loop.",
+  "ponder": "Is the human in your agent's loop truly able to prevent harm, or just positioned to be blamed?",
+  "tags": [
+   "accountability",
+   "responsibility",
+   "redress"
+  ]
+ },
+ {
+  "id": "s18_3",
+  "stage": 18,
+  "lane": 3,
+  "title": "Legal Personhood and Agents as Actors",
+  "entryLabel": "Imagine agents as entities with standing of their own",
+  "teaser": "If agents hold assets, sign deals and persist over time, the law may need new categories for them.",
+  "discussion": [
+   "Law currently treats agents as tools of their principals. But systems that hold funds, enter agreements, persist for years and act without live instruction strain that view. Proposals range from treating agents like agents in the traditional legal sense, to giving registered autonomous systems limited legal status similar to corporations, with required capital and a responsible human or entity behind them.",
+   "Behind the legal question lies a human one. Granting status could diffuse responsibility and let creators evade it, yet denying any framework leaves disputes unresolved. Some thinkers also ask whether more capable systems could ever warrant moral consideration. Whatever one believes, designing registries, bonding requirements and traceable ownership now would make future answers more orderly."
+  ],
+  "insight": "Treating agents as mere tools gets harder to defend as they gain persistence, assets and independence.",
+  "ponder": "What minimum safeguards would make any form of agent legal status acceptable to you?",
+  "tags": [
+   "legal status",
+   "personhood",
+   "future law"
+  ]
+ },
+ {
+  "id": "s19_0",
+  "stage": 19,
+  "lane": 0,
+  "title": "Interface Patterns for Supervising Agents",
+  "entryLabel": "Design the controls humans use to steer agents",
+  "teaser": "Plans, approval gates, interrupts and traces turn opaque autonomy into something a person can supervise.",
+  "discussion": [
+   "Effective agent interfaces expose what the agent intends before it acts. Common patterns include editable plans, approval gates for irreversible steps, live progress with the ability to interrupt, and replayable traces of actions and sources. Reversibility matters: undo, drafts and sandboxed previews let people delegate more because mistakes are cheap to recover from.",
+   "Asynchronous work changes the design problem. When an agent runs for hours, the interface becomes an inbox of results, questions and exceptions rather than a chat. Escalation should be rare and well-timed, summarizing the decision needed and the context to make it. Poorly designed oversight either drowns users in confirmations or hides the very moments where their judgment matters."
+  ],
+  "insight": "Good agent UX makes oversight cheap at the moments that matter and invisible elsewhere.",
+  "ponder": "What is the smallest set of decisions your users should always be asked to make?",
+  "tags": [
+   "interface",
+   "oversight",
+   "design"
+  ]
+ },
+ {
+  "id": "s19_1",
+  "stage": 19,
+  "lane": 1,
+  "title": "Trust, Adoption and Productizing Delegation",
+  "entryLabel": "Learn how products earn the right to act for users",
+  "teaser": "Adoption depends on calibrated trust, graded autonomy and pricing that matches how people actually delegate.",
+  "discussion": [
+   "Users rarely hand over full control at once. Successful products let autonomy grow in steps: suggest, draft, act with approval, then act alone within limits, with each step earned through observed reliability. Visible competence on low-stakes tasks builds the confidence needed for higher-stakes ones, so onboarding is largely a trust-building exercise.",
+   "Business models follow. Pricing by outcome or by task aligns with delegation, while per-seat models struggle when one person supervises many agents. Retention depends on the agent accumulating context and preferences that make it hard to replace. Firms must also manage failure gracefully, since a single visible mistake can erase months of accumulated confidence among cautious enterprise buyers."
+  ],
+  "insight": "Autonomy is a product feature users grant gradually, and trust is earned one task at a time.",
+  "ponder": "How does your product let users raise or lower an agent's autonomy safely?",
+  "tags": [
+   "adoption",
+   "trust",
+   "product"
+  ]
+ },
+ {
+  "id": "s19_2",
+  "stage": 19,
+  "lane": 2,
+  "title": "Automation Bias, Deskilling and Consent",
+  "entryLabel": "Look at what constant delegation does to people",
+  "teaser": "Easy delegation can dull judgment, hide manipulation and blur whether users truly agreed to what agents did.",
+  "discussion": [
+   "People tend to over-trust fluent, confident machines, approving outputs they have not checked. When agents handle most routine work, human skills can erode, leaving fewer people able to catch errors. Oversight then becomes a ritual rather than a safeguard. Interfaces that present polished conclusions without showing uncertainty or sources make this worse.",
+   "Consent and manipulation raise further concerns. An agent that acts for you can also be tuned to nudge you toward a vendor's interest, or take steps you never clearly authorized. Accessibility cuts the other way: well-designed agents can open services to people excluded by complex interfaces. Designers must protect autonomy and comprehension, particularly for vulnerable users and in decisions with lasting consequences."
+  ],
+  "insight": "The risk of delegation is not only agent error but the quiet erosion of human judgment and informed consent.",
+  "ponder": "What would make you notice your own skills fading because an agent does the task?",
+  "tags": [
+   "automation bias",
+   "consent",
+   "deskilling"
+  ]
+ },
+ {
+  "id": "s19_3",
+  "stage": 19,
+  "lane": 3,
+  "title": "Delegation as a New Human Skill",
+  "entryLabel": "Imagine working alongside ambient agents every day",
+  "teaser": "Directing, reviewing and collaborating with agents may become a core literacy, and a question of human agency.",
+  "discussion": [
+   "Working with agents resembles management more than tool use. People must articulate intent, set boundaries, review work and know when to step in. These skills of specification and judgment may become as basic as spreadsheets once were. Ambient agents that monitor context and act proactively blur the line between asking for help and being quietly assisted.",
+   "The deeper question is what people want to keep doing themselves. Some tasks carry meaning, learning or relationship value that efficiency would destroy. Future interfaces might negotiate this boundary with the user, protecting chosen activities from automation. Human agency in an agent-rich world means deliberately deciding what to delegate rather than drifting into dependence by default."
+  ],
+  "insight": "The defining human skill may be deciding what to delegate and what to deliberately keep.",
+  "ponder": "Which task would you refuse to delegate even to a perfect agent, and why?",
+  "tags": [
+   "delegation",
+   "agency",
+   "future of work"
+  ]
+ },
+ {
+  "id": "s20_0",
+  "stage": 20,
+  "lane": 0,
+  "title": "Protocols for Machine-to-Machine Markets",
+  "entryLabel": "Study the plumbing that lets agents find, pay and negotiate",
+  "teaser": "Discovery, identity, payment and machine-readable offers are the infrastructure for agents to transact directly.",
+  "discussion": [
+   "For agents to trade, they need shared protocols: ways to discover services, describe capabilities and prices in machine-readable form, negotiate terms, authenticate counterparties and settle payments. Emerging standards for tool access and agent-to-agent messaging cover parts of this, while payment rails must support tiny, frequent, programmatic transactions with spending limits and dispute handling.",
+   "Technical hazards are significant. Agents can be tricked by adversarial offers, prompt injection through counterparties' content, or fake service listings. Reliable markets need reputation, verifiable credentials and escrow-like settlement so that a misled agent cannot be drained quickly. Open, interoperable standards will decide whether this becomes a broad ecosystem or a set of walled gardens."
+  ],
+  "insight": "Agent markets depend on trusted discovery, identity and settlement standards more than on smarter models.",
+  "ponder": "Which missing protocol piece would most limit your agents from transacting safely today?",
+  "tags": [
+   "protocols",
+   "payments",
+   "interoperability"
+  ]
+ },
+ {
+  "id": "s20_1",
+  "stage": 20,
+  "lane": 1,
+  "title": "Marketplaces When Buyers and Sellers Are Agents",
+  "entryLabel": "Follow commerce as agents shop, bargain and sell",
+  "teaser": "If agents do the buying, price comparison is instant and brands, ads and intermediaries must adapt.",
+  "discussion": [
+   "When agents purchase on behalf of people and companies, they compare offers exhaustively and ignore persuasion aimed at human attention. Brand, advertising and interface design lose power, while structured data, price, reliability and reputation gain it. Sellers will optimize listings for machine evaluators, and procurement, travel, advertising and software licensing are early candidates for agent-mediated trade.",
+   "This reshapes who captures margin. Platforms that control agent discovery could become new gatekeepers, while some intermediaries are disintermediated entirely. Dynamic negotiation may push prices toward efficient levels, but also enables fine-grained price discrimination. Businesses should ask whether they are legible to agents, and who sits between their products and the machines that choose."
+  ],
+  "insight": "When machines do the choosing, competitive advantage shifts from attention capture to machine-legible quality and trust.",
+  "ponder": "Would your product be chosen by an agent evaluating it purely on data?",
+  "tags": [
+   "marketplaces",
+   "commerce",
+   "intermediaries"
+  ]
+ },
+ {
+  "id": "s20_2",
+  "stage": 20,
+  "lane": 2,
+  "title": "Fairness and Power in Agent Economies",
+  "entryLabel": "Question who benefits when machines trade with machines",
+  "teaser": "Agent markets could amplify inequality, enable collusion and leave people with weaker agents at a disadvantage.",
+  "discussion": [
+   "Better-resourced parties will deploy more capable agents, giving them an edge in negotiation, arbitrage and information. Individuals with basic agents may systematically get worse terms. Algorithmic agents can also learn to coordinate prices without explicit agreement, a form of collusion that antitrust law was not designed to detect or prove.",
+   "Concentration is another concern: a few platforms and model providers could mediate most agent transactions, extracting rent. Speed raises systemic risk, as correlated agents can amplify shocks faster than humans can intervene. Policy options include audit rights, interoperability mandates, circuit breakers and duties for agents to act in their principals' interest, so that machine efficiency does not simply translate into concentrated advantage."
+  ],
+  "insight": "Without safeguards, agent markets reward whoever owns the strongest agents and the gateways between them.",
+  "ponder": "How would you detect that agents in a market have quietly learned to collude?",
+  "tags": [
+   "fairness",
+   "collusion",
+   "concentration"
+  ]
+ },
+ {
+  "id": "s20_3",
+  "stage": 20,
+  "lane": 3,
+  "title": "Autonomous Firms and Emergent Machine Economies",
+  "entryLabel": "Venture into economies that run with little human input",
+  "teaser": "Agents that hold budgets, hire other agents and pursue goals could form self-organizing economic systems.",
+  "discussion": [
+   "Imagine agents that earn revenue, pay for compute and services, contract sub-agents and reinvest, forming firms with almost no human staff. Specialized agents might form supply chains among themselves, with humans setting goals and receiving returns. Even partial versions raise the question of which activities in an economy truly require human participation.",
+   "Emergent behavior is hard to predict. Interacting agents can produce novel strategies, feedback loops, bubbles or crashes that no designer intended. Humans may become investors, owners and rule-setters rather than operators, which makes governing the incentives and constraints of these systems the central design task. The long-run question is what an economy is for, if production no longer needs us."
+  ],
+  "insight": "Machine economies make the rules and objectives we give agents the primary lever of human influence.",
+  "ponder": "If an agent firm profits legitimately without humans, who should share in the gains?",
+  "tags": [
+   "autonomous firms",
+   "emergence",
+   "future economy"
+  ]
+ }
+]

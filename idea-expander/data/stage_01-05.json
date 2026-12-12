@@ -1,0 +1,325 @@
+[
+ {
+  "id": "s1_root",
+  "stage": 1,
+  "lane": "root",
+  "title": "Agentic AI: From Answers to Actions",
+  "entryLabel": "Begin with Agentic AI, the field's defining topic",
+  "teaser": "Models are shifting from answering questions to pursuing goals. Explore what that change means across technology, business, society and the frontier.",
+  "discussion": [
+   "Agentic AI describes systems that do not merely respond to a prompt but pursue a goal: they decide on steps, call tools, observe results and adjust until the task is done or they hand it back. The language model becomes one component inside a loop rather than the whole product, and the loop is where most of the new value and risk lives.",
+   "This shift reframes familiar questions. Engineers ask how to make loops reliable; executives ask where autonomy pays for itself; regulators and citizens ask who is accountable when software acts; researchers ask how far long-horizon behaviour can stretch. The four lenses in this journey follow those questions, starting from what makes something an agent at all."
+  ],
+  "insight": "Agentic AI turns models from responders into actors, and that moves the hard problems from generation quality to control, accountability and trust.",
+  "ponder": "Which of your current AI use cases would change character if the system could act, not just advise?",
+  "tags": [
+   "agents",
+   "overview",
+   "autonomy"
+  ]
+ },
+ {
+  "id": "s2_0",
+  "stage": 2,
+  "lane": 0,
+  "title": "The Autonomy Spectrum: Engineering Perspective",
+  "entryLabel": "Dissect where workflows end and true agents begin",
+  "teaser": "From fixed pipelines to open-ended loops: how architecture determines how much freedom a system really has.",
+  "discussion": [
+   "Autonomy is a design variable, not a binary label. At one end sit deterministic workflows where code fixes the sequence and a model fills in a step. At the other sit loops in which the model chooses the next action, decides when to stop and may spawn further work. Between them are routers, bounded planners and supervised agents.",
+   "Engineers place a system on this spectrum by asking who controls the flow: the developer or the model. More model control brings flexibility on messy tasks but also variance, cost and harder testing. A sound default is to use the least autonomy that solves the problem, and to add freedom only where fixed logic demonstrably fails."
+  ],
+  "insight": "Autonomy is who controls the flow of execution, and the right amount is the least that still solves the task.",
+  "ponder": "For your hardest workflow, could a fixed pipeline with one model step do the job, and what evidence says it cannot?",
+  "tags": [
+   "architecture",
+   "workflows",
+   "control"
+  ]
+ },
+ {
+  "id": "s2_1",
+  "stage": 2,
+  "lane": 1,
+  "title": "The Autonomy Spectrum: Business Perspective",
+  "entryLabel": "Price the autonomy: where freedom earns its keep",
+  "teaser": "Every extra degree of agent freedom changes cost, risk and value. See how organisations decide how much to grant.",
+  "discussion": [
+   "For a business, the autonomy spectrum is a ladder of delegation. Assistants draft and a human decides; copilots act inside narrow guardrails; autonomous agents complete whole tasks and report afterwards. Each rung changes the economics: fewer people in the loop lowers unit cost but raises the cost of a mistake that slips through.",
+   "Sensible adopters match the rung to the stakes. Low-risk, high-volume, easily reversible work suits more autonomy; regulated, costly or irreversible decisions keep a human checkpoint. Many early deployments succeed by starting supervised, measuring error rates honestly, and promoting an agent up the ladder only after it earns the trust with its own track record."
+  ],
+  "insight": "The business question is not whether to use agents but how much delegation each task's risk and reversibility can justify.",
+  "ponder": "Which tasks in your organisation are high-volume, low-stakes and reversible enough to be your first step up the ladder?",
+  "tags": [
+   "delegation",
+   "ROI",
+   "risk"
+  ]
+ },
+ {
+  "id": "s2_2",
+  "stage": 2,
+  "lane": 2,
+  "title": "The Autonomy Spectrum: Responsibility and Control",
+  "entryLabel": "Ask who answers when an autonomous system acts",
+  "teaser": "As software gains freedom to act, accountability, consent and oversight stop being abstract. Examine the societal stakes.",
+  "discussion": [
+   "Each step along the autonomy spectrum moves a decision from a person to a system, and responsibility does not move automatically with it. When an agent books, buys, sends or deletes, someone must still be answerable: the developer, the deployer, the user who delegated, or some shared arrangement that law has not fully settled.",
+   "Ethical design therefore treats oversight as a feature to be built. That means meaningful human review rather than rubber-stamping, clear records of what the agent did and why, and the ability to stop it. There is also a quieter concern: people may drift into deferring to systems they no longer understand, eroding the very judgement oversight depends on."
+  ],
+  "insight": "More autonomy does not dilute accountability; it concentrates the duty to design oversight that people can actually exercise.",
+  "ponder": "If an agent you deployed caused harm tomorrow, could you show who authorised each action and why?",
+  "tags": [
+   "accountability",
+   "oversight",
+   "ethics"
+  ]
+ },
+ {
+  "id": "s2_3",
+  "stage": 2,
+  "lane": 3,
+  "title": "The Autonomy Spectrum: Frontier and Human Roles",
+  "entryLabel": "Imagine humans and agents sharing the same spectrum",
+  "teaser": "Where might autonomy go next, and what stays distinctly human as agents take on longer stretches of work?",
+  "discussion": [
+   "Research and practice keep stretching the length of task an agent can carry without help, from single actions to hours of coordinated work. As that horizon grows, the human role shifts from doing to specifying, supervising and judging, much as a manager's job differs from an individual contributor's, with new skills required.",
+   "That raises open questions the field has not answered. How do people stay skilled when agents do the practice work? How is intent communicated precisely enough for long delegations? And which decisions do we choose to keep human even when an agent could make them, for reasons of dignity, trust or meaning rather than performance?"
+  ],
+  "insight": "As agents lengthen what they can do alone, the lasting human contribution is intent, judgement and the choice of what not to delegate.",
+  "ponder": "What would you deliberately keep human in your own work even if an agent did it better?",
+  "tags": [
+   "future of work",
+   "delegation",
+   "human-AI"
+  ]
+ },
+ {
+  "id": "s3_0",
+  "stage": 3,
+  "lane": 0,
+  "title": "Reasoning and Planning Inside Agent Loops",
+  "entryLabel": "Open the loop: how agents think, plan and revise",
+  "teaser": "From chain-of-thought to plan-act-observe cycles: the mechanics that let a model decompose goals and correct itself.",
+  "discussion": [
+   "An agent's competence rests on reasoning and planning. Reasoning models spend extra computation working through intermediate steps before answering, which improves performance on multi-step problems. Planning wraps this in structure: decompose a goal into subtasks, execute one, observe the result, then revise the plan rather than marching blindly to the end.",
+   "Common patterns include reason-then-act loops, explicit planner and executor splits, and reflection steps that critique earlier output. Each trades latency and cost for reliability. Failure modes are well known: plans that look coherent but rest on a wrong assumption, loops that never terminate, and errors that compound across many steps, so evaluation must examine trajectories, not just final answers."
+  ],
+  "insight": "Reliable agents interleave planning with observation, because errors compound unless the plan can be revised against reality.",
+  "ponder": "Do you evaluate your agent's intermediate steps, or only its final answer, and what might you be missing?",
+  "tags": [
+   "reasoning",
+   "planning",
+   "evaluation"
+  ]
+ },
+ {
+  "id": "s3_1",
+  "stage": 3,
+  "lane": 1,
+  "title": "Reasoning and Planning as a Cost Lever",
+  "entryLabel": "Follow the money behind thinking time",
+  "teaser": "Deeper reasoning buys better outcomes but burns tokens and seconds. Learn how to spend that budget where it pays.",
+  "discussion": [
+   "Reasoning and planning are not free. Extra thinking steps raise token usage, latency and spend per task, so a more capable agent can be a more expensive one. The business decision becomes how much deliberation each task deserves, since a routine lookup needs none while a contract analysis may justify a great deal.",
+   "Practical organisations route work by difficulty: cheap, fast paths for simple requests and deeper reasoning only when a task or a confidence check demands it. They also measure cost per completed outcome rather than per call, because a pricier agent that finishes the job once can beat a cheaper one that needs retries and human clean-up."
+  ],
+  "insight": "Treat reasoning depth as a budget to allocate by task value, and judge it by cost per completed outcome.",
+  "ponder": "What is your current cost per successfully completed task, and which tasks are over- or under-thinking?",
+  "tags": [
+   "unit economics",
+   "routing",
+   "cost"
+  ]
+ },
+ {
+  "id": "s3_2",
+  "stage": 3,
+  "lane": 2,
+  "title": "Reasoning, Transparency and Trust",
+  "entryLabel": "Ask whether an agent's stated reasoning can be trusted",
+  "teaser": "Visible reasoning promises explainability, yet explanations can mislead. Weigh what planning transparency really tells us.",
+  "discussion": [
+   "When an agent shows its reasoning, it invites trust and makes review easier. But a written rationale is not guaranteed to be a faithful account of what actually drove the output; models can produce plausible explanations that omit or distort the real factors. Reading a reasoning trace is useful evidence, not proof.",
+   "This matters wherever decisions affect people, such as credit, hiring or care. Fair processes need contestability: the affected person should be able to learn what was decided and challenge it. Designers should pair readable plans with independent checks, logging and testing for bias, rather than letting a persuasive narrative stand in for verification."
+  ],
+  "insight": "A fluent explanation is not a verified one, so transparency must be backed by independent testing and the right to contest outcomes.",
+  "ponder": "Would you accept an agent's own explanation as audit evidence, or what external check would you require?",
+  "tags": [
+   "explainability",
+   "fairness",
+   "trust"
+  ]
+ },
+ {
+  "id": "s3_3",
+  "stage": 3,
+  "lane": 3,
+  "title": "Reasoning and Planning at the Frontier",
+  "entryLabel": "Probe how far machine planning can really stretch",
+  "teaser": "Long-horizon planning, self-improvement and the line between machine deliberation and human foresight remain open.",
+  "discussion": [
+   "Today's agents plan well over short horizons but still struggle to hold a coherent strategy across very long tasks, adapt to surprises and recognise when their own plan has gone wrong. Research explores search over possible futures, learned world models, and training that rewards good intermediate reasoning, not just correct final answers.",
+   "Humans bring something different: foresight rooted in lived context, values and an understanding of what matters. As machine planning improves, the interesting frontier is collaboration, where people set goals and constraints while agents explore options at a scale no individual could. The open question is how to keep that goal-setting thoughtful rather than hurried."
+  ],
+  "insight": "The frontier is long-horizon, self-correcting planning, and the durable human role is choosing goals and constraints worth planning for.",
+  "ponder": "Where in your field would a planner that explores thousands of options change the question you ask, not just the speed?",
+  "tags": [
+   "long horizon",
+   "world models",
+   "collaboration"
+  ]
+ },
+ {
+  "id": "s4_0",
+  "stage": 4,
+  "lane": 0,
+  "title": "Tool Use and Agent Protocols",
+  "entryLabel": "Wire the agent to the world through tools and protocols",
+  "teaser": "Function calling, MCP and agent-to-agent standards: the plumbing that lets models act on real systems.",
+  "discussion": [
+   "An agent acts through tools. The model emits a structured call, the runtime executes it against an API, database or browser, and the result returns as context for the next decision. Good tool design matters as much as model quality: clear names, narrow purposes, typed inputs and informative errors let a model choose and use tools correctly.",
+   "Protocols aim to stop every integration being custom. The Model Context Protocol standardises how applications expose tools, data and prompts to models, and agent-to-agent protocols address how separate agents discover and delegate to each other. Standards bring reuse, but also new attack surface: untrusted tool output can carry injected instructions, so permissions and sandboxing are essential."
+  ],
+  "insight": "Protocols such as MCP make tool integration reusable, but every connected tool is also a trust boundary that needs least-privilege design.",
+  "ponder": "Which of your internal systems could be exposed as a tool today, and what is the worst thing an agent could do with it?",
+  "tags": [
+   "MCP",
+   "function calling",
+   "security"
+  ]
+ },
+ {
+  "id": "s4_1",
+  "stage": 4,
+  "lane": 1,
+  "title": "Tools and Protocols as Business Infrastructure",
+  "entryLabel": "Chart the ecosystem forming around agent connectivity",
+  "teaser": "Open protocols reshape integration costs, vendor leverage and who captures value as agents reach into enterprise systems.",
+  "discussion": [
+   "Tool access is what turns an agent from an impressive demo into a working business process, because value lies in the systems it can reach: CRM, ticketing, finance, code. Shared protocols lower the cost and time of connecting those systems, shifting effort from bespoke integrations to governing which agents may use which capabilities.",
+   "Strategically this changes leverage for buyers and suppliers alike. If many vendors expose standard interfaces, switching models or agent platforms gets easier, and differentiation moves toward proprietary data, workflows and trust. Enterprises should therefore build a governed catalogue of approved tools, with ownership, versioning and audit, instead of letting each team wire up connections on its own and multiply hidden risk."
+  ],
+  "insight": "Standard protocols cut integration cost and vendor lock-in, so advantage shifts to governed access, proprietary data and workflow design.",
+  "ponder": "Who in your company owns the catalogue of tools agents may call, and is that ownership explicit?",
+  "tags": [
+   "integration",
+   "platforms",
+   "governance"
+  ]
+ },
+ {
+  "id": "s4_2",
+  "stage": 4,
+  "lane": 2,
+  "title": "Tool Access, Permissions and Consent",
+  "entryLabel": "Examine what agents should be allowed to touch",
+  "teaser": "Giving software hands raises questions about consent, privacy, security and the limits of delegated authority.",
+  "discussion": [
+   "Once an agent can send email, move money or edit records, its permissions define its power. The principle of least privilege applies strongly: grant only what a task needs, for only as long as needed, with sensitive actions requiring explicit human approval. Broad, permanent credentials turn any mistake or manipulation into a serious incident.",
+   "Manipulation is a real concern, since text from a web page or document can try to hijack an agent's instructions, a risk known as prompt injection. There are also privacy questions when agents move data between systems, and consent questions about acting on behalf of someone. Clear logs, scoped credentials and reversible actions are the practical safeguards."
+  ],
+  "insight": "An agent's tool permissions are its real authority, so scope them narrowly, log them fully and require approval for consequential acts.",
+  "ponder": "Which actions in your environment should never run without a person's explicit, informed approval?",
+  "tags": [
+   "permissions",
+   "prompt injection",
+   "privacy"
+  ]
+ },
+ {
+  "id": "s4_3",
+  "stage": 4,
+  "lane": 3,
+  "title": "Toward an Open Web of Agents",
+  "entryLabel": "Imagine agents that discover and negotiate with each other",
+  "teaser": "If agents can find tools and one another, new markets, new failure modes and new human roles may emerge.",
+  "discussion": [
+   "Beyond single agents calling tools lies a network in which agents advertise capabilities, find counterparts and negotiate on behalf of people or firms. Early protocols for agent discovery and messaging hint at this possibility, raising difficult questions about identity, reputation, payment and how one agent knows whether to trust another.",
+   "Such an ecosystem could lower the friction of coordination, but it could also produce fast, opaque interactions that no human watches. Designers will need verifiable identity, rate limits and sensible defaults for escalation. For people, the question is what remains theirs to decide when much of the bargaining and booking happens between machines out of sight."
+  ],
+  "insight": "Agent-to-agent ecosystems depend on identity, reputation and escalation norms that are still being invented.",
+  "ponder": "What would you need to see before letting your agent negotiate with an unknown agent on your behalf?",
+  "tags": [
+   "agent networks",
+   "identity",
+   "coordination"
+  ]
+ },
+ {
+  "id": "s5_0",
+  "stage": 5,
+  "lane": 0,
+  "title": "Memory and Context Engineering",
+  "entryLabel": "Engineer what the agent knows, remembers and forgets",
+  "teaser": "Context windows, retrieval and persistent memory: how agents keep the right information at the right moment.",
+  "discussion": [
+   "A model only reasons over what is in its context window, so agent quality depends on what is placed there. Context engineering means selecting, ordering and compressing instructions, tool results and history. Long contexts help, but attention is finite, and irrelevant or stale material can degrade performance, so more is not always better.",
+   "Beyond the window, agents use retrieval over documents, summaries of earlier work, and structured stores for facts and preferences. Design choices include what to write to memory, when to retrieve it, and how to correct or expire it. Poor memory hygiene produces agents that confidently act on outdated or wrong information they stored earlier."
+  ],
+  "insight": "Agent performance is largely a function of curated context, and memory needs deliberate write, retrieve and expire policies.",
+  "ponder": "How does your agent decide what to remember, and how would a wrong memory ever get corrected?",
+  "tags": [
+   "context",
+   "retrieval",
+   "memory"
+  ]
+ },
+ {
+  "id": "s5_1",
+  "stage": 5,
+  "lane": 1,
+  "title": "Memory as a Source of Business Advantage",
+  "entryLabel": "Turn accumulated context into a durable edge",
+  "teaser": "Agents that remember customers, processes and past decisions compound value, and create new dependencies.",
+  "discussion": [
+   "An agent that remembers can improve over time: it recalls a customer's history, the way a team prefers reports, or why an earlier decision was made. That accumulated context is hard for competitors to copy, so memory can become a source of switching costs and differentiated service rather than a mere technical feature.",
+   "It also creates obligations and risks. Stored context may contain sensitive or regulated information, needs access controls, retention rules and deletion on request, and should be portable if a company changes vendors. Leaders should decide who owns the memory an agent builds, and treat it as a governed business asset."
+  ],
+  "insight": "Persistent agent memory is a compounding asset, which makes ownership, portability and governance of it a strategic decision.",
+  "ponder": "If you changed AI vendors next year, what accumulated agent context would you lose, and would you be able to export it?",
+  "tags": [
+   "data moat",
+   "retention",
+   "ownership"
+  ]
+ },
+ {
+  "id": "s5_2",
+  "stage": 5,
+  "lane": 2,
+  "title": "Memory, Privacy and Digital Selfhood",
+  "entryLabel": "Weigh the cost of agents that never forget",
+  "teaser": "Persistent memory can serve people well, yet it raises privacy, surveillance, consent and the right to be forgotten.",
+  "discussion": [
+   "An agent with long memory knows a person's habits, relationships and sensitive disclosures. That can feel helpful, but it concentrates intimate information in systems people may not fully understand. Hard questions of consent, purpose limitation and who can access, share or subpoena stored memory are therefore central rather than peripheral to design.",
+   "Good practice gives users visibility and control: seeing what is remembered, correcting it, and deleting it in ways that actually take effect, including in derived summaries and backups. There is also the risk of memory shaping behaviour, such as an agent reinforcing past preferences and narrowing choices. Forgetting, done deliberately and transparently, is a design feature worth protecting for every user."
+  ],
+  "insight": "People deserve to see, correct and truly erase what an agent remembers about them, and forgetting should be designed in.",
+  "ponder": "Could a user of your system verify that a deletion request removed everything, including derived summaries?",
+  "tags": [
+   "privacy",
+   "consent",
+   "right to forget"
+  ]
+ },
+ {
+  "id": "s5_3",
+  "stage": 5,
+  "lane": 3,
+  "title": "Memory at the Frontier: Continuity and Identity",
+  "entryLabel": "Explore agents with lifelong memory and evolving selves",
+  "teaser": "Persistent, learning agents blur tool and companion. What happens when memory gives software a continuous history?",
+  "discussion": [
+   "Research is moving toward agents that learn from experience across sessions, update their own knowledge, and maintain a continuous working history. Open problems include avoiding catastrophic forgetting, deciding what to consolidate, and separating reliable knowledge from guesses an agent made earlier and then treated as fact without checking it again.",
+   "Memory also changes how people relate to agents. A system that remembers a long shared history can feel like a collaborator or companion, which brings benefits for continuity and risks of over-reliance or misplaced attachment. Humans may find that curating what their agents remember becomes a new kind of personal and professional practice, much like managing a notebook."
+  ],
+  "insight": "Continuous memory moves agents from tools toward long-term collaborators, making curation and healthy boundaries a human skill.",
+  "ponder": "What would you want a long-term collaborator agent to remember about you, and what would you insist it forget?",
+  "tags": [
+   "continual learning",
+   "companions",
+   "human-AI"
+  ]
+ }
+]
