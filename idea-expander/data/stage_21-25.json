@@ -83,7 +83,7 @@
   "entryLabel": "The technical leap from chat to physical action",
   "teaser": "Vision-language-action models, simulation and the sim-to-real gap define how agents get a body.",
   "discussion": [
-   "Physical agents extend the perceive-plan-act loop into the real world. Recent approaches adapt large vision-language models to output robot actions directly, or use them as high-level planners over lower-level controllers. Training leans on teleoperation data, video, and large-scale simulation, then transfers learned behavior to hardware.",
+   "Physical agents extend the perceive-plan-act loop into the real world. Recent approaches adapt large vision-language models to output robot actions directly, or use them as high-level planners over lower-level controllers. Training leans on teleoperation data, video, and large-scale simulation, then transfers learned behavior to hardware. Small differences in friction, lighting or object shape can still break a policy.",
    "The core constraints differ from software agents. Physical actions are slow, irreversible and subject to noise, wear and contact dynamics. Data is scarce compared with text. Latency and safety margins matter, so reliable systems usually keep classical control and safety layers beneath learned policies. The sim-to-real gap remains a central engineering challenge."
   ],
   "insight": "Physical agents are bottlenecked by data and reliability, not by high-level reasoning alone.",
@@ -198,7 +198,7 @@
   "teaser": "Institutions, information ecosystems and democratic processes face slow-moving pressures from pervasive automation.",
   "discussion": [
    "Societal risk is often gradual rather than catastrophic: erosion of trust in information as synthetic content proliferates, concentration of power among those controlling the most capable systems, deskilling of professions, and weakened accountability when decisions are delegated to opaque processes. These effects compound and are hard to attribute, which makes them easy to neglect.",
-   "Resilience is built through institutions as much as technology: independent audit capacity, public-interest research, civic education, competition policy, and international coordination on high-stakes capabilities. Preserving human skills and redundancy in critical functions matters too. Societies handle shocks better when they retain the ability to operate without the technology."
+   "Resilience is built through institutions as much as technology: independent audit capacity, public-interest research, civic education, competition policy, and international coordination on high-stakes capabilities. Preserving human skills and redundancy in critical functions matters too. Societies handle shocks better when they retain the ability to operate without the technology. Communities with local fallbacks weather outages better than those without."
   ],
   "insight": "Societal resilience depends on preserved institutions, skills and redundancy, not only on safer models.",
   "ponder": "Which civic function would you keep deliberately human-capable even if automation were cheaper?",
@@ -236,7 +236,7 @@
   "teaser": "Evaluation, memory, orchestration and safety infrastructure are candidate areas where builders can still differentiate.",
   "discussion": [
    "Model capability is improving quickly and often commoditizing, so durable technical bets tend to sit around the model: evaluation harnesses that reflect real tasks, observability and tracing, memory and context management, permission and identity layers for agents, and reliable orchestration with recovery from failure. These are unglamorous, yet they decide whether agents work in production.",
-   "Pick bets that gain value as models improve rather than being absorbed by them. Scaffolding that compensates for a weakness may vanish with the next release, while infrastructure for trust, control and measurement stays needed. Build thin, test against real workflows, and keep the ability to swap models underneath."
+   "Pick bets that gain value as models improve rather than being absorbed by them. Scaffolding that compensates for a weakness may vanish with the next release, while infrastructure for trust, control and measurement stays needed. Build thin, test against real workflows, and keep the ability to swap models underneath. A provider change then becomes a configuration task."
   ],
   "insight": "Favor infrastructure for measurement, control and trust, since it appreciates as models improve.",
   "ponder": "Which component of your stack would still be valuable if models doubled in capability next year?",
@@ -274,7 +274,7 @@
   "teaser": "Accountability, auditing, labor transition and information integrity are open problems that need informed practitioners.",
   "discussion": [
    "Several questions deserve sustained study: how to assign accountability across chains of agents and humans, how to audit systems that act autonomously, how to share the gains and burdens of automation, and how to keep information environments trustworthy. These are not only philosophical; they translate into concrete policy, contract and product design choices.",
-   "Analysts have leverage here because practical governance needs people who understand both the technology and its deployment realities. Contribute by documenting real incidents, proposing measurable standards, and testing proposals against operational constraints. Ethical positions that ignore how systems are really built tend to be ignored in return."
+   "Analysts have leverage here because practical governance needs people who understand both the technology and its deployment realities. Contribute by documenting real incidents, proposing measurable standards, and testing proposals against operational constraints. Ethical positions that ignore how systems are really built tend to be ignored in return. Well-meant positions rarely survive contact with real operations."
   ],
   "insight": "Practical governance needs people fluent in both how agents work and how institutions function.",
   "ponder": "Which governance question could you make measurably better using evidence from your own work?",
@@ -311,7 +311,7 @@
   "entryLabel": "Final blueprint: build the trust layer for agents",
   "teaser": "A concrete technical synthesis: an open runtime that makes agent actions testable, traceable and reversible.",
   "discussion": [
-   "The synthesis of earlier themes is that capability is commoditizing while trust, verification and control remain scarce. Discovery agents need fast verifiers, physical agents need safety layers, and long-horizon resilience needs reversibility and audit. A shared runtime that provides these properties by default addresses all three.",
+   "The synthesis of earlier themes is that capability is commoditizing while trust, verification and control remain scarce. Discovery agents need fast verifiers, physical agents need safety layers, and long-horizon resilience needs reversibility and audit. A shared runtime that provides these properties by default addresses all three. Providing them by default, rather than leaving each team to improvise, is the leverage.",
    "The runtime sits between any model and its tools. It enforces scoped permissions, records full trajectories, runs task-specific evaluators, supports checkpoint and rollback, and escalates to humans by risk tier. Starting narrow, in one domain with a measurable verifier, avoids the trap of building generic scaffolding that the next model release absorbs."
   ],
   "insight": "Build the layer that makes agent actions verifiable and reversible, since that value grows as models improve.",
@@ -339,7 +339,7 @@
   "entryLabel": "Final blueprint: sell results, not software seats",
   "teaser": "A concrete business synthesis: a vertical agent service priced on verified outcomes with built-in resilience.",
   "discussion": [
-   "The business lessons converge on vertical depth, proprietary data and accountability. Buyers distrust demos and value measured outcomes, while concentration risk and tail events make resilience a selling point. A firm that owns one workflow end to end, guarantees results and documents its fallbacks can occupy a defensible position.",
+   "The business lessons converge on vertical depth, proprietary data and accountability. Buyers distrust demos and value measured outcomes, while concentration risk and tail events make resilience a selling point. A firm that owns one workflow end to end, guarantees results and documents its fallbacks can occupy a defensible position. That position is difficult for generic platforms to attack.",
    "Choose a domain with structured work, measurable outputs and costly delays, such as claims processing, lab operations or compliance review. Price per verified outcome, share risk with the customer, and keep multi-model architecture so no provider can hold the business hostage. Invest early in change management, since adoption, not technology, usually sets the pace."
   ],
   "insight": "Defensibility comes from owning a workflow, guaranteeing its outcomes and staying independent of any single model provider.",
