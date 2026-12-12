@@ -10,7 +10,7 @@
    "mirror": {
     "human": "cognitive-load",
     "agent": "c145",
-    "principle": "Prefix caching makes the stable start of a prompt cheap to re-read while only the changing tail is paid for again, and you learn faster when your fixed notes stay unchanged and only a small new part is loaded into working memory each session.",
+    "principle": "Prefix caching makes the stable start of a prompt cheap to re-read while only the changing tail is paid for again, and it can help to keep your fixed notes unchanged so that only a small new part is loaded into working memory each session.",
     "self_exercise": "Write a one-page stable primer for your capstone domain, then for each study block change only the last third (today's new question) and leave the primer untouched. Log which blocks felt cheap to start and which felt costly.",
     "stops": "A cache hit is exact and free of side effects, while a person re-reading a primer still spends attention and can drift into recognizing instead of understanding."
    },
@@ -44,7 +44,7 @@
     "cold_open": {
      "minutes": 10,
      "technique": "echo-schedule",
-     "activity": "From memory, list the four Day 20 levers for making an agent habitual, then name one trace span from Day 17 that you would check first to find cost, and compare against your notes."
+     "activity": "From memory, list the three Day 20 approval tiers with one example tool each, then name one trace span from Day 17 that you would check first to find cost, and compare against your notes."
     },
     "prime": {
      "minutes": 12,
@@ -174,7 +174,7 @@
     "forge": {
      "minutes": 90,
      "technique": "shu-ha-ri",
-     "activity": "With constraints only, add a persistent store with provenance, a time to live and a write filter, then measure improvement on repeated tasks and test that an injected false instruction is not retained."
+     "activity": "With constraints only, add a persistent store with provenance, a time to live and a write filter, then measure improvement on repeated tasks and test that an injected false instruction is not retained. Reserve the last 20 minutes of the forge block for the unseen live incident."
     },
     "debrief": {
      "minutes": 25,
@@ -219,7 +219,7 @@
    ],
    "calibration": "Before running the poison test, write the number of the three injection attempts you expect your store to reject and your confidence from 0 to 100.",
    "teachback": "In 3 minutes, explain to a peer how a single support ticket can turn into a policy the agent repeats weeks later, and what stops it.",
-   "recovery": "This is the heaviest day of the week, so finish your active work early, eat a proper meal, and keep the evening screen-light so sleep can do its consolidation job.",
+   "recovery": "This is the heaviest day of the week, so finish your active work early, eat a proper meal, and keep the evening screen-light since sleep supports consolidation.",
    "techniques": [
     "echo-schedule",
     "pre-mortem",
@@ -268,7 +268,7 @@
     },
     {
      "node": "interleaving",
-     "why": "One recall item from the Day 12 loop design is mixed in so the new loop connects to what you already built."
+     "why": "Recalling the Day 22 write checks before building the new loop connects the two designs."
     }
    ],
    "beats": {
@@ -382,7 +382,7 @@
     },
     {
      "node": "interleaving",
-     "why": "A short recall of the Day 19 attention design is mixed in to connect handoff design with focus."
+     "why": "Recalling the Day 23 coding loop and its guards at the start mixes the previous use case into today's support work."
     }
    ],
    "beats": {
@@ -470,7 +470,7 @@
    "mirror": {
     "human": "schema",
     "agent": "c187",
-    "principle": "A semantic layer fixes each metric definition once so the agent stops guessing what revenue means, and you learn faster when you pin down your own core concepts in a definition sheet so new material has a stable structure to attach to.",
+    "principle": "A semantic layer fixes each metric definition once so the agent stops guessing what revenue means, and pinning down your own core concepts in a definition sheet can give new material a stable structure to attach to.",
     "self_exercise": "Write a one-line definition and one counterexample for ten core terms from Days 1 to 24. When a new idea arrives today, attach it to a term on the sheet and note any term whose definition you had to change.",
     "stops": "A semantic layer is a single agreed source of truth, while a person's schema is private, shifts with experience and can lock in a wrong framework."
    },
@@ -497,7 +497,7 @@
     },
     {
      "node": "interleaving",
-     "why": "A mixed recall of Day 22 retrieval and Day 24 policy keeps those designs connected to the SQL work."
+     "why": "Recalling the Day 24 reason-code fields at the start mixes the previous use case into the SQL work."
     }
    ],
    "beats": {

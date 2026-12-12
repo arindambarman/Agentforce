@@ -10,7 +10,7 @@
    "mirror": {
     "human": "feedback",
     "agent": "c161",
-    "principle": "A repair loop works because the validator error is fed back to the model, and you learn faster when your own mistakes come back to you as specific, immediate error messages.",
+    "principle": "A repair loop works because the validator error is fed back to the model, and your own mistakes are easier to correct when they come back to you as specific, immediate error messages.",
     "self_exercise": "Today you do not mark your own work as right or wrong. For each lab step you write down the exact error text or failing test, then fix only what that message names, like a validator feeding a repair loop.",
     "stops": "A validator returns a deterministic verdict, while human feedback is noisy and interpreted through mood and expectation, so the analogy fails whenever the feedback source is vague."
    },
@@ -470,7 +470,7 @@
     },
     {
      "node": "dopamine-and-reward-prediction-error",
-     "why": "Surprise relative to your written prediction is a signal that tends to focus attention, so surprise is logged rather than ignored."
+     "why": "A mismatch between your written prediction and the result is the kind of event linked to dopamine-based learning signals, so surprise is logged rather than ignored."
     },
     {
      "node": "executive-function",

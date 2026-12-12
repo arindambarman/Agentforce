@@ -10,7 +10,7 @@
    "mirror": {
     "human": "context-dependent-memory",
     "agent": "c38",
-    "principle": "A browser agent breaks when the page layout changes, and you recall best in the setting where you learned, so you learn most robustly by deliberately varying where and how you practice.",
+    "principle": "A browser agent breaks when the page layout changes, and recall can depend a little on the setting where you learned, so varying where and how you practice is one way to test how portable your knowledge is.",
     "self_exercise": "Study today's material in two different places or postures, then take a closed-book recall check in a third setting and compare scores across the three.",
     "stops": "Human context effects are modest and depend on cues you cannot see, while an agent breaks on explicit changes to the page structure that you can inspect."
    },
@@ -25,7 +25,7 @@
     },
     {
      "node": "interleaving",
-     "why": "Mixing yesterday's support-agent topics into today's browser work forces you to choose a strategy, not repeat one."
+     "why": "Mixing the Day 23 to 25 domain topics into today's browser work forces you to choose a strategy, not repeat one."
     },
     {
      "node": "feedback",
@@ -40,7 +40,7 @@
     "cold_open": {
      "minutes": 10,
      "technique": "echo-schedule",
-     "activity": "Without notes, list the six domains you have met so far and write the main risk metric for each from Day 23 to Day 25, then check against your echo cards."
+     "activity": "Without notes, list the three domains you have met so far (coding, customer service, data analysis) and write the main risk metric for each, then check against your echo cards."
     },
     "prime": {
      "minutes": 12,
@@ -230,20 +230,20 @@
    "load": 5,
    "boss": true,
    "mirror": {
-    "human": "prospective-memory",
+    "human": "attention",
     "agent": "c7",
-    "principle": "An ambient agent acts when an event arrives with no one watching, and you remember to do things later only if a cue in your environment fires the intention.",
-    "self_exercise": "Set three if-then cues for tomorrow, for example if I open the laptop then I review my echo cards, and record tonight which fired and which you missed.",
-    "stops": "Your cues fail through forgetting and distraction, while an ambient handler fails through duplicates, timing and permissions, so the lesson is design cues, not copy the failure modes."
+    "principle": "An ambient agent reports through a digest instead of live alerts, and you can protect your own focus by batching interruptions into fixed check times.",
+    "self_exercise": "Turn off live notifications for the day and check messages and email only at two fixed digest times. Log what you would have seen sooner and which items truly needed an immediate response.",
+    "stops": "A digest is a design choice for an unattended system, while people also face real urgencies and cannot audit every skipped item the way a log can."
    },
    "neuro": [
     {
-     "node": "prospective-memory",
-     "why": "Event-triggered intentions mirror how an ambient agent waits for a cue."
+     "node": "task-switching-cost",
+     "why": "Checking messages only at fixed times cuts the number of switches that each interruption would otherwise cost."
     },
     {
      "node": "attention",
-     "why": "A well-placed cue pulls attention to the task at the right moment without constant monitoring."
+     "why": "Notifications off with two scheduled check times protects selective attention during the build."
     },
     {
      "node": "stress-response",
@@ -281,7 +281,7 @@
     "forge": {
      "minutes": 80,
      "technique": "trace-puzzles",
-     "activity": "Build an event-driven ticket triage handler, then replay recorded traces with duplicates, out-of-order events and a failing tool to find where actions repeat or leak."
+     "activity": "Build an event-driven ticket triage handler, then replay recorded traces with duplicates, out-of-order events and a failing tool to find where actions repeat or leak. Reserve the last 20 minutes of the forge block for the unseen live incident."
     },
     "debrief": {
      "minutes": 25,
@@ -359,7 +359,7 @@
     },
     {
      "node": "yerkes-dodson-curve",
-     "why": "Moderate pressure sharpens performance, and too much degrades it, so you tune the difficulty."
+     "why": "Moderate pressure is often described as helping performance and heavy pressure as hurting it, so you keep the difficulty moderate and recoverable."
     },
     {
      "node": "deliberate-practice",
@@ -490,7 +490,7 @@
     },
     {
      "node": "spaced-practice",
-     "why": "Spread rehearsals with gaps between them give steadier recall than one long run."
+     "why": "Spreading rehearsals over several days, rather than one long run, tends to support steadier recall."
     }
    ],
    "beats": {
@@ -557,7 +557,7 @@
    ],
    "calibration": "Before the defense, write which question you fear most, your predicted panel score and your confidence from 0 to 100.",
    "teachback": "In three minutes explain to a peer how your launch plan limits harm if your design turns out to be wrong.",
-   "recovery": "After the defense, take a real break, eat well and sleep fully, because rest is part of consolidating the whole month.",
+   "recovery": "After the defense, take a real break, eat well and sleep fully, since sleep supports consolidation.",
    "techniques": [
     "echo-schedule",
     "red-team-hypotheses",

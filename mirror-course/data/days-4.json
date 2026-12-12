@@ -10,18 +10,18 @@
    "mirror": {
     "human": "retrieval-practice",
     "agent": "c134",
-    "principle": "pass^k asks whether the agent succeeds every time, and you learn whether you know something by testing yourself repeatedly on different days instead of trusting one good attempt.",
-    "self_exercise": "Take five facts from Days 1 to 15 and quiz yourself on each at three different times today, logging every result. Count a fact as known only if it passed all three, your own pass^3, and flag the ones that passed once.",
+    "principle": "pass^k asks whether the agent succeeds every time, and you learn whether a skill is reliable by repeating it under slightly changed conditions instead of trusting one good attempt.",
+    "self_exercise": "Pick one skill you believe you have, such as writing the agent loop, and redo it cold three times today with a change each time (different tools, different order, a timer). Count it as solid only if all three attempts work, your own pass^3, and note the conditions that broke it.",
     "stops": "A model run is an independent sample, while your later attempts are shaped by earlier ones because retrieving a fact changes your memory of it."
    },
    "neuro": [
     {
      "node": "retrieval-practice",
-     "why": "Repeated self-tests on the same facts at separate times show which ones you actually recall rather than recognize."
+     "why": "Redoing a skill cold, several times, shows whether you can actually produce it rather than recognize it."
     },
     {
      "node": "spaced-practice",
-     "why": "Spreading the three self-tests across the day mirrors running each eval case several times instead of once."
+     "why": "Spreading the three attempts across the day mirrors running each eval case several times instead of once."
     },
     {
      "node": "metacognition",
@@ -39,8 +39,8 @@
    "beats": {
     "cold_open": {
      "minutes": 10,
-     "technique": "echo-schedule",
-     "activity": "Without notes, write the three grader types from Day 15 and when each is valid, then check them against your eval set README and mark each kept or lost."
+     "technique": "interleaved-blend",
+     "activity": "Without notes, write the three grader types from Day 15 and when each is valid, then check them against your eval set README and mark each kept or lost. Add one item each from Day 10 on replan triggers and Day 12 on delegation briefs."
     },
     "prime": {
      "minutes": 12,
@@ -55,7 +55,7 @@
     "forge": {
      "minutes": 90,
      "technique": "shu-ha-ri",
-     "activity": "With constraints only, run each of your 40 Day 15 cases 5 times, compute pass@1 and pass^5, and write a CI job that fails a merge when the regression suite drops more than 3 points."
+     "activity": "With constraints only, run each of your 20 Day 15 cases 5 times, compute pass@1 and pass^5, and write a CI job that fails a merge when the regression suite drops more than 3 points."
     },
     "debrief": {
      "minutes": 25,
@@ -73,7 +73,7 @@
     "deliverable": "Eval runner reporting pass@1 and pass^5 per case, a regression suite, and a CI job that blocks merges on a drop of more than 3 points",
     "fading": "constraints only",
     "steps": [
-     "Add a trial loop that runs each of the 40 cases 5 times and stores every trajectory.",
+     "Add a trial loop that runs each of the 20 cases 5 times and stores every trajectory.",
      "Compute pass@1 and pass^5 and split cases into a regression suite and a capability suite.",
      "Add two trajectory checks, one forbidden call and one turn budget, as properties rather than exact paths.",
      "Write the CI job and a flake budget that quarantines cases failing inconsistently.",
@@ -232,7 +232,7 @@
    "mirror": {
     "human": "task-switching-cost",
     "agent": "c29",
-    "principle": "A checkpoint lets a crashed run resume without repeating side effects, and you resume interrupted work faster when you write down exactly where you stopped and what comes next.",
+    "principle": "A checkpoint lets a crashed run resume without repeating side effects, and writing down exactly where you stopped and what comes next can make interrupted work easier to resume.",
     "self_exercise": "Schedule three forced interruptions during the lab, each ten minutes of unrelated email or chat. Before each one write a checkpoint note listing the last finished step, the next action and any open question, then time how quickly you restart.",
     "stops": "A machine restores state exactly from a checkpoint, while a person restores only what they noted and still pays a cost to regain focus."
    },

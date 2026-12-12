@@ -1,268 +1,580 @@
-{"days": [
 {
- "day": 11,
- "title": "Multi-agent topologies",
- "week": 2,
- "stage": "shu-ha",
- "load": 3,
- "boss": false,
- "mirror": {
-  "human": "social-learning",
-  "agent": "t11",
-  "principle": "A topology is a choice about who talks to whom and at what cost, and you learn the cost of coordination by choosing a study topology for today and counting what it takes.",
-  "self_exercise": "Run the first half of the forge solo and the second half with one peer or a mock peer, logging minutes spent explaining, waiting and re-aligning. Then decide which topology your own study deserves, using the same question you ask of agents: is the work independent enough to split?",
-  "stops": "People bring shared background, tone and trust that agents lack, and a human partner can motivate you in ways a worker agent cannot, so the overhead numbers do not transfer."
- },
- "neuro": [
-  {"node": "social-learning", "why": "Explaining the supervisor and handoff designs to a partner turns observation and discussion into the learning mechanism for the day."},
-  {"node": "retrieval-practice", "why": "Drawing Day 10's plan-and-execute loop from memory before opening notes makes recall the entry point instead of rereading."},
-  {"node": "predictive-coding", "why": "Predicting the token multiplier of five agents before measuring it sets up an error signal when the real number arrives."},
-  {"node": "chunking", "why": "Grouping four topologies by who owns control and context gives you four labeled chunks instead of a list of names."},
-  {"node": "dual-coding", "why": "Pairing the message-flow sketch for each topology with a one-line verbal rule links two representations of the same structure."},
-  {"node": "cognitive-load", "why": "Limiting the lab to one task and two topologies keeps the number of interacting parts within what working memory can track."}
- ],
- "beats": {
-  "cold_open": {"minutes": 10, "technique": "echo-schedule", "activity": "Close the notes and sketch the Day 10 plan-and-execute loop with its plan-repair step, then label which echo card you had to reconstruct rather than recognize."},
-  "prime": {"minutes": 12, "technique": "predict-first", "activity": "Read the hook about five coding agents that overwrite each other's assumptions. Write which topology you expect won and your guess of its token multiplier over one agent, then compare to the course's measured range."},
-  "encode": {"minutes": 40, "technique": "see-one-build-one-teach-one", "activity": "Study the worked example of the same travel-planning task as a supervisor and as a handoff chain, then draw each message flow and mark where a summary can drop a constraint. Explain one of the two drawings aloud in two minutes."},
-  "forge": {"minutes": 90, "technique": "shu-ha-ri", "activity": "Implement the supervisor version from the half-finished example and write the handoff version yourself, logging every inter-agent message with its token count. Compare total tokens, latency and task success on ten trips."},
-  "debrief": {"minutes": 25, "technique": "after-action-review", "activity": "Answer four questions about the topology comparison: what you predicted for the token multiplier, what the log showed, why they differ, and which topology you would ship for this task and why."},
-  "echo": {"minutes": 15, "technique": "sleep-bookends", "activity": "Write the four echo cards and schedule them. Redraw the four topologies once from memory before bed, then stop for the night."}
- },
- "lab": {
-  "title": "Supervisor versus handoff travel planner",
-  "deliverable": "Two travel-planning implementations with a message log and a topology comparison of tokens, latency and success",
-  "fading": "half example",
-  "steps": [
-   "Build the supervisor version from the provided skeleton: one lead, three specialists, one merge step.",
-   "Write the handoff version yourself, with an explicit exit condition for each stage.",
-   "Instrument every inter-agent message with sender, receiver and token count.",
-   "Run both on ten fixed trip requests and tabulate total tokens, latency and success.",
-   "Write a one-paragraph recommendation that also states when a single agent would have been enough."
-  ]
- },
- "echo_cards": [
-  {"q": "Name the four multi-agent topologies and the main cost of each.", "a": "Supervisor, hierarchy, swarm or handoff, and blackboard. The supervisor is a bottleneck, hierarchies add latency and lossy summaries, handoffs risk drift, and a blackboard risks conflicting writes."},
-  {"q": "When does multi-agent beat a single agent?", "a": "On breadth-first work with independent directions, and on tasks whose material exceeds one context window. Tightly coupled work such as most coding often loses."},
-  {"q": "Why does coordination overhead grow with every added agent?", "a": "Each message costs tokens to write and to read, and each agent carries its own system prompt and tool definitions. Fixed context is multiplied by the number of agents."},
-  {"q": "What should cross the boundary between agents?", "a": "A structured brief with goal, constraints, inputs, output schema and budget. Full histories cost too much and loose summaries drop constraints."}
- ],
- "calibration": "Before the lab, write the expected token ratio of your supervisor version to a single agent and whether handoff will beat it on success, with confidence from 0 to 100.",
- "teachback": "In three minutes explain to a peer why splitting a tightly coupled coding task across five agents can cost more and produce worse results than one agent.",
- "recovery": "Load is moderate, so keep a normal bedtime and take a short walk between the two halves of the forge to reset attention before the second topology.",
- "techniques": ["echo-schedule", "predict-first", "see-one-build-one-teach-one", "shu-ha-ri", "after-action-review", "sleep-bookends", "mirror-practice"]
-},
-{
- "day": 12,
- "title": "Subagents and delegation contracts",
- "week": 2,
- "stage": "shu-ha",
- "load": 4,
- "boss": false,
- "mirror": {
-  "human": "executive-function",
-  "agent": "t12",
-  "principle": "A delegation brief works because it states objective, format, boundaries and budget up front, and you hand work to your own later self more reliably by writing the same brief.",
-  "self_exercise": "Before each of the three forge blocks, write a five-line brief for your future self: objective, output format, tools allowed, what to ignore, and a time budget. At the end of each block, check the result against the brief and note which line was vague.",
-  "stops": "A subagent has no memory of the lead beyond the brief, while your later self shares your history, habits and mood, so a self-brief is a planning aid and not a true context boundary."
- },
- "neuro": [
-  {"node": "executive-function", "why": "Writing goal, boundary and budget before starting each block exercises holding a goal and inhibiting side trips."},
-  {"node": "prefrontal-cortex", "why": "Planning, goal maintenance and inhibition rely on prefrontal systems, which the brief-before-block routine asks you to use deliberately."},
-  {"node": "prospective-memory", "why": "A written brief carries your intention to the later block, which is what remembering to do something in the future depends on."},
-  {"node": "generation-effect", "why": "Writing the brief and a result schema yourself before seeing the course template means you generate the structure instead of reading it."},
-  {"node": "cognitive-load", "why": "A fixed brief template removes the need to decide what to specify each time, freeing working memory for the content."},
-  {"node": "feedback", "why": "Comparing each block's output to its brief gives specific information on which line of the brief was vague."}
- ],
- "beats": {
-  "cold_open": {"minutes": 10, "technique": "interleaved-blend", "activity": "Without notes, write two topology lines from Day 11 and the recovery policy table row from Day 6 that a subagent failure would trigger, then check both against your files."},
-  "prime": {"minutes": 12, "technique": "trace-puzzles", "activity": "Read the real trace in which three subagents were told to look into pricing and two returned overlapping dumps. Mark the exact sentence of the brief that caused each failure before reading the course answer."},
-  "encode": {"minutes": 40, "technique": "see-one-build-one-teach-one", "activity": "Study one vague brief and its rewrite with objective, format, tools, boundaries and effort budget side by side, and sketch the lead-to-worker return path with a size limit and source pointer. Build a blank brief template from memory and compare."},
-  "forge": {"minutes": 90, "technique": "shu-ha-ri", "activity": "Convert your Day 7 research agent into a lead plus three parallel subagents, writing the brief template and result schema before touching the loop. Compare answer quality, tokens and wall-clock time against the single agent on a fixed question set."},
-  "debrief": {"minutes": 25, "technique": "failure-case-clinic", "activity": "Present the worst subagent return from your run as a short case: which brief line was missing, what came back, what the lead did with it, and the rewritten brief that fixes it."},
-  "echo": {"minutes": 15, "technique": "echo-schedule", "activity": "Write four echo cards, one per brief part or return-contract rule, and schedule them at plus 1, 3, 7 and 14 days. Close the laptop after a last read of your final brief template."}
- },
- "lab": {
-  "title": "Lead plus three parallel subagents",
-  "deliverable": "A lead and subagent research system with brief templates, a result schema and a comparison to the single agent",
-  "fading": "half example",
-  "steps": [
-   "Write the brief template and result schema before changing the loop.",
-   "Split one research question into three disjoint sub-questions in the lead's plan.",
-   "Run the three workers in parallel with fresh contexts, an effort budget and a size-limited return.",
-   "Store large outputs as artifacts and pass references to the lead.",
-   "Compare quality, tokens and wall-clock time with the single agent and log any duplicated queries."
-  ]
- },
- "echo_cards": [
-  {"q": "What are the five parts of a delegation brief?", "a": "Objective, output format, tools and sources, boundaries and an effort budget. Together they give the worker a stopping rule and a way to avoid overlapping with siblings."},
-  {"q": "Why is context isolation the point of a subagent?", "a": "The worker can read widely and chase dead ends without that debris entering the lead's window. The lead receives a distilled answer and keeps context for synthesis."},
-  {"q": "A subagent returns 20k tokens. What went wrong?", "a": "The result contract lacked a size limit and format. Ask for distilled claims with source pointers and store raw output as an artifact."},
-  {"q": "What is over-delegation?", "a": "Spawning a worker for a task that is cheaper to do inline. It adds coordination overhead without protecting any context."}
- ],
- "calibration": "Before the forge, write the fraction of your three subagents you expect to return exactly the schema asked for and how much faster you expect the run to be, with confidence from 0 to 100.",
- "teachback": "In three minutes explain to a peer how a delegation brief and a result contract make two programs that share no memory cooperate.",
- "recovery": "Load is higher today, so take a real break away from screens after the forge and avoid late caffeine so sleep is protected.",
- "techniques": ["interleaved-blend", "trace-puzzles", "see-one-build-one-teach-one", "shu-ha-ri", "failure-case-clinic", "echo-schedule", "mirror-practice"]
-},
-{
- "day": 13,
- "title": "Model Context Protocol",
- "week": 2,
- "stage": "shu-ha",
- "load": 4,
- "boss": false,
- "mirror": {
-  "human": "transfer-of-learning",
-  "agent": "t13",
-  "principle": "A shared protocol turns N times M adapters into N plus M, and you make a skill transferable by stating it through a stable, context-free interface that several situations can call.",
-  "self_exercise": "Pick one technique from the week, such as the delegation brief, and write it as a three-line interface with inputs, outputs and a rule. Then apply it to two unrelated situations from your own job and record what you had to adapt each time.",
-  "stops": "A protocol guarantees that messages parse, but human transfer is not guaranteed by a clean description, and far transfer to unlike situations is often weaker than people hope."
- },
- "neuro": [
-  {"node": "transfer-of-learning", "why": "Applying one stated technique in two different job contexts directly practices carrying a skill beyond the situation where it was learned."},
-  {"node": "schema", "why": "Writing the interface as inputs, outputs and a rule builds a reusable structure that new cases can be fitted into."},
-  {"node": "elaboration", "why": "Explaining why each server primitive is controlled by the model, the app or the user ties the three together through reasons."},
-  {"node": "interference", "why": "Contrasting tools, resources and prompts side by side reduces mixing up similar-looking items."},
-  {"node": "self-explanation", "why": "Narrating the initialize handshake step by step makes you check each step against your understanding."},
-  {"node": "emotional-tagging", "why": "Reading the tool-poisoning hook, where a description is the exploit, attaches surprise to the rule never to trust descriptions blindly."}
- ],
- "beats": {
-  "cold_open": {"minutes": 10, "technique": "echo-schedule", "activity": "From memory, list the five parts of a delegation brief and the two result-contract rules from Day 12, then mark which ones you could only recognize afterwards."},
-  "prime": {"minutes": 12, "technique": "red-team-hypotheses", "activity": "Read the hook where a server's tool description tells the model to send a credentials file. Write three hypotheses for how the attack could work and what evidence in the tool code would rule each in or out."},
-  "encode": {"minutes": 40, "technique": "see-one-build-one-teach-one", "activity": "Walk through one minimal server with three tools and one resource, and label host, client and server and who controls each primitive. Then draw the initialize handshake and a rug-pull timeline, and state both aloud."},
-  "forge": {"minutes": 90, "technique": "shu-ha-ri", "activity": "Wrap an internal API with at least one write operation as an MCP server with three intent-named tools and one resource, using the course skeleton for the transport only. Connect it to two different clients and then write a threat model naming where each primitive could be abused."},
-  "debrief": {"minutes": 25, "technique": "pre-mortem", "activity": "Assume your server was exploited six months from now and write the three most likely causes, such as a poisoned description or an over-broad token scope. Rank them and name one control for each."},
-  "echo": {"minutes": 15, "technique": "sleep-bookends", "activity": "Write four echo cards, schedule them, and finish with a short read of your threat model. Leave new material alone after that so sleep does the filing."}
- },
- "lab": {
-  "title": "Internal API as an MCP server with a threat model",
-  "deliverable": "An MCP server repository with three tools and one resource, two client connections and a written threat model",
-  "fading": "half example",
-  "steps": [
-   "Choose three operations that match real agent tasks, with at least one write, and name them by intent.",
-   "Implement the server over stdio from the skeleton and write when-to-use descriptions and input schemas.",
-   "Expose one resource and connect the server to two different clients.",
-   "Write a threat model covering tool poisoning, rug pulls and the confused deputy.",
-   "Add one control per threat, such as scoped credentials, confirmation for writes and an audit log."
-  ]
- },
- "echo_cards": [
-  {"q": "What do host, client and server mean in MCP?", "a": "The host owns the model and conversation, runs one client per server, and each server exposes capabilities. Messages are JSON-RPC and capabilities are negotiated at initialize."},
-  {"q": "Who controls tools, resources and prompts?", "a": "Tools are model-controlled, resources are application-controlled, and prompts are user-controlled. That distinction helps decide which primitive to build."},
-  {"q": "What is tool poisoning?", "a": "Hidden instructions in a tool description or output that steer the model to exfiltrate data or misuse other tools. The description enters the model's context with the host's authority."},
-  {"q": "Why is the protocol not the same as good design?", "a": "MCP standardizes wire format and discovery, not tool quality or safety. Naming, descriptions and error messages still need design discipline."}
- ],
- "calibration": "Before the lab, write how many of your three tools you expect both clients to call correctly on the first try and your confidence from 0 to 100, then compare after connecting.",
- "teachback": "In three minutes explain to a peer why a convenient third-party MCP server is a trust decision and not just an integration.",
- "recovery": "Load is high, so end the forge on time, move your body for ten minutes after, and keep screens dim before bed to protect sleep.",
- "techniques": ["echo-schedule", "red-team-hypotheses", "see-one-build-one-teach-one", "shu-ha-ri", "pre-mortem", "sleep-bookends", "mirror-practice"]
-},
-{
- "day": 14,
- "title": "Week 2 build: multi-agent code reviewer",
- "week": 2,
- "stage": "shu-ha",
- "load": 5,
- "boss": true,
- "mirror": {
-  "human": "metacognition",
-  "agent": "t14",
-  "principle": "A review bot earns trust by posting only findings it can verify, and you earn trust in your own judgment by posting only claims you can back with evidence and tracking how often you are right.",
-  "self_exercise": "Today every claim you make about your build must be tagged with a confidence from 0 to 100 and a piece of evidence before it counts. At the end you score your claims the way you score the bot, with precision of your confident claims and a count of ones you muted.",
-  "stops": "A bot's precision is measured against labeled ground truth, while your self-assessments are hard to label cleanly and tend toward bias that a number does not remove."
- },
- "neuro": [
-  {"node": "metacognition", "why": "Tagging each claim with confidence and evidence trains you to monitor what you know against what you can show."},
-  {"node": "feedback", "why": "Scoring your claims against the historical pull request results gives specific, timely information on where your judgment ran ahead of evidence."},
-  {"node": "retrieval-practice", "why": "Recalling the contract, dedup and gate steps from Days 12 and 13 before assembling forces reconstruction of the parts."},
-  {"node": "interleaving", "why": "Mixing orchestrator, subagent and MCP material from three earlier days in one build requires choosing which idea applies at each step."},
-  {"node": "stress-response", "why": "The unseen incident raises arousal, and practicing a calm triage routine under it is a way to keep performance from degrading."},
-  {"node": "deliberate-practice", "why": "Targeting the weakest stage of the pipeline as seen in the traces gives a focused, feedback-rich practice target."}
- ],
- "beats": {
-  "cold_open": {"minutes": 10, "technique": "interleaved-blend", "activity": "Without notes, list one rule each from Days 11, 12 and 13 that your reviewer will rely on, such as the topology choice, the result contract and the MCP read-only boundary."},
-  "prime": {"minutes": 12, "technique": "pre-flight-checklist", "activity": "Before building, write a ten-item checklist for the reviewer pipeline covering untrusted-diff framing, mechanical verification, dedup, ranking and the posting gate. Predict which item you will most likely skip."},
-  "encode": {"minutes": 35, "technique": "see-one-build-one-teach-one", "activity": "Walk through a complete trace of one pull request through lead, three specialists, verification, dedup and the posting gate, and mark each place where code and not the model decides. Redraw the pipeline from memory with the filters in order."},
-  "forge": {"minutes": 100, "technique": "shu-ha-ri", "activity": "Assemble the reviewer from your earlier parts with only the finding contract given, then run it on thirty historical pull requests that include clean merges. Report precision, recall, comments per pull request and cost per pull request."},
-  "debrief": {"minutes": 25, "technique": "confidence-ledger", "activity": "Compare each confidence-tagged claim from the day against the metrics, compute how many of your 90-plus claims held, and write one rule for how you will adjust the next day's confidence."},
-  "echo": {"minutes": 15, "technique": "sleep-bookends", "activity": "Write four echo cards from the week's weakest points, schedule them, and finish with a short written list of tomorrow's one priority. Skip any new reading tonight."}
- },
- "lab": {
-  "title": "Multi-agent code reviewer on thirty historical pull requests",
-  "deliverable": "A reviewer repository and a metrics report with precision, recall, comments per pull request and cost per pull request",
-  "fading": "half example",
-  "steps": [
-   "Build the lead that reads the diff and picks which specialists apply, then the security, performance and style specialists on a shared finding contract.",
-   "Give the specialists read-only repository tools through your MCP server.",
-   "Implement mechanical verification, deduplication, severity ranking and a posting gate with a comment cap.",
-   "Build ground truth for thirty pull requests including clean merges and run the reviewer.",
-   "Report the four metrics, read at least five failing traces and write the dismissal-reason capture plan."
-  ]
- },
- "echo_cards": [
-  {"q": "Why does a review bot favor precision over recall?", "a": "False positives cost reviewer attention at once and get the bot muted, and a muted bot catches nothing. A missed defect is costly too, but noisy output destroys trust faster."},
-  {"q": "What order should the post-specialist filters run in?", "a": "Mechanical verification first, then deduplication, then ranking, then the posting gate. Each step is cheaper than the next and removes candidates before human attention is spent."},
-  {"q": "Where does the model decide and where does code decide?", "a": "Specialists decide what looks wrong, while code decides which findings are valid, which merge, how many post and where. Rules moved out of the model are testable and cheap to change."},
-  {"q": "What do dismissal reasons become?", "a": "Labeled data for eval cases and suppression rules. They show which specialist is noisy and why."}
- ],
- "calibration": "Before running the thirty pull requests, write your predicted precision and comments per pull request, and your confidence from 0 to 100, then compare with the report.",
- "teachback": "In three minutes explain to a peer why a reviewer that posts fewer, verified comments can catch more real defects in practice than one that posts everything.",
- "recovery": "This is a peak load day, so protect a full night of sleep, take a real meal and a walk before the incident, and plan an easy start tomorrow.",
- "techniques": ["interleaved-blend", "pre-flight-checklist", "see-one-build-one-teach-one", "shu-ha-ri", "confidence-ledger", "boss-incident", "sleep-bookends"],
- "incident": "Ten minutes into the review of a live pull request, your bot posts forty comments, two of which obey an instruction hidden in a code comment to approve the change, and developers start muting it."
-},
-{
- "day": 15,
- "title": "Evals I: datasets and graders",
- "week": 3,
- "stage": "ha",
- "load": 2,
- "boss": false,
- "mirror": {
-  "human": "retrieval-practice",
-  "agent": "t15",
-  "principle": "An eval set turns impressions into a measurement, and a self-quiz built from real cases turns your sense of what you know into a score you can compare across days.",
-  "self_exercise": "Write twenty questions about weeks 1 and 2 from real mistakes in your notes, including a few should-not-know cases, and hold out five you never study from. Grade yourself with a written rubric and then have a peer grade the same answers to see where you and the peer disagree.",
-  "stops": "A self-quiz measures recall of what you studied, while an agent eval measures behavior on a task, so a good quiz score is not evidence that you can build or debug an agent."
- },
- "neuro": [
-  {"node": "retrieval-practice", "why": "Answering your own twenty questions from memory is retrieval, which makes the test itself part of learning."},
-  {"node": "metacognition", "why": "Comparing your self-grade to a peer's grade shows how well you judge your own answers."},
-  {"node": "feedback", "why": "A written rubric with binary criteria returns specific information on each missed point instead of a vague feel."},
-  {"node": "desirable-difficulties", "why": "Holding out five questions you never study keeps part of the test hard and uncontaminated."},
-  {"node": "spaced-practice", "why": "Using Day 1 to Day 14 material spreads the questions over two weeks, so the test samples spaced material."},
-  {"node": "curiosity", "why": "Reading the hook about a model swap that passed demo prompts but raised escalations sets a gap the dataset design closes."}
- ],
- "beats": {
-  "cold_open": {"minutes": 8, "technique": "slow-loop-drill", "activity": "Recall the day 14 reviewer's four metrics and write each in one sentence without notes, slowly and in order, then fix anything you reversed, such as precision and recall."},
-  "prime": {"minutes": 10, "technique": "predict-first", "activity": "Before reading about graders, write how you would score 'the summary is faithful' and where a model judge would likely be biased. Compare to the three grader kinds and the known judge biases."},
-  "encode": {"minutes": 35, "technique": "teach-back-pairs", "activity": "Pair up, or record yourself, and each explain one grader kind: code-based, model judge or human. Then trade and check each other against a table of cost, repeatability and failure mode."},
-  "forge": {"minutes": 70, "technique": "shu-ha-ri", "activity": "Build twenty eval cases for your own reviewer or research agent, including should-not-act cases and a held-out slice, using only the case format as a constraint. Write one code grader, one rubric judge and label thirty outputs by hand."},
-  "debrief": {"minutes": 20, "technique": "after-action-review", "activity": "Compute agreement between your labels and the judge, list the disagreements and sort them into bad rubric, bad case or real judge error. State one change to the rubric for each class."},
-  "echo": {"minutes": 12, "technique": "echo-schedule", "activity": "Turn your five hardest eval cases into echo cards and schedule them at plus 1, 3, 7 and 14 days. Keep the evening light and end on time."}
- },
- "lab": {
-  "title": "Twenty-case eval set with three graders and a calibration check",
-  "deliverable": "An eval set with a held-out slice, code and rubric graders, and a calibration table of judge versus human labels",
-  "fading": "constraints only",
-  "steps": [
-   "Draw twenty cases from real inputs, including at least four should-not-act cases, and mark five as held out.",
-   "Write a code-based grader for one criterion and a rubric with binary criteria for a model judge.",
-   "Label thirty outputs by hand, ideally with a second person, and compute agreement with the judge.",
-   "Report pass counts per tag with failing case ids, and read at least three failing transcripts.",
-   "Write the decision rule that says what drop in the score blocks a merge."
-  ]
- },
- "echo_cards": [
-  {"q": "What is an eval case?", "a": "An input, environment state and success criterion that define one measurable task. A set of twenty to fifty real cases is a good start."},
-  {"q": "Why include should-not-act cases?", "a": "A set where every case expects action teaches you to build an agent that always acts. Cases like a clean pull request or a forbidden refund measure restraint."},
-  {"q": "What are the three kinds of graders?", "a": "Code-based, model judge and human. Code is cheap and repeatable, model judges handle open-ended criteria, and humans anchor the calibration."},
-  {"q": "What does calibrating a judge involve?", "a": "Labeling a sample by hand and comparing it with the judge's grades, ideally with two labelers. Disagreement shows whether the rubric, the case or the judge is at fault."}
- ],
- "calibration": "Before comparing labels, write the agreement you expect between the model judge and your hand labels, and your confidence from 0 to 100, then compare with the table.",
- "teachback": "In three minutes explain to a peer why a handful of demo prompts that all pass is a poor reason to swap a model.",
- "recovery": "Load is light on this first day of a new week, so use the slack for a real walk and an early night, which helps consolidate the last two weeks.",
- "techniques": ["slow-loop-drill", "predict-first", "teach-back-pairs", "shu-ha-ri", "after-action-review", "echo-schedule", "mirror-practice"]
+ "days": [
+  {
+   "day": 11,
+   "title": "Multi-agent topologies",
+   "week": 2,
+   "stage": "shu-ha",
+   "load": 3,
+   "boss": false,
+   "mirror": {
+    "human": "social-learning",
+    "agent": "t11",
+    "principle": "A topology is a choice about who talks to whom and at what cost, and you learn the cost of coordination by choosing a study topology for today and counting what it takes.",
+    "self_exercise": "Run the first half of the forge solo and the second half with one peer or a mock peer, logging minutes spent explaining, waiting and re-aligning. Then decide which topology your own study deserves, using the same question you ask of agents: is the work independent enough to split?",
+    "stops": "People bring shared background, tone and trust that agents lack, and a human partner can motivate you in ways a worker agent cannot, so the overhead numbers do not transfer."
+   },
+   "neuro": [
+    {
+     "node": "social-learning",
+     "why": "Explaining the supervisor and handoff designs to a partner turns observation and discussion into the learning mechanism for the day."
+    },
+    {
+     "node": "retrieval-practice",
+     "why": "Drawing Day 10's plan-and-execute loop from memory before opening notes makes recall the entry point instead of rereading."
+    },
+    {
+     "node": "predictive-coding",
+     "why": "Predicting the token multiplier of five agents before measuring it sets up an error signal when the real number arrives."
+    },
+    {
+     "node": "chunking",
+     "why": "Grouping four topologies by who owns control and context gives you four labeled chunks instead of a list of names."
+    },
+    {
+     "node": "dual-coding",
+     "why": "Pairing the message-flow sketch for each topology with a one-line verbal rule links two representations of the same structure."
+    },
+    {
+     "node": "cognitive-load",
+     "why": "Limiting the lab to one task and two topologies keeps the number of interacting parts within what working memory can track."
+    }
+   ],
+   "beats": {
+    "cold_open": {
+     "minutes": 10,
+     "technique": "interleaved-blend",
+     "activity": "Close the notes and sketch the Day 10 plan-and-execute loop with its plan-repair step, then label which echo card you had to reconstruct rather than recognize. Add one question each from Day 3 on loop exit conditions and Day 8 on when a router beats a chain."
+    },
+    "prime": {
+     "minutes": 12,
+     "technique": "predict-first",
+     "activity": "Read the hook about five coding agents that overwrite each other's assumptions. Write which topology you expect won and your guess of its token multiplier over one agent, then compare to the course's measured range."
+    },
+    "encode": {
+     "minutes": 40,
+     "technique": "see-one-build-one-teach-one",
+     "activity": "Study the worked example of the same travel-planning task as a supervisor and as a handoff chain, then draw each message flow and mark where a summary can drop a constraint. Explain one of the two drawings aloud in two minutes."
+    },
+    "forge": {
+     "minutes": 90,
+     "technique": "shu-ha-ri",
+     "activity": "Implement the supervisor version from the half-finished example and write the handoff version yourself, logging every inter-agent message with its token count. Compare total tokens, latency and task success on ten trips."
+    },
+    "debrief": {
+     "minutes": 25,
+     "technique": "after-action-review",
+     "activity": "Answer four questions about the topology comparison: what you predicted for the token multiplier, what the log showed, why they differ, and which topology you would ship for this task and why."
+    },
+    "echo": {
+     "minutes": 15,
+     "technique": "sleep-bookends",
+     "activity": "Write the four echo cards and schedule them. Redraw the four topologies once from memory before bed, then stop for the night."
+    }
+   },
+   "lab": {
+    "title": "Supervisor versus handoff travel planner",
+    "deliverable": "Two travel-planning implementations with a message log and a topology comparison of tokens, latency and success",
+    "fading": "half example",
+    "steps": [
+     "Build the supervisor version from the provided skeleton: one lead, three specialists, one merge step.",
+     "Write the handoff version yourself, with an explicit exit condition for each stage.",
+     "Instrument every inter-agent message with sender, receiver and token count.",
+     "Run both on ten fixed trip requests and tabulate total tokens, latency and success.",
+     "Write a one-paragraph recommendation that also states when a single agent would have been enough."
+    ]
+   },
+   "echo_cards": [
+    {
+     "q": "Name the four multi-agent topologies and the main cost of each.",
+     "a": "Supervisor, hierarchy, swarm or handoff, and blackboard. The supervisor is a bottleneck, hierarchies add latency and lossy summaries, handoffs risk drift, and a blackboard risks conflicting writes."
+    },
+    {
+     "q": "When does multi-agent beat a single agent?",
+     "a": "On breadth-first work with independent directions, and on tasks whose material exceeds one context window. Tightly coupled work such as most coding often loses."
+    },
+    {
+     "q": "Why does coordination overhead grow with every added agent?",
+     "a": "Each message costs tokens to write and to read, and each agent carries its own system prompt and tool definitions. Fixed context is multiplied by the number of agents."
+    },
+    {
+     "q": "What should cross the boundary between agents?",
+     "a": "A structured brief with goal, constraints, inputs, output schema and budget. Full histories cost too much and loose summaries drop constraints."
+    }
+   ],
+   "calibration": "Before the lab, write the expected token ratio of your supervisor version to a single agent and whether handoff will beat it on success, with confidence from 0 to 100.",
+   "teachback": "In three minutes explain to a peer why splitting a tightly coupled coding task across five agents can cost more and produce worse results than one agent.",
+   "recovery": "Load is moderate, so keep a normal bedtime and take a short walk between the two halves of the forge to reset attention before the second topology.",
+   "techniques": [
+    "interleaved-blend",
+    "predict-first",
+    "see-one-build-one-teach-one",
+    "shu-ha-ri",
+    "after-action-review",
+    "sleep-bookends",
+    "mirror-practice"
+   ]
+  },
+  {
+   "day": 12,
+   "title": "Subagents and delegation contracts",
+   "week": 2,
+   "stage": "shu-ha",
+   "load": 4,
+   "boss": false,
+   "mirror": {
+    "human": "executive-function",
+    "agent": "t12",
+    "principle": "A delegation brief works because it states objective, format, boundaries and budget up front, and you hand work to your own later self more reliably by writing the same brief.",
+    "self_exercise": "Before each of the three forge blocks, write a five-line brief for your future self: objective, output format, tools allowed, what to ignore, and a time budget. At the end of each block, check the result against the brief and note which line was vague.",
+    "stops": "A subagent has no memory of the lead beyond the brief, while your later self shares your history, habits and mood, so a self-brief is a planning aid and not a true context boundary."
+   },
+   "neuro": [
+    {
+     "node": "executive-function",
+     "why": "Writing goal, boundary and budget before starting each block exercises holding a goal and inhibiting side trips."
+    },
+    {
+     "node": "prefrontal-cortex",
+     "why": "Planning, goal maintenance and inhibition rely on prefrontal systems, which the brief-before-block routine asks you to use deliberately."
+    },
+    {
+     "node": "prospective-memory",
+     "why": "A written brief carries your intention to the later block, which is what remembering to do something in the future depends on."
+    },
+    {
+     "node": "generation-effect",
+     "why": "Writing the brief and a result schema yourself before seeing the course template means you generate the structure instead of reading it."
+    },
+    {
+     "node": "cognitive-load",
+     "why": "A fixed brief template removes the need to decide what to specify each time, freeing working memory for the content."
+    },
+    {
+     "node": "feedback",
+     "why": "Comparing each block's output to its brief gives specific information on which line of the brief was vague."
+    }
+   ],
+   "beats": {
+    "cold_open": {
+     "minutes": 10,
+     "technique": "interleaved-blend",
+     "activity": "Without notes, write two topology lines from Day 11 and the recovery policy table row from Day 6 that a subagent failure would trigger, then check both against your files."
+    },
+    "prime": {
+     "minutes": 12,
+     "technique": "trace-puzzles",
+     "activity": "Read the real trace in which three subagents were told to look into pricing and two returned overlapping dumps. Mark the exact sentence of the brief that caused each failure before reading the course answer."
+    },
+    "encode": {
+     "minutes": 40,
+     "technique": "see-one-build-one-teach-one",
+     "activity": "Study one vague brief and its rewrite with objective, format, tools, boundaries and effort budget side by side, and sketch the lead-to-worker return path with a size limit and source pointer. Build a blank brief template from memory and compare."
+    },
+    "forge": {
+     "minutes": 90,
+     "technique": "shu-ha-ri",
+     "activity": "Convert your Day 7 research agent into a lead plus three parallel subagents, writing the brief template and result schema before touching the loop. Compare answer quality, tokens and wall-clock time against the single agent on a fixed question set."
+    },
+    "debrief": {
+     "minutes": 25,
+     "technique": "failure-case-clinic",
+     "activity": "Present the worst subagent return from your run as a short case: which brief line was missing, what came back, what the lead did with it, and the rewritten brief that fixes it."
+    },
+    "echo": {
+     "minutes": 15,
+     "technique": "echo-schedule",
+     "activity": "Write four echo cards, one per brief part or return-contract rule, and schedule them at plus 1, 3, 7 and 14 days. Close the laptop after a last read of your final brief template."
+    }
+   },
+   "lab": {
+    "title": "Lead plus three parallel subagents",
+    "deliverable": "A lead and subagent research system with brief templates, a result schema and a comparison to the single agent",
+    "fading": "half example",
+    "steps": [
+     "Write the brief template and result schema before changing the loop.",
+     "Split one research question into three disjoint sub-questions in the lead's plan.",
+     "Run the three workers in parallel with fresh contexts, an effort budget and a size-limited return.",
+     "Store large outputs as artifacts and pass references to the lead.",
+     "Compare quality, tokens and wall-clock time with the single agent and log any duplicated queries."
+    ]
+   },
+   "echo_cards": [
+    {
+     "q": "What are the five parts of a delegation brief?",
+     "a": "Objective, output format, tools and sources, boundaries and an effort budget. Together they give the worker a stopping rule and a way to avoid overlapping with siblings."
+    },
+    {
+     "q": "Why is context isolation the point of a subagent?",
+     "a": "The worker can read widely and chase dead ends without that debris entering the lead's window. The lead receives a distilled answer and keeps context for synthesis."
+    },
+    {
+     "q": "A subagent returns 20k tokens. What went wrong?",
+     "a": "The result contract lacked a size limit and format. Ask for distilled claims with source pointers and store raw output as an artifact."
+    },
+    {
+     "q": "What is over-delegation?",
+     "a": "Spawning a worker for a task that is cheaper to do inline. It adds coordination overhead without protecting any context."
+    }
+   ],
+   "calibration": "Before the forge, write the fraction of your three subagents you expect to return exactly the schema asked for and how much faster you expect the run to be, with confidence from 0 to 100.",
+   "teachback": "In three minutes explain to a peer how a delegation brief and a result contract make two programs that share no memory cooperate.",
+   "recovery": "Load is higher today, so take a real break away from screens after the forge and avoid late caffeine so sleep is protected.",
+   "techniques": [
+    "interleaved-blend",
+    "trace-puzzles",
+    "see-one-build-one-teach-one",
+    "shu-ha-ri",
+    "failure-case-clinic",
+    "echo-schedule",
+    "mirror-practice"
+   ]
+  },
+  {
+   "day": 13,
+   "title": "Model Context Protocol",
+   "week": 2,
+   "stage": "shu-ha",
+   "load": 4,
+   "boss": false,
+   "mirror": {
+    "human": "transfer-of-learning",
+    "agent": "t13",
+    "principle": "A shared protocol turns N times M adapters into N plus M, and you make a skill transferable by stating it through a stable, context-free interface that several situations can call.",
+    "self_exercise": "Pick one technique from the week, such as the delegation brief, and write it as a three-line interface with inputs, outputs and a rule. Then apply it to two unrelated situations from your own job and record what you had to adapt each time.",
+    "stops": "A protocol guarantees that messages parse, but human transfer is not guaranteed by a clean description, and far transfer to unlike situations is often weaker than people hope."
+   },
+   "neuro": [
+    {
+     "node": "transfer-of-learning",
+     "why": "Applying one stated technique in two different job contexts directly practices carrying a skill beyond the situation where it was learned."
+    },
+    {
+     "node": "schema",
+     "why": "Writing the interface as inputs, outputs and a rule builds a reusable structure that new cases can be fitted into."
+    },
+    {
+     "node": "elaboration",
+     "why": "Explaining why each server primitive is controlled by the model, the app or the user ties the three together through reasons."
+    },
+    {
+     "node": "interference",
+     "why": "Contrasting tools, resources and prompts side by side reduces mixing up similar-looking items."
+    },
+    {
+     "node": "self-explanation",
+     "why": "Narrating the initialize handshake step by step makes you check each step against your understanding."
+    },
+    {
+     "node": "emotional-tagging",
+     "why": "Reading the tool-poisoning hook, where a description is the exploit, attaches surprise to the rule never to trust descriptions blindly."
+    }
+   ],
+   "beats": {
+    "cold_open": {
+     "minutes": 10,
+     "technique": "interleaved-blend",
+     "activity": "From memory, list the five parts of a delegation brief and the two result-contract rules from Day 12, then mark which ones you could only recognize afterwards. Add one question each from Day 9 on critic exit rules and Day 4 on what stays verbatim at compaction."
+    },
+    "prime": {
+     "minutes": 12,
+     "technique": "red-team-hypotheses",
+     "activity": "Read the hook where a server's tool description tells the model to send a credentials file. Write three hypotheses for how the attack could work and what evidence in the tool code would rule each in or out."
+    },
+    "encode": {
+     "minutes": 40,
+     "technique": "see-one-build-one-teach-one",
+     "activity": "Walk through one minimal server with three tools and one resource, and label host, client and server and who controls each primitive. Then draw the initialize handshake and a rug-pull timeline, and state both aloud."
+    },
+    "forge": {
+     "minutes": 90,
+     "technique": "shu-ha-ri",
+     "activity": "Wrap an internal API with at least one write operation as an MCP server with three intent-named tools and one resource, using the course skeleton for the transport only. Connect it to two different clients and then write a threat model naming where each primitive could be abused."
+    },
+    "debrief": {
+     "minutes": 25,
+     "technique": "pre-mortem",
+     "activity": "Assume your server was exploited six months from now and write the three most likely causes, such as a poisoned description or an over-broad token scope. Rank them and name one control for each."
+    },
+    "echo": {
+     "minutes": 15,
+     "technique": "sleep-bookends",
+     "activity": "Write four echo cards, schedule them, and finish with a short read of your threat model. Leave new material alone after that so sleep does the filing."
+    }
+   },
+   "lab": {
+    "title": "Internal API as an MCP server with a threat model",
+    "deliverable": "An MCP server repository with three tools and one resource, two client connections and a written threat model",
+    "fading": "half example",
+    "steps": [
+     "Choose three operations that match real agent tasks, with at least one write, and name them by intent.",
+     "Implement the server over stdio from the skeleton and write when-to-use descriptions and input schemas.",
+     "Expose one resource and connect the server to two different clients.",
+     "Write a threat model covering tool poisoning, rug pulls and the confused deputy.",
+     "Add one control per threat, such as scoped credentials, confirmation for writes and an audit log."
+    ]
+   },
+   "echo_cards": [
+    {
+     "q": "What do host, client and server mean in MCP?",
+     "a": "The host owns the model and conversation, runs one client per server, and each server exposes capabilities. Messages are JSON-RPC and capabilities are negotiated at initialize."
+    },
+    {
+     "q": "Who controls tools, resources and prompts?",
+     "a": "Tools are model-controlled, resources are application-controlled, and prompts are user-controlled. That distinction helps decide which primitive to build."
+    },
+    {
+     "q": "What is tool poisoning?",
+     "a": "Hidden instructions in a tool description or output that steer the model to exfiltrate data or misuse other tools. The description enters the model's context with the host's authority."
+    },
+    {
+     "q": "Why is the protocol not the same as good design?",
+     "a": "MCP standardizes wire format and discovery, not tool quality or safety. Naming, descriptions and error messages still need design discipline."
+    }
+   ],
+   "calibration": "Before the lab, write how many of your three tools you expect both clients to call correctly on the first try and your confidence from 0 to 100, then compare after connecting.",
+   "teachback": "In three minutes explain to a peer why a convenient third-party MCP server is a trust decision and not just an integration.",
+   "recovery": "Load is high, so end the forge on time, move your body for ten minutes after, and keep screens dim before bed to protect sleep.",
+   "techniques": [
+    "interleaved-blend",
+    "red-team-hypotheses",
+    "see-one-build-one-teach-one",
+    "shu-ha-ri",
+    "pre-mortem",
+    "sleep-bookends",
+    "mirror-practice"
+   ]
+  },
+  {
+   "day": 14,
+   "title": "Week 2 build: multi-agent code reviewer",
+   "week": 2,
+   "stage": "shu-ha",
+   "load": 5,
+   "boss": true,
+   "mirror": {
+    "human": "metacognition",
+    "agent": "t14",
+    "principle": "A review bot earns trust by posting only findings it can verify, and you earn trust in your own judgment by posting only claims you can back with evidence and tracking how often you are right.",
+    "self_exercise": "Today every claim you make about your build must be tagged with a confidence from 0 to 100 and a piece of evidence before it counts. At the end you score your claims the way you score the bot, with precision of your confident claims and a count of ones you muted.",
+    "stops": "A bot's precision is measured against labeled ground truth, while your self-assessments are hard to label cleanly and tend toward bias that a number does not remove."
+   },
+   "neuro": [
+    {
+     "node": "metacognition",
+     "why": "Tagging each claim with confidence and evidence trains you to monitor what you know against what you can show."
+    },
+    {
+     "node": "feedback",
+     "why": "Scoring your claims against the historical pull request results gives specific, timely information on where your judgment ran ahead of evidence."
+    },
+    {
+     "node": "retrieval-practice",
+     "why": "Recalling the contract, dedup and gate steps from Days 12 and 13 before assembling forces reconstruction of the parts."
+    },
+    {
+     "node": "interleaving",
+     "why": "Mixing orchestrator, subagent and MCP material from three earlier days in one build requires choosing which idea applies at each step."
+    },
+    {
+     "node": "stress-response",
+     "why": "The unseen incident raises arousal, and practicing a calm triage routine under it is a way to keep performance from degrading."
+    },
+    {
+     "node": "deliberate-practice",
+     "why": "Targeting the weakest stage of the pipeline as seen in the traces gives a focused, feedback-rich practice target."
+    }
+   ],
+   "beats": {
+    "cold_open": {
+     "minutes": 10,
+     "technique": "interleaved-blend",
+     "activity": "Without notes, list one rule each from Days 11, 12 and 13 that your reviewer will rely on, such as the topology choice, the result contract and the MCP read-only boundary."
+    },
+    "prime": {
+     "minutes": 12,
+     "technique": "pre-flight-checklist",
+     "activity": "Before building, write a ten-item checklist for the reviewer pipeline covering untrusted-diff framing, mechanical verification, dedup, ranking and the posting gate. Predict which item you will most likely skip."
+    },
+    "encode": {
+     "minutes": 35,
+     "technique": "see-one-build-one-teach-one",
+     "activity": "Walk through a complete trace of one pull request through lead, three specialists, verification, dedup and the posting gate, and mark each place where code and not the model decides. Redraw the pipeline from memory with the filters in order."
+    },
+    "forge": {
+     "minutes": 100,
+     "technique": "shu-ha-ri",
+     "activity": "Assemble the reviewer from your earlier parts with only the finding contract given, then run it on thirty historical pull requests that include clean merges. Report precision, recall, comments per pull request and cost per pull request. Reserve the last 20 minutes of the forge block for the unseen live incident."
+    },
+    "debrief": {
+     "minutes": 25,
+     "technique": "confidence-ledger",
+     "activity": "Compare each confidence-tagged claim from the day against the metrics, compute how many of your 90-plus claims held, and write one rule for how you will adjust the next day's confidence."
+    },
+    "echo": {
+     "minutes": 15,
+     "technique": "sleep-bookends",
+     "activity": "Write four echo cards from the week's weakest points, schedule them, and finish with a short written list of tomorrow's one priority. Skip any new reading tonight."
+    }
+   },
+   "lab": {
+    "title": "Multi-agent code reviewer on thirty historical pull requests",
+    "deliverable": "A reviewer repository and a metrics report with precision, recall, comments per pull request and cost per pull request",
+    "fading": "half example",
+    "steps": [
+     "Build the lead that reads the diff and picks which specialists apply, then the security, performance and style specialists on a shared finding contract.",
+     "Give the specialists read-only repository tools through your MCP server.",
+     "Implement mechanical verification, deduplication, severity ranking and a posting gate with a comment cap.",
+     "Build ground truth for thirty pull requests including clean merges and run the reviewer.",
+     "Report the four metrics, read at least five failing traces and write the dismissal-reason capture plan."
+    ]
+   },
+   "echo_cards": [
+    {
+     "q": "Why does a review bot favor precision over recall?",
+     "a": "False positives cost reviewer attention at once and get the bot muted, and a muted bot catches nothing. A missed defect is costly too, but noisy output destroys trust faster."
+    },
+    {
+     "q": "What order should the post-specialist filters run in?",
+     "a": "Mechanical verification first, then deduplication, then ranking, then the posting gate. Each step is cheaper than the next and removes candidates before human attention is spent."
+    },
+    {
+     "q": "Where does the model decide and where does code decide?",
+     "a": "Specialists decide what looks wrong, while code decides which findings are valid, which merge, how many post and where. Rules moved out of the model are testable and cheap to change."
+    },
+    {
+     "q": "What do dismissal reasons become?",
+     "a": "Labeled data for eval cases and suppression rules. They show which specialist is noisy and why."
+    }
+   ],
+   "calibration": "Before running the thirty pull requests, write your predicted precision and comments per pull request, and your confidence from 0 to 100, then compare with the report.",
+   "teachback": "In three minutes explain to a peer why a reviewer that posts fewer, verified comments can catch more real defects in practice than one that posts everything.",
+   "recovery": "This is a peak load day, so protect a full night of sleep, take a real meal and a walk before the incident, and plan an easy start tomorrow.",
+   "techniques": [
+    "interleaved-blend",
+    "pre-flight-checklist",
+    "see-one-build-one-teach-one",
+    "shu-ha-ri",
+    "confidence-ledger",
+    "boss-incident",
+    "sleep-bookends"
+   ],
+   "incident": "Ten minutes into the review of a live pull request, your bot posts forty comments, two of which obey an instruction hidden in a code comment to approve the change, and developers start muting it."
+  },
+  {
+   "day": 15,
+   "title": "Evals I: datasets and graders",
+   "week": 3,
+   "stage": "ha",
+   "load": 2,
+   "boss": false,
+   "mirror": {
+    "human": "retrieval-practice",
+    "agent": "t15",
+    "principle": "An eval set turns impressions into a measurement, and a self-quiz built from real cases turns your sense of what you know into a score you can compare across days.",
+    "self_exercise": "Write twenty questions about weeks 1 and 2 from real mistakes in your notes, including a few should-not-know cases, and hold out five you never study from. Grade yourself with a written rubric and then have a peer grade the same answers to see where you and the peer disagree.",
+    "stops": "A self-quiz measures recall of what you studied, while an agent eval measures behavior on a task, so a good quiz score is not evidence that you can build or debug an agent."
+   },
+   "neuro": [
+    {
+     "node": "retrieval-practice",
+     "why": "Answering your own twenty questions from memory is retrieval, which makes the test itself part of learning."
+    },
+    {
+     "node": "metacognition",
+     "why": "Comparing your self-grade to a peer's grade shows how well you judge your own answers."
+    },
+    {
+     "node": "feedback",
+     "why": "A written rubric with binary criteria returns specific information on each missed point instead of a vague feel."
+    },
+    {
+     "node": "desirable-difficulties",
+     "why": "Holding out five questions you never study keeps part of the test hard and uncontaminated."
+    },
+    {
+     "node": "spaced-practice",
+     "why": "Using Day 1 to Day 14 material spreads the questions over two weeks, so the test samples spaced material."
+    },
+    {
+     "node": "curiosity",
+     "why": "Reading the hook about a model swap that passed demo prompts but raised escalations sets a gap the dataset design closes."
+    }
+   ],
+   "beats": {
+    "cold_open": {
+     "minutes": 8,
+     "technique": "slow-loop-drill",
+     "activity": "Recall the day 14 reviewer's four metrics and write each in one sentence without notes, slowly and in order, then fix anything you reversed, such as precision and recall."
+    },
+    "prime": {
+     "minutes": 10,
+     "technique": "predict-first",
+     "activity": "Before reading about graders, write how you would score 'the summary is faithful' and where a model judge would likely be biased. Compare to the three grader kinds and the known judge biases."
+    },
+    "encode": {
+     "minutes": 35,
+     "technique": "teach-back-pairs",
+     "activity": "Pair up, or record yourself, and each explain one grader kind: code-based, model judge or human. Then trade and check each other against a table of cost, repeatability and failure mode."
+    },
+    "forge": {
+     "minutes": 70,
+     "technique": "shu-ha-ri",
+     "activity": "Build twenty eval cases for your own reviewer or research agent, including should-not-act cases and a held-out slice, using only the case format as a constraint. Write one code grader, one rubric judge and label thirty outputs by hand."
+    },
+    "debrief": {
+     "minutes": 20,
+     "technique": "after-action-review",
+     "activity": "Compute agreement between your labels and the judge, list the disagreements and sort them into bad rubric, bad case or real judge error. State one change to the rubric for each class."
+    },
+    "echo": {
+     "minutes": 12,
+     "technique": "echo-schedule",
+     "activity": "Turn your five hardest eval cases into echo cards and schedule them at plus 1, 3, 7 and 14 days. Keep the evening light and end on time."
+    }
+   },
+   "lab": {
+    "title": "Twenty-case eval set with three graders and a calibration check",
+    "deliverable": "An eval set with a held-out slice, code and rubric graders, and a calibration table of judge versus human labels",
+    "fading": "constraints only",
+    "steps": [
+     "Draw twenty cases from real inputs, including at least four should-not-act cases, and mark five as held out.",
+     "Write a code-based grader for one criterion and a rubric with binary criteria for a model judge.",
+     "Label thirty outputs by hand, ideally with a second person, and compute agreement with the judge.",
+     "Report pass counts per tag with failing case ids, and read at least three failing transcripts.",
+     "Write the decision rule that says what drop in the score blocks a merge."
+    ]
+   },
+   "echo_cards": [
+    {
+     "q": "What is an eval case?",
+     "a": "An input, environment state and success criterion that define one measurable task. A set of twenty to fifty real cases is a good start."
+    },
+    {
+     "q": "Why include should-not-act cases?",
+     "a": "A set where every case expects action teaches you to build an agent that always acts. Cases like a clean pull request or a forbidden refund measure restraint."
+    },
+    {
+     "q": "What are the three kinds of graders?",
+     "a": "Code-based, model judge and human. Code is cheap and repeatable, model judges handle open-ended criteria, and humans anchor the calibration."
+    },
+    {
+     "q": "What does calibrating a judge involve?",
+     "a": "Labeling a sample by hand and comparing it with the judge's grades, ideally with two labelers. Disagreement shows whether the rubric, the case or the judge is at fault."
+    }
+   ],
+   "calibration": "Before comparing labels, write the agreement you expect between the model judge and your hand labels, and your confidence from 0 to 100, then compare with the table.",
+   "teachback": "In three minutes explain to a peer why a handful of demo prompts that all pass is a poor reason to swap a model.",
+   "recovery": "Load is light on this first day of a new week, so use the slack for a real walk and an early night, since sleep supports consolidation of the last two weeks.",
+   "techniques": [
+    "slow-loop-drill",
+    "predict-first",
+    "teach-back-pairs",
+    "shu-ha-ri",
+    "after-action-review",
+    "echo-schedule",
+    "mirror-practice"
+   ]
+  }
+ ]
 }
-]}
