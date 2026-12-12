@@ -1,0 +1,578 @@
+{
+ "days": [
+  {
+   "day": 1,
+   "title": "Anatomy of an agent",
+   "week": 1,
+   "stage": "shu",
+   "load": 2,
+   "boss": false,
+   "mirror": {
+    "human": "executive-function",
+    "agent": "c12",
+    "principle": "You decide how much of your own study should be a fixed script and how much a self-directed loop, the same decision you make when placing an agent on the autonomy spectrum.",
+    "self_exercise": "List the parts of your learning routine (when to review, what to read next, when to stop) and mark each one as script (fixed in advance) or loop (decided in the moment). Keep the schedule parts as scripts and leave only the choice of what to practice as a loop.",
+    "stops": "A learner is not a model with a tool list, and choosing a routine involves motivation and mood that no autonomy ladder captures."
+   },
+   "neuro": [
+    {
+     "node": "executive-function",
+     "why": "Deciding which parts of your routine to fix and which to leave open is a goal-setting and control exercise."
+    },
+    {
+     "node": "retrieval-practice",
+     "why": "The cold open asks you to write your current definition of an agent from memory before reading anything."
+    },
+    {
+     "node": "predictive-coding",
+     "why": "Predicting the answer to the audit before scoring it sets up a prediction error you can learn from."
+    },
+    {
+     "node": "curiosity",
+     "why": "The opening failure story, an expensive agent that should have been a script, opens a knowledge gap before the definitions arrive."
+    },
+    {
+     "node": "worked-examples",
+     "why": "Week 1 shows one fully scored audit so you can copy the form before varying it."
+    },
+    {
+     "node": "cognitive-load",
+     "why": "A light day (load 2) keeps the first session within working-memory limits while you set up your tools and ledger."
+    }
+   ],
+   "beats": {
+    "cold_open": {
+     "minutes": 10,
+     "technique": "echo-schedule",
+     "activity": "Without notes, write one paragraph defining 'agent' and name one system you use that you think is an agent. This is your baseline, and you will compare it with your definition at the end of the day."
+    },
+    "prime": {
+     "minutes": 12,
+     "technique": "predict-first",
+     "activity": "Read only the failure story of a team that gave a model control of a task with four fixed steps. Predict in writing which of cost, variance or debuggability got worse, and by roughly how much, then read the explanation."
+    },
+    "encode": {
+     "minutes": 35,
+     "technique": "see-one-build-one-teach-one",
+     "activity": "Work through the autonomy ladder (single call, chain, router, loop, multi-agent) with one worked example: a refund assistant built as a workflow and as an agent. Sketch the two control-flow diagrams yourself, then explain aloud who owns the next-step decision in each."
+    },
+    "forge": {
+     "minutes": 75,
+     "technique": "shu-ha-ri",
+     "activity": "Follow the full worked example to audit five systems you have built or used, scoring control-flow ownership, tool breadth and reversibility. Redesign the highest-scoring one with a less autonomous pattern and write the decision memo."
+    },
+    "debrief": {
+     "minutes": 25,
+     "technique": "after-action-review",
+     "activity": "Run a short after-action review on the memo: what did you expect the audit to show, what did it show, and why. Update your confidence ledger with the gap between predicted and actual scores."
+    },
+    "echo": {
+     "minutes": 15,
+     "technique": "sleep-bookends",
+     "activity": "Write four echo cards (definition, ladder, cost of autonomy, task fit test) and schedule them at +1, +3, +7 and +14 days. Close the laptop at a fixed time and write tomorrow's first task on paper."
+    }
+   },
+   "lab": {
+    "title": "Autonomy audit and decision memo",
+    "deliverable": "An audit table of five systems plus a one-page memo: agent or workflow?",
+    "fading": "full example",
+    "steps": [
+     "Pick five systems from your work or daily life and list each one's steps.",
+     "Score each on control-flow ownership, tool breadth and reversibility using the worked example's rubric.",
+     "Choose the system with the highest autonomy and redesign it with a less autonomous pattern.",
+     "Estimate the change in cost, variance and debuggability and write the memo.",
+     "Mirror step: apply the same script-or-loop scoring to your own study routine."
+    ]
+   },
+   "echo_cards": [
+    {
+     "q": "What is the defining property of an agent versus a workflow?",
+     "a": "Who owns control flow. In a workflow your code decides what happens next, and in an agent the model does."
+    },
+    {
+     "q": "Name the five rungs of the autonomy ladder.",
+     "a": "Single call, chain, router, loop, multi-agent. Each rung hands more decisions to the model."
+    },
+    {
+     "q": "What does added autonomy cost?",
+     "a": "Latency, tokens, variance and a larger blast radius, plus a debugging burden that grows with the number of delegated decisions."
+    },
+    {
+     "q": "A nightly job runs the same four steps and needs an LLM for one summary. Agent or workflow?",
+     "a": "Workflow, with the model used only for the summary step, because the path is known in advance."
+    }
+   ],
+   "calibration": "Before scoring your five systems, write which one you expect to score as most autonomous and your confidence from 0 to 100, then compare after the audit.",
+   "teachback": "In three minutes, explain to a colleague why a task with fixed steps should be a workflow, using the refund assistant as your example.",
+   "recovery": "Load is light today, so use the spare energy to set up a quiet workspace and a consistent shutdown time, since sleep after learning supports consolidation.",
+   "techniques": [
+    "echo-schedule",
+    "predict-first",
+    "see-one-build-one-teach-one",
+    "shu-ha-ri",
+    "after-action-review",
+    "sleep-bookends",
+    "confidence-ledger"
+   ]
+  },
+  {
+   "day": 2,
+   "title": "Tool design and the agent-computer interface",
+   "week": 1,
+   "stage": "shu",
+   "load": 3,
+   "boss": false,
+   "mirror": {
+    "human": "cognitive-load",
+    "agent": "c3",
+    "principle": "You learn tool design by redesigning the interface between you and your own notes, so the format itself stops costing you effort.",
+    "self_exercise": "Take one messy note format you use (meeting notes, a reading log) and cut it to a few fields with clear names and a fixed template, as you would trim a tool schema. After a day of use, check which fields you never filled in and remove them.",
+    "stops": "A note template is a convenience for you, whereas a tool schema is a contract a model reads literally on every call."
+   },
+   "neuro": [
+    {
+     "node": "cognitive-load",
+     "why": "Trimming a noisy interface lowers extraneous load, for the model's schema and for your own note format."
+    },
+    {
+     "node": "retrieval",
+     "why": "The cold open asks you to rebuild yesterday's autonomy ladder from memory before checking it."
+    },
+    {
+     "node": "generation-effect",
+     "why": "You write your own tool descriptions before seeing the reference ones, so you produce rather than recognise."
+    },
+    {
+     "node": "dual-coding",
+     "why": "Before and after tool maps are drawn as diagrams alongside the written schemas."
+    },
+    {
+     "node": "feedback",
+     "why": "Running twenty tasks against both tool sets gives concrete success and token numbers to compare."
+    },
+    {
+     "node": "chunking",
+     "why": "Grouping twenty endpoints into five task-shaped tools is a chunking exercise on the design itself."
+    }
+   ],
+   "beats": {
+    "cold_open": {
+     "minutes": 10,
+     "technique": "echo-schedule",
+     "activity": "Redraw the autonomy ladder and the three costs of autonomy from yesterday on a blank page, then check against your notes and circle what you missed."
+    },
+    "prime": {
+     "minutes": 12,
+     "technique": "predict-first",
+     "activity": "You are shown a tool that returns a 4,000-row JSON blob. Before reading on, list three fixes in writing, then see which the reference solution uses."
+    },
+    "encode": {
+     "minutes": 40,
+     "technique": "see-one-build-one-teach-one",
+     "activity": "Study one worked example that turns a 20-endpoint REST API into five agent tools, covering names, descriptions, pagination and actionable error messages. Narrate the reasoning for each merge aloud as you sketch the before and after maps."
+    },
+    "forge": {
+     "minutes": 80,
+     "technique": "shu-ha-ri",
+     "activity": "Follow the example to redesign your chosen API as five tools with poka-yoke parameters and a concise or detailed response format. Run twenty tasks against both versions and record success rate and tokens used."
+    },
+    "debrief": {
+     "minutes": 25,
+     "technique": "failure-case-clinic",
+     "activity": "Review three failed runs from the old tool set and say which tool-description flaw caused each. Log the gap between your prediction and the measured result in the ledger."
+    },
+    "echo": {
+     "minutes": 12,
+     "technique": "sleep-bookends",
+     "activity": "Write four echo cards on tool naming, response size, error messages and poka-yoke, then schedule them. Shut down by writing the one question about tools you still cannot answer."
+    }
+   },
+   "lab": {
+    "title": "Twenty endpoints to five tools",
+    "deliverable": "A tool spec document with before and after success rate and token counts.",
+    "fading": "full example",
+    "steps": [
+     "Pick a REST API with about twenty endpoints and list the tasks a user actually wants done.",
+     "Merge endpoints into five task-shaped tools with clear names, descriptions and one example each.",
+     "Add a response format parameter and make misuse hard with typed enums.",
+     "Run twenty tasks against both tool sets and record success and tokens.",
+     "Mirror step: shrink one of your own note formats to a few fields and check it tomorrow."
+    ]
+   },
+   "echo_cards": [
+    {
+     "q": "Why are tool names and descriptions the real interface?",
+     "a": "The model chooses and fills in tools only from the text it reads, so unclear names or descriptions cause wrong calls."
+    },
+    {
+     "q": "What are three fixes for a tool returning a 4,000-row blob?",
+     "a": "Paginate, filter server-side with parameters, and return a compact summary with identifiers the agent can drill into."
+    },
+    {
+     "q": "What does poka-yoke mean for a tool schema?",
+     "a": "Design parameters so misuse is hard, for example with enums and required fields instead of free text."
+    },
+    {
+     "q": "What makes an error message actionable for an agent?",
+     "a": "It says what went wrong and what valid input looks like, so the model can recover on the next call."
+    }
+   ],
+   "calibration": "Predict the success rate and token count of the five-tool version versus the original, with a confidence from 0 to 100, before you run any tasks.",
+   "teachback": "Explain to a peer in three minutes why fewer, richer tools can beat many thin ones, using your own before and after map.",
+   "recovery": "Moderate load today: take a ten-minute walk after the forge block, since light exercise before sleep supports mood and attention without replacing rest.",
+   "techniques": [
+    "echo-schedule",
+    "predict-first",
+    "see-one-build-one-teach-one",
+    "shu-ha-ri",
+    "failure-case-clinic",
+    "sleep-bookends",
+    "mirror-practice"
+   ]
+  },
+  {
+   "day": 3,
+   "title": "The agent loop from scratch",
+   "week": 1,
+   "stage": "shu",
+   "load": 3,
+   "boss": false,
+   "mirror": {
+    "human": "feedback",
+    "agent": "t3",
+    "principle": "The agent loop is act, observe, append, stop, and you learn it by running your own daily practice as that loop with a written stop rule.",
+    "self_exercise": "Run today's lab in short cycles: attempt, read the result, write one line on what changed, then decide whether to continue. Set a turn limit and a time limit before you begin and stop when either is reached.",
+    "stops": "A person carries an unwritten history and body state across cycles, while the loop's only state is the message list you pass in."
+   },
+   "neuro": [
+    {
+     "node": "feedback",
+     "why": "Each attempt-observe cycle gives immediate information about how the result compares with the target."
+    },
+    {
+     "node": "deliberate-practice",
+     "why": "Short cycles with a stated goal and a stop rule keep practice focused on one weakness at a time."
+    },
+    {
+     "node": "procedural-memory",
+     "why": "Typing the forty-line loop yourself starts building the motor and structural routine."
+    },
+    {
+     "node": "retrieval-practice",
+     "why": "The cold open asks you to recall the five tool-design rules without notes."
+    },
+    {
+     "node": "anterior-cingulate-cortex",
+     "why": "Noticing a mismatch between expected and actual output is the error-monitoring step the loop's debug phase relies on."
+    },
+    {
+     "node": "desirable-difficulties",
+     "why": "Writing the loop without a framework is harder at first, which supports durable learning."
+    }
+   ],
+   "beats": {
+    "cold_open": {
+     "minutes": 10,
+     "technique": "echo-schedule",
+     "activity": "Without notes, list the rules for good tool descriptions and one example of an actionable error message, then compare with yesterday's lab write-up."
+    },
+    "prime": {
+     "minutes": 12,
+     "technique": "predict-first",
+     "activity": "Before you see any code, sketch on paper what you think the main loop does on each turn and when it ends. Then compare with the reference loop and mark every difference."
+    },
+    "encode": {
+     "minutes": 35,
+     "technique": "see-one-build-one-teach-one",
+     "activity": "Trace one worked example turn by turn: the message list grows with the assistant's tool_use block and a matching tool_result. Narrate each step aloud and draw the message list as a table that gains two rows per turn."
+    },
+    "forge": {
+     "minutes": 85,
+     "technique": "slow-loop-drill",
+     "activity": "Type the forty-line loop slowly, one function at a time, using the worked example and a search, read-file and calculator tool. Then add a budget guard that aborts at a spend ceiling and writes the reason to the log."
+    },
+    "debrief": {
+     "minutes": 25,
+     "technique": "after-action-review",
+     "activity": "Hold an after-action review of one cycle where the loop misbehaved: what you expected, what happened, why, and what you will change. Update the confidence ledger."
+    },
+    "echo": {
+     "minutes": 12,
+     "technique": "sleep-bookends",
+     "activity": "Write four cards on the loop, stop reasons, tool_result pairing and budget guards, and schedule them. Note in one line where you stopped so tomorrow's start is easy."
+    }
+   },
+   "lab": {
+    "title": "Forty-line loop with a budget guard",
+    "deliverable": "A working loop under 100 lines with tests and a log of stop reasons.",
+    "fading": "full example",
+    "steps": [
+     "Implement call model, run tools, append results and stop on end of turn.",
+     "Register three tools: search, read file and calculator.",
+     "Handle parallel tool calls and keep result order matched to calls.",
+     "Add turn, token and spend limits that abort and log why.",
+     "Mirror step: log your own attempt-observe cycles with a stop rule."
+    ]
+   },
+   "echo_cards": [
+    {
+     "q": "What is the only state in a basic agent loop?",
+     "a": "The message list. Each turn appends the model output and the tool results."
+    },
+    {
+     "q": "Why must every tool_use block get a matching tool_result?",
+     "a": "The API needs paired results so the record is unambiguous, and orphaned calls break the conversation."
+    },
+    {
+     "q": "Name four hard limits for an agent loop.",
+     "a": "Turns, tokens, wall-clock time and spend."
+    },
+    {
+     "q": "How does the loop know it should stop?",
+     "a": "It checks the stop reason for end of turn, or a limit trips, and then returns the final message."
+    }
+   ],
+   "calibration": "Predict how many turns your loop will need on a three-tool task and how likely it is to finish under the budget, with a confidence from 0 to 100.",
+   "teachback": "In three minutes, walk a peer through one full loop turn on a whiteboard, showing what is appended to the message list.",
+   "recovery": "Notifications off during the slow-loop drill, and take a short break every cycle to rest your eyes, which helps attention stay steady.",
+   "techniques": [
+    "echo-schedule",
+    "predict-first",
+    "see-one-build-one-teach-one",
+    "slow-loop-drill",
+    "after-action-review",
+    "sleep-bookends"
+   ]
+  },
+  {
+   "day": 4,
+   "title": "Context engineering",
+   "week": 1,
+   "stage": "shu",
+   "load": 4,
+   "boss": false,
+   "mirror": {
+    "human": "working-memory",
+    "agent": "c49",
+    "principle": "You learn context engineering by keeping a one-page working-memory budget for your own day and deciding what stays on the page.",
+    "self_exercise": "Before the forge, write on one sheet only the goal, the three facts you need and the open question, and park everything else in a notes file to fetch later. At the midpoint, compact the sheet: keep decisions and constraints verbatim, shorten the exploration.",
+    "stops": "A window is a hard token count with exact contents, while human working memory holds only a few chunks and changes with attention and fatigue."
+   },
+   "neuro": [
+    {
+     "node": "working-memory",
+     "why": "The one-page budget makes the limited workspace visible and forces you to choose what to hold."
+    },
+    {
+     "node": "cognitive-load",
+     "why": "Parking side material in notes lowers extraneous load while the lab runs."
+    },
+    {
+     "node": "chunking",
+     "why": "Compaction is practised as grouping many details into a few meaningful units."
+    },
+    {
+     "node": "attention",
+     "why": "Notifications off and a single-goal sheet protect selective attention during the sixty-turn run."
+    },
+    {
+     "node": "interference",
+     "why": "Context rot is explored as similar or stale items crowding out the facts you need."
+    },
+    {
+     "node": "dual-coding",
+     "why": "You chart context size per turn and annotate it in words."
+    }
+   ],
+   "beats": {
+    "cold_open": {
+     "minutes": 10,
+     "technique": "echo-schedule",
+     "activity": "From memory, write the loop's turn cycle and the four hard limits, then check against yesterday's code and note one mismatch."
+    },
+    "prime": {
+     "minutes": 12,
+     "technique": "predict-first",
+     "activity": "You are given a late-stage question that needs a fact from turn five of a sixty-turn run. Predict whether the agent answers correctly with no compaction and write your confidence, then see the result."
+    },
+    "encode": {
+     "minutes": 40,
+     "technique": "see-one-build-one-teach-one",
+     "activity": "Study a worked example that splits context into system prompt, tools, history and results. Draw a stacked bar of context use per turn, and narrate when compaction should fire and what to keep verbatim."
+    },
+    "forge": {
+     "minutes": 85,
+     "technique": "shu-ha-ri",
+     "activity": "Run a sixty-turn task and chart context size per turn, then add compaction at sixty percent full and re-run. Compare accuracy on the late-stage question and add tool-result clearing for results older than N turns."
+    },
+    "debrief": {
+     "minutes": 25,
+     "technique": "failure-case-clinic",
+     "activity": "Review the two runs in a failure case clinic: where did context rot show up, and which dropped detail caused the miss? Record the cost in your ledger."
+    },
+    "echo": {
+     "minutes": 15,
+     "technique": "sleep-bookends",
+     "activity": "Write four cards on the budget, compaction rules, notes and just-in-time loading, and schedule them. Shut down by emptying your one-page sheet into a notes file."
+    }
+   },
+   "lab": {
+    "title": "Sixty-turn context budget and compaction policy",
+    "deliverable": "A context budget chart and a written compaction policy with before and after accuracy.",
+    "fading": "full example",
+    "steps": [
+     "Run a sixty-turn task and log tokens used per turn by category.",
+     "Chart the context size and mark where answers started to degrade.",
+     "Add compaction at sixty percent full, keeping decisions and constraints verbatim.",
+     "Re-run and compare accuracy on the late-stage question.",
+     "Mirror step: keep a one-page working-memory budget for the session and compact it at midpoint."
+    ]
+   },
+   "echo_cards": [
+    {
+     "q": "Why is the scarce resource attention rather than tokens?",
+     "a": "More context can dilute what matters and lower reliability, so you curate what the model sees each turn."
+    },
+    {
+     "q": "What to keep verbatim and what to summarize at compaction?",
+     "a": "Keep decisions, open questions, constraints and identifiers verbatim. Summarize exploration, raw tool output and dead ends."
+    },
+    {
+     "q": "What is just-in-time loading?",
+     "a": "Keep references in context and fetch the full content only when a step needs it."
+    },
+    {
+     "q": "What is context rot?",
+     "a": "A decline in reliability as the context grows long or fills with stale or distracting material."
+    }
+   ],
+   "calibration": "Predict the accuracy on the late-stage question without and with compaction, and give a confidence from 0 to 100 for each, before running.",
+   "teachback": "Explain to a peer in three minutes how you decide what stays in context, using your chart and one-page budget as props.",
+   "recovery": "Load is higher today, so schedule a real break after the forge and keep screens off for the last half hour before sleep.",
+   "techniques": [
+    "echo-schedule",
+    "predict-first",
+    "see-one-build-one-teach-one",
+    "shu-ha-ri",
+    "failure-case-clinic",
+    "sleep-bookends",
+    "mirror-practice"
+   ]
+  },
+  {
+   "day": 5,
+   "title": "Prompting for agents",
+   "week": 1,
+   "stage": "shu",
+   "load": 3,
+   "boss": false,
+   "mirror": {
+    "human": "metacognition",
+    "agent": "c207",
+    "principle": "You learn to write a system prompt by writing one for your own study session, with a role, a few heuristics, an effort rule and a stop condition.",
+    "self_exercise": "Write a short working prompt for yourself covering what you are trying to do, three heuristics instead of a long rule list, how much effort each step deserves and when you will stop. Reread it at the midpoint and delete any rule you did not use.",
+    "stops": "A prompt shapes a model's next output, while your own plan competes with habits, mood and the day you are having, and a prompt carries no memory of last week's effort."
+   },
+   "neuro": [
+    {
+     "node": "metacognition",
+     "why": "Writing and checking a prompt for yourself practises judging what you know and what to do next."
+    },
+    {
+     "node": "self-explanation",
+     "why": "Explaining why each heuristic is in the prompt, and why each deleted rule was not needed, builds understanding."
+    },
+    {
+     "node": "elaboration",
+     "why": "Linking each prompt heuristic to the failure it prevents ties new material to what you already know."
+    },
+    {
+     "node": "retrieval-practice",
+     "why": "The cold open asks you to reconstruct the context budget and compaction rules from memory."
+    },
+    {
+     "node": "feedback",
+     "why": "Running three prompt versions on thirty tasks gives measurable evidence on which wording helped."
+    },
+    {
+     "node": "desirable-difficulties",
+     "why": "Reading failure transcripts by hand is slower than a score but shows why the prompt failed."
+    }
+   ],
+   "beats": {
+    "cold_open": {
+     "minutes": 10,
+     "technique": "echo-schedule",
+     "activity": "Without notes, write the rules for what to keep verbatim and what to summarize at compaction, then check against yesterday's policy."
+    },
+    "prime": {
+     "minutes": 14,
+     "technique": "predict-first",
+     "activity": "You see an agent prompt with forty rules that still fails. Predict the top two failure categories before opening any transcript, then read ten transcripts and compare."
+    },
+    "encode": {
+     "minutes": 40,
+     "technique": "see-one-build-one-teach-one",
+     "activity": "Study three versions of one prompt: minimal, rule-heavy and heuristic-based. Annotate each with its altitude, effort scaling and stop criteria, and explain aloud why the heuristic version is easiest to maintain."
+    },
+    "forge": {
+     "minutes": 80,
+     "technique": "shu-ha-ri",
+     "activity": "Run all three prompt versions on thirty tasks, read the failures and group them by category. Fix the top category with one heuristic or tool change and keep a prompt changelog linked to the results."
+    },
+    "debrief": {
+     "minutes": 25,
+     "technique": "after-action-review",
+     "activity": "In an after-action review, compare your failure taxonomy with your prediction and note what surprised you. Update the confidence ledger and name one rule you will delete."
+    },
+    "echo": {
+     "minutes": 12,
+     "technique": "sleep-bookends",
+     "activity": "Write four cards on altitude, effort scaling, stop criteria and prompt versioning, and schedule them. Close with a written note of tomorrow's first step."
+    }
+   },
+   "lab": {
+    "title": "Three prompts, thirty tasks",
+    "deliverable": "A prompt comparison report with a failure taxonomy and a prompt changelog.",
+    "fading": "full example",
+    "steps": [
+     "Write minimal, rule-heavy and heuristic-based versions of one agent prompt.",
+     "Run each on the same thirty tasks and save the transcripts.",
+     "Read the failures by hand and group them into categories with counts.",
+     "Fix the largest category with one heuristic or tool change and re-run.",
+     "Mirror step: write and prune a short prompt for your own study session."
+    ]
+   },
+   "echo_cards": [
+    {
+     "q": "What does right altitude mean for a system prompt?",
+     "a": "Specific enough to guide behaviour, but not brittle rules or vague hand-waving."
+    },
+    {
+     "q": "Your prompt has forty rules and the agent still fails. Next step?",
+     "a": "Read transcripts, group the failures, fix the top category with one heuristic or tool change, and delete rules that never fire."
+    },
+    {
+     "q": "Why include explicit effort scaling and stop criteria?",
+     "a": "They tell the agent how much work a task deserves and when to finish, which prevents over- or under-working."
+    },
+    {
+     "q": "Why version prompts like code?",
+     "a": "Prompt diffs become reviewable changes linked to eval results, so you can see what helped."
+    }
+   ],
+   "calibration": "Predict which of the three prompt versions will have the lowest failure rate and give a confidence from 0 to 100, then compare with the thirty-task result.",
+   "teachback": "In three minutes, explain to a peer why more rules rarely fix an agent and what you do instead, using your failure taxonomy.",
+   "recovery": "Reading transcripts is attention-heavy, so rest your eyes every cycle and keep a regular bedtime to protect overnight consolidation.",
+   "techniques": [
+    "echo-schedule",
+    "predict-first",
+    "see-one-build-one-teach-one",
+    "shu-ha-ri",
+    "after-action-review",
+    "sleep-bookends",
+    "confidence-ledger"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,560 @@
+{
+ "days": [
+  {
+   "day": 6,
+   "title": "Structured outputs and error recovery",
+   "week": 1,
+   "stage": "shu",
+   "load": 3,
+   "boss": false,
+   "mirror": {
+    "human": "feedback",
+    "agent": "c161",
+    "principle": "A repair loop works because the validator error is fed back to the model, and you learn faster when your own mistakes come back to you as specific, immediate error messages.",
+    "self_exercise": "Today you do not mark your own work as right or wrong. For each lab step you write down the exact error text or failing test, then fix only what that message names, like a validator feeding a repair loop.",
+    "stops": "A validator returns a deterministic verdict, while human feedback is noisy and interpreted through mood and expectation, so the analogy fails whenever the feedback source is vague."
+   },
+   "neuro": [
+    {
+     "node": "feedback",
+     "why": "Specific, quick error messages from tests and validators give the corrective information that vague self-judgment lacks."
+    },
+    {
+     "node": "retrieval",
+     "why": "Writing the four error classes from memory in the cold open makes the taxonomy something you reconstruct rather than recognize."
+    },
+    {
+     "node": "extinction-learning",
+     "why": "Practicing retry-versus-escalate decisions on injected faults builds a new response to old failure signals instead of panic."
+    },
+    {
+     "node": "emotion-regulation",
+     "why": "Naming each failure as transient, input, logic or policy gives a label to attach to the error, which supports calmer reappraisal."
+    },
+    {
+     "node": "worked-examples",
+     "why": "The full recovery-policy table is shown first, then you reproduce it on your own loop from Day 3."
+    }
+   ],
+   "beats": {
+    "cold_open": {
+     "minutes": 10,
+     "technique": "echo-schedule",
+     "activity": "Without notes, list the five parts of the Day 5 prompt you wrote, then check against your file and mark each as kept or lost."
+    },
+    "prime": {
+     "minutes": 12,
+     "technique": "predict-first",
+     "activity": "Read the question: a tool returns a 500 twice, then succeeds. Write what the model should see, then compare with the course answer and note any gap."
+    },
+    "encode": {
+     "minutes": 40,
+     "technique": "see-one-build-one-teach-one",
+     "activity": "Watch one worked example of a schema plus a repair loop that feeds the validator error back. Sketch the loop with the four error classes (transient, input, logic, policy) beside each exit path, then state it aloud."
+    },
+    "forge": {
+     "minutes": 90,
+     "technique": "shu-ha-ri",
+     "activity": "Follow the full example: add a JSON schema to your Day 3 loop, inject timeouts, malformed arguments, empty results and rate limits, and build the recovery policy table. Each fault gets a test that must pass."
+    },
+    "debrief": {
+     "minutes": 25,
+     "technique": "failure-case-clinic",
+     "activity": "Pick the one injected fault your loop handled worst and present it as a short case: what happened, which class it was, what the model saw, what it should have seen."
+    },
+    "echo": {
+     "minutes": 15,
+     "technique": "sleep-bookends",
+     "activity": "Write the four echo cards and schedule them. Do a last read of the policy table before sleep and skip new material afterwards."
+    }
+   },
+   "lab": {
+    "title": "Fault injection and recovery policy table",
+    "deliverable": "Fault-injection test suite and a policy table mapping each error class to retry, repair, fall back or escalate",
+    "fading": "full example",
+    "steps": [
+     "Add a schema validator to the loop's final output and tool arguments.",
+     "Write a fault injector for timeouts, malformed args, empty results and rate limits.",
+     "Implement retry with backoff only for transient errors and a repair turn that includes the validator message.",
+     "Fill the policy table and write one test per row.",
+     "Add a circuit breaker stretch goal for a flaky tool."
+    ]
+   },
+   "echo_cards": [
+    {
+     "q": "What are the four error classes and who handles each?",
+     "a": "Transient, input, logic and policy. Transient errors are retried in the harness, input errors are repaired with validator feedback, logic errors change strategy, and policy errors escalate."
+    },
+    {
+     "q": "Why feed the validator error back to the model?",
+     "a": "It gives a specific, actionable correction instead of a blind retry. A repair loop converges faster when it knows exactly what failed."
+    },
+    {
+     "q": "What should the model see after two 500s and a success?",
+     "a": "Ideally nothing, because transient retries belong in the harness. Only persistent failures should surface with a clear message."
+    },
+    {
+     "q": "What does a circuit breaker do?",
+     "a": "It disables a repeatedly failing tool for the session so the loop stops burning steps on it. It also forces a fallback or escalation path."
+    }
+   ],
+   "calibration": "Before the lab, write how many of your four fault types your loop already survives and your confidence from 0 to 100, then compare after running the suite.",
+   "teachback": "In three minutes explain to a peer why a transient error should be invisible to the model but a validation error should not.",
+   "recovery": "Load is moderate, so keep a normal bedtime; a ten minute walk after the lab helps you stop replaying the error list.",
+   "techniques": [
+    "echo-schedule",
+    "predict-first",
+    "see-one-build-one-teach-one",
+    "shu-ha-ri",
+    "failure-case-clinic",
+    "sleep-bookends",
+    "mirror-practice"
+   ]
+  },
+  {
+   "day": 7,
+   "title": "Week 1 build: research agent v1",
+   "week": 1,
+   "stage": "shu",
+   "load": 5,
+   "boss": true,
+   "mirror": {
+    "human": "metacognition",
+    "agent": "c15",
+    "principle": "You measure an agent against a baseline before trusting it, and you learn better when you compare your judgment of what you know against a measured test of it.",
+    "self_exercise": "Before building, you write a baseline guess for each of the week's seven days as a confidence score, then compare it against a closed-book quiz you take after the build. The gaps are your calibration data.",
+    "stops": "An agent baseline is a reproducible number from fixed questions, while a human's self-assessment shifts with mood and the test you happen to pick."
+   },
+   "neuro": [
+    {
+     "node": "metacognition",
+     "why": "Comparing predicted confidence with quiz results trains you to notice where your sense of knowing is wrong."
+    },
+    {
+     "node": "retrieval-practice",
+     "why": "The closed-book week recap pulls Days 1 to 6 from memory before any notes are opened."
+    },
+    {
+     "node": "cognitive-load",
+     "why": "The build is scoped to three tools and one corpus so integration does not overload working memory."
+    },
+    {
+     "node": "stress-response",
+     "why": "The unseen incident adds moderate pressure; a rehearsed failure review ritual gives you a procedure to lean on."
+    },
+    {
+     "node": "systems-consolidation",
+     "why": "A full rest day structure after the build gives the week's material time to settle before Week 2."
+    }
+   ],
+   "beats": {
+    "cold_open": {
+     "minutes": 10,
+     "technique": "echo-schedule",
+     "activity": "Close all notes and draw the agent loop with tools, context policy and recovery from memory, then mark what you could not place."
+    },
+    "prime": {
+     "minutes": 10,
+     "technique": "confidence-ledger",
+     "activity": "Write a baseline confidence score from 0 to 100 for each of Days 1 to 6, plus a predicted accuracy for your 25-question set, before opening any repo."
+    },
+    "encode": {
+     "minutes": 35,
+     "technique": "see-one-build-one-teach-one",
+     "activity": "Review a worked demo script and a one-page review layout. Sketch the data flow from corpus to cited answer and mark where you verify that each cited span exists."
+    },
+    "forge": {
+     "minutes": 105,
+     "technique": "shu-ha-ri",
+     "activity": "Follow the scoped plan: build the research agent with three tools over a 200-document corpus, write 25 questions with known answers, and report accuracy, citation precision and cost per answer against a no-tool baseline."
+    },
+    "debrief": {
+     "minutes": 30,
+     "technique": "after-action-review",
+     "activity": "Run a full after-action review: what you planned, what happened, why the numbers differ, what you will change. Update the ledger with measured accuracy next to your prediction."
+    },
+    "echo": {
+     "minutes": 20,
+     "technique": "boss-incident",
+     "activity": "Take the live incident, then write four echo cards and sleep-bookend your shutdown with a full evening off."
+    }
+   },
+   "lab": {
+    "title": "Research agent v1 with a measured baseline",
+    "deliverable": "Repository, 25-question set, and a one-page review with accuracy, citation precision and cost per answer",
+    "fading": "full example",
+    "steps": [
+     "Define success metrics before running anything.",
+     "Build the agent with search, read and cite tools plus your Day 4 context policy.",
+     "Write 25 questions with gold spans and run baseline versus agent.",
+     "Verify each citation exists in the source programmatically.",
+     "Present the design review using the demo script."
+    ]
+   },
+   "echo_cards": [
+    {
+     "q": "Why define metrics before running the agent?",
+     "a": "Otherwise you pick a metric that flatters the result. A fixed baseline makes improvement or regression visible."
+    },
+    {
+     "q": "How do you check that citations are real?",
+     "a": "Verify the cited span exists in the source, programmatically. Then use a grader to check that it supports the claim."
+    },
+    {
+     "q": "What does citation precision measure?",
+     "a": "The share of citations that point to a real span supporting the claim. It differs from answer accuracy."
+    },
+    {
+     "q": "Why compare to a baseline?",
+     "a": "A baseline shows whether the agent's extra cost and complexity bought anything. Without it you only know the agent runs."
+    }
+   ],
+   "calibration": "Before running the evaluation, write predicted accuracy and citation precision with a confidence from 0 to 100, then record the measured values.",
+   "teachback": "Explain your research agent's design review to a peer in three minutes, including one number you are not proud of.",
+   "recovery": "This is the heaviest day of the week: stop work two hours before bed, move your body briefly, and take the next morning lighter.",
+   "techniques": [
+    "echo-schedule",
+    "confidence-ledger",
+    "see-one-build-one-teach-one",
+    "shu-ha-ri",
+    "after-action-review",
+    "boss-incident",
+    "sleep-bookends"
+   ],
+   "incident": "Halfway through a demo, your agent returns a confident answer whose cited document was silently removed from the corpus, and the user asks you to explain live."
+  },
+  {
+   "day": 8,
+   "title": "Workflow patterns",
+   "week": 2,
+   "stage": "shu-ha",
+   "load": 2,
+   "boss": false,
+   "mirror": {
+    "human": "chunking",
+    "agent": "c150",
+    "principle": "A prompt chain splits a task into small gated steps, and you learn a large topic by splitting it into chunks, each with a check before moving on.",
+    "self_exercise": "Today you split your study material into a chain of three chunks with a pass-or-fail check after each, and you do not start the next chunk until you pass the check from memory.",
+    "stops": "Chain steps are independent calls with an explicit gate, while human chunks overlap in memory and a missed gate does not cleanly stop later learning."
+   },
+   "neuro": [
+    {
+     "node": "chunking",
+     "why": "Splitting a pipeline and your study into gated steps keeps each unit within working-memory limits."
+    },
+    {
+     "node": "interleaving",
+     "why": "From Week 2 about a fifth of the cold open mixes in earlier days, so you must pick the right tool from earlier days."
+    },
+    {
+     "node": "transfer-of-learning",
+     "why": "Choosing chain, router or fan-out by task structure trains you to match a pattern to a new problem."
+    },
+    {
+     "node": "desirable-difficulties",
+     "why": "Comparing against a single big prompt without hints makes you reason about why one wins."
+    },
+    {
+     "node": "attention",
+     "why": "Light load day with notifications off keeps focus on one pipeline at a time."
+    }
+   ],
+   "beats": {
+    "cold_open": {
+     "minutes": 10,
+     "technique": "interleaved-blend",
+     "activity": "Answer five short questions: two from Day 6 on recovery, one from Day 4 on context, one from Day 2 on tools, one from Day 7 on baselines."
+    },
+    "prime": {
+     "minutes": 12,
+     "technique": "predict-first",
+     "activity": "Before reading, predict whether a four-step chain or one big prompt will win on 100 support tickets, write which metric you expect to differ, then check afterwards."
+    },
+    "encode": {
+     "minutes": 35,
+     "technique": "see-one-build-one-teach-one",
+     "activity": "See one example each of a gated chain, a router and a parallel fan-out. Draw all three with their gates, then teach the sectioning versus voting distinction to an imaginary colleague."
+    },
+    "forge": {
+     "minutes": 80,
+     "technique": "shu-ha-ri",
+     "activity": "Half-faded build: you get the pipeline skeleton (classify, route, draft, check) and fill in the prompts and gates yourself, then compare against a single big prompt on 100 historical tickets."
+    },
+    "debrief": {
+     "minutes": 25,
+     "technique": "after-action-review",
+     "activity": "Review which step produced most errors and which gate caught them. Record accuracy, latency and cost for chain versus single prompt in one table."
+    },
+    "echo": {
+     "minutes": 12,
+     "technique": "sleep-bookends",
+     "activity": "Write four echo cards and schedule them. Finish early, with a short walk and no new reading in the last hour."
+    }
+   },
+   "lab": {
+    "title": "Support-ticket pipeline versus one big prompt",
+    "deliverable": "Pipeline repo with a comparison table of accuracy, latency and cost on 100 tickets",
+    "fading": "half example",
+    "steps": [
+     "Implement classify, route, draft and check as separate steps with programmatic gates.",
+     "Add a router that sends billing and technical tickets to specialized prompts.",
+     "Build a single big prompt baseline.",
+     "Run both on 100 historical tickets and tabulate results.",
+     "Stretch: add a cheap-model router that escalates on low confidence."
+    ]
+   },
+   "echo_cards": [
+    {
+     "q": "When does voting beat a single call?",
+     "a": "When errors are independent and the decision is high-stakes or binary, such as a security review. It costs n times more."
+    },
+    {
+     "q": "What does a gate between chain steps do?",
+     "a": "It checks a step's output programmatically and stops or repairs before the error passes on. It prevents silent propagation."
+    },
+    {
+     "q": "What is sectioning versus voting?",
+     "a": "Sectioning splits a task into different parallel parts; voting runs the same task several times and aggregates. One buys speed, the other reliability."
+    },
+    {
+     "q": "What does routing buy?",
+     "a": "Specialized prompts or cheaper models per input type. The cost is a classification step that can misroute."
+    }
+   ],
+   "calibration": "Predict which will win, chain or single prompt, and on which metric, with a confidence from 0 to 100 before running the 100 tickets.",
+   "teachback": "Explain to a peer in three minutes how you would choose between a chain, a router and a fan-out for a new task.",
+   "recovery": "Lightest load of the week: use it to catch up on sleep debt and take a real lunch break away from the screen.",
+   "techniques": [
+    "interleaved-blend",
+    "predict-first",
+    "see-one-build-one-teach-one",
+    "shu-ha-ri",
+    "after-action-review",
+    "sleep-bookends",
+    "periodized-load"
+   ]
+  },
+  {
+   "day": 9,
+   "title": "Orchestrator-workers and evaluator-optimizer",
+   "week": 2,
+   "stage": "shu-ha",
+   "load": 3,
+   "boss": false,
+   "mirror": {
+    "human": "deliberate-practice",
+    "agent": "c72",
+    "principle": "An evaluator-optimizer loop improves a draft against a rubric with an exit rule, and deliberate practice improves a skill by attempting, being judged on specific criteria, and stopping when gains flatten.",
+    "self_exercise": "Today you write a three-line rubric for your own explanation of the orchestrator pattern, revise it twice against that rubric, and stop when a revision gains less than one rubric point.",
+    "stops": "An LLM critic can be run any number of times at low cost, while a human practicing deliberately tires, and an unreliable rubric can mislead both."
+   },
+   "neuro": [
+    {
+     "node": "deliberate-practice",
+     "why": "Practicing against explicit rubric criteria with a stopping rule mirrors the generator and critic loop."
+    },
+    {
+     "node": "feedback",
+     "why": "A numeric critic score per iteration gives you the same kind of concrete feedback you give yourself on your explanation."
+    },
+    {
+     "node": "generation-effect",
+     "why": "You write the worker contract before looking at the reference one, which strengthens memory for it."
+    },
+    {
+     "node": "self-explanation",
+     "why": "You narrate why the orchestrator splits work this way as you build it."
+    },
+    {
+     "node": "frontoparietal-control-network",
+     "why": "Holding a plan, delegating subtasks and monitoring results exercises the planning and control demands this pattern models loosely."
+    }
+   ],
+   "beats": {
+    "cold_open": {
+     "minutes": 10,
+     "technique": "interleaved-blend",
+     "activity": "Recall from Day 8 when a router beats a chain, then from Day 5 one prompt failure mode and from Day 3 one loop exit condition."
+    },
+    "prime": {
+     "minutes": 12,
+     "technique": "predict-first",
+     "activity": "Predict the shape of a quality-by-iteration chart for a writing task with a critic: write where it plateaus or drops, then plot to see."
+    },
+    "encode": {
+     "minutes": 40,
+     "technique": "see-one-build-one-teach-one",
+     "activity": "Study one worked orchestrator that discovers subtasks at run time with schema-typed worker results, and one critic with a numeric rubric. Draw both flows and explain what makes a critic independent of the generator."
+    },
+    "forge": {
+     "minutes": 85,
+     "technique": "shu-ha-ri",
+     "activity": "Half-faded build: you are given the orchestrator skeleton and critic rubric template. Implement a multi-file refactor orchestrator, then a translation or writing task with a critic, and log the score per iteration."
+    },
+    "debrief": {
+     "minutes": 25,
+     "technique": "failure-case-clinic",
+     "activity": "Present one run where the critic was sycophantic or the loop oscillated: what the rubric said, what was wrong, and what check (test, linter) would have caught it."
+    },
+    "echo": {
+     "minutes": 15,
+     "technique": "teach-back-pairs",
+     "activity": "Teach the three exit rules (threshold, max iterations, minimum gain) to a peer or recording, then write four echo cards and schedule them."
+    }
+   },
+   "lab": {
+    "title": "Orchestrator-workers and a critic loop",
+    "deliverable": "Two working patterns plus a quality-by-iteration chart",
+    "fading": "half example",
+    "steps": [
+     "Build an orchestrator that plans subtasks at run time and gives each worker a typed contract.",
+     "Run it on a multi-file refactor and check the merged result with tests.",
+     "Build a generator and critic loop with a concrete rubric and independent context.",
+     "Add three exit rules: threshold, iteration cap and minimum gain.",
+     "Plot quality score by iteration."
+    ]
+   },
+   "echo_cards": [
+    {
+     "q": "What makes a critic useful rather than sycophantic?",
+     "a": "A concrete rubric, an independent context, and permission to fail the draft. Verifiable checks beat opinion."
+    },
+    {
+     "q": "Why cap iterations in an evaluator-optimizer loop?",
+     "a": "Gains diminish and the loop can oscillate. A cap and a minimum-gain rule bound cost."
+    },
+    {
+     "q": "What is a worker contract?",
+     "a": "A typed description of the subtask input and result schema. It lets the orchestrator merge outputs without guessing."
+    },
+    {
+     "q": "When replace the LLM critic with a check?",
+     "a": "When the quality can be tested deterministically, such as tests or a linter. Those do not flatter the draft."
+    }
+   ],
+   "calibration": "Write the iteration at which you expect the quality score to plateau, and your confidence from 0 to 100, before plotting.",
+   "teachback": "In three minutes explain to a peer why a critic with no rubric tends to approve whatever it is shown.",
+   "recovery": "Moderate load: alternate focused 50 minute blocks with short breaks away from the screen, and avoid screens in the last hour.",
+   "techniques": [
+    "interleaved-blend",
+    "predict-first",
+    "see-one-build-one-teach-one",
+    "shu-ha-ri",
+    "failure-case-clinic",
+    "teach-back-pairs",
+    "echo-schedule"
+   ]
+  },
+  {
+   "day": 10,
+   "title": "Planning and reflection",
+   "week": 2,
+   "stage": "shu-ha",
+   "load": 4,
+   "boss": false,
+   "mirror": {
+    "human": "predictive-coding",
+    "agent": "c162",
+    "principle": "A replan trigger fires when reality departs from the plan, and the brain is often described as comparing predictions with input and updating on the mismatch, so you learn most when you write a prediction first.",
+    "self_exercise": "Today you write a step-by-step plan for the bake-off with expected outcomes, then log each mismatch between expectation and result and decide whether to repair the plan or abandon it.",
+    "stops": "Predictive coding is a contested, general theory of cortex, while a replan trigger is an explicit rule in code, so treat this as a framing device and not an explanation of the brain."
+   },
+   "neuro": [
+    {
+     "node": "predictive-coding",
+     "why": "Writing expected outcomes before each task step makes mismatches visible, as with a plan-diff."
+    },
+    {
+     "node": "metacognition",
+     "why": "Noting when your own reflection merely re-justifies a first answer builds awareness of the same trap in agents."
+    },
+    {
+     "node": "dopamine-and-reward-prediction-error",
+     "why": "Surprise relative to your written prediction is a signal that tends to focus attention, so surprise is logged rather than ignored."
+    },
+    {
+     "node": "executive-function",
+     "why": "Planning, monitoring and switching strategy mid-task is what both architectures are tested on."
+    },
+    {
+     "node": "interleaving",
+     "why": "The cold open mixes in Day 6 recovery and Day 9 critics so you contrast reflection with external checks."
+    }
+   ],
+   "beats": {
+    "cold_open": {
+     "minutes": 10,
+     "technique": "interleaved-blend",
+     "activity": "Without notes answer: Day 6 which error class gets a replan, Day 8 when a gate stops a chain, Day 9 the three exit rules."
+    },
+    "prime": {
+     "minutes": 12,
+     "technique": "predict-first",
+     "activity": "Write a prediction of which architecture (ReAct or plan-and-execute) completes more of 20 tasks with injected surprises, and why pure self-reflection often fails to help."
+    },
+    "encode": {
+     "minutes": 40,
+     "technique": "see-one-build-one-teach-one",
+     "activity": "See ReAct trace and a plan-and-execute trace on the same task with one injected surprise. Mark where thought, action and plan repair occur, then explain why reflection needs an external signal like test results."
+    },
+    "forge": {
+     "minutes": 95,
+     "technique": "slow-loop-drill",
+     "activity": "Run both architectures on 20 multi-step tasks with injected surprises. Replay the three worst traces slowly step by step, naming each thought, action and observation, before measuring completion, steps and cost."
+    },
+    "debrief": {
+     "minutes": 25,
+     "technique": "trace-puzzles",
+     "activity": "Take one failed trace with the final answer hidden and predict at which step it first went wrong, then check against the log. Update the ledger."
+    },
+    "echo": {
+     "minutes": 15,
+     "technique": "sleep-bookends",
+     "activity": "Write four echo cards and schedule them. Do a last five minute review of the recommendation, then shut down screens an hour before bed."
+    }
+   },
+   "lab": {
+    "title": "ReAct versus plan-and-execute bake-off",
+    "deliverable": "Architecture bake-off report with completion, steps and cost, plus a recommendation",
+    "fading": "half example",
+    "steps": [
+     "Implement ReAct and plan-and-execute against the same tool set.",
+     "Create 20 multi-step tasks with injected surprises such as a missing file or changed result.",
+     "Add a replan trigger to plan-and-execute and a plan-diff log.",
+     "Run all tasks and measure completion, steps and cost.",
+     "Write the recommendation and note one case where reflection added no external signal."
+    ]
+   },
+   "echo_cards": [
+    {
+     "q": "Why does pure self-reflection often fail to improve answers?",
+     "a": "Without an external signal such as test results or retrieved facts, the model re-justifies its first answer."
+    },
+    {
+     "q": "What is a replan trigger?",
+     "a": "A rule that fires when an observation departs from the plan, such as a failed step. It sends the agent to repair the plan instead of continuing."
+    },
+    {
+     "q": "What is the main trade-off of plan-and-execute versus ReAct?",
+     "a": "Plan-and-execute can use fewer steps and be easier to audit but needs plan repair when surprises occur. ReAct adapts each step but may wander."
+    },
+    {
+     "q": "What does a plan diff show?",
+     "a": "What changed between the original and repaired plan. It makes replanning decisions debuggable."
+    }
+   ],
+   "calibration": "Before running the bake-off, write which architecture you expect to complete more tasks, the gap in tasks, and a confidence from 0 to 100.",
+   "teachback": "In three minutes explain to a peer why a self-critique with no new evidence rarely improves an answer, and what you would add.",
+   "recovery": "Higher load day: finish the forge before late afternoon, take a brisk walk after the debrief, and protect your normal sleep time.",
+   "techniques": [
+    "interleaved-blend",
+    "predict-first",
+    "see-one-build-one-teach-one",
+    "slow-loop-drill",
+    "trace-puzzles",
+    "confidence-ledger",
+    "sleep-bookends"
+   ]
+  }
+ ]
+}
