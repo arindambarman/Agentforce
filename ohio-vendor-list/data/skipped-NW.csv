@@ -1,12 +1,17 @@
 event_name,reason,lead_url
-2027 Hancock County Home & Craft Show (Findlay),organiser page not fetchable: host www.eventeny.com does not resolve in session network,https://www.eventeny.com/events/2027-hancock-county-home-craft-show-29057/
-Findlay's Night Market,organiser page not fetchable: host www.eventeny.com blocked,https://www.eventeny.com/events/findlaysnightmarket-27006/
-Apple Pie Jamboree arts/crafts,organiser form not fetchable: host form.jotform.com blocked; location unconfirmed,https://form.jotform.com/262017566027152
-The 419 Vendor Vault,organiser form not fetchable: host form.jotform.com blocked; city unconfirmed,https://form.jotform.com/262874133199062
-Flag City BalloonFest Craft Show (Findlay),organiser form not fetchable: host form.jotform.com blocked; no 2027 date seen,https://form.jotform.com/251177640766059
-Findlay Winterfest creator registration,organiser page not fetchable: host visitfindlay.com does not resolve,https://visitfindlay.com/winterfest/creator-registration/
-Defiance 4-H Endowment Craft Show,organiser page not fetchable: host defiance.osu.edu does not resolve,https://defiance.osu.edu/program-areas/4-h-youth-development/annual-4-h-endowment-craft-show
-Toledo Handmade Market,lead only from aggregator (happeningnext); organiser page not found/fetched,https://happeningnext.com/event/toledo-handmade-market-eid1ef0l1m1sffr
-Spring Festival of Crafts (Toledo),lead only from aggregator (grindkit); organiser page not found/fetched,https://grindkit.app/events/toledo-oh/spring-festival-of-crafts-cc28d598
-The New Toledo Toy Show (Rossford) Apr and Oct,lead only from aggregator (thecraftmap); organiser page not fetched,https://www.thecraftmap.com/fair/the-new-toledo-toy-show-april-rossford-oh
+2027 Hancock County Home & Craft Show (Findlay),"eventeny event page returns generic site listing (no event content) in curl; 2027 date/deadline seen only in search snippet, not filled",https://www.eventeny.com/events/2027-hancock-county-home-craft-show-29057/
+Findlay's Night Market,"fetched OK but event is 2026 only (Aug 22 2026, ended); no 2027 listing found",https://www.eventeny.com/events/findlaysnightmarket-27006/
+October Findlay's Night Market,"fetched OK but 2026 only (Oct 10 2026, deadline passed); no 2027 listing",https://www.eventeny.com/events/fall-findlays-night-market-33366/
+"Farmers & Makers Market (Thistle Exchange, Findlay)",fetched OK but 2026 only (Oct 10 2026),https://www.eventeny.com/events/farmersmakersmarket-26803
+Sundays at the Market (Toledo),fetched OK but only Dec 6 2026 listing (deadline passed); no 2027 Toledo application found,https://www.eventeny.com/events/vendor/?id=43699
+Black Swamp Ren Fest (Toledo),"fetched OK but 2026 only (Oct 17 2026, deadline passed)",https://www.eventeny.com/events/vendor/?id=47988
+Apple Pie Jamboree arts/crafts,fetched OK but form names City of Pateros (not Ohio; Washington) - out of region,https://form.jotform.com/262017566027152
+Flag City BalloonFest Craft Show (Findlay),fetched OK but form is the 2025 edition (Aug 2025); no 2027 info,https://form.jotform.com/251177640766059
+Findlay Winterfest creator registration,host blocked,https://visitfindlay.com/winterfest/creator-registration/
+Springtime in Ohio Craft Show (Findlay),host blocked (visitfindlay.com); lead from search only,https://visitfindlay.com/event/springtime-in-ohio-craft-show-sunday/2027-05-02/
+Defiance 4-H Endowment Craft Show,host blocked,https://defiance.osu.edu/program-areas/4-h-youth-development/annual-4-h-endowment-craft-show
+Toledo Handmade Market (Toledo Botanical Garden),lead only from aggregator (happeningnext); Handmade Toledo's own 2027 application not found (Jotform 261536866962168 returns 'form currently unavailable'; organiser site handmadetoledo.com not attempted/likely host blocked),https://happeningnext.com/event/toledo-handmade-market-eid1ef0l1m1sffr
+Spring Festival of Crafts (Toledo Craftsman's Guild),"lead only from aggregator (grindkit); organiser's Jotform is a membership application, no 2027 show/booth details",https://grindkit.app/events/toledo-oh/spring-festival-of-crafts-cc28d598
+The New Toledo Toy Show (Rossford) Apr and Oct,lead only from aggregator (thecraftmap); organiser page not found,https://www.thecraftmap.com/fair/the-new-toledo-toy-show-april-rossford-oh
 Winterfest Market (Findlay),lead only from aggregator (thecraftmap),https://www.thecraftmap.com/fair/winterfest-market-findlay-oh
+Fibber McGee Events craft fairs 2027,"fetched OK but venues are Wisconsin (Cedarburg, Fond du Lac) - out of region",https://form.jotform.com/261724523447155

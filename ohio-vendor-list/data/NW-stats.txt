@@ -1,7 +1,28 @@
-Region: NW (NW Ohio)  Date checked: 2026-12-12
-rows: 0
-per-field fill rate: n/a (0 rows)
-pages fetched OK: 0
-pages blocked: 5 distinct hosts attempted, all failed DNS resolution (www.eventeny.com, form.jotform.com, visitfindlay.com, defiance.osu.edu); 6 fetch attempts total. Further hosts not tried per tool guidance.
-WebSearch worked (2 queries); results used only as leads, not as data (SPEC forbids filling from snippets).
-skipped: 11 leads logged in skipped-NW.csv
+region: NW (NW Ohio/Toledo)
+rows: 2
+fill rate per field (real value / non-blank incl. 'not published'):
+  event_name: 2/2 real, 2/2 non-blank
+  city: 1/2 real, 2/2 non-blank
+  county: 1/2 real, 1/2 non-blank
+  region: 2/2 real, 2/2 non-blank
+  venue: 2/2 real, 2/2 non-blank
+  dates_2027: 2/2 real, 2/2 non-blank
+  date_status: 2/2 real, 2/2 non-blank
+  application_deadline: 1/2 real, 2/2 non-blank
+  booth_fee: 2/2 real, 2/2 non-blank
+  booth_size: 2/2 real, 2/2 non-blank
+  juried: 0/2 real, 2/2 non-blank
+  indoor_outdoor: 2/2 real, 2/2 non-blank
+  handmade_only: 0/2 real, 2/2 non-blank
+  application_link: 2/2 real, 2/2 non-blank
+  source_link: 2/2 real, 2/2 non-blank
+  date_checked: 2/2 real, 2/2 non-blank
+  notes: 2/2 real, 2/2 non-blank
+
+pages (curl via Bash, 2026-12-12):
+  fetched OK (HTTP 200): 39 (5 original-lead pages, 8 Jotform, 11 Eventeny event/vendor pages, 14 Eventeny vendor-id pages, 1 Eventeny event page for Stacks & Crafts)
+    of these, only 2 gave usable 2027 NW Ohio organiser data (rows written); 3 Eventeny pages returned a generic site listing with no event content
+  blocked (HTTP 403 CONNECT): 2 -> visitfindlay.com, defiance.osu.edu
+  zapplication.org also refused by proxy (3 background requests triggered by Eventeny pages); other hosts in the proxy log were not requested by this task
+  not attempted (known blocked / not allowed): handmadetoledo.com, thecraftmap and other aggregators (leads only)
+rows with confirmed dates: 2 of 2
