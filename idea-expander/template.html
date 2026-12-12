@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Idea Expander: 25 Steps Through Agentic AI</title>
+<meta name="claude:search" content="An interactive branching discussion explorer that starts from Agentic AI and walks through 25 steps. At each step you read a short briefing and pick one of three paths through four lenses: technical, business, society and frontier. It ends with a personalised blueprint idea and a copyable summary of your journey. Dark and light themes; similar to a choose-your-own-adventure for AI strategy.">
 <style>
 :root{--bg:#0f1220;--panel:#171b2e;--panel2:#1e2340;--ink:#e8eaf6;--mute:#9aa1c4;--line:#2b3157;
 --l0:#5eb5ff;--l1:#ffc15e;--l2:#ff7e9d;--l3:#8be28b;--lroot:#c4a1ff}
@@ -68,13 +69,13 @@ function render(){
  if(opts.length){h+=`<h3>Where next? Choose a path (press ${opts.map((_,i)=>i+1).join(", ")})</h3><div class="opts">`+
   opts.map((o,i)=>`<button class="opt" data-id="${o.id}" style="--c:${colorOf(o.lane)}"><kbd>${i+1}</kbd><b>${esc(o.entryLabel)}</b><span>${lensName(o.lane)} · ${esc(o.teaser)}</span></button>`).join("")+`</div>`;}
  else{const b=n.blueprint;h+=`<h3>Your final blueprint</h3><div class="card" style="--accent:${c}"><p><b>${esc(b.idea)}</b></p><ul class="bp">${b.bullets.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>
- <div class="row"><button id="copy">Copy journey as Markdown</button><button id="dl">Download .md</button><button id="again">Start a new journey</button></div>`;}
+ <div class="row"><button id="copy">Copy journey as Markdown</button><button id="again">Start a new journey</button></div>`;}
  $("view").innerHTML=h;
  $("trail").innerHTML=path.map((id,i)=>{const m=N[id];return`<li data-i="${i}" class="${i===path.length-1?"cur":""}" style="--c:${colorOf(m.lane)}"><em>${i+1}</em>${esc(m.title)}</li>`}).join("");
  $("trail").lastElementChild.scrollIntoView({block:"nearest"});
  document.querySelectorAll(".opt").forEach(b=>b.onclick=()=>go(b.dataset.id));
- const cp=$("copy");if(cp){cp.onclick=()=>{navigator.clipboard.writeText(md()).then(()=>cp.textContent="Copied ✓")};
-  $("dl").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([md()],{type:"text/markdown"}));a.download="idea-journey.md";a.click()};$("again").onclick=reset}
+ const cp=$("copy");if(cp){cp.onclick=()=>{navigator.clipboard.writeText(md()).then(()=>cp.textContent="Copied ✓",()=>cp.textContent="Copy blocked: select the path list instead")};
+$("again").onclick=reset}
  save();window.scrollTo({top:0})}
 function go(id){path.push(id);render()}
 function reset(){path=["s1_root"];render()}
