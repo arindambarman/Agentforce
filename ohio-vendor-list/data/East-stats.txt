@@ -1,6 +1,6 @@
-Region: East
+Region: East (Akron/Canton/Youngstown)
 rows: 0
 per-field fill rate: n/a (0 rows)
-pages fetched OK: 0
-pages blocked: 3 (www.visitcanton.com, www.akronartsexpo.org, zapplication.org: getaddrinfo ENOTFOUND, outside session allowed network domains)
-WebSearch worked; WebFetch did not resolve any host tried. Per SPEC, nothing filled from snippets/memory.
+pages fetched OK: 9 (www.eventeny.com x9 incl. redirect) - all were out-of-region events (Bluffton, Avon, Chagrin Falls, Solon, Grove City, Cleveland-area, etc.) or 2026-only, so no East rows qualified
+pages blocked: 5 hosts (www.visitcanton.com, www.akronartsexpo.org, zapplication.org -> www.zapplication.org, www.stambaughauditorium.com; also www.wrhs.org seen blocked by proxy): HTTP 403 from proxy
+WebSearch: 4 queries run; found no East-region 2027 application on Jotform/Eventeny/ZAPP/Entrythingy. Nothing filled from snippets/memory per SPEC.

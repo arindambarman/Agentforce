@@ -1,7 +1,10 @@
 event_name,reason,lead_url
-Fall Arts & Crafts Festival (Canton),organiser page not fetchable: DNS/network block (ENOTFOUND),https://www.visitcanton.com/events/fall-arts-crafts-festival/
-Akron Arts Expo,organiser page not fetchable: DNS/network block (ENOTFOUND),https://www.akronartsexpo.org
-Youngstown Summer Festival of the Arts,not fetched: network block on fetch tool after 3 hosts failed; search snippet only,https://zapplication.org/event-info.php?ID=13165
+Fall Arts & Crafts Festival (Canton),host blocked (visitcanton.com: proxy 403),https://www.visitcanton.com/events/fall-arts-crafts-festival/
+Akron Arts Expo,host blocked (akronartsexpo.org: proxy 403); 2026 ZAPP deadline Mar 31 2026 per snippet only,https://www.akronartsexpo.org
+Youngstown Summer Festival of the Arts,host blocked (zapplication.org 301-redirects to www.zapplication.org: proxy 403); snippet only (aggregator listing says Jul 10 2027 / deadline Mar 31 2027; unverified),https://zapplication.org/event-info.php?ID=13165
 Lake Cable Woman's Club Spring Craft Show (Canton),aggregator lead only (thecraftmap); no organiser page found,https://www.thecraftmap.com/fair/lake-cable-womans-club-spring-craft-show-canton-oh
-Oddmall at Akron Pickle Fest,search snippet only; organiser page not fetched,
-Stambaugh Auditorium Holiday Craft Show (Youngstown),search snippet only (2025 edition); organiser page not fetched,https://www.stambaughauditorium.com/?p=17375
+North Canton Lions Spring Craft Show,aggregator lead only (thecraftmap); no organiser page found,https://www.thecraftmap.com/fair/north-canton-lions-spring-craft-show-north-canton-oh
+Coventry Craft Fair (Akron),aggregator lead only (thecraftmap); no organiser page found,https://www.thecraftmap.com/fair/coventry-craft-fair-akron-oh
+Made in Ohio Art & Craft Festival (Akron),aggregator lead only (grindkit); organiser page not found,https://grindkit.app/events/akron-oh/made-in-ohio-art-and-craft-festival-4a07ed83
+Oddmall at Akron Pickle Fest,search snippet only; organiser page not found,
+Stambaugh Auditorium Holiday Craft Show (Youngstown),host blocked (stambaughauditorium.com: proxy 403); snippet only (2025 edition),https://www.stambaughauditorium.com/?p=17375

@@ -1,7 +1,24 @@
 Region: SE
-Rows: 0 (header only)
-Per-field fill rate: n/a (no rows)
-Pages fetched OK: 0
-Pages blocked (DNS ENOTFOUND, outside session allowed domains): 4 (dairybarn.org, www.surveymonkey.com x2, form.jotform.com)
-Searches run: 2 (leads only; snippets not used as data per SPEC)
-Note: per tool guidance, stopped after multiple hosts failed to resolve. Retry after the hosts are allowed in network settings.
+Rows: 3
+Per-field fill rate (non-blank / rows; 'not published' counts as filled):
+  event_name: 3/3 (100%)
+  city: 1/3 (33%)
+  county: 0/3 (0%)
+  region: 3/3 (100%)
+  venue: 3/3 (100%)
+  dates_2027: 3/3 (100%)
+  date_status: 3/3 (100%)
+  application_deadline: 3/3 (100%)
+  booth_fee: 3/3 (100%)
+  booth_size: 3/3 (100%)
+  juried: 3/3 (100%)
+  indoor_outdoor: 3/3 (100%)
+  handmade_only: 3/3 (100%)
+  application_link: 3/3 (100%)
+  source_link: 3/3 (100%)
+  date_checked: 3/3 (100%)
+  notes: 3/3 (100%)
+Pages fetched OK: 9 (surveymonkey YJ7KD3H, 3XYPFBJ, JHNYN7L, WL8Y567; jotform 262017566027152, 261196348500153, 202466005640143, 251876942946171; eventeny id=49420)
+Pages blocked: 1 fetched-and-failed (dairybarn.org, CONNECT 403 host not allowed); not attempted: zeffy.com; also proxy-rejected during searches: lvlupexpo.jotform.com
+Searches run: 3 additional (leads only; snippets not used as data)
+Note: sources ran dry; SE yielded 3 verified rows (all Hocking Hills / Logan area organiser). Most SE organiser domains are blocked.

@@ -1,5 +1,9 @@
 event_name,reason,lead_url
-Dairy Barn Fest (Athens),fetch failed: DNS ENOTFOUND dairybarn.org (host not in session allowed domains); not filled from search snippet,https://dairybarn.org/craft-festivals/
-Hocking Hills Craft Show (Logan),fetch failed: DNS ENOTFOUND www.surveymonkey.com; not filled from snippet,https://www.surveymonkey.com/r/YJ7KD3H
-Hocking Hills Hillbilly Days (Logan),fetch failed: DNS ENOTFOUND www.surveymonkey.com; not filled from snippet,https://www.surveymonkey.com/r/3XYPFBJ
-Apple Pie Jamboree,fetch failed: DNS ENOTFOUND form.jotform.com; location unverified,https://form.jotform.com/262017566027152
+Dairy Barn Fest (Athens),host blocked (curl CONNECT 403: dairybarn.org not allowed); not filled from search snippet,https://dairybarn.org/craft-festivals/
+Apple Pie Jamboree,fetched OK but not Ohio (form releases City of Pateros; Pateros is not an Ohio location per form text); out of region,https://form.jotform.com/262017566027152
+Hocking Hills Medieval Fest,"fetched OK but form is for 2026 (Aug 29-30, 2026, Hocking County Fairgrounds, deadline 2026-08-01); no 2027 info",https://form.jotform.com/261196348500153
+Louie Bluie Makers Market,fetched OK but form closed and is for 2026; no 2027 info,https://form.jotform.com/202466005640143
+Appalachian Craft Fest 2027,fetched OK but located in Gatlinburg TN; out of region,https://form.jotform.com/251876942946171
+Stacks & Crafts,"fetched OK (Eventeny, JS-rendered little text); Bluffton OH is NW Ohio, out of region",https://www.eventeny.com/events/vendor/?id=49420
+Hocking Hills Craft Show Fall Vendor Pass (Zeffy),not fetched; zeffy.com not in allowed hosts; duplicate of Hocking Hills Craft Show row,https://www.zeffy.com/en-US/ticketing/2027-fall-craft-show-vendor-pass
+Columbus Arts Festival; Perrysburg; Bryan; Worthington,out of SE region (search leads only),
