@@ -1,6 +1,23 @@
 Region: Central
-rows: 0
-per-field fill rate: n/a (0 rows)
-pages fetched OK: 0
-pages blocked: 13 fetch attempts, all failed with DNS ENOTFOUND (www.eventeny.com, opportunities.wearecreativewest.org, www.mcconnellarts.org, www.columbusartsfestival.org, form.jotform.com, ohiocraft.org)
-Reason: session network allowlist blocks all fetch hosts; per SPEC no rows filled from search snippets or memory.
+rows: 3
+per-field fill rate:
+  event_name: 3/3 filled, 3/3 with a real value (excluding 'not published')
+  city: 3/3 filled, 3/3 with a real value (excluding 'not published')
+  county: 3/3 filled, 3/3 with a real value (excluding 'not published')
+  region: 3/3 filled, 3/3 with a real value (excluding 'not published')
+  venue: 3/3 filled, 3/3 with a real value (excluding 'not published')
+  dates_2027: 3/3 filled, 3/3 with a real value (excluding 'not published')
+  date_status: 3/3 filled, 3/3 with a real value (excluding 'not published')
+  application_deadline: 3/3 filled, 1/3 with a real value (excluding 'not published')
+  booth_fee: 3/3 filled, 3/3 with a real value (excluding 'not published')
+  booth_size: 3/3 filled, 3/3 with a real value (excluding 'not published')
+  juried: 3/3 filled, 1/3 with a real value (excluding 'not published')
+  indoor_outdoor: 3/3 filled, 2/3 with a real value (excluding 'not published')
+  handmade_only: 3/3 filled, 1/3 with a real value (excluding 'not published')
+  application_link: 3/3 filled, 3/3 with a real value (excluding 'not published')
+  source_link: 3/3 filled, 3/3 with a real value (excluding 'not published')
+  date_checked: 3/3 filled, 3/3 with a real value (excluding 'not published')
+  notes: 3/3 filled, 3/3 with a real value (excluding 'not published')
+pages fetched OK: 11 (eventeny.com x6 incl. Avant-Garde fall 2027 id=60107 and 2026 pages, form.jotform.com x6 incl. Richies Toy Expo, Nature Loving Fest, app.entrythingy.com UA Labor Day page)
+pages blocked: mcconnellarts.org, columbusartsfestival.org, ohiocraft.org, www.zapplication.org, app.entrythingy.com/calls_list (403), lvlupexpo.jotform.com, jotform 261945087438165 (000), plus search-surfaced hosts (visitfindlay.com, dairybarn.org) all 403 from proxy
+Not Central / not 2027 usable: Ohio Sauerkraut Festival (Waynesville, SW), Hancock County (Findlay, NW), Liberty MO, Columbus Spring 2026 / UA Labor Day 2026 (2026, closed)

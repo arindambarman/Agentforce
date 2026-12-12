@@ -1,6 +1,23 @@
-Region: NE
-Rows: 0
-Per-field fill rate: n/a (0 rows)
-Pages fetched OK: 0
-Pages blocked: 7 distinct fetch attempts, all failed with getaddrinfo ENOTFOUND (hosts: clevelandkurentovanje.com, form.jotform.com, clevelandbazaar.submittable.com, wrhs.org, eventeny.com, thecraftmap.com)
-Note: No rows written because SPEC forbids filling from memory or search snippets. WebSearch worked; WebFetch cannot resolve any host in this session.
+Region: NE (NE Ohio)  Date checked: 2026-12-12
+Rows: 2
+Per-field fill rate (non-blank and not 'not published'):
+  event_name: 2/2 filled (100%)
+  city: 2/2 filled (100%)
+  county: 2/2 filled (100%)
+  region: 2/2 filled (100%)
+  venue: 2/2 filled (100%)
+  dates_2027: 2/2 filled (100%)
+  date_status: 2/2 filled (100%)
+  application_deadline: 2/2 filled (100%)
+  booth_fee: 2/2 filled (100%)
+  booth_size: 2/2 filled (100%)
+  juried: 2/2 filled (100%)
+  indoor_outdoor: 1/2 filled (50%); 1 'not published'
+  handmade_only: 2/2 filled (100%)
+  application_link: 2/2 filled (100%)
+  source_link: 2/2 filled (100%)
+  date_checked: 2/2 filled (100%)
+  notes: 2/2 filled (100%)
+Pages fetched OK: 20 fetches (6 distinct usable organiser pages: clevelandbazaar.submittable.com x2 URLs, entrythingy Bazaar holiday 2026 listing (closed, not used as source), form.jotform.com Village Peddler (form unavailable), Medina Jotform (2026 only), eventeny Chagrin/Solon/Avon (2026, closed, no 2027 info)); 2 rows came from clevelandbazaar.submittable.com
+Pages blocked: www.clevelandkurentovanje.com, www.wrhs.org, zapplication.org / www.zapplication.org (403 despite allowlist), app.entrythingy.com/calls_list (Cloudflare challenge 403), plus proxy-rejected: www.akronartsexpo.org, www.visitcanton.com, www.findlaymarket.org, www.summerfair.org, lvlupexpo.jotform.com
+Notes: WebSearch used for leads only. Remaining leads logged in skipped-NE.csv.

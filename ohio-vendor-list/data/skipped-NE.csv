@@ -1,8 +1,12 @@
 event_name,reason,lead_url
-Cleveland Kurentovanje Vendor Village,fetch blocked (DNS/not in allowed network domains),https://www.clevelandkurentovanje.com/vendor-application
-Village Peddler Festival (42nd),fetch blocked (DNS/not in allowed network domains),https://form.jotform.com/252394876399175
-Cleveland Bazaar,fetch blocked (DNS/not in allowed network domains),https://clevelandbazaar.submittable.com/
-WRHS Holiday Market,fetch blocked (DNS/not in allowed network domains),https://www.wrhs.org/files/assets/holidaymarket2026application.pdf
-Eventeny vendor listing id 49420,fetch blocked (DNS/not in allowed network domains),https://www.eventeny.com/events/vendor/?id=49420
-Art by the Falls (Chagrin Falls),aggregator lead only and fetch blocked; organiser page not located,https://www.thecraftmap.com/fair/art-by-the-falls-chagrin-falls-oh-3
-Art in the Village (Legacy Village/Beachwood-Lyndhurst),aggregator lead only and fetch blocked; organiser page not located,https://www.thecraftmap.com/fair/art-in-the-village-cleveland-oh-june-2027-36th-annual-beachwood-lyndhurst-hae-cleveland-oh
+Cleveland Kurentovanje Vendor Village,host blocked (proxy 403 on www.clevelandkurentovanje.com),https://www.clevelandkurentovanje.com/vendor-application
+Village Peddler Festival (42nd),fetched form.jotform.com page: 'This form is currently unavailable'; no usable data,https://form.jotform.com/252394876399175
+WRHS Holiday Market,host blocked (proxy 403 on www.wrhs.org); 2026 PDF anyway,https://www.wrhs.org/files/assets/holidaymarket2026application.pdf
+Art by the Falls (Chagrin Falls) 43rd annual 2027,"ZAPP host blocked (403 on zapplication.org); search snippet only (June 12-13 2027, deadline 2027-02-15 unverified)",https://www.zapplication.org/event-info.php?ID=14900
+Art in the Village (Beachwood-Lyndhurst),ZAPP host blocked; search snippet only,https://www.zapplication.org/participating-events.php
+Youngstown Summer Festival of the Arts,ZAPP host blocked (403),https://zapplication.org/event-info.php?ID=13165
+Chagrin Falls Fall Avant-Garde Art & Craft Show,"Eventeny page fetched but is 2026 event (Nov 14 2026), deadline passed, no 2027 info; not guessed",https://www.eventeny.com/events/vendor/?id=39646
+Solon Spring & Shop Handmade Market,"Eventeny page fetched but is 2026 event (May 9 2026), closed, no 2027 info",https://www.eventeny.com/events/vendor/?id=39526
+Avon Fall Avant-Garde Art & Craft Show,"Eventeny page fetched but is 2026 event (Sep 13 2026), closed, no 2027 info",https://www.eventeny.com/events/vendor/?id=39613
+Medina Arts and Craft Fair (Medina Public Square),Jotform fetched but is the Aug 9 2026 form only; no 2027 info,https://form.jotform.com/233413368783159
+Hale Farm holiday market (Bath),only seen as search snippet (2026); no organiser page fetched,https://form.jotform.com/253406823079157

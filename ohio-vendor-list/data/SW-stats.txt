@@ -1,7 +1,7 @@
-Region: SW (Cincinnati/Dayton)
-Rows: 0
-Per-field fill rate: n/a (0 rows)
-Pages fetched OK: 0
-Pages blocked: 4 (cliftonculturalarts.org, summerfair.org, findlaymarket.org, eventeny.com: getaddrinfo ENOTFOUND)
-Not attempted after blocks: 2 (leads logged in skipped-SW.csv)
-Note: WebSearch worked; WebFetch DNS failed for all hosts tried. Per SPEC, nothing filled from search snippets.
+Region: SW (Cincinnati/Dayton)  Checked: 2026-12-12
+Rows: 1
+Per-field fill rate (real values, not 'not published'; 1 row): event_name 100%, city 100%, county 100%, region 100%, venue 100%, dates_2027 100%, date_status 100%, application_deadline 100%, booth_fee 100%, booth_size 100%, juried 100%, indoor_outdoor 0% (not published), handmade_only 100%, application_link 100%, source_link 100%, date_checked 100%, notes 100%
+Pages fetched OK: 17 (eventeny: Avant-Garde page, Sauerkraut app, 12 other vendor ids scanned and all outside SW Ohio; jotform: Apple Pie Jamboree, A Fair of the Arts, Gettin' Artsy)
+Pages blocked: 5 (cliftonculturalarts.org, summerfair.org, findlaymarket.org, zapplication.org x2: proxy 403)
+Note: proxy also logged 403 for dairybarn.org, stambaughauditorium.com, akronartsexpo.org, wrhs.org (not SW-related, from shared proxy report).
+Sources ran dry: WebSearch surfaced only 2026 editions, out-of-region events, or aggregators for Cincinnati/Dayton.

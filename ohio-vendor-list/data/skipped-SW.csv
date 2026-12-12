@@ -1,7 +1,14 @@
 event_name,reason,lead_url
-CliftonFest (Clifton Cultural Arts Center),fetch blocked: DNS ENOTFOUND (host not in session allowlist),https://cliftonculturalarts.org/cliftonfest/call-to-artists-makers/
-Summerfair (Cincinnati),fetch blocked: DNS ENOTFOUND for www.summerfair.org; only aggregator (thecraftmap) lead seen,https://www.thecraftmap.com/fair/summerfair-cincinnati-oh
-Findlay Market Outdoor Market,fetch blocked: DNS ENOTFOUND,https://www.findlaymarket.org/outdoormarket
-Cincinnati Fall Avant-Garde Art & Craft Show (Eventeny),fetch blocked: DNS ENOTFOUND for www.eventeny.com,https://www.eventeny.com/events/2026-cincinnati-fall-avantgarde-art-craft-show-25297/
-Crafty Supermarket Holiday Show,not fetched; aggregator lead only and network blocked,https://www.thecraftmap.com/fair/crafty-supermarket-holiday-show-cincinnati-oh
-Apple Pie Jamboree (location unverified),not fetched; Jotform host untested and location not confirmed in SW,https://form.jotform.com/262017566027152
+CliftonFest (Clifton Cultural Arts Center),host blocked,https://cliftonculturalarts.org/cliftonfest/call-to-artists-makers/
+Summerfair (Cincinnati),host blocked; only aggregator (thecraftmap) lead otherwise,https://www.summerfair.org
+Findlay Market Outdoor Market,host blocked,https://www.findlaymarket.org/outdoormarket
+Cincinnati Fall Avant-Garde Art & Craft Show (Eventeny),fetched OK but 2026 event only (Nov 8 2026; ended); no 2027 dates or application,https://www.eventeny.com/events/2026-cincinnati-fall-avantgarde-art-craft-show-25297/
+Crafty Supermarket Holiday Show,aggregator lead only (thecraftmap/festivalnet); organiser page not found,https://www.thecraftmap.com/fair/crafty-supermarket-holiday-show-cincinnati-oh
+Apple Pie Jamboree,fetched OK but City of Pateros (not Ohio/SW); deadline 2027-07-06 - out of region,https://form.jotform.com/262017566027152
+A Fair of the Arts (Anderson Park District),fetched OK but Jotform says 2026 registration deadline passed; no 2027 info,https://form.jotform.com/253514257814155
+Gettin' Artsy For Wildlife (West Wildlife Rehab; Glendale),fetched OK but 2026 edition only (Oct 3 2026; deadline 2026-05-30); no 2027 info,https://form.jotform.com/240784901943159
+Dayton Riverfront Arts Weekend,host blocked/not fetched; aggregator listing (happeningnext) only,https://happeningnext.com/event/dayton-riverfront-arts-weekend-eid1ef0l3570vea
+Summerfair / other ZAPP listings,host blocked (zapplication.org 403),https://zapplication.org/event-info.php?ID=12882
+ZAPP event 12794,host blocked (zapplication.org 403),https://zapplication.org/event-info.php?ID=12794
+Hyde Park Square Art Show,aggregator lead only (thecraftmap); 2026 edition,https://www.thecraftmap.com/fair/hyde-park-square-art-show-2026-cincinnati-oh
+Art on the Commons (Kettering),host blocked/not fetched; 2026 call only,https://www.playkettering.org/event/art-on-the-commons-2026-call-for-artists
