@@ -56,6 +56,9 @@ input.srch{width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--
 .map{display:grid;grid-template-columns:24px repeat(4,1fr);gap:3px;font-size:10px;color:var(--mute);max-width:360px}
 .map div.c{height:13px;border-radius:3px;border:1px solid var(--line)}.map div.v{background:color-mix(in srgb,var(--c) 28%,transparent);border-color:var(--c)}
 .map div.p{background:var(--c);border-color:var(--c)}.map div.h{text-align:center;color:var(--ink);font-weight:600}
+.mq{display:flex;gap:8px;flex-wrap:wrap}.mq button{border-radius:99px;font-size:14px}
+#mc{display:grid;gap:10px;margin-bottom:12px;max-height:55vh;overflow:auto}.msg{white-space:pre-wrap;padding:10px 14px;border-radius:12px;font-size:15px;line-height:1.5}
+.msg.u{background:var(--panel2);justify-self:end;max-width:85%}.msg.a{border:1px solid var(--line);max-width:95%}.msg.e{color:#d6455d}
 .bp{margin-top:8px}.bp li{margin:4px 0}.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
 .lens{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin-top:12px}.lens i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}
 </style></head><body>
@@ -107,17 +110,20 @@ function render(keep){
  let h=`<div class="card" style="--accent:${c}"><span class="badge" style="color:${c}">${lensName(n.lane)}</span><span class="theme">Step ${n.stage}</span>
  <h2>${esc(n.title)}</h2>${n.discussion.map(p=>`<p>${esc(p)}</p>`).join("")}
  <div class="insight"><b>Key insight:</b> ${esc(n.insight)}</div><p class="ponder">Consider: ${esc(n.ponder)}</p>
- <div class="tags">${(n.tags||[]).map(t=>`<span>#${esc(t)}</span>`).join("")}</div></div>`+learnHtml(n);
+ <div class="tags">${(n.tags||[]).map(t=>`<span>#${esc(t)}</span>`).join("")}</div></div>`+learnHtml(n)+(sample?`<div class="card lc"><h3>AI Mentor</h3><div class="mq"><button data-m="Explain this step in simple terms, as if I were new to it, then give one sharp follow-up point.">Explain simply</button><button data-m="Give me one concrete real-world example of this step's idea, and say where it breaks down.">Real-world example</button><button data-m="Challenge my thinking Socratically: ask me ONE hard question about this step and wait for my answer. Do not answer it yourself.">Challenge me</button><button data-m="">Ask my own question…</button></div></div>`:"");
  if(opts.length){h+=`<h3>Where next? Choose a path (press ${opts.map((_,i)=>i+1).join(", ")})</h3><div class="opts">`+
   opts.map((o,i)=>`<button class="opt" data-id="${o.id}" style="--c:${colorOf(o.lane)}"><kbd>${i+1}</kbd><b>${esc(o.entryLabel)}</b><span>${lensName(o.lane)} · ${esc(o.teaser)}</span></button>`).join("")+`</div>`;}
  else{const b=n.blueprint;h+=`<h3>Your final blueprint</h3><div class="card" style="--accent:${c}"><p><b>${esc(b.idea)}</b></p><ul class="bp">${b.bullets.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>
  <h3>Mastery report</h3><div class="card">${reportHtml(path)}</div><h3>Your learning journey</h3><div class="card"><div class="jr">${path.map((id,i)=>{const m=N[id];return`<div class="it" style="--c:${colorOf(m.lane)}"><h4>${i+1}. ${esc(m.title)} <span class="badge" style="color:${colorOf(m.lane)};font-size:10px">${lensName(m.lane)}</span></h4><p>${esc(m.discussion[0])}</p><p><b>Learning:</b> ${esc(m.insight)}</p><p class="q">${esc(m.ponder)}</p><textarea class="note" data-id="${id}" placeholder="My takeaway for this step…">${esc(notes[id]||"")}</textarea></div>`}).join("")}</div></div>
+ ${sample?`<div class="card lc"><h3>AI Mentor</h3><p style="margin:0 0 10px">Get a personalised study plan built from your path, missed questions and notes.</p><button id="plan">Build my study plan</button></div>`:""}
  <div class="row"><button id="copy">Copy journey as Markdown</button><button id="again">Start a new journey</button></div>`;}
  $("view").innerHTML=h;
  $("trail").innerHTML=path.map((id,i)=>{const m=N[id];const o=open.has(id);return`<li data-i="${i}" class="${i===path.length-1?"cur":""}" style="--c:${colorOf(m.lane)}"><em>${i+1}</em><span>${esc(m.title)}</span><button class="tg" data-t="${id}" title="Show learning">${o?"▾":"▸"}</button>${o?`<div class="det"><b>${lensName(m.lane)}.</b> ${esc(m.teaser)}<br><b>Learning:</b> ${esc(m.insight)}<br><i>${esc(m.ponder)}</i></div>`:""}</li>`}).join("");
  if(!keep)$("trail").lastElementChild.scrollIntoView({block:"nearest"});
  document.querySelectorAll("textarea.note").forEach(a=>a.oninput=()=>{notes[a.dataset.id]=a.value;saveNotes()});
-seen.add(n.id);persist("ie_seen",[...seen]);
+document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>mentor(b.dataset.m));
+ const pl=$("plan");if(pl)pl.onclick=()=>{const r=report(path);mentor(`Build me a personalised 7-day study plan to deepen my understanding of Agentic AI. Use my journey: ${path.map(id=>N[id].title).join(" > ")}. Quiz: ${r.ok}/${r.ans} correct. Missed topics: ${r.wrong.map(id=>N[id].title).join("; ")||"none"}. Lens balance: ${LENS.map((l,i)=>l+" "+r.lc[i]).join(", ")}. My notes: ${path.filter(id=>notes[id]).map(id=>N[id].title+": "+notes[id]).join(" | ")||"none"}. Give one focused daily activity per day, favouring my weakest lens and missed topics.`,true)};
+ seen.add(n.id);persist("ie_seen",[...seen]);
  document.querySelectorAll(".qb").forEach(b=>b.onclick=()=>{qa[n.id]=+b.dataset.q;persist("ie_qa",qa);render(true)});
  document.querySelectorAll(".opt").forEach(b=>b.onclick=()=>go(b.dataset.id));
  const cp=$("copy");if(cp){cp.onclick=()=>{navigator.clipboard.writeText(md()).then(()=>cp.textContent="Copied ✓",()=>cp.textContent="Copy blocked: select the path list instead")};
@@ -127,7 +133,19 @@ function go(id){path.push(id);render()}
 function reset(){path=["s1_root"];render()}
 $("back").onclick=()=>{if(path.length>1){path.pop();render()}};$("restart").onclick=reset;
 $("trail").onclick=e=>{const tg=e.target.closest(".tg");if(tg){const k=tg.dataset.t;open.has(k)?open.delete(k):open.add(k);const y=$("trail").scrollTop;render(true);$("trail").scrollTop=y;return}if(e.target.closest(".det"))return;const li=e.target.closest("li");if(li){path=path.slice(0,+li.dataset.i+1);render()}};
-addEventListener("keydown",e=>{const k=+e.key;if(k>=1&&k<=4){const b=document.querySelectorAll(".opt")[k-1];if(b)b.click()}else if(e.key==="Backspace"&&path.length>1){path.pop();render()}});
+addEventListener("keydown",e=>{if(/INPUT|TEXTAREA/.test(e.target.tagName)||!$("ov").hidden)return;const k=+e.key;if(k>=1&&k<=4){const b=document.querySelectorAll(".opt")[k-1];if(b)b.click()}else if(e.key==="Backspace"&&path.length>1){path.pop();render()}});
+let sample=null,chat=[],ctrl=null;
+try{if(window.claude&&claude.use)claude.use("sample").then(s=>{if(s){sample=s;render(true)}},()=>{})}catch(e){}
+const ctx=()=>{const n=N[path[path.length-1]];return`You are a concise, encouraging AI mentor inside "Idea Expander", a 25-step guided exploration of Agentic AI for a Gen-AI analyst. Learner's path: ${path.map((id,i)=>`${i+1}. ${N[id].title} (${lensName(N[id].lane)})`).join("; ")}. Current step: "${n.title}". Step content: ${n.discussion.join(" ")} Key insight: ${n.insight} Keep answers under 180 words unless building a plan, plain text, no markdown headings. Be honest about uncertainty; never invent statistics, quotes or citations.`};
+function drawChat(){const box=$("mc");if(!box)return;box.textContent="";chat.forEach((m,i)=>{if(i===0&&m.hidden)return;const d=document.createElement("div");d.className="msg "+(m.role==="user"?"u":m.err?"e":"a");d.textContent=m.content||"Thinking…";box.appendChild(d)});box.scrollTop=box.scrollHeight}
+async function ask(text,long){chat.push({role:"user",content:text});const a={role:"assistant",content:""};chat.push(a);drawChat();$("mx").hidden=false;$("ms").disabled=true;
+ const msgs=chat.slice(0,-1).map((m,i)=>i===0?{role:"user",content:ctx()+(long?" This request may run up to 450 words.":"")+"\n\nLearner: "+m.content}:{role:m.role,content:m.content});
+ ctrl=new AbortController();try{const r=await sample(msgs,{cache:false,signal:ctrl.signal,onText:({text})=>{a.content=text;drawChat()}});a.content=r.text}
+ catch(e){if(e&&e.name==="AbortError"||e&&e.code==="aborted"){a.content=a.content||"(stopped)"}else{a.err=1;a.content=a.content||(e&&e.code==="rate_limited"?"Too many requests right now. Try again in a moment.":e&&e.code==="not_granted"?"The mentor needs your permission to run.":"The mentor could not answer: "+((e&&e.message)||"unknown error"))}}
+ const x=$("mx");if(x)x.hidden=true;const s=$("ms");if(s)s.disabled=false;drawChat()}
+function mentor(first,long){if(!sample)return;chat=[];openOv("AI Mentor",`<p style="margin:0 0 10px;color:var(--mute);font-size:13px">Replies come from Claude, using the step you are on and your path. They can be wrong: check anything important.</p><div id="mc"></div><div class="row" style="margin-top:0"><input class="srch" id="mi" placeholder="Ask anything about this step…" style="flex:1;margin:0"><button id="ms">Send</button><button id="mx" hidden>Stop</button></div>`);
+ const send=()=>{const v=$("mi").value.trim();if(v&&!$("ms").disabled){$("mi").value="";ask(v)}};$("ms").onclick=send;$("mi").onkeydown=e=>{if(e.key==="Enter")send()};$("mx").onclick=()=>ctrl&&ctrl.abort();
+ if(first)ask(first,long);else $("mi").focus()}
 const ov=$("ov");const closeOv=()=>{ov.hidden=true};$("ovx").onclick=closeOv;ov.onclick=e=>{if(e.target===ov)closeOv()};
 addEventListener("keydown",e=>{if(e.key==="Escape")closeOv()});
 const openOv=(t,h)=>{$("ovt").textContent=t;$("ovb").innerHTML=h;ov.hidden=false;ov.scrollTop=0};
