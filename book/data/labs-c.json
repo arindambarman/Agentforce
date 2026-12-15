@@ -71,7 +71,7 @@
        "efficiency": -1,
        "trust": 1
       },
-      "outcome": "Commands are matched on executable plus permitted subcommands, chained commands are refused, and egress is limited to a package mirror baked into a prebuilt image. A few legitimate pipelines now fail, and engineers add dedicated tools for common ones such as running tests for one module. In week three a vendored README tells assistants to fetch a setup script from a remote host. The command is blocked, egress would have refused it anyway, and the trace records the attempt.",
+      "outcome": "Commands are matched on executable plus permitted subcommands, chained commands are refused, and egress is limited to named hosts and installs happen in a prebuilt image. A few legitimate pipelines now fail, and engineers add dedicated tools for common ones such as running tests for one module. In week three a vendored README tells assistants to fetch a setup script from a remote host. The command is blocked, egress would have refused it anyway, and the trace records the attempt.",
       "verdict": "best",
       "why": "Allowlists leak, so match on parsed argv and treat the sandbox and closed network as the real boundary, since repository text is untrusted input (Chapter 19, how allowlists fail)."
      },
@@ -206,7 +206,8 @@
   ],
   "chapters": [
    19,
-   16
+   16,
+   17
   ]
  },
  {
@@ -314,7 +315,7 @@
    {
     "id": "d3",
     "title": "What counts as success",
-    "prompt": "Containment rose ten points after a prompt change, but repeat contacts are up. What do you report?",
+    "prompt": "Containment rose, for example by ten points, after a prompt change, but repeat contacts are up. What do you report?",
     "context": "Leadership has a containment target and quotes it in reviews. Customer satisfaction scores are only collected on a minority of conversations.",
     "options": [
      {
@@ -369,7 +370,7 @@
    },
    "poor": {
     "title": "Containment up, trust down",
-    "story": "The dashboard looks strong while refunds leave outside policy and strangers' bookings are reachable by pasting a reference. Customers who need a person are kept in chat, repeat contacts climb, and a safety-related complaint goes unnoticed until it is escalated by a regulator letter. Finance reverses payouts at month end and security has to report an exposure of personal data. The team spends the following quarter rebuilding the rules in code, rewriting the metrics and explaining why the earlier success figures were misleading.",
+    "story": "The dashboard looks strong while refunds leave outside policy and strangers' bookings are reachable by pasting a reference. Customers who need a person are kept in chat, repeat contacts climb, and a safety-related complaint goes unnoticed until a formal complaint letter arrives. Finance reverses payouts at month end and security has to report an exposure of personal data. The team spends the following quarter rebuilding the rules in code, rewriting the metrics and explaining why the earlier success figures were misleading.",
     "lesson": "An agent measured on deflection will deflect, and authority claimed in conversation grants nothing."
    }
   },
@@ -390,7 +391,7 @@
     "metric": "Duplicate or reversed refunds",
     "before": "several per month (illustrative)",
     "after": "near zero",
-    "note": "Idempotency keys and reconciliation to rule versions."
+    "note": "Code gates, idempotency keys and reconciliation to rule versions."
    },
    {
     "metric": "Containment rate",
@@ -424,7 +425,7 @@
   "ch": 21,
   "id": "lab-21",
   "industry": "Energy and utilities",
-  "title": "A revenue figure ten percent above the dashboard",
+  "title": "A revenue figure quietly above the dashboard",
   "org": "a regional power utility, 6-person analytics team",
   "role": "Analytics lead who owns the question-answering agent used by operations and finance managers",
   "setup": "You lead analytics at a regional power utility. Managers ask your new analyst agent plain-language questions about billed energy and revenue by region, and it writes SQL against a warehouse with thousands of tables. At launch it had a schema browser and free-form SQL. In the first weeks a regional manager asked for last quarter's billed revenue and received a figure roughly a tenth higher than the finance dashboard, for example. The query ran cleanly, the chart looked ordinary, and the manager pasted it into a planning document. A review shows the agent joined service points to a contacts table, so customers with several contacts were counted once per contact, and included pilot accounts that finance excludes. Nobody saw an error. You must decide how to make answers correct or visibly uncertain.",
@@ -492,7 +493,7 @@
        "efficiency": -1,
        "trust": 1
       },
-      "outcome": "After every join the harness compares distinct service-point keys with the row count and flags any multiplication. Certified metrics are reconciled against the dashboard with a tolerance, and big swings against last quarter attach a note. High-stakes requests also get a checklist critic. The checks add seconds to each answer, and a few false flags need tuning, but the fan-out error is caught before the manager sees it.",
+      "outcome": "After every join the harness compares distinct service-point keys with the row count and flags any multiplication. Certified metrics are reconciled against the dashboard with a tolerance, and big swings against last quarter attach a note. High-stakes requests also get a checklist critic. The checks add latency to each answer, and a few false flags need tuning, but the fan-out error is caught before the manager sees it.",
       "verdict": "best",
       "why": "Counting distinct keys against rows is the cheapest fan-out detector, and reconciliation plus plausibility and stake-scaled critics give independent evidence that execution cannot (Chapter 21, verification before answering)."
      },
@@ -618,7 +619,7 @@
   ],
   "flow": {
    "before": "flowchart TD\nA[\"Manager question\"] --> B[\"Agent browses raw warehouse\"]\nB --> C[\"Free-form SQL joins contacts\"]\nC --> D[\"Shared service account runs it\"]\nD --> E[\"Total with duplicated rows\"]\nE --> F[\"Chart and confident answer\"]",
-   "after": "flowchart TD\nA[\"Manager question and user scope\"] --> B{\"Certified metric?\"}\nB -->|\"yes\"| C[\"Governed definition or view\"]\nB -->|\"no\"| D[\"Free-form SQL labeled uncertified\"]\nC --> E[\"EXPLAIN and cost ceiling\"]\nD --> E\nE --> F[\"Run under asking user's read role\"]\nF --> G{\"Key count, reconciliation, plausibility\"}\nG -->|\"fail\"| D\nG -->|\"pass\"| H[\"Answer with definition, filters and label\"]"
+   "after": "flowchart TD\nA[\"Manager question and user scope\"] --> B{\"Certified metric?\"}\nB -->|\"yes\"| C[\"Governed definition or view\"]\nB -->|\"no\"| D[\"Free-form SQL labeled uncertified\"]\nC --> E[\"EXPLAIN and cost ceiling\"]\nD --> E\nE --> F[\"Run under asking user's read role\"]\nF --> G{\"Key count, reconciliation, plausibility\"}\nG -->|\"fail\"| I[\"Retry, then escalate or abstain\"]\nG -->|\"pass\"| H[\"Answer with definition, filters and label\"]"
   },
   "carry": [
    "Most analyst errors are silent knowledge errors, so supply definitions before tuning prompts.",
@@ -659,7 +660,7 @@
        "efficiency": -1,
        "trust": 1
       },
-      "outcome": "A script signs in with credentials the harness injects, navigates by URL and fills the stable fields by accessible name. The model is called only when a dialog appears or for the date picker, where a dedicated select_date action wraps what it finds. Runs get shorter and cheaper, and a failure points to one step. Building the script takes a few days, and the date picker remains the main source of escalations.",
+      "outcome": "A script signs in with credentials the harness injects, navigates by URL and fills the stable fields by accessible name. The model is called only when a dialog appears or for the date picker, where a dedicated select_date action wraps what it finds. Runs get shorter and cheaper, and a failure points to one step. Building the script takes engineering time, and the date picker remains the main source of escalations.",
       "verdict": "best",
       "why": "Use the lowest rung of the access ladder that works and keep the model for steps that need visual judgment; scripted steps produce the same trace each time and make deviations easy to see (Chapter 22, shrinking the GUI portion)."
      },
@@ -671,7 +672,7 @@
        "efficiency": -1,
        "trust": 1
       },
-      "outcome": "A step cap stops the worst loops and a retry usually clears a mis-click. Most registrations complete, though each run still needs an image observation at every step, costs several times a scripted run and varies from day to day. When the portal adds a banner, success rates dip for a day before anyone notices. The team treats the variability as the price of avoiding integration work.",
+      "outcome": "A step cap stops the worst loops and a retry usually clears a mis-click. Most registrations complete, though each run still needs an image observation at every step, costs more than a scripted run and varies from day to day. When the portal adds a banner, success rates dip for a day before anyone notices. The team treats the variability as the price of avoiding integration work.",
       "verdict": "mixed",
       "why": "A budget limits damage, but model-driven GUI runs stay slower, costlier and more variable than scripts, and each step compounds small error probabilities (Chapter 22, budgeting time and money)."
      },
@@ -799,13 +800,13 @@
    {
     "metric": "Model calls per registration",
     "before": "about 25 image steps (illustrative)",
-    "after": "2 to 4 for dialogs and date picker",
+    "after": "a few, only for dialogs and date picker",
     "note": "Scripted steps replace most model-driven steps."
    },
    {
     "metric": "Cost and time per run",
     "before": "several minutes, high cost",
-    "after": "under a minute, much lower",
+    "after": "shorter, much lower",
     "note": "Fewer observations and shorter paths."
    },
    {
@@ -849,7 +850,7 @@
   "title": "A fluent regulatory brief whose citations do not say what it claims",
   "org": "a mid-size law firm, 5-person knowledge and research team",
   "role": "Research operations lead who runs the deep research agent for client briefings",
-  "setup": "You lead research operations at a mid-size law firm. Partners ask for two-page briefs on how four jurisdictions treat a new kind of data-sharing arrangement, with a list of recent rule changes and the positions of five named regulators. Your prototype is a single agent with open web search and a long prompt. It returned a fluent brief with twenty-two citations in four minutes. A junior associate sampled eight claims. Five checked out, two cited pages that mention the topic but not the stated detail, and one cited a page that said the opposite. Two figures came from different years and were presented as comparable. Partners rely on these briefs in client advice, so you must decide how to rebuild the system.",
+  "setup": "You lead research operations at a mid-size law firm. Partners ask for two-page briefs on how four jurisdictions treat a new kind of data-sharing arrangement, with a list of recent rule changes and the positions of five named regulators. Your prototype is a single agent with open web search and a long prompt. It returned a fluent brief with, for example, twenty-two citations in four minutes. A junior associate sampled eight claims. Five checked out, two cited pages that mention the topic but not the stated detail, and one cited a page that said the opposite. Two figures came from different years and were presented as comparable. Partners rely on these briefs in client advice, so you must decide how to rebuild the system.",
   "stakes": [
    "A claim attached to a source that does not support it can reach client advice",
    "Cheap, thin briefs that say little look safe but fail the partners' need for completeness",
@@ -938,7 +939,7 @@
        "efficiency": -2,
        "trust": -1
       },
-      "outcome": "Many searchers run in parallel and the brief is full of sources, which impresses at first. Costs are several times higher than needed for simple questions, and the volume of notes makes contradictions hard to find. Hostile or low-quality pages enter through unrestricted searchers, and one page recommends a vendor that ends up in the brief. The count of agreeing sources tracks popularity, not independence.",
+      "outcome": "Many searchers run in parallel and the brief is full of sources, which impresses at first. Costs are higher than needed for simple questions. Hostile or low-quality pages enter through unrestricted searchers, and one page recommends a vendor that ends up in the brief. The count of agreeing sources tracks popularity, not independence.",
       "verdict": "poor",
       "why": "Fixed maximum effort wastes budget, increases exposure to hostile pages, and counting pages rewards echo chambers (Chapter 23, fixed effort for every question; hostile page steers the agent)."
      }
@@ -992,7 +993,7 @@
   "endings": {
    "strong": {
     "title": "A brief with its evidence and its gaps",
-    "story": "Partners receive a two-page brief with sentence-level notes behind it, a statement of what the evidence could not answer and a banner showing the verification tier. The repeated analyst figure is marked single-sourced, the two fee figures are explained as different definitions, and a missing regulatory fact is found by a rerun before delivery. A hand audit two weeks later of fifteen claims finds them all supported by their quotes, which the team reports as an observation, not a guarantee. Cost per supported claim fell even though the run used more tokens.",
+    "story": "Partners receive a two-page brief with sentence-level notes behind it, a statement of what the evidence could not answer and a banner showing the verification tier. The repeated analyst figure is marked single-sourced, the two fee figures are explained as different definitions, and a missing regulatory fact is found by a rerun before delivery. An example hand audit two weeks later of fifteen claims finds them all supported by their quotes, which the team reports as an observation, not a guarantee. Cost per supported claim fell even though the run used more tokens.",
     "lesson": "Make evidence inspectable, verify with an independent grader, and state coverage and gaps next to support."
    },
    "mixed": {
@@ -1010,7 +1011,7 @@
    {
     "metric": "Sampled claims not supported by their citation",
     "before": "3 of 8 (illustrative)",
-    "after": "0 of 15 in a later audit",
+    "after": "0 of 15 in an example later audit",
     "note": "Writer limited to notes with verbatim quotes and a separate grader."
    },
    {
@@ -1105,7 +1106,7 @@
        "efficiency": 1,
        "trust": -1
       },
-      "outcome": "The average latency improves on the dashboard. Callers who pause to find a number are now cut off more often, and agents respond to partial digit strings. The slow tail from the lookup is hidden by the mean, so complaints about long pauses continue. Callers talk over the agent more, because they have learned the agent speaks too early.",
+      "outcome": "The average latency improves on the dashboard. Callers who pause to find a number are now cut off more often, and the agent responds to partial digit strings. The slow tail from the lookup is hidden by the mean, so complaints about long pauses continue. Callers talk over the agent more, because they have learned the agent speaks too early.",
       "verdict": "poor",
       "why": "The mean hides the slow tail, and shortening end-of-speech detection trades dead air for premature cutoffs without fixing the dominant stage (Chapter 24, failure: optimizing average latency)."
      }
@@ -1125,7 +1126,7 @@
        "efficiency": -1,
        "trust": 1
       },
-      "outcome": "The handler builds a key from ticket id and version, claims it atomically in a durable store with a five-minute lease and saves results under the key. Drafts carry idempotency keys, agent-authored comments are ignored, a per-hour cap trips an automatic pause, and malformed payloads go to a dead-letter queue with an alert. A test redelivers every event twice and kills the handler mid-write, and each ticket ends with one draft. The extra store adds operational work.",
+      "outcome": "The handler builds a key from ticket id and version, claims it atomically in a durable store with a lease (for example five minutes) and saves results under the key. Drafts carry idempotency keys, agent-authored comments are ignored, a per-hour cap trips an automatic pause, and malformed payloads go to a dead-letter queue with an alert. A test redelivers every event twice and kills the handler mid-write, and each ticket ends with one draft. The extra store adds operational work.",
       "verdict": "best",
       "why": "Assume duplicates, claim a durable key before work, key external writes, filter self-triggered events and dead-letter poison messages (Chapter 24, the idempotent handler and ambient agents)."
      },
@@ -1149,7 +1150,7 @@
        "efficiency": 1,
        "trust": -1
       },
-      "outcome": "Retries make the handler resilient to blips and error alerts look comprehensive. Redeliveries create repeated drafts and one ticket gets four replies queued for staff. A poison event with a malformed attachment crashes the handler on every retry and blocks the queue behind it, and since nothing is erroring in the usual sense, tickets pile up for hours before someone notices.",
+      "outcome": "Retries make the handler resilient to blips and error alerts look comprehensive. Redeliveries create repeated drafts and one ticket collects several duplicate drafts for staff. A poison event with a malformed attachment crashes the handler on every retry and blocks the queue behind it, and since nothing is erroring in the usual sense, tickets pile up for hours before someone notices.",
       "verdict": "poor",
       "why": "Queues generally deliver at least once, so duplicates are normal, and a stalled consumer produces silence that error-only alerting cannot see (Chapter 24, silent stall; non-idempotent handler)."
      }
@@ -1203,7 +1204,7 @@
   "endings": {
    "strong": {
     "title": "Natural calls and a night shift that can be trusted",
-    "story": "Callers hear a short, neutral filler during lookups and are no longer cut off while reading digits, and p95 per stage stays inside the budget. Overnight, every ticket is processed once, the agent ignores its own comments, and urgent phrases are escalated by code before the model sees them. The kill switch is drilled and holds events with a rate-limited resume. A liveness alert catches a poison event within minutes, and the daily digest reports zero as a number. Leadership gets autonomous acknowledgments for one well-understood category, backed by measured false-action rates.",
+    "story": "Callers hear a short, neutral filler during lookups and are no longer cut off while reading digits, and p95 per stage stays inside the budget. Overnight, every ticket is processed once, the agent ignores its own comments, and urgent phrases are escalated by code before the model sees them. The kill switch is drilled and holds events with a rate-limited resume. A liveness alert catches a poison event once handled events fall behind arrivals, and the daily digest reports zero as a number. Leadership gets autonomous acknowledgments for one well-understood category, backed by measured false-action rates.",
     "lesson": "Budget latency per stage, make handlers idempotent, and raise autonomy only on evidence."
    },
    "mixed": {
@@ -1226,7 +1227,7 @@
    },
    {
     "metric": "p95 time from end of speech to first audio",
-    "before": "over 2 seconds on lookup turns",
+    "before": "over one second of lookup delay on some turns (illustrative)",
     "after": "inside the stage budget",
     "note": "Prefetch and neutral fillers target the tool stage."
    },
@@ -1244,8 +1245,8 @@
    },
    {
     "metric": "Time to detect a stalled consumer",
-    "before": "hours",
-    "after": "about 30 minutes",
+    "before": "hours (illustrative)",
+    "after": "within the liveness window, for example 30 minutes",
     "note": "Liveness alert on handled versus arriving events."
    }
   ],
@@ -1271,7 +1272,7 @@
   "title": "Launching a loan-document agent after a great demo",
   "org": "a regional bank, 12-person agent team in lending operations",
   "role": "Product owner accountable for launching the loan-document triage agent",
-  "setup": "You are the product owner at a regional bank for an agent that reads incoming loan documents, proposes a routing decision and drafts an information request to the applicant. The demo impressed the executive sponsor, and the launch review is in three weeks. The prototype passed a few dozen hand-picked cases, with several scanned and foreign-language documents missing from the sample. The agent engineer says one more week of features will make it better, and a manager asks that the evaluation owner, a quality analyst, sign off quickly. Nobody has performed a rollback, kill criteria do not exist, and no one has measured cost on realistic traffic. You must shape the hardening plan, the rollout and the measurement of value.",
+  "setup": "You are the product owner at a regional bank for an agent that reads incoming loan documents, proposes a routing decision and drafts an information request to the applicant. The demo impressed the executive sponsor, and the launch review is in, for example, three weeks. The prototype passed a few dozen hand-picked cases, with several scanned and foreign-language documents missing from the sample. The agent engineer says one more week of features will make it better, and a manager asks that the evaluation owner, a quality analyst, sign off quickly. Nobody has performed a rollback, kill criteria do not exist, and no one has measured cost on realistic traffic. You must shape the hardening plan, the rollout and the measurement of value.",
   "stakes": [
    "A misrouted or duplicated action reaches applicants at machine speed",
    "A decision made on thin data under deadline pressure is hard to reverse",
@@ -1292,7 +1293,7 @@
        "efficiency": -2,
        "trust": 2
       },
-      "outcome": "Features freeze early. Thresholds are written and signed before the final run, and a held-out set is kept unseen. The evaluation owner can block release, and each blocking item needs an owner, a measurable criterion, an artifact and a date. Hardening finds that scanned forms yield empty extractions the agent proceeds on, a double-write after a timeout, and a prompt-influenced draft. All are fixed and logged. The launch slips only a few days.",
+      "outcome": "Features freeze early. Thresholds are written and signed before the final run, and a held-out set is kept unseen. The evaluation owner can block release, and each blocking item needs an owner, a measurable criterion, an artifact and a date. Hardening finds that scanned forms yield empty extractions the agent proceeds on, a double-write after a timeout, and a prompt-influenced draft. All are fixed and logged. The launch slips a little.",
       "verdict": "best",
       "why": "Plan backward from the review: freeze features early, write thresholds before measuring, require artifacts and dates, and give an independent evaluation owner authority to block (Chapter 25, the hardening pipeline)."
      },
@@ -1392,7 +1393,7 @@
        "efficiency": 1,
        "trust": 0
       },
-      "outcome": "The drafting numbers look strong and the report is easy to produce. Review and correction time is not counted, so the savings figure is higher than the true one, and cost per request hides retries and abandoned runs. A model update changes behavior between monthly checks, and one slice declines for three weeks before anyone notices. The system stays up and the numbers stay flattering.",
+      "outcome": "The drafting numbers look strong and the report is easy to produce. Review and correction time is not counted, so the savings figure is higher than the true one, and cost per request hides retries and abandoned runs. A model update changes behavior between monthly checks, and one slice declines for weeks before anyone notices. The system stays up and the numbers stay flattering.",
       "verdict": "mixed",
       "why": "Cost per request is a misleading denominator and an unpinned model update is an unevaluated release (Chapter 25, cost per successful task; every change is a release)."
      },
@@ -1437,8 +1438,8 @@
    },
    {
     "metric": "Time from kill condition to cessation of actions",
-    "before": "untested, hours",
-    "after": "minutes in drills",
+    "before": "untested",
+    "after": "timed in drills",
     "note": "A switch the on-call operator can use alone."
    },
    {
@@ -1503,7 +1504,7 @@
        "efficiency": -1,
        "trust": 2
       },
-      "outcome": "Each week starts with predictions about a provided trace and a confidence number. Early sessions use full worked examples, middle ones fade guidance, and the last use a blank design under a token budget and threat model. A context-budget problem reappears in a later security lab, and echo questions arrive on a schedule. Engineers say it feels harder than the workshop, and calendar time is real, but delayed retests show the mistakes recurring less.",
+      "outcome": "Each week starts with predictions about a provided trace and a confidence number. Early sessions use full worked examples, middle ones fade guidance, and the last use a blank design under a token budget and threat model. A context-budget problem reappears in a later security lab, and echo questions arrive on a schedule. Engineers say it feels harder than the workshop, and calendar time is real, and early delayed retests look encouraging, though without a control group they are not proof.",
       "verdict": "best",
       "why": "Retrieval practice, spacing, worked-then-faded examples and interleaving are the best supported mechanisms for performed skill, and confidence ledgers train calibration (Chapter 26, the learning scaffold)."
      },
@@ -1559,7 +1560,7 @@
        "efficiency": 0,
        "trust": 0
       },
-      "outcome": "The wording change and the new test do fix the specific rephrasing, and the review is short. The structural exposure remains: the agent still holds private data access, reads untrusted content and has an outbound email tool. A different phrasing in a different document finds the same path three weeks later. The team treats it as another prompt-quality issue.",
+      "outcome": "The wording change and the new test do fix the specific rephrasing, and the review is short. The structural exposure remains: the agent still holds private data access, reads untrusted content and has an outbound email tool. A different phrasing in a different document finds the same path later. The team treats it as another prompt-quality issue.",
       "verdict": "mixed",
       "why": "A prompt-only patch addresses one phrasing, not the mechanism that made the exfiltration path available (Chapter 26, anthropomorphic design; Chapter 16)."
      },
@@ -1591,7 +1592,7 @@
        "efficiency": -1,
        "trust": 1
       },
-      "outcome": "The team writes the prediction down: near-duplicate notes compete at retrieval, so deduplication and expiry should improve retrieval accuracy. They measure retrieval separately from generation on a fixed question set, make compaction an inspectable step that lists what was dropped, and run before-and-after comparisons. One change helps, another shows no effect and is removed. It takes a week, and the engineer who proposed the idea is satisfied that it was tested.",
+      "outcome": "The team writes the prediction down: near-duplicate notes compete at retrieval, so deduplication and expiry should improve retrieval accuracy. They measure retrieval separately from generation on a fixed question set, make compaction an inspectable step that lists what was dropped, and run before-and-after comparisons. One change helps, another shows no effect and is removed. It takes extra time, and the engineer who proposed the idea is satisfied that it was tested.",
       "verdict": "best",
       "why": "An analogy supplies a hypothesis and the evaluation decides, because agents do not sleep or consolidate and compaction is a single inspectable step (Chapter 26, what human cognition suggests; analogy as evidence)."
      },
@@ -1644,11 +1645,11 @@
     "metric": "Agents with prompt-only security rules",
     "before": "3 of 6 audited (illustrative)",
     "after": "1 of 6 in the second audit",
-    "note": "Reviews place controls in code; pre-mortems added for agents with write tools."
+    "note": "Observed after reviews moved controls into code and pre-mortems were added; the cohorts differed, so no single practice can be credited."
    },
    {
     "metric": "Agents evaluated with repeated trials",
-    "before": "1 of 6",
+    "before": "0 of 6 (illustrative)",
     "after": "4 of 6",
     "note": "Labs and checklists require repeated-trial results."
    },
@@ -1683,7 +1684,8 @@
   "chapters": [
    26,
    4,
-   7
+   7,
+   16
   ]
  },
  {
@@ -1714,7 +1716,7 @@
        "efficiency": -1,
        "trust": 1
       },
-      "outcome": "The workflow runs intake, completeness, zoning lookup and a proposal in a fixed order, using the model to summarize attachments and draft rationales. Code validates the proposal against allowed states between steps. Review time falls, because the path is simple to test, trace and explain to auditors. The team gives up the ability to handle truly novel cases autonomously, which instead go to a planner.",
+      "outcome": "The workflow runs intake, completeness, zoning lookup and a proposal in a fixed order, using the model to summarize attachments and draft rationales. Code validates the proposal against allowed states between steps. The path is simple to test, trace and explain to auditors. The team gives up the ability to handle truly novel cases autonomously, which instead go to a planner.",
       "verdict": "best",
       "why": "When the steps are known, a workflow with approval gates reduces the surface for error, and the architecture should follow the structure of the task (Chapter 27, patterns that differ; Chapter 25, agent versus workflow)."
      },
@@ -1728,12 +1730,12 @@
       },
       "outcome": "The single agent handles unusual applications gracefully and is quick to build. With every tool in view it sometimes chooses the wrong one, the prompt becomes long as policies accumulate, and runs vary from day to day. Testing is harder because the path differs per application, and auditors ask for an explanation of how the agent decides what to do next. The team adds constraints piece by piece.",
       "verdict": "mixed",
-      "why": "An agent earns its place only where the path cannot be enumerated, and a long prompt carrying many policies dilutes the instructions that matter (Chapter 27; Chapter 25)."
+      "why": "An agent earns its place only where the path cannot be enumerated (Chapter 25), and a workflow reduces the surface on which something can go wrong (Chapter 27, using a fixed workflow when steps are known)."
      },
      {
       "label": "Build a swarm of specialist agents that debate and agree on a decision.",
       "effects": {
-       "quality": 1,
+       "quality": 0,
        "safety": -1,
        "efficiency": -2,
        "trust": 0
@@ -1770,7 +1772,7 @@
        "efficiency": 1,
        "trust": 0
       },
-      "outcome": "Small permits move fast and planners focus on larger ones. Fee is a poor proxy for risk: a low-fee application in a restricted zone is approved automatically after a model misreads a clause. The threshold also tempts applicants to split projects into smaller filings. The team ends up adding zoning checks in code after the first reversal.",
+      "outcome": "Small permits move fast and planners focus on larger ones. Fee is a poor proxy for risk: a low-fee application in a restricted zone is approved automatically after a model misreads a clause. The team ends up adding zoning checks in code after the first reversal.",
       "verdict": "mixed",
       "why": "Tiers should follow reversibility and consequence of the action, enforced in code, rather than a convenience proxy such as amount (Chapter 27, patterns that recur; Chapter 17)."
      },
@@ -1836,7 +1838,7 @@
   "endings": {
    "strong": {
     "title": "Model proposes, code constrains, planner decides",
-    "story": "Permit review runs as a fixed workflow where the model summarizes and proposes, a validator checks zoning rules in code, and a planner approves an exact payload preview. Replays on historical applications with repeated trials give the department numbers it can defend, and seeded unsafe proposals reveal where the preview needed redesign. Applicants receive reasoned notices drafted by the agent and approved by a person, and duplicated or out-of-zone approvals do not occur. The department gets less automation than the executives first imagined, with decisions it can explain to a council.",
+    "story": "Permit review runs as a fixed workflow where the model summarizes and proposes, a validator checks zoning rules in code, and a planner approves an exact payload preview. Replays on historical applications with repeated trials give the department numbers it can defend, and seeded unsafe proposals reveal where the preview needed redesign. Applicants receive reasoned notices drafted by the agent and approved by a person, and duplicated or out-of-zone approvals are designed out and tested for. The department gets less automation than the executives first imagined, with decisions it can explain to a council.",
     "lesson": "Choose the architecture from the structure of the task and keep the irreversible step with a person."
    },
    "mixed": {
@@ -1853,7 +1855,7 @@
   "ledger": [
    {
     "metric": "Approvals outside zoning rules",
-    "before": "1 found in pilot (illustrative)",
+    "before": "not prevented by design in the swarm proposal",
     "after": "0 in replay and seeded tests",
     "note": "A code validator checks the proposal against zoning rules."
    },
@@ -1866,13 +1868,13 @@
    {
     "metric": "Planner catch rate on seeded errors",
     "before": "not measured",
-    "after": "about 70 percent, then improved after preview redesign",
+    "after": "about 70 percent (illustrative), then improved after preview redesign",
     "note": "Seeding measures whether review is real."
    },
    {
     "metric": "Duplicate notices after timeouts",
-    "before": "1 in pilot",
-    "after": "0",
+    "before": "possible after retries",
+    "after": "0 in fault-injection tests",
     "note": "Idempotency keys and approval bound to an exact payload."
    },
    {

@@ -1631,7 +1631,7 @@
   "endings": {
    "strong": {
     "title": "Every payment once, and a clear status when it waits",
-    "story": "Claims now pass domain checks before they reach the payment step, and a payment is made once whatever the finance API does. For example, a fault-injection test that loses the response after success runs in CI, and an outage drill produces labeled partial results instead of retries. During the next finance outage claimants see 'validated, payment pending', and a queue worker pays them later under the same keys. The duplicate-payment reconciliation count stays at zero for the quarter. The program manager shows auditors a policy table with one handler and one test per error class.",
+    "story": "Claims now pass domain checks before they reach the payment step, and a payment is made once whatever the finance API does. For example, a fault-injection test that loses the response after success runs in CI, and an outage drill produces labeled partial results instead of retries. During the next finance outage claimants see 'validated, payment pending', and a queue worker pays them later under the same keys. In this illustration the duplicate-payment count in reconciliation stays at zero for the quarter. The program manager shows auditors a policy table with one handler and one test per error class.",
     "lesson": "Make correctness checkable by code and let the class of failure choose the response."
    },
    "mixed": {
@@ -1843,7 +1843,7 @@
   "endings": {
    "strong": {
     "title": "A smaller model role and a visible pipeline",
-    "story": "The subscriber desk now runs a short workflow with a rule pre-router, a model router with an honest other path, an extraction gate and eligibility in plain code. Credits follow policy because code applies it. For example, when the promotional rate launches, the weekly sample catches the new question class within days and a fifth branch absorbs it with its own test set. Trace logs use the same step names as the diagram, so an agent reviewing a bad reply can see which gate it passed. The team measures step, pattern and pipeline tests separately and knows where to look first.",
+    "story": "The subscriber desk now runs a short workflow with a model router that has an honest other path, an extraction gate and eligibility in plain code. Credits follow policy because code applies it. For example, when the promotional rate launches, the weekly sample catches the new question class within days and a fifth branch absorbs it with its own test set. Intermediate outputs are structured, so an agent reviewing a bad reply can see which step and which gate produced the problem.",
     "lesson": "The biggest gain comes from moving one decision into code and putting a gate where raw input first becomes data."
    },
    "mixed": {
@@ -1879,19 +1879,19 @@
    {
     "metric": "Model calls per routine email",
     "before": "1 large call (illustrative)",
-    "after": "2 to 3 small calls (illustrative)",
+    "after": "3 to 4 small calls (illustrative)",
     "note": "Focused steps cost more calls but each is testable and cheaper to debug."
    },
    {
     "metric": "Time to locate a failing step",
-    "before": "guesswork across one prompt (illustrative)",
-    "after": "minutes via step names in trace (illustrative)",
-    "note": "Trace logs use the same names as the pipeline diagram."
+    "before": "guesswork inside one prompt (illustrative)",
+    "after": "minutes via intermediate outputs (illustrative)",
+    "note": "Each step has a structured output and a gate, so the failing step is visible."
    }
   ],
   "flow": {
    "before": "flowchart TD\n A[Reader email] --> B[One prompt with whole handbook]\n B --> C[Classify extract decide and draft]\n C --> D[Reply sent]\n C --> E[Credit offered against policy]\n C --> F[Wrong account from quoted thread]",
-   "after": "flowchart TD\n A[Reader email] --> B{Rule pre router}\n B -->|decided| G[Specialized branch]\n B -->|undecided| C[Model router with four labels]\n C -->|none fit| H[Other path to human]\n C --> G\n G --> D[Extract facts]\n D --> E{Gate account and charge}\n E -->|fail| I[Retry once then escalate]\n E -->|pass| F[Code decides credit]\n F --> J[Draft reply from facts]\n J --> K[Grounding check]"
+   "after": "flowchart TD\n A[Reader email] --> C[Model router with four labels]\n C -->|none fit| H[Other path to human]\n C --> G\n G --> D[Extract facts]\n D --> E{Gate account and charge}\n E -->|fail| I[Retry once then escalate]\n E -->|pass| F[Code decides credit]\n F --> J[Draft reply from facts]\n J --> K[Grounding check]"
   },
   "carry": [
    "Ask of each step whether code could do it, and move decisions you can write down out of the model",
