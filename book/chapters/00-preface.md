@@ -30,6 +30,12 @@ Two appendices are written by hand: an evaluation starter kit with templates for
 
 The book can be read front to back, and the Parts are ordered so that later chapters build on earlier ones. Readers with specific responsibilities will find that a subset of chapters serves them, and a reading map at the end of this preface suggests one.
 
+## The field-guide layer: appendices and tools
+
+The chapters teach; the back of the book is for doing. Appendix C is an evaluation starter kit. Appendix E is an architecture decision guide with a simplicity ladder and ten decision tables. Appendix F gives twelve reference architectures with diagrams and control points. Appendix G holds copy-ready templates and worksheets. Appendix H is a code cookbook of twenty provider-neutral recipes, each tested against a fake model. Appendix I collects fourteen composite case files in incident form. Appendix J lists myths, rules of thumb with their failure conditions, and eighty review questions. Appendix K is a maturity model with a self-assessment and 90-day roadmaps.
+
+Each chapter opens with a field card that compresses it to rules, questions, red flags and misuses. In the reader, the architecture chooser, failure library, review queue, readiness assessment and cost model turn the same material into tools. When something is already going wrong, start with the failure library; when starting a project, start with the chooser and Appendix E.
+
 ## How to review a system with this book
 
 The checklists are the part of the book most likely to be used in meetings. Each chapter's pre-flight checklist consists of eight to twelve questions, each of which can be answered yes or no by pointing at evidence: a document, a test, a trace, a configuration. They are written for an expert reviewer who is not the system's author, so that review does not depend on the builder's confidence.
