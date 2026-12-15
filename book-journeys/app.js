@@ -23,16 +23,17 @@
   }
 
   // ---------------------------------------------------------------- home: the metro map
+  function nameLines(t) { const out = []; t.split(" ").forEach((w) => { const l = out[out.length - 1]; if (l !== undefined && (l + " " + w).length <= 27) out[out.length - 1] = l + " " + w; else out.push(w); }); return out.slice(0, 2); }
   function metro() {
-    const W = 1100, rowH = 96, T = 40, maxN = Math.max(...J.map((j) => j.scenes.length)), x0 = 250, x1 = W - 60, sn = seen();
+    const W = 1100, rowH = 96, T = 40, maxN = Math.max(...J.map((j) => j.scenes.length)), x0 = 290, x1 = W - 56, sn = seen();
     const xs = (k) => x0 + (k * (x1 - x0)) / (maxN - 1);
     let s = `<svg viewBox="0 0 ${W} ${T + J.length * rowH + 10}" role="group" aria-label="Metro map of eight journeys. Each station is a diagram.">`;
     J.forEach((j, i) => {
       const y = T + i * rowH + 20, col = pc(j);
-      s += `<g style="color:${col}"><text class="lname" x="14" y="${y - 2}" fill="currentColor">${i + 1}. ${esc(j.title)}</text><text class="ltype" x="14" y="${y + 16}">${j.scenes.length} diagrams · ${esc(j.duration || "")}</text><line class="ln" x1="${xs(0)}" y1="${y}" x2="${xs(j.scenes.length - 1)}" y2="${y}" stroke="currentColor"/>`;
+      s += `<g style="color:${col}"><text class="lname" x="14" y="${y - 8}" fill="currentColor">${nameLines(i + 1 + ". " + j.title).map((t, q) => `<tspan x="14" dy="${q ? 16 : 0}">${esc(t)}</tspan>`).join("")}</text><text class="ltype" x="14" y="${y + 24}">${j.scenes.length} diagrams · ${esc(j.duration || "")}</text><line class="ln" x1="${xs(0)}" y1="${y}" x2="${xs(j.scenes.length - 1)}" y2="${y}" stroke="currentColor"/>`;
       j.scenes.forEach((sc, k) => {
-        const words = sc.title.split(" "); let l1 = "", l2 = ""; words.forEach((w) => { if ((l1 + " " + w).trim().length <= 15 && !l2) l1 = (l1 + " " + w).trim(); else l2 = (l2 + " " + w).trim(); }); if (l2.length > 16) l2 = l2.slice(0, 15) + "…";
-        s += `<a href="#${j.id}-${sc.id}" aria-label="${esc(j.title)}: ${esc(sc.title)}"><circle class="st ${sn[j.id + "-" + sc.id] ? "seen" : ""}" cx="${xs(k)}" cy="${y}" r="8.5" stroke="currentColor"><title>${esc(sc.title)} (${esc((TYPES[sc.type] || [sc.type])[0])})</title></circle><text class="lab" x="${xs(k)}" y="${y + 26}" text-anchor="middle">${esc(l1)}</text><text class="lab" x="${xs(k)}" y="${y + 39}" text-anchor="middle">${esc(l2)}</text></a>`;
+        const lines = []; sc.title.split(" ").forEach((w) => { const l = lines[lines.length - 1]; if (l !== undefined && (l + " " + w).length <= 16) lines[lines.length - 1] = l + " " + w; else lines.push(w); }); if (lines.length > 3) { lines.length = 3; lines[2] = lines[2].slice(0, 14) + "…"; }
+        s += `<a href="#${j.id}-${sc.id}" aria-label="${esc(j.title)}: ${esc(sc.title)}"><circle class="st ${sn[j.id + "-" + sc.id] ? "seen" : ""}" cx="${xs(k)}" cy="${y}" r="8.5" stroke="currentColor"><title>${esc(sc.title)} (${esc((TYPES[sc.type] || [sc.type])[0])})</title></circle>${lines.map((t, q) => `<text class="lab" x="${xs(k)}" y="${y + 26 + q * 13}" text-anchor="middle">${esc(t)}</text>`).join("")}</a>`;
       });
       s += `</g>`;
     });

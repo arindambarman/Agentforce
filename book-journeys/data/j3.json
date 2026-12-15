@@ -11,8 +11,8 @@
    "id": "s1",
    "title": "The simplicity ladder",
    "type": "flowchart",
-   "caption": "Read the rungs from top to bottom, then find the question that decides whether to climb and the dotted path that goes back down.",
-   "diagram": "flowchart TD\nR0[\"0 Code only\"] --> R1[\"1 Single call\"]\nR1 --> R2[\"2 Chain with gates\"]\nR2 --> R3[\"3 Router or parallel\"]\nR3 --> R4[\"4 Single agent loop\"]\nR4 --> R5[\"5 Planner or evaluator\"]\nR5 --> R6[\"6 Multi agent\"]\nB[\"Baseline one rung lower\"] --> Q{\"Named failure cluster?\"}\nQ -->|yes| C[\"Climb one rung\"]\nQ -->|no| S[\"Stay put\"]\nR4 -.->|\"stable path in traces\"| R2",
+   "caption": "Read the rungs from top to bottom, then find the question that decides whether to climb and the dotted path that goes back down (the book names five rungs: single call, chain, router, agent loop and multi-agent; this diagram also shows code only and the planner and evaluator patterns, which chapter 10 places between workflows and the open agent loop).",
+   "diagram": "flowchart TD\nR0[\"0 Code only\"] --> R1[\"1 Single call\"]\nR1 --> R2[\"2 Chain with gates\"]\nR2 --> R3[\"3 Router or parallel\"]\nR3 --> R4[\"4 Planner or evaluator\"]\nR4 --> R5[\"5 Single agent loop\"]\nR5 --> R6[\"6 Multi agent\"]\nB[\"Baseline one rung lower\"] --> Q{\"Named failure cluster?\"}\nQ -->|yes| C[\"Climb one rung\"]\nQ -->|no| S[\"Stay put\"]\nR5 -.->|\"stable path in traces\"| R2",
    "analysis": {
     "headline": "Autonomy is a cost you pay only for a failure you can name, and the ladder runs downward as well as upward.",
     "points": [
@@ -30,7 +30,7 @@
      },
      {
       "t": "The dotted arrow",
-      "d": "Agents in production often reveal that most traffic follows a few repeated trajectories. Freezing those into a chain is described as one of the cheapest reliability wins, and it leaves the open loop for the long tail."
+      "d": "Agents in production often reveal that most traffic follows a few repeated trajectories. Freezing those into a workflow lowers cost and latency and improves predictability for the bulk of traffic, and it leaves the open loop for the long tail."
      }
     ],
     "sowhat": "Before proposing any design above rung 2, record the pass rate, cost and latency of the next lower rung on the same eval set, and write down the failure cluster the climb is meant to fix.",
@@ -38,6 +38,7 @@
     "chapters": [
      1,
      9,
+     10,
      11
     ]
    }
@@ -61,7 +62,7 @@
      },
      {
       "t": "Router errors are silent",
-      "d": "A misrouted email receives a competent answer to the wrong question, so nothing errors. That is why the router needs an explicit other path, its own confusion matrix, and a watch on the share of traffic landing on other, which in the example rose from two to nine percent and signalled a missing label, not a failing model."
+      "d": "A misrouted email receives a competent answer to the wrong question, so nothing errors. That is why the router needs an explicit other path, its own confusion matrix, and a watch on the share of traffic landing on other, which in the book's illustrative example rose from, for example, two to nine percent and signalled a missing label, not a failing model."
      },
      {
       "t": "Parallel needs a merge policy",

@@ -223,7 +223,7 @@
    "title": "The write side of memory",
    "type": "state",
    "caption": "Follow one proposed memory and notice that the default exits are quarantine and expiry, not activation.",
-   "diagram": "stateDiagram-v2\n    [*] --> Proposed\n    Proposed --> Quarantined: untrusted or directive\n    Proposed --> Active: trusted and clean\n    Quarantined --> Active: reviewer promotes\n    Quarantined --> Deleted: reviewer rejects\n    Active --> Stale: ttl reached\n    Stale --> Active: revalidated\n    Stale --> Deleted: expired\n    Active --> Deleted: user or operator removes\n    Deleted --> [*]",
+   "diagram": "stateDiagram-v2\n    [*] --> Proposed\n    Proposed --> Quarantined: untrusted or directive or procedural\n    Proposed --> Active: trusted and clean\n    Quarantined --> Active: reviewer promotes\n    Quarantined --> Deleted: reviewer rejects\n    Active --> Stale: ttl reached\n    Stale --> Active: revalidated\n    Stale --> Deleted: expired\n    Active --> Deleted: user or operator removes\n    Deleted --> [*]",
    "analysis": {
     "headline": "A bad write is worse than a bad read, so admission to memory is a security boundary enforced in code.",
     "points": [
@@ -383,7 +383,7 @@
    "title": "The write that may or may not have happened",
    "type": "sequence",
    "caption": "Follow the credit call that times out and see why neither a retry nor giving up is safe before the lookup.",
-   "diagram": "sequenceDiagram\n    participant H as Harness\n    participant F as Finance API\n    participant L as Side effect ledger\n    participant R as Human reviewer\n    H->>L: record intent with idempotency key\n    H->>F: create credit with key\n    F--xH: timeout, outcome unknown\n    H->>F: look up credits for dispute\n    alt effect found\n        F-->>H: credit exists\n        H->>L: mark done, do not repeat\n    else lookup fails\n        H->>R: handoff with goal, attempts, unverified effect\n    end",
+   "diagram": "sequenceDiagram\n    participant H as Harness\n    participant F as Finance API\n    participant L as Side effect ledger\n    participant R as Human reviewer\n    H->>L: record intent with idempotency key\n    H->>F: create credit with key\n    F--xH: timeout, outcome unknown\n    H->>F: look up credits for dispute\n    alt effect found\n        F-->>H: credit exists\n        H->>L: mark done, do not repeat\n    else no effect found\n        H->>F: retry with the same key\n    else lookup fails\n        H->>R: handoff with goal, attempts, unverified effect\n    end",
    "analysis": {
     "headline": "A timeout on a write does not prove failure, so the safe response is to check the world before acting again.",
     "points": [

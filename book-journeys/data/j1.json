@@ -67,8 +67,8 @@
       "d": "Ticket triage and build diagnosis differ on three of the four questions, not on how hard they feel. Some difficult tasks are well served by a fixed pipeline with a strong model at one step, and some easy-looking ones vary so much that no pipeline survives."
      },
      {
-      "t": "The contested corner",
-      "d": "Tasks with an unknowable path and only partial verification, such as damage valuation, are where demos look best and evidence is thinnest. The book resolves toward the cheaper-to-correct design and revisits after measurement."
+      "t": "The contested middle",
+      "d": "Claim valuation sits where the path is only partly knowable and verification is partial: in the book's insurance case coverage and completeness are checkable against records, but damage valuation is judgment. Its large blast radius (payments, customer email) is not on the chart and keeps it out of autonomy; the book's answer is to buy a verification signal before buying autonomy and to keep a human on the judgment step."
      }
     ],
     "sowhat": "Write the four answers (path, verifiability, blast radius, value) into a decision record with the chosen rung and the condition that would trigger a revisit. Where verification is missing, build it before buying autonomy.",
@@ -320,7 +320,7 @@
    "caption": "Follow a turn through the threshold checks and see why the riskiest tool is used last.",
    "diagram": "flowchart TD\n    A[\"New turn begins\"] --> B[\"Measure tokens by component\"]\n    B --> C{\"Over trigger threshold\"}\n    C -->|\"no\"| G[\"Call model\"]\n    C -->|\"yes\"| D[\"Clear stale tool results\"]\n    D --> E{\"Still over threshold\"}\n    E -->|\"no\"| G\n    E -->|\"yes\"| F[\"Compact with keep verbatim template\"]\n    F --> H[\"Write notes and mark summary\"]\n    H --> G",
    "analysis": {
-    "headline": "Clear what is stale, write down what matters, and summarize last, because each step trades more risk for more savings.",
+    "headline": "Clear what is stale first, compact last and keep what matters in notes, because each step trades more risk for more savings.",
     "points": [
      {
       "t": "The answer to the exhaust",

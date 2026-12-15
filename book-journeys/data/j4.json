@@ -1,0 +1,345 @@
+{
+ "id": "j4",
+ "title": "Proving it works",
+ "tagline": "Evidence before release, visibility in production, and runs that survive their own crashes.",
+ "audience": "Engineers, QA leads and on-call owners who must show that an agent system is trustworthy and keep it that way",
+ "color": 4,
+ "duration": "15 min",
+ "intro": "A system whose behavior you cannot predict by reading code has to be measured, watched and made recoverable. This journey follows that chain: datasets and graders that tell you what is true before release, trajectory metrics and gates that decide whether to ship, observability that explains what happens afterward, and durable execution that keeps a long run safe when its worker dies.",
+ "scenes": [
+  {
+   "id": "s1",
+   "title": "The evaluation repair loop",
+   "type": "flowchart",
+   "caption": "Follow a failing case through the four-way question in the middle, and see where each answer sends the work.",
+   "diagram": "flowchart TD\nA[\"Real cases and incidents\"] --> B[\"Pin input state and success\"]\nB --> C[\"Run several trials\"]\nC --> D[\"Layered graders\"]\nD --> E[\"Read failing transcripts\"]\nE --> F{\"What failed?\"}\nF -->|\"agent\"| G[\"Fix prompt tool or harness\"]\nF -->|\"case\"| H[\"Repair the case\"]\nF -->|\"expectation\"| I[\"Correct the criterion\"]\nF -->|\"grader\"| J[\"Recalibrate the grader\"]\nG --> K[\"Add a regression case\"]\nK --> L[\"Paired rerun and held out check\"]\nH --> C\nI --> C\nJ --> C\nL --> C",
+   "analysis": {
+    "headline": "Evaluation is a repair loop over four suspects, and the agent is only one of them.",
+    "points": [
+     {
+      "t": "Four suspects",
+      "d": "Treating every failure as an agent bug bends the prompt to satisfy a wrong case and makes the system worse in service of a broken ruler. A healthy set shows mostly genuine agent defects in a given week, so a high share of case or grader failures means instrument maintenance comes first."
+     },
+     {
+      "t": "Small and real beats big and synthetic",
+      "d": "Twenty to fifty cases from real usage expose large problems quickly, while a generated set skews toward clean, central inputs. With thirty cases, for example, an 80 percent pass rate carries roughly plus or minus 14 points of uncertainty, so the early set is for reading transcripts, not for comparing decimals."
+     },
+     {
+      "t": "Rule before result",
+      "d": "Writing the decision rule first, such as block the merge if the regression suite drops by a stated margin, stops the team from rationalizing a bad number afterward. It also forces the question of what margin the instrument can actually resolve."
+     },
+     {
+      "t": "Compare by case",
+      "d": "A net gain of two cases can conceal five regressions and seven fixes, so pair results by case and list the flips. Pin cases, environment and grader versions together, because a quietly updated grader produces an apparent improvement that is only a changed ruler."
+     }
+    ],
+    "sowhat": "Stand up twenty to fifty real cases this week, write the release decision rule beside them, and classify each failure as agent, case, expectation or grader before touching a prompt.",
+    "misread": "That a high score means the agent is good. A set of hand-picked demo prompts that all pass says nothing about the long tail, and a model swap justified by such a set can raise escalations within days.",
+    "chapters": [
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "s2",
+   "title": "The grader families",
+   "type": "table",
+   "caption": "Compare the four instruments by what each is best at and, in the last column, how you would know it is lying.",
+   "table": {
+    "cols": [
+     "Grader",
+     "Best for",
+     "Strength",
+     "Blind spot",
+     "Validate it by"
+    ],
+    "rows": [
+     [
+      "Code or exact",
+      "Fields, numbers, generated code",
+      "Free, repeatable, transparent",
+      "Brittle on wording, grades the surface",
+      "Reading why cases fail"
+     ],
+     [
+      "State check",
+      "Agents that act in the world",
+      "Grades outcomes and resists plausible false claims",
+      "Needs a resettable environment and must also check what should not change",
+      "Asserting that unrelated records are untouched"
+     ],
+     [
+      "Model judge",
+      "Tone, faithfulness, usefulness",
+      "Covers open ended output",
+      "Noise, length and position bias, cannot verify without sources",
+      "Confusion matrix and kappa on held out human labels"
+     ],
+     [
+      "Human review",
+      "Calibration, ambiguity, audits",
+      "The reference standard",
+      "Slow, drifts and disagrees",
+      "Double labeling to measure inter rater agreement"
+     ]
+    ]
+   },
+   "analysis": {
+    "headline": "Layer cheap, decisive graders first, spend judge and human effort on the residue, and validate each instrument against something stronger than itself.",
+    "points": [
+     {
+      "t": "Check what should not change",
+      "d": "A state check that tests only the positive condition lets an agent pass after making the right change plus several wrong ones. The negative checks, such as no extra tickets and no files outside the target directory, are what make the grade trustworthy."
+     },
+     {
+      "t": "The raw agreement trap",
+      "d": "If ninety percent of outputs are good, a judge that passes everything agrees with humans ninety percent of the time and catches nothing. Kappa for that judge is zero, and for a gate the number to read is the true negative rate, because a bad output passed is the costly error."
+     },
+     {
+      "t": "Probe the judge",
+      "d": "Add fluent but wrong answers, terse correct ones, swapped orderings and unverifiable assurances such as I verified this, then see whether verdicts move. A judge validated on refund replies says nothing about medical summaries, and it cannot be expected to agree with humans more than humans agree with each other."
+     },
+     {
+      "t": "Include restraint",
+      "d": "A set where every case expects action rewards aggression, and well-meaning prompt edits drift toward over-triggering. Should-not-act, should-ask and boundary pair cases, such as day twenty-nine and day thirty-one of a thirty-day refund window, expose that."
+     }
+    ],
+    "sowhat": "Order graders as code, state, judge, then human audit, keep judges advisory until calibration shows stable agreement, and rerun calibration whenever the judge model, rubric or agent style changes.",
+    "misread": "That a model judge is a cheap substitute for human labels. It is an instrument that needs human labels to be trusted, and it drifts when its model or rubric changes.",
+    "chapters": [
+     12,
+     13,
+     10
+    ]
+   }
+  },
+  {
+   "id": "s3",
+   "title": "Choosing the consistency metric",
+   "type": "quadrant",
+   "caption": "Place your agent by the cost of one failure and by whether a person reviews its output; the placements are illustrative.",
+   "diagram": "quadrantChart\n    title Choosing the consistency metric\n    x-axis Cheap failure --> Costly failure\n    y-axis Nobody reviews --> Person reviews output\n    quadrant-1 Mixed, decide by review depth\n    quadrant-2 Best of k is acceptable\n    quadrant-3 Single run plus monitoring\n    quadrant-4 Every run must succeed\n    Code suggestion: [0.3, 0.85]\n    Drafted reply: [0.65, 0.8]\n    Search summary: [0.2, 0.25]\n    Account change agent: [0.8, 0.2]\n    Unattended refund agent: [0.9, 0.1]",
+   "analysis": {
+    "headline": "Agents are non-deterministic, so each case needs several trials and a metric chosen from the product's tolerance for failure.",
+    "points": [
+     {
+      "t": "Same agent, two numbers",
+      "d": "Take a per-trial success probability of 0.8 and five attempts, for example. Pass at k, at least one success, is close to certain, while pass hat k, all five succeed, is roughly one in three, so pass at 1 can look healthy while an unattended deployment fails often."
+     },
+     {
+      "t": "Trials are not independent",
+      "d": "Some cases are systematically hard and others easy, so estimate both metrics from observed counts per case rather than from a suite-wide p. Always state the number of trials beside the figure, since with k equal to n pass hat k is zero unless every trial passed."
+     },
+     {
+      "t": "Flaky means findable",
+      "d": "Separate the cause by rerunning with tools replaced by recorded responses and with the grader run repeatedly on one fixed transcript. If only the live model run varies, the agent is inconsistent on that case, which is a product finding."
+     },
+     {
+      "t": "Spend trials where cases flip",
+      "d": "Three to five trials per case is a starting point, with extra trials on cases that disagree. A smaller, sharper suite run more times often beats a larger suite run once, because noise falls with trials while coverage rises only with cases."
+     }
+    ],
+    "sowhat": "Choose k from the cost of a single failure, report trial counts with every figure, and treat a drop in pass hat k for an unattended agent as a regression even when pass at 1 is flat.",
+    "misread": "That one pass rate describes an agent. A single run is one sample from a distribution, and differences smaller than run-to-run variation are not evidence.",
+    "chapters": [
+     13,
+     12
+    ]
+   }
+  },
+  {
+   "id": "s4",
+   "title": "Where each suite runs",
+   "type": "timeline",
+   "caption": "Read each section as a trigger for a suite, and note that the cadence follows cost and risk.",
+   "diagram": "timeline\n    title Release gate cadence\n    section Every pull request\n        Smoke set : Core flows and safety cases : Few trials each : Finishes in minutes\n    section Nightly\n        Full regression suite : Near total expected pass rate : Flipped cases reported with transcripts\n    section Risky change\n        Model swap or prompt rewrite : Full suite run on demand : Run record pinned\n    section On a schedule\n        Noise and threshold review : Flake budget audit : Graduate solved cases",
+   "analysis": {
+    "headline": "A gate is a rule that runs automatically at a cadence matched to cost, with a threshold set above the measured noise.",
+    "points": [
+     {
+      "t": "Noise floor first",
+      "d": "For example, for a forty-case suite near ninety percent true pass rate, the standard error is about five points, so a three-point gate cannot be resolved from case sampling alone. The honest options are a larger suite, more trials, or a looser aggregate gate backed by per-case checks."
+     },
+     {
+      "t": "Two suites, two gates",
+      "d": "A regression suite holds what works and blocks merges, since a fall from 99 to 95 percent is an incident. A capability suite holds unsolved problems, so a rise from 20 to 30 percent is progress and never blocks. Averaging them hides both stories, and cases graduate by a pass hat k rule stated in advance."
+     },
+     {
+      "t": "Block on the quiet signals",
+      "d": "Deterministic constraint violations and per-case drops in a critical set have low false-alarm rates, while aggregate movement is better treated as advisory. A strict noisy gate trains people to rerun until green, which turns it into a lottery."
+     },
+     {
+      "t": "Quarantine, do not delete",
+      "d": "A flake budget gives each known flaky case an owner and a deadline, and quarantined cases still run and report without gating. Deleting them discards the reliability work waiting to be done."
+     },
+     {
+      "t": "Pin the ruler",
+      "d": "A run record holds the model identifier, prompts, tool definitions, dataset, grader and judge rubric, sampling settings and trial count. Aliases deserve suspicion because a provider may change what they point to, and a result without a record is unusable for a gate decision."
+     }
+    ],
+    "sowhat": "Measure noise on unchanged code before choosing a threshold, tier suites by cost, and write the regression case before shipping the fix for any incident.",
+    "misread": "That a red gate always means the change is bad and a green one that it is safe. Without measured noise and per-case evidence, both are mostly sampling luck.",
+    "chapters": [
+     13,
+     12
+    ]
+   }
+  },
+  {
+   "id": "s5",
+   "title": "Seeing a run in production",
+   "type": "mindmap",
+   "caption": "Notice that three layers answer three different questions, and that alarms hang off the aggregate layer.",
+   "diagram": "mindmap\n  root((Seeing a run))\n    Metrics\n      Cost per successful task\n      p50 and p95 latency\n      Turns and tool mix\n    Traces\n      One run id everywhere\n      Span per decision\n      Facts as attributes\n    Transcripts\n      Replay view\n      Random and worst samples\n      Redact at capture\n    Alarms\n      Loop\n      Spend\n      Drift",
+   "analysis": {
+    "headline": "Metrics detect that behavior changed, traces locate where, and transcripts explain why, so an investigation stalls at whichever layer is missing.",
+    "points": [
+     {
+      "t": "Failures that never error",
+      "d": "Success can hold steady for weeks while cost climbs because a changed tool description made a retrieval step run several times. Gates before release cannot see this, and only a per-step trace shows it, so observability is the production counterpart of the evaluation loop."
+     },
+     {
+      "t": "Cost per solved task",
+      "d": "A cheaper agent that fails more is not cheaper, so join cost to quality signals and include sub-calls, judges, retries and failed runs. For example, a tool returning 6,000 tokens five times can be re-read by every later turn, so trimming that result beats shortening the system prompt."
+     },
+     {
+      "t": "Late outcomes",
+      "d": "Reopened tickets and chargebacks arrive days or weeks later, so a dashboard that does not backfill makes the newest release look better than it is. State the coverage of every quality figure and compare versions over the same maturity window."
+     },
+     {
+      "t": "Where traces break",
+      "d": "Subagents, protocol servers and queues often drop the run id, splitting one run into fragments. Assert in CI that every span shares one root, and trust locally measured durations because clocks on different machines skew."
+     },
+     {
+      "t": "Drift moves first",
+      "d": "Turns per task, tool mix and refusal rate react immediately to a change, while success is lagging and noisy. Split charts by model, prompt and tool schema version, and record what the provider returned so an alias change shows up within hours."
+     }
+    ],
+    "sowhat": "Write down the first twenty questions the on-call engineer will ask and make each a field or a link, and settle transcript retention and redaction before launch because unstored runs cannot be recovered.",
+    "misread": "That more logging means better observability. Fields no question needs are cost, and a replay tool every engineer can open is a data exposure, because traces hold credentials, personal data and attacker text.",
+    "chapters": [
+     14,
+     13
+    ]
+   }
+  },
+  {
+   "id": "s6",
+   "title": "From alert to a new eval case",
+   "type": "journey",
+   "caption": "Each score is how much the team knows about the cause at that step, so watch certainty climb as you descend the layers.",
+   "diagram": "journey\n    title From alert to a new eval case\n    section Detect\n        Cost alert fires: 2: OnCall\n        Split by version and tenant: 4: OnCall\n    section Locate\n        Open two or three traces: 4: OnCall\n        Find the span that grew: 5: OnCall\n    section Explain\n        Read the decisive transcript turn: 5: OnCall\n        Label with the failure taxonomy: 4: OnCall\n    section Close the loop\n        Write a regression case first: 5: Team\n        Ship the fix and rerun the suite: 4: Team",
+   "analysis": {
+    "headline": "A good investigation descends through the three layers, and it pays off only if it ends in a labeled failure and a regression case.",
+    "points": [
+     {
+      "t": "Reading is the habit",
+      "d": "Metrics say that something failed and transcripts say why. A replay view should reach the decisive turn in under a minute, because if review is slow nobody does it and the rest of the machinery stops paying."
+     },
+     {
+      "t": "Sample both ends",
+      "d": "Read a random slice weekly to learn what normal looks like, plus the worst runs by cost, turns, tool errors, budget aborts and guard triggers. Reading only failures distorts the picture of normal behavior."
+     },
+     {
+      "t": "A short taxonomy",
+      "d": "Labels such as wrong tool, bad arguments, ignored result, premature stop, loop and policy violation turn anecdotes into counts that show which fix pays most. If too many findings land in other, revise the list."
+     },
+     {
+      "t": "One schema, two worlds",
+      "d": "If evaluation transcripts and production traces share a schema, a production failure becomes an eval case by copying a record and an eval failure opens in the on-call viewer. That is what makes write the case first practical, tying this scene to the regression suite of the gate cadence."
+     }
+    ],
+    "sowhat": "Make transcript review a rotating, time-boxed duty with an owner, and require every fixed incident to record the label it received and the case that now guards it.",
+    "misread": "That shipping the fix ends the incident. Without a labeled failure and a regression case, the same failure returns after the next prompt edit and nobody can tell.",
+    "chapters": [
+     14,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "s7",
+   "title": "Surviving a crash mid-effect",
+   "type": "sequence",
+   "caption": "Follow the window between the intent record and the result record, and see how the second worker resolves it.",
+   "diagram": "sequenceDiagram\n    participant W1 as Worker one\n    participant L as Run log\n    participant E as Email service\n    participant W2 as Worker two\n    W1->>L: Append intent with key\n    W1->>E: Send email with key\n    E-->>W1: Sent but reply lost\n    W2->>L: Claim run after lease expiry\n    L-->>W2: Intent found, no result\n    W2->>E: Retry send with same key\n    E-->>W2: Stored outcome returned\n    W2->>L: Append result",
+   "analysis": {
+    "headline": "Exactly-once outcomes come from at-least-once retries plus idempotent receivers, and the log ordering rule makes every crash point decidable.",
+    "points": [
+     {
+      "t": "The timeout is undecidable",
+      "d": "A caller with no response cannot tell whether the request never arrived, took effect with the reply lost, or is still running. Retrying blindly can charge twice and giving up can lose the payment, and an idempotency key is what turns the situation into a decidable one."
+     },
+     {
+      "t": "Keys come from structure",
+      "d": "Derive the key from run id, step index and a hash of canonicalized arguments, never from the model's prose. Because a regenerated run may choose a similar but not identical email, restart produces near-duplicates that defeat naive deduplication, so resume must replay recorded output instead of regenerating."
+     },
+     {
+      "t": "Tool class is a lookup",
+      "d": "Reads rerun or use the recorded result, idempotent writes repeat with the same key, and non-idempotent writes get a key if the target supports one. If none does and there is no query surface, halt for review, because a stuck run costs a ticket and a guessed repeat can cost a customer."
+     },
+     {
+      "t": "Crash the window on purpose",
+      "d": "A scripted model and a fake backend that fails if any key produces two effects let you kill the worker both before and after the effect, inside the tool call. Assert the same effects as an uninterrupted run, no key applied twice and the same terminal status, with random crash placement and recorded seeds."
+     }
+    ],
+    "sowhat": "Classify every tool by what a retry does, log intent before the call and the result right after it, and run crash tests that kill the worker inside a tool call.",
+    "misread": "That retrying is safe because the model will probably do the same thing again. The model may choose a slightly different action the second time, and the duplicate is then a near copy rather than an identical one.",
+    "chapters": [
+     15,
+     8
+    ]
+   }
+  },
+  {
+   "id": "s8",
+   "title": "The life of a durable run",
+   "type": "state",
+   "caption": "Read every state as a place a run can be found at any moment, and check that each has a defined exit.",
+   "diagram": "stateDiagram-v2\n    [*] --> Queued\n    Queued --> Running: lease claimed\n    Running --> Waiting: approval needed\n    Waiting --> Running: signal received\n    Running --> Queued: lease expired\n    Queued --> Quarantined: claims without progress\n    Running --> NeedsReview: unknown effect no dedup\n    Running --> Cancelled: stopped at safe boundary\n    Running --> Done: all steps recorded\n    Done --> [*]\n    Cancelled --> [*]\n    NeedsReview --> [*]\n    Quarantined --> [*]",
+   "analysis": {
+    "headline": "Treat interruption as a normal state transition, so that every run is always in a named state with a defined way out.",
+    "points": [
+     {
+      "t": "Four kinds of interruption",
+      "d": "Infrastructure kills, dependency failures, human events such as an approval unanswered for two days, and budget events all stop a run between or inside operations. Listing the crash points for a three-step run gives at least five, and the two around the send are where incidents live."
+     },
+     {
+      "t": "Slow is not dead",
+      "d": "A worker that pauses and loses its lease can wake up and keep acting while a second worker owns the run. Fencing tokens that increase on every claim and are checked at the side effect reject the stale action, which heartbeats alone cannot do."
+     },
+     {
+      "t": "Retries multiply",
+      "d": "A harness retrying three times, a model retrying three times and a queue retrying the whole run three times produce 27 attempts against one broken dependency. Give each retry class one owner: the harness for transient faults, the model for argument errors seen as structured messages, and the queue for resuming from the log."
+     },
+     {
+      "t": "Cancellation must be honest",
+      "d": "A cancelled run must not fire the other parallel calls queued from its last response, and writes that already happened need explicit compensating actions. The terminal status should state what was and was not completed."
+     },
+     {
+      "t": "Engine or run store",
+      "d": "Minutes-long runs in one service fit a runs table with leases and an events table, while hours-long, waiting or fan-out runs earn a workflow engine. The engine brings determinism rules and versioning for in-flight runs, and in both cases the agent loop stays a plain function of recorded history."
+     }
+    ],
+    "sowhat": "List your terminal states and name the lease, retry and cancellation owner for each, then choose a run store or an engine from run duration and waiting, not from fashion.",
+    "misread": "That durable execution is only for very large systems. Any run that waits on a person or makes a non-repeatable write needs it, and the real question is only how small a mechanism suffices.",
+    "chapters": [
+     15,
+     17,
+     14
+    ]
+   }
+  }
+ ],
+ "outro": {
+  "summary": [
+   "Build a small real eval set first, pin everything it depends on, and classify each failure as agent, case, expectation or grader.",
+   "Report outcome and process metrics together, with trials, per-case flips and a gate threshold set above the measured noise.",
+   "Detect change with metrics, locate it with traces, explain it with transcripts, and turn every labeled failure into a regression case.",
+   "Make interruption routine: classify tools, log intent before effects, derive keys from structure, and crash-test the window between intent and result."
+  ],
+  "next": "j5"
+ }
+}
