@@ -1,0 +1,7 @@
+tech_id,name,role,hire_date,hourly_cost,certifications
+T01,Marcus Hale,Lead Service Tech / Install Crew Lead,2013-03-04,46.0,EPA 608 Universal; NATE
+T02,Priya Venkataraman,Senior Service Tech / Install Crew Lead,2015-06-15,42.0,EPA 608 Universal; NATE
+T03,Dominic Reyes,Senior Service Tech / Estimator Ride-along,2017-09-11,39.0,EPA 608 Universal
+T04,Hannah Brightwater,Service Tech (Heating specialist),2019-04-22,35.0,EPA 608 Type II
+T05,Tyrell Okonkwo-Bell,Service Tech (Cooling specialist),2021-02-08,32.0,EPA 608 Type II
+T06,Lucia Fernsby,Junior Service Tech,2023-07-17,27.0,EPA 608 Core; apprenticeship graduate

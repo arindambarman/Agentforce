@@ -1,0 +1,151 @@
+message_id,received_at,channel,from_masked,subject,body,category,urgency,needs_human,after_hours
+EM001,2025-01-03 16:18:00,email,sender663@example.com,Interested in a position,I am an HVAC apprentice looking for work in the area. Are you hiring service technicians?,job_inquiry,low,n,n
+EM002,2025-01-07 18:30:00,email,sender038@example.com,Duplicate charge?,I think I was charged twice for the same visit. Please check and let me know.,billing_question,normal,n,y
+EM003,2025-01-08 20:22:00,web_form,sender441@example.com,System not working right,"Hi there, the upstairs is much warmer than downstairs since this morning. We have a plan with you and would like a visit when possible.",service_request,normal,n,y
+EM004,2025-01-09 06:55:00,email,sender428@example.com,Duplicate charge?,I think I was charged twice for the same visit. Please check and let me know.,billing_question,normal,n,y
+EM005,2025-01-10 12:29:00,email,sender525@example.com,Gas smell near furnace,We smell gas near the furnace. We shut it off. Please advise immediately. Appreciate it.,emergency,urgent,y,n
+EM006,2025-01-16 18:38:00,email,sender486@example.com,Missed my tune-up,"I think I missed the spring tune-up under my plan, can we still schedule it?",plan_renewal,normal,n,y
+EM007,2025-01-22 07:46:00,email,sender641@example.com,Quote for new system,"Hello, we got a quote from another company and would like a second price for a full replacement.",quote_request,normal,n,y
+EM008,2025-01-22 14:33:00,facebook_message,sender172@example.com,Question about my invoice,I received an invoice and I think the labor time looks higher than what we discussed. Can someone review it?,billing_question,normal,n,n
+EM009,2025-02-02 16:06:00,sms,sender122@example.com,Quote for new system,"Hello, we got a quote from another company and would like a second price for a full replacement.",quote_request,normal,n,y
+EM010,2025-02-18 21:36:00,facebook_message,sender676@example.com,Repair appointment,Good afternoon. Requesting an appointment because one room never gets cool. Any availability Thursday?,service_request,normal,n,y
+EM011,2025-02-21 16:15:00,web_form,sender593@example.com,Missed appointment,Nobody showed up during the window we were given and we were not called.,complaint,urgent,y,n
+EM012,2025-02-28 06:52:00,email,sender959@example.com,Maintenance plan renewal,Our maintenance plan was supposed to renew and we never heard anything. Is it still active?,plan_renewal,normal,n,y
+EM013,2025-03-01 08:06:00,web_form,sender378@example.com,Website redesign,We noticed your website could use a refresh. Free mockup if you reply today.,vendor_spam,low,n,y
+EM014,2025-03-06 16:04:00,facebook_message,sender456@example.com,Running late,"We are running behind today, can the tech come later this afternoon instead?",reschedule_cancel,normal,n,n
+EM015,2025-03-11 14:35:00,web_form,sender163@example.com,Change appointment time,Could we change the appointment window to the afternoon? Thanks.,reschedule_cancel,normal,n,n
+EM016,2025-03-15 17:09:00,web_form,sender293@example.com,Payment options,"Can we pay our invoice by card over the phone, or do you only take checks?",billing_question,normal,n,y
+EM017,2025-03-18 09:00:00,web_form,sender027@example.com,"AC is out, elderly parent",The AC died and it is very hot in the house. We have an elderly family member. Need someone today.,emergency,urgent,y,n
+EM018,2025-03-25 12:11:00,email,sender482@example.com,System not working right,"Hi there, there is a burning smell when the heat starts for about a week. We have a plan with you and would like a visit when possible. Text is fine too.",service_request,normal,n,n
+EM019,2025-03-25 20:46:00,email,sender650@example.com,Gas smell near furnace,We smell gas near the furnace. We shut it off. Please advise immediately.,emergency,urgent,y,y
+EM020,2025-03-30 07:46:00,web_form,sender661@example.com,Running late,"We are running behind today, can the tech come later this afternoon instead?",reschedule_cancel,normal,n,y
+EM021,2025-04-01 22:09:00,sms,sender690@example.com,Waiting on a part,We were told a part was on backorder and have had no update for over a week. This is unacceptable.,complaint,urgent,y,y
+EM022,2025-04-02 09:28:00,sms,sender083@example.com,Question about my invoice,I received an invoice and I think the labor time looks higher than what we discussed. Can someone review it?,billing_question,normal,n,n
+EM023,2025-04-21 18:53:00,sms,sender154@example.com,Quote for new system,"Hello, we got a quote from another company and would like a second price for a full replacement.",quote_request,normal,n,y
+EM024,2025-04-22 10:48:00,web_form,sender781@example.com,Water leaking everywhere,The indoor unit is leaking water onto the ceiling. Need help now. Thanks!,emergency,urgent,y,n
+EM025,2025-05-01 16:58:00,web_form,sender770@example.com,Thank you,"Just wanted to say thank you, the technician was great and everything is working again.",praise_review,low,n,n
+EM026,2025-05-21 07:39:00,email,sender529@example.com,Registered warranty,How do I register the warranty on the unit you installed?,parts_warranty,normal,n,y
+EM027,2025-05-31 08:46:00,email,sender415@example.com,System not working right,"Hi there, there is a burning smell when the heat starts off and on for a few days. We have a plan with you and would like a visit when possible. Thanks!",service_request,normal,n,y
+EM028,2025-06-02 12:35:00,email,sender643@example.com,Need a repair visit,"Hi, I would like to schedule a repair visit. Water is pooling near the indoor unit off and on for a few days. Please let me know the next opening.",service_request,normal,n,n
+EM029,2025-06-08 21:11:00,web_form,sender226@example.com,Need a repair visit,"Hi, I would like to schedule a repair visit. The AC is blowing warm air since yesterday. Please let me know the next opening. Please reply by email.",service_request,normal,n,y
+EM030,2025-06-12 06:12:00,email,sender756@example.com,Duplicate charge?,I think I was charged twice for the same visit. Please check and let me know.,billing_question,normal,n,y
+EM031,2025-06-13 17:39:00,email,sender682@example.com,Missed appointment,Nobody showed up during the window we were given and we were not called.,complaint,urgent,y,y
+EM032,2025-06-14 21:28:00,email,sender144@example.com,Cancel my appointment,"Please cancel the visit we had booked, we will call again later.",reschedule_cancel,normal,n,y
+EM033,2025-06-18 11:52:00,facebook_message,sender874@example.com,Running late,"We are running behind today, can the tech come later this afternoon instead?",reschedule_cancel,normal,n,n
+EM034,2025-07-02 06:11:00,email,sender256@example.com,Maintenance plan renewal,Our maintenance plan was supposed to renew and we never heard anything. Is it still active?,plan_renewal,normal,n,y
+EM035,2025-07-05 08:34:00,email,sender845@example.com,Need to reschedule,Something came up. Can we move our appointment to Tuesday instead?,reschedule_cancel,normal,n,y
+EM036,2025-07-15 18:15:00,facebook_message,sender165@example.com,Need to reschedule,Something came up. Can we move our appointment to Thursday instead?,reschedule_cancel,normal,n,y
+EM037,2025-07-28 10:52:00,facebook_message,sender741@example.com,Missed my tune-up,"I think I missed the spring tune-up under my plan, can we still schedule it?",plan_renewal,normal,n,n
+EM038,2025-08-01 09:06:00,web_form,sender958@example.com,Warranty question,Is the new compressor still under warranty? Installed a few years ago.,parts_warranty,normal,n,n
+EM039,2025-08-01 18:51:00,web_form,sender362@example.com,Replacement estimate,"We are thinking about replacing our system, it is about 13 years old. Can we get an estimate?",quote_request,normal,n,y
+EM040,2025-08-05 14:52:00,facebook_message,sender832@example.com,Estimate question,Is financing available for a new furnace and AC? Looking to get a quote this month.,quote_request,normal,n,n
+EM041,2025-08-09 18:23:00,facebook_message,sender768@example.com,Waiting on a part,We were told a part was on backorder and have had no update for over a week. This is unacceptable.,complaint,urgent,y,y
+EM042,2025-08-15 19:07:00,email,sender550@example.com,Receipt request,Could you send a receipt for our last visit? We need it for our records.,billing_question,normal,n,y
+EM043,2025-08-19 06:02:00,email,sender273@example.com,Service request,"Hello, one room never gets cool since yesterday. Could someone come take a look? Mornings work best for us.",service_request,normal,n,y
+EM044,2025-08-20 18:32:00,email,sender785@example.com,Gas smell near furnace,We smell gas near the furnace. We shut it off. Please advise immediately.,emergency,urgent,y,y
+EM045,2025-09-03 06:08:00,email,sender731@example.com,Business loan pre-approved,You are pre-approved for working capital funding. No credit check.,vendor_spam,low,n,y
+EM046,2025-09-06 16:52:00,web_form,sender413@example.com,Need a repair visit,"Hi, I would like to schedule a repair visit. The furnace will not ignite off and on for a few days. Please let me know the next opening. Please reply by email.",service_request,normal,n,y
+EM047,2025-10-05 14:41:00,facebook_message,sender280@example.com,Waiting on a part,We were told a part was on backorder and have had no update for over a week. This is unacceptable.,complaint,urgent,y,y
+EM048,2025-10-06 21:35:00,email,sender392@example.com,Thank you,"Just wanted to say thank you, the technician was great and everything is working again.",praise_review,low,n,y
+EM049,2025-10-09 07:32:00,email,sender167@example.com,Change appointment time,Could we change the appointment window to the afternoon? Thanks.,reschedule_cancel,normal,n,y
+EM050,2025-10-10 13:40:00,web_form,sender334@example.com,System not working right,"Hi there, the AC is blowing warm air for about a week. We have a plan with you and would like a visit when possible.",service_request,normal,n,n
+EM051,2025-10-19 08:45:00,web_form,sender780@example.com,Change appointment time,Could we change the appointment window to the afternoon? Thanks.,reschedule_cancel,normal,n,y
+EM052,2025-10-20 21:19:00,email,sender349@example.com,System not working right,"Hi there, the heat pump is stuck in defrost since yesterday. We have a plan with you and would like a visit when possible.",service_request,normal,n,y
+EM053,2025-10-23 14:14:00,email,sender305@example.com,Duplicate charge?,I think I was charged twice for the same visit. Please check and let me know.,billing_question,normal,n,n
+EM054,2025-10-25 04:24:00,email,sender460@example.com,Boost your search ranking,We can get your business to page one of search results for a low monthly fee.,vendor_spam,low,n,y
+EM055,2025-10-25 11:01:00,web_form,sender332@example.com,Appreciate the help,"Fast and friendly service, will recommend you to the neighbors.",praise_review,low,n,y
+EM056,2025-10-28 20:54:00,web_form,sender282@example.com,Duplicate charge?,I think I was charged twice for the same visit. Please check and let me know.,billing_question,normal,n,y
+EM057,2025-11-02 07:01:00,web_form,sender139@example.com,Great job,The installation crew did a wonderful job and left everything clean.,praise_review,low,n,y
+EM058,2025-11-07 15:32:00,web_form,sender459@example.com,Payment options,"Can we pay our invoice by card over the phone, or do you only take checks?",billing_question,normal,n,n
+EM059,2025-11-07 17:48:00,email,sender572@example.com,Following up on the estimate,We got your estimate a couple of weeks ago and still have a few questions before deciding.,quote_request,normal,n,y
+EM060,2025-11-08 07:18:00,sms,sender135@example.com,Plan question,What is included in the plan and when is the next tune-up due?,plan_renewal,normal,n,y
+EM061,2025-11-11 21:59:00,email,sender789@example.com,Missed my tune-up,"I think I missed the spring tune-up under my plan, can we still schedule it?",plan_renewal,normal,n,y
+EM062,2025-11-13 22:12:00,facebook_message,sender371@example.com,Change appointment time,Could we change the appointment window to the afternoon? Thanks.,reschedule_cancel,normal,n,y
+EM063,2025-12-07 10:24:00,email,sender017@example.com,Cancel plan?,We would like to know the cost to renew the plan for another year.,plan_renewal,normal,n,y
+EM064,2025-12-11 08:35:00,email,sender116@example.com,Cancel my appointment,"Please cancel the visit we had booked, we will call again later.",reschedule_cancel,normal,n,n
+EM065,2025-12-13 12:15:00,email,sender783@example.com,Boost your search ranking,We can get your business to page one of search results for a low monthly fee.,vendor_spam,low,n,y
+EM066,2025-12-16 15:03:00,web_form,sender053@example.com,Maintenance plan renewal,Our maintenance plan was supposed to renew and we never heard anything. Is it still active?,plan_renewal,normal,n,n
+EM067,2025-12-17 15:36:00,web_form,sender155@example.com,Repair appointment,Good afternoon. Requesting an appointment because one room never gets cool. Any availability this weekend? Text is fine too.,service_request,normal,n,n
+EM068,2025-12-18 05:47:00,web_form,sender271@example.com,Business loan pre-approved,You are pre-approved for working capital funding. No credit check.,vendor_spam,low,n,y
+EM069,2025-12-19 22:27:00,email,sender524@example.com,Service request,"Hello, there is a burning smell when the heat starts since yesterday. Could someone come take a look? Mornings work best for us.",service_request,normal,n,y
+EM070,2025-12-23 06:51:00,email,sender693@example.com,Quote for new system,"Hello, we got a quote from another company and would like a second price for a full replacement.",quote_request,normal,n,y
+EM071,2025-12-25 13:16:00,email,sender786@example.com,Cancel plan?,We would like to know the cost to renew the plan for another year.,plan_renewal,normal,n,n
+EM072,2025-12-29 16:59:00,facebook_message,sender864@example.com,Maintenance plan renewal,Our maintenance plan was supposed to renew and we never heard anything. Is it still active?,plan_renewal,normal,n,n
+EM073,2025-12-31 21:09:00,web_form,sender261@example.com,Boost your search ranking,We can get your business to page one of search results for a low monthly fee.,vendor_spam,low,n,y
+EM074,2026-01-05 05:00:00,sms,sender638@example.com,Boost your search ranking,We can get your business to page one of search results for a low monthly fee.,vendor_spam,low,n,y
+EM075,2026-01-06 16:38:00,web_form,sender269@example.com,Filter size,What size air filter does my system use and do you sell them?,parts_warranty,normal,n,n
+EM076,2026-01-13 17:53:00,email,sender605@example.com,Need a repair visit,"Hi, I would like to schedule a repair visit. The system keeps short cycling since the storm last night. Please let me know the next opening.",service_request,normal,n,y
+EM077,2026-01-15 19:12:00,facebook_message,sender256@example.com,Quote for new system,"Hello, we got a quote from another company and would like a second price for a full replacement.",quote_request,normal,n,y
+EM078,2026-01-19 08:57:00,web_form,sender541@example.com,Replacement estimate,"We are thinking about replacing our system, it is about 15 years old. Can we get an estimate?",quote_request,normal,n,n
+EM079,2026-01-20 12:30:00,email,sender213@example.com,Interested in a position,I am an HVAC apprentice looking for work in the area. Are you hiring service technicians?,job_inquiry,low,n,n
+EM080,2026-01-21 08:49:00,email,sender647@example.com,Replacement estimate,"We are thinking about replacing our system, it is about 18 years old. Can we get an estimate?",quote_request,normal,n,n
+EM081,2026-01-25 11:10:00,web_form,sender651@example.com,Receipt request,Could you send a receipt for our last visit? We need it for our records.,billing_question,normal,n,y
+EM082,2026-01-26 22:24:00,email,sender347@example.com,Repair appointment,Good afternoon. Requesting an appointment because one room never gets cool. Any availability this weekend? Text is fine too.,service_request,normal,n,y
+EM083,2026-01-27 15:53:00,facebook_message,sender366@example.com,Unhappy with service,The problem came back two days after the repair and nobody has returned my call.,complaint,urgent,y,n
+EM084,2026-01-30 16:45:00,email,sender832@example.com,Repair appointment,Good afternoon. Requesting an appointment because the system keeps short cycling. Any availability Tuesday?,service_request,normal,n,n
+EM085,2026-01-30 20:46:00,web_form,sender254@example.com,Need a repair visit,"Hi, I would like to schedule a repair visit. The AC is blowing warm air since the storm last night. Please let me know the next opening.",service_request,normal,n,y
+EM086,2026-02-02 09:01:00,email,sender666@example.com,Payment options,"Can we pay our invoice by card over the phone, or do you only take checks?",billing_question,normal,n,n
+EM087,2026-02-06 07:43:00,email,sender677@example.com,Hiring?,Do you have any openings for installers? I have two years of experience.,job_inquiry,low,n,y
+EM088,2026-02-12 09:25:00,email,sender940@example.com,Repair appointment,Good afternoon. Requesting an appointment because the heat pump is stuck in defrost. Any availability Friday? Please reply by email.,service_request,normal,n,n
+EM089,2026-02-24 12:49:00,email,sender356@example.com,Need to reschedule,Something came up. Can we move our appointment to Tuesday instead?,reschedule_cancel,normal,n,n
+EM090,2026-02-25 08:40:00,facebook_message,sender962@example.com,System not working right,"Hi there, the thermostat screen is blank for about a week. We have a plan with you and would like a visit when possible.",service_request,normal,n,n
+EM091,2026-03-08 13:28:00,web_form,sender229@example.com,Running late,"We are running behind today, can the tech come later this afternoon instead?",reschedule_cancel,normal,n,y
+EM092,2026-03-08 14:53:00,email,sender784@example.com,Filter size,What size air filter does my system use and do you sell them?,parts_warranty,normal,n,y
+EM093,2026-03-23 15:22:00,email,sender864@example.com,Waiting on a part,We were told a part was on backorder and have had no update for over a week. This is unacceptable.,complaint,urgent,y,n
+EM094,2026-03-28 14:03:00,web_form,sender862@example.com,Happy customer,Thanks for the quick repair. Where can I leave a review?,praise_review,low,n,y
+EM095,2026-03-29 21:19:00,facebook_message,sender460@example.com,Repair appointment,Good afternoon. Requesting an appointment because there is a loud rattling from the outdoor unit. Any availability this weekend? Please reply by email.,service_request,normal,n,y
+EM096,2026-03-31 17:48:00,web_form,sender493@example.com,Exclusive lead offer,"Buy exclusive HVAC leads in your area. Limited time pricing, reply for details.",vendor_spam,low,n,y
+EM097,2026-04-03 22:47:00,email,sender653@example.com,Need a repair visit,"Hi, I would like to schedule a repair visit. The system keeps short cycling for about a week. Please let me know the next opening. Text is fine too.",service_request,normal,n,y
+EM098,2026-04-06 12:25:00,email,sender880@example.com,Need to reschedule,Something came up. Can we move our appointment to Friday instead?,reschedule_cancel,normal,n,n
+EM099,2026-04-06 15:03:00,email,sender794@example.com,Payment options,"Can we pay our invoice by card over the phone, or do you only take checks?",billing_question,normal,n,n
+EM100,2026-04-10 09:41:00,facebook_message,sender852@example.com,Repair appointment,Good afternoon. Requesting an appointment because the thermostat screen is blank. Any availability Tuesday? Please reply by email.,service_request,normal,n,n
+EM101,2026-04-11 07:05:00,web_form,sender867@example.com,Payment options,"Can we pay our invoice by card over the phone, or do you only take checks?",billing_question,normal,n,y
+EM102,2026-04-13 16:48:00,web_form,sender258@example.com,Need a repair visit,"Hi, I would like to schedule a repair visit. Water is pooling near the indoor unit since the storm last night. Please let me know the next opening.",service_request,normal,n,n
+EM103,2026-04-16 21:15:00,email,sender929@example.com,Service request,"Hello, the thermostat screen is blank off and on for a few days. Could someone come take a look? Mornings work best for us. Please reply by email.",service_request,normal,n,y
+EM104,2026-04-21 06:42:00,web_form,sender098@example.com,Duplicate charge?,I think I was charged twice for the same visit. Please check and let me know.,billing_question,normal,n,y
+EM105,2026-04-24 13:46:00,sms,sender659@example.com,Appreciate the help,"Fast and friendly service, will recommend you to the neighbors.",praise_review,low,n,n
+EM106,2026-05-13 11:48:00,email,sender337@example.com,Missed my tune-up,"I think I missed the spring tune-up under my plan, can we still schedule it?",plan_renewal,normal,n,n
+EM107,2026-05-15 09:24:00,email,sender205@example.com,Boost your search ranking,We can get your business to page one of search results for a low monthly fee.,vendor_spam,low,n,n
+EM108,2026-05-15 23:33:00,email,sender801@example.com,Business loan pre-approved,You are pre-approved for working capital funding. No credit check.,vendor_spam,low,n,y
+EM109,2026-05-18 12:32:00,web_form,sender312@example.com,Service request,"Hello, there is a loud rattling from the outdoor unit since this morning. Could someone come take a look? Mornings work best for us.",service_request,normal,n,n
+EM110,2026-05-26 20:30:00,facebook_message,sender660@example.com,System not working right,"Hi there, the system keeps short cycling since this morning. We have a plan with you and would like a visit when possible. Appreciate it.",service_request,normal,n,y
+EM111,2026-06-01 14:37:00,facebook_message,sender398@example.com,Estimate question,Is financing available for a new furnace and AC? Looking to get a quote this month.,quote_request,normal,n,n
+EM112,2026-06-06 19:06:00,facebook_message,sender868@example.com,Need a repair visit,"Hi, I would like to schedule a repair visit. One room never gets cool for about a week. Please let me know the next opening.",service_request,normal,n,y
+EM113,2026-06-06 22:21:00,web_form,sender143@example.com,Cancel plan?,We would like to know the cost to renew the plan for another year.,plan_renewal,normal,n,y
+EM114,2026-06-07 22:37:00,email,sender690@example.com,Thank you,"Just wanted to say thank you, the technician was great and everything is working again.",praise_review,low,n,y
+EM115,2026-06-24 12:58:00,email,sender639@example.com,Change appointment time,Could we change the appointment window to the afternoon? Thanks.,reschedule_cancel,normal,n,n
+EM116,2026-06-26 17:34:00,email,sender486@example.com,Service request,"Hello, the AC is blowing warm air since yesterday. Could someone come take a look? Mornings work best for us.",service_request,normal,n,y
+EM117,2026-06-27 07:54:00,facebook_message,sender057@example.com,Happy customer,Thanks for the quick repair. Where can I leave a review?,praise_review,low,n,y
+EM118,2026-06-28 03:04:00,facebook_message,sender369@example.com,Website redesign,We noticed your website could use a refresh. Free mockup if you reply today.,vendor_spam,low,n,y
+EM119,2026-07-02 11:18:00,email,sender731@example.com,Need to reschedule,Something came up. Can we move our appointment to early next week instead?,reschedule_cancel,normal,n,n
+EM120,2026-07-02 21:00:00,sms,sender306@example.com,Quote for new system,"Hello, we got a quote from another company and would like a second price for a full replacement.",quote_request,normal,n,y
+EM121,2026-07-05 12:46:00,email,sender020@example.com,Cancel my appointment,"Please cancel the visit we had booked, we will call again later.",reschedule_cancel,normal,n,y
+EM122,2026-07-08 19:38:00,email,sender694@example.com,Filter size,What size air filter does my system use and do you sell them?,parts_warranty,normal,n,y
+EM123,2026-07-10 10:21:00,web_form,sender761@example.com,Waiting on a part,We were told a part was on backorder and have had no update for over a week. This is unacceptable.,complaint,urgent,y,n
+EM124,2026-07-28 08:13:00,email,sender484@example.com,Estimate question,Is financing available for a new furnace and AC? Looking to get a quote this month.,quote_request,normal,n,n
+EM125,2026-07-28 11:54:00,email,sender587@example.com,Filter size,What size air filter does my system use and do you sell them?,parts_warranty,normal,n,n
+EM126,2026-08-12 12:59:00,email,sender934@example.com,Following up on the estimate,We got your estimate a couple of weeks ago and still have a few questions before deciding.,quote_request,normal,n,n
+EM127,2026-08-13 10:35:00,web_form,sender146@example.com,Cancel my appointment,"Please cancel the visit we had booked, we will call again later.",reschedule_cancel,normal,n,n
+EM128,2026-08-16 16:20:00,web_form,sender398@example.com,Very disappointed,Our call went to voicemail three times and we still have no callback.,complaint,urgent,y,y
+EM129,2026-08-18 07:46:00,email,sender060@example.com,Change appointment time,Could we change the appointment window to the afternoon? Thanks.,reschedule_cancel,normal,n,y
+EM130,2026-08-20 08:43:00,email,sender475@example.com,Happy customer,Thanks for the quick repair. Where can I leave a review?,praise_review,low,n,n
+EM131,2026-08-21 15:50:00,web_form,sender079@example.com,Part status,Do you know when the part for our job will arrive? We were told a few days.,parts_warranty,normal,n,n
+EM132,2026-08-24 19:48:00,email,sender146@example.com,Hiring?,Do you have any openings for installers? I have two years of experience.,job_inquiry,low,n,y
+EM133,2026-08-31 12:01:00,email,sender677@example.com,Question about my invoice,I received an invoice and I think the labor time looks higher than what we discussed. Can someone review it?,billing_question,normal,n,n
+EM134,2026-09-02 20:59:00,email,sender102@example.com,Part status,Do you know when the part for our job will arrive? We were told a few days.,parts_warranty,normal,n,y
+EM135,2026-09-03 20:15:00,web_form,sender395@example.com,Following up on the estimate,We got your estimate a couple of weeks ago and still have a few questions before deciding.,quote_request,normal,n,y
+EM136,2026-09-09 14:18:00,email,sender122@example.com,Exclusive lead offer,"Buy exclusive HVAC leads in your area. Limited time pricing, reply for details.",vendor_spam,low,n,n
+EM137,2026-09-10 06:45:00,email,sender620@example.com,Repair appointment,Good afternoon. Requesting an appointment because there is a loud rattling from the outdoor unit. Any availability Thursday?,service_request,normal,n,y
+EM138,2026-09-11 09:40:00,email,sender396@example.com,Cancel my appointment,"Please cancel the visit we had booked, we will call again later.",reschedule_cancel,normal,n,n
+EM139,2026-09-21 09:28:00,facebook_message,sender852@example.com,Payment options,"Can we pay our invoice by card over the phone, or do you only take checks?",billing_question,normal,n,n
+EM140,2026-10-23 09:25:00,email,sender157@example.com,Appreciate the help,"Fast and friendly service, will recommend you to the neighbors.",praise_review,low,n,n
+EM141,2026-11-02 07:55:00,email,sender144@example.com,Cancel my appointment,"Please cancel the visit we had booked, we will call again later.",reschedule_cancel,normal,n,y
+EM142,2026-11-04 10:42:00,email,sender079@example.com,Replacement estimate,"We are thinking about replacing our system, it is about 18 years old. Can we get an estimate?",quote_request,normal,n,n
+EM143,2026-11-06 09:08:00,web_form,sender701@example.com,Waiting on a part,We were told a part was on backorder and have had no update for over a week. This is unacceptable.,complaint,urgent,y,n
+EM144,2026-11-08 06:24:00,web_form,sender367@example.com,System not working right,"Hi there, the upstairs is much warmer than downstairs since this morning. We have a plan with you and would like a visit when possible. Text is fine too.",service_request,normal,n,y
+EM145,2026-11-10 18:59:00,email,sender808@example.com,"AC is out, elderly parent",The AC died and it is very hot in the house. We have an elderly family member. Need someone today.,emergency,urgent,y,y
+EM146,2026-11-11 15:40:00,sms,sender385@example.com,Payment options,"Can we pay our invoice by card over the phone, or do you only take checks?",billing_question,normal,n,n
+EM147,2026-11-14 13:30:00,email,sender224@example.com,Replacement estimate,"We are thinking about replacing our system, it is about 16 years old. Can we get an estimate?",quote_request,normal,n,y
+EM148,2026-11-21 18:54:00,email,sender918@example.com,Running late,"We are running behind today, can the tech come later this afternoon instead?",reschedule_cancel,normal,n,y
+EM149,2026-11-29 19:16:00,web_form,sender151@example.com,System not working right,"Hi there, there is a loud rattling from the outdoor unit since the storm last night. We have a plan with you and would like a visit when possible. Thanks!",service_request,normal,n,y
+EM150,2026-11-30 17:34:00,email,sender811@example.com,Replacement estimate,"We are thinking about replacing our system, it is about 16 years old. Can we get an estimate?",quote_request,normal,n,y

@@ -1,0 +1,343 @@
+review_id,job_id,customer_id,tech_id,rating,review_text,review_date,platform,request_id
+RV00001,J000010,C0659,T02,5,Showed up on time and fixed it fast.,2025-01-06,google,RR00003
+RV00002,J000002,C0421,T01,2,Tech was nice but the problem came back.,2025-01-07,google,RR00001
+RV00003,J000028,C0490,T01,5,Quick diagnosis and fair price.,2025-01-08,google,RR00005
+RV00004,J000025,C0851,T02,5,Install was tidy and done ahead of schedule.,2025-01-16,google,RR00004
+RV00005,J000076,C0161,T03,5,Showed up on time and fixed it fast.,2025-01-16,google,RR00018
+RV00006,J000045,C0864,T01,4,"Solid repair, communication could be a bit faster.",2025-01-17,google,RR00008
+RV00007,J000152,C0325,T01,5,"Great service, system is running perfectly.",2025-01-21,facebook,RR00033
+RV00008,J000120,C0645,T02,5,Quick diagnosis and fair price.,2025-01-22,facebook,RR00025
+RV00009,J000107,C0103,T03,2,Had to wait days for a part before it was fixed.,2025-01-23,google,RR00023
+RV00010,J000159,C0885,T01,5,Called back quickly and got us cooled down same day.,2025-01-23,google,RR00038
+RV00011,J000185,C0863,T04,5,"Friendly, clean and explained everything clearly.",2025-01-23,google,RR00039
+RV00012,J000112,C0575,T04,1,Fixed eventually but the delay was frustrating.,2025-01-25,facebook,RR00034
+RV00013,J000173,C0779,T02,5,Called back quickly and got us cooled down same day.,2025-01-30,google,RR00043
+RV00014,J000178,C0732,T01,5,Install was tidy and done ahead of schedule.,2025-01-31,google,RR00042
+RV00015,J000246,C0684,T01,5,Called back quickly and got us cooled down same day.,2025-02-07,facebook,RR00058
+RV00016,J000332,C0555,T02,5,"Great service, system is running perfectly.",2025-02-14,facebook,RR00073
+RV00017,J000335,C0127,T03,3,"Work was fine, scheduling was confusing.",2025-02-14,facebook,RR00075
+RV00018,J000348,C0846,T02,4,"Happy with the result, pricing was a bit high.",2025-02-16,facebook,RR00076
+RV00019,J000305,C0446,T04,5,Install was tidy and done ahead of schedule.,2025-02-17,google,RR00066
+RV00020,J000339,C0846,T02,5,"Very professional crew, would recommend.",2025-02-17,google,RR00074
+RV00021,J000322,C0820,T03,4,"Solid repair, communication could be a bit faster.",2025-02-18,google,RR00072
+RV00022,J000340,C0817,T01,5,Called back quickly and got us cooled down same day.,2025-02-18,facebook,RR00071
+RV00023,J000329,C0518,T01,5,"Very professional crew, would recommend.",2025-02-19,facebook,RR00070
+RV00024,J000327,C0604,T01,5,"Friendly, clean and explained everything clearly.",2025-02-20,facebook,RR00068
+RV00025,J000394,C0152,T04,5,"Friendly, clean and explained everything clearly.",2025-02-26,google,RR00084
+RV00026,J000433,C0195,T06,5,Install was tidy and done ahead of schedule.,2025-03-06,google,RR00096
+RV00027,J000486,C0250,T01,5,"Great service, system is running perfectly.",2025-03-11,google,RR00112
+RV00028,J000483,C0227,T03,5,Quick diagnosis and fair price.,2025-03-12,google,RR00106
+RV00029,J000480,C0874,T01,5,Install was tidy and done ahead of schedule.,2025-03-14,facebook,
+RV00030,J000484,C0776,T04,5,"Great service, system is running perfectly.",2025-03-14,facebook,RR00108
+RV00031,J000491,C0618,T02,5,"Great service, system is running perfectly.",2025-03-15,yelp_style_site,RR00110
+RV00032,J000505,C0639,T01,3,"Work was fine, scheduling was confusing.",2025-03-17,google,RR00116
+RV00033,J000522,C0957,T01,5,"Great service, system is running perfectly.",2025-03-18,facebook,RR00117
+RV00034,J000516,C0958,T02,5,"Great service, system is running perfectly.",2025-03-20,google,RR00119
+RV00035,J000563,C0225,T01,5,Quick diagnosis and fair price.,2025-03-21,google,RR00130
+RV00036,J000564,C0367,T01,5,Quick diagnosis and fair price.,2025-03-21,facebook,RR00128
+RV00037,J000577,C0964,T04,4,"Good work, just a little wait for the appointment window.",2025-03-26,google,RR00137
+RV00038,J000543,C0120,T06,4,"Good work, just a little wait for the appointment window.",2025-04-01,facebook,
+RV00039,J000617,C0293,T01,5,Techs were courteous and left no mess.,2025-04-03,facebook,RR00145
+RV00040,J000632,C0397,T05,4,"Happy with the result, pricing was a bit high.",2025-04-04,google,RR00152
+RV00041,J000657,C0068,T01,5,"Very professional crew, would recommend.",2025-04-08,google,RR00155
+RV00042,J000648,C0884,T04,5,"Great service, system is running perfectly.",2025-04-10,google,RR00153
+RV00043,J000681,C0841,T01,5,Called back quickly and got us cooled down same day.,2025-04-12,google,RR00160
+RV00044,J000642,C0669,T06,5,Showed up on time and fixed it fast.,2025-04-14,facebook,
+RV00045,J000695,C0145,T01,4,"Happy with the result, pricing was a bit high.",2025-04-19,google,RR00165
+RV00046,J000713,C0330,T04,5,"Great service, system is running perfectly.",2025-04-20,facebook,RR00174
+RV00047,J000716,C0919,T02,5,"Very professional crew, would recommend.",2025-04-20,google,RR00166
+RV00048,J000744,C0353,T05,5,"Great service, system is running perfectly.",2025-04-22,google,RR00184
+RV00049,J000736,C0911,T01,5,"Very professional crew, would recommend.",2025-04-26,facebook,RR00177
+RV00050,J000784,C0960,T05,5,"Friendly, clean and explained everything clearly.",2025-04-26,google,RR00193
+RV00051,J000760,C0366,T01,5,"Very professional crew, would recommend.",2025-04-27,google,RR00182
+RV00052,J000818,C0548,T03,5,"Great service, system is running perfectly.",2025-04-30,google,RR00198
+RV00053,J000763,C0314,T02,5,"Friendly, clean and explained everything clearly.",2025-05-01,facebook,RR00186
+RV00054,J000828,C0382,T01,3,Fixed the issue but took two visits.,2025-05-04,google,RR00205
+RV00055,J000851,C0995,T01,5,Showed up on time and fixed it fast.,2025-05-06,facebook,RR00208
+RV00056,J000834,C0789,T02,5,Techs were courteous and left no mess.,2025-05-08,facebook,RR00203
+RV00057,J000885,C0550,T01,4,"Happy with the result, pricing was a bit high.",2025-05-15,google,RR00215
+RV00058,J000890,C0939,T01,5,"Friendly, clean and explained everything clearly.",2025-05-18,google,RR00218
+RV00059,J000923,C0370,T01,5,"Friendly, clean and explained everything clearly.",2025-05-19,facebook,RR00222
+RV00060,J000992,C1016,T04,2,Had to wait days for a part before it was fixed.,2025-05-23,google,RR00241
+RV00061,J000940,C1004,T02,1,No one called back for days and the part never arrived on time.,2025-05-25,google,RR00233
+RV00062,J001056,C0129,T01,2,Had to wait days for a part before it was fixed.,2025-05-30,google,RR00265
+RV00063,J001062,C1001,T04,4,"Job done well, arrival was slightly late.",2025-05-30,google,RR00263
+RV00064,J001015,C0512,T04,5,Showed up on time and fixed it fast.,2025-06-02,google,RR00248
+RV00065,J001061,C0431,T01,5,"Friendly, clean and explained everything clearly.",2025-06-08,google,RR00267
+RV00066,J001086,C0448,T03,5,Techs were courteous and left no mess.,2025-06-09,google,RR00270
+RV00067,J001102,C1038,T06,5,Called back quickly and got us cooled down same day.,2025-06-11,google,RR00274
+RV00068,J001131,C0248,T04,5,Install was tidy and done ahead of schedule.,2025-06-16,google,RR00282
+RV00069,J001173,C0826,T04,5,Quick diagnosis and fair price.,2025-06-16,facebook,RR00294
+RV00070,J001157,C0391,T02,5,"Very professional crew, would recommend.",2025-06-18,google,RR00290
+RV00071,J001232,C1057,T01,5,"Very professional crew, would recommend.",2025-06-21,google,RR00311
+RV00072,J001185,C0550,T05,5,Called back quickly and got us cooled down same day.,2025-06-23,google,RR00296
+RV00073,J001214,C0437,T01,4,"Solid repair, communication could be a bit faster.",2025-06-24,facebook,RR00305
+RV00074,J001230,C1054,T02,5,"Friendly, clean and explained everything clearly.",2025-06-24,google,RR00307
+RV00075,J001240,C1049,T03,5,Install was tidy and done ahead of schedule.,2025-06-28,google,RR00310
+RV00076,J001272,C1065,T05,3,Fixed eventually but the delay was frustrating.,2025-07-02,google,RR00323
+RV00077,J001283,C1067,T05,5,Called back quickly and got us cooled down same day.,2025-07-03,google,RR00322
+RV00078,J001303,C0274,T04,5,Install was tidy and done ahead of schedule.,2025-07-04,facebook,RR00326
+RV00079,J001381,C0310,T02,4,"Solid repair, communication could be a bit faster.",2025-07-10,facebook,RR00338
+RV00080,J001416,C0606,T04,5,Showed up on time and fixed it fast.,2025-07-10,google,RR00345
+RV00081,J001393,C0201,T04,5,Called back quickly and got us cooled down same day.,2025-07-11,facebook,RR00341
+RV00082,J001428,C0779,T05,5,Quick diagnosis and fair price.,2025-07-11,facebook,RR00353
+RV00083,J001438,C1108,T01,5,Install was tidy and done ahead of schedule.,2025-07-13,google,RR00348
+RV00084,J001365,C1082,T02,5,Install was tidy and done ahead of schedule.,2025-07-14,google,RR00339
+RV00085,J001442,C0736,T03,5,Techs were courteous and left no mess.,2025-07-15,google,RR00354
+RV00086,J001434,C0367,T02,5,"Friendly, clean and explained everything clearly.",2025-07-16,google,RR00352
+RV00087,J001388,C0226,T03,5,Showed up on time and fixed it fast.,2025-07-17,google,RR00342
+RV00088,J001431,C0655,T04,5,Called back quickly and got us cooled down same day.,2025-07-19,facebook,RR00351
+RV00089,J001536,C0044,T01,5,"Very professional crew, would recommend.",2025-07-20,google,RR00376
+RV00090,J001505,C0076,T02,5,"Very professional crew, would recommend.",2025-07-21,google,RR00367
+RV00091,J001473,C0380,T06,5,Install was tidy and done ahead of schedule.,2025-07-22,google,RR00360
+RV00092,J001475,C1049,T03,5,Install was tidy and done ahead of schedule.,2025-07-22,google,RR00358
+RV00093,J001537,C0057,T05,5,"Very professional crew, would recommend.",2025-07-24,google,RR00378
+RV00094,J001558,C0909,T05,4,"Solid repair, communication could be a bit faster.",2025-07-24,google,RR00381
+RV00095,J001481,C1041,T01,4,"Happy with the result, pricing was a bit high.",2025-07-25,google,RR00359
+RV00096,J001564,C0367,T01,5,"Very professional crew, would recommend.",2025-07-26,google,RR00383
+RV00097,J001550,C0546,T05,4,"Solid repair, communication could be a bit faster.",2025-07-29,google,RR00387
+RV00098,J001555,C1136,T04,2,Had to wait days for a part before it was fixed.,2025-07-30,google,
+RV00099,J001531,C0742,T04,4,"Good work, just a little wait for the appointment window.",2025-08-01,google,RR00389
+RV00100,J001583,C0033,T03,5,Called back quickly and got us cooled down same day.,2025-08-01,google,RR00392
+RV00101,J001622,C1146,T05,4,"Solid repair, communication could be a bit faster.",2025-08-03,facebook,
+RV00102,J001665,C0487,T01,5,"Very professional crew, would recommend.",2025-08-03,yelp_style_site,RR00405
+RV00103,J001687,C0576,T05,4,"Solid repair, communication could be a bit faster.",2025-08-05,yelp_style_site,RR00420
+RV00104,J001678,C0871,T03,5,Install was tidy and done ahead of schedule.,2025-08-06,google,RR00415
+RV00105,J001697,C0700,T06,5,"Very professional crew, would recommend.",2025-08-06,google,RR00419
+RV00106,J001666,C0427,T01,5,Techs were courteous and left no mess.,2025-08-07,google,RR00408
+RV00107,J001701,C0354,T01,5,Called back quickly and got us cooled down same day.,2025-08-07,facebook,RR00427
+RV00108,J001672,C0193,T04,5,Quick diagnosis and fair price.,2025-08-09,google,RR00417
+RV00109,J001704,C1010,T04,5,Install was tidy and done ahead of schedule.,2025-08-09,facebook,RR00431
+RV00110,J001705,C1173,T01,5,Quick diagnosis and fair price.,2025-08-09,google,RR00425
+RV00111,J001713,C0139,T01,5,Showed up on time and fixed it fast.,2025-08-09,google,RR00433
+RV00112,J001686,C0165,T03,4,"Good work, just a little wait for the appointment window.",2025-08-10,google,RR00421
+RV00113,J001674,C0476,T06,5,"Friendly, clean and explained everything clearly.",2025-08-11,google,RR00414
+RV00114,J001757,C0574,T01,5,"Very professional crew, would recommend.",2025-08-12,google,RR00444
+RV00115,J001700,C0184,T02,5,Install was tidy and done ahead of schedule.,2025-08-13,google,RR00430
+RV00116,J001722,C1055,T04,4,"Good work, just a little wait for the appointment window.",2025-08-15,google,RR00428
+RV00117,J001770,C0416,T01,5,"Friendly, clean and explained everything clearly.",2025-08-21,facebook,RR00442
+RV00118,J001817,C0520,T02,5,"Friendly, clean and explained everything clearly.",2025-08-21,google,RR00456
+RV00119,J001786,C0186,T03,5,Showed up on time and fixed it fast.,2025-08-23,google,RR00447
+RV00120,J001813,C1077,T03,5,Techs were courteous and left no mess.,2025-08-23,facebook,RR00454
+RV00121,J001814,C0406,T01,5,Showed up on time and fixed it fast.,2025-08-26,google,RR00469
+RV00122,J001874,C0703,T01,5,Install was tidy and done ahead of schedule.,2025-08-27,google,RR00471
+RV00123,J001900,C1077,T02,5,Quick diagnosis and fair price.,2025-08-29,google,RR00479
+RV00124,J001908,C0168,T01,5,Showed up on time and fixed it fast.,2025-09-03,facebook,RR00480
+RV00125,J001902,C0046,T02,5,Called back quickly and got us cooled down same day.,2025-09-08,google,RR00483
+RV00126,J001946,C1092,T02,4,"Solid repair, communication could be a bit faster.",2025-09-08,google,RR00492
+RV00127,J001939,C1011,T04,5,Techs were courteous and left no mess.,2025-09-12,google,RR00487
+RV00128,J001963,C0292,T01,4,"Happy with the result, pricing was a bit high.",2025-09-12,google,RR00495
+RV00129,J001992,C0595,T04,3,"Okay service, had to call to confirm the appointment.",2025-09-13,google,RR00506
+RV00130,J001999,C0053,T03,3,"Okay service, had to call to confirm the appointment.",2025-09-18,facebook,RR00510
+RV00131,J002017,C1095,T06,5,Showed up on time and fixed it fast.,2025-09-19,google,RR00516
+RV00132,J002045,C0594,T02,5,"Friendly, clean and explained everything clearly.",2025-09-19,google,RR00520
+RV00133,J002012,C0493,T04,5,Install was tidy and done ahead of schedule.,2025-09-22,google,RR00514
+RV00134,J002013,C0617,T02,5,Quick diagnosis and fair price.,2025-09-25,google,RR00512
+RV00135,J002050,C0459,T06,5,"Very professional crew, would recommend.",2025-09-25,google,RR00524
+RV00136,J002071,C0283,T05,5,Showed up on time and fixed it fast.,2025-09-25,google,RR00530
+RV00137,J002037,C1139,T01,5,"Great service, system is running perfectly.",2025-09-28,facebook,RR00519
+RV00138,J002066,C0374,T02,5,"Great service, system is running perfectly.",2025-09-29,google,RR00526
+RV00139,J002090,C0179,T02,5,Quick diagnosis and fair price.,2025-10-04,google,RR00538
+RV00140,J002155,C0025,T02,5,Showed up on time and fixed it fast.,2025-10-09,google,RR00554
+RV00141,J002180,C0159,T01,5,"Very professional crew, would recommend.",2025-10-09,google,RR00564
+RV00142,J002225,C1120,T02,5,Showed up on time and fixed it fast.,2025-10-12,google,RR00572
+RV00143,J002176,C0166,T03,5,Showed up on time and fixed it fast.,2025-10-14,google,RR00560
+RV00144,J002258,C1241,T01,5,Techs were courteous and left no mess.,2025-10-16,google,RR00580
+RV00145,J002202,C0533,T02,5,"Great service, system is running perfectly.",2025-10-17,yelp_style_site,RR00561
+RV00146,J002249,C0586,T02,5,Quick diagnosis and fair price.,2025-10-20,google,RR00579
+RV00147,J002268,C1251,T02,5,"Very professional crew, would recommend.",2025-10-22,google,RR00584
+RV00148,J002242,C1091,T03,5,Showed up on time and fixed it fast.,2025-10-23,facebook,RR00577
+RV00149,J002329,C1254,T06,5,Techs were courteous and left no mess.,2025-10-24,facebook,RR00599
+RV00150,J002278,C0294,T02,1,Missed appointment and no heads-up.,2025-10-25,facebook,RR00586
+RV00151,J002332,C0169,T02,5,"Great service, system is running perfectly.",2025-10-26,google,RR00598
+RV00152,J002378,C0584,T03,5,"Very professional crew, would recommend.",2025-10-29,yelp_style_site,RR00617
+RV00153,J002281,C0984,T05,5,Called back quickly and got us cooled down same day.,2025-11-01,facebook,
+RV00154,J002406,C0858,T01,5,Quick diagnosis and fair price.,2025-11-05,google,RR00620
+RV00155,J002389,C0513,T02,5,Showed up on time and fixed it fast.,2025-11-06,google,RR00616
+RV00156,J002405,C0550,T02,5,Called back quickly and got us cooled down same day.,2025-11-06,facebook,RR00623
+RV00157,J002449,C0933,T03,5,Install was tidy and done ahead of schedule.,2025-11-06,google,RR00633
+RV00158,J002424,C1032,T04,5,Showed up on time and fixed it fast.,2025-11-07,google,RR00631
+RV00159,J002441,C0729,T02,1,No one called back for days and the part never arrived on time.,2025-11-07,google,RR00632
+RV00160,J002479,C1168,T06,5,Showed up on time and fixed it fast.,2025-11-11,facebook,RR00645
+RV00161,J002459,C1002,T05,5,Showed up on time and fixed it fast.,2025-11-14,google,
+RV00162,J002494,C1274,T02,3,"Work was fine, scheduling was confusing.",2025-11-16,google,RR00648
+RV00163,J002484,C0202,T03,5,Techs were courteous and left no mess.,2025-11-21,yelp_style_site,RR00646
+RV00164,J002511,C1153,T04,5,Install was tidy and done ahead of schedule.,2025-11-24,google,RR00655
+RV00165,J002497,C1013,T04,4,"Job done well, arrival was slightly late.",2025-11-27,google,RR00657
+RV00166,J002542,C0271,T04,4,"Job done well, arrival was slightly late.",2025-12-05,facebook,RR00663
+RV00167,J002585,C0920,T02,5,"Great service, system is running perfectly.",2025-12-07,google,RR00671
+RV00168,J002570,C0183,T01,5,Techs were courteous and left no mess.,2025-12-10,google,RR00669
+RV00169,J002610,C1292,T03,5,"Great service, system is running perfectly.",2025-12-11,yelp_style_site,RR00676
+RV00170,J002646,C0691,T03,5,Techs were courteous and left no mess.,2025-12-11,google,RR00681
+RV00171,J002647,C0262,T04,4,"Job done well, arrival was slightly late.",2025-12-12,google,RR00683
+RV00172,J002641,C0693,T05,4,"Good work, just a little wait for the appointment window.",2025-12-19,google,RR00682
+RV00173,J002689,C1316,T05,5,Install was tidy and done ahead of schedule.,2025-12-21,google,RR00691
+RV00174,J002738,C1018,T01,4,"Job done well, arrival was slightly late.",2025-12-28,facebook,RR00710
+RV00175,J002801,C0103,T01,5,Techs were courteous and left no mess.,2026-01-02,google,RR00720
+RV00176,J002868,C1359,T04,5,"Great service, system is running perfectly.",2026-01-12,google,RR00737
+RV00177,J002884,C1231,T01,5,"Great service, system is running perfectly.",2026-01-14,google,RR00742
+RV00178,J002895,C0864,T03,5,"Great service, system is running perfectly.",2026-01-19,google,RR00746
+RV00179,J002911,C0595,T03,4,"Good work, just a little wait for the appointment window.",2026-01-21,google,RR00747
+RV00180,J002937,C1369,T04,5,Techs were courteous and left no mess.,2026-01-21,google,RR00755
+RV00181,J002900,C1299,T01,5,"Great service, system is running perfectly.",2026-01-25,google,RR00760
+RV00182,J002964,C0925,T01,5,"Friendly, clean and explained everything clearly.",2026-01-26,yelp_style_site,RR00761
+RV00183,J002979,C0578,T05,5,"Very professional crew, would recommend.",2026-01-27,google,RR00765
+RV00184,J002898,C0592,T02,5,Called back quickly and got us cooled down same day.,2026-01-28,google,
+RV00185,J002972,C0578,T01,5,Called back quickly and got us cooled down same day.,2026-01-28,yelp_style_site,RR00764
+RV00186,J002956,C1166,T01,4,"Happy with the result, pricing was a bit high.",2026-01-30,google,
+RV00187,J002985,C1155,T06,5,Called back quickly and got us cooled down same day.,2026-02-04,google,RR00770
+RV00188,J003001,C0309,T02,1,No one called back for days and the part never arrived on time.,2026-02-04,facebook,RR00768
+RV00189,J003007,C1179,T02,5,"Friendly, clean and explained everything clearly.",2026-02-06,google,RR00774
+RV00190,J003033,C0960,T02,5,Called back quickly and got us cooled down same day.,2026-02-08,google,RR00778
+RV00191,J003037,C0198,T03,5,Install was tidy and done ahead of schedule.,2026-02-08,google,RR00779
+RV00192,J003041,C1391,T03,5,Showed up on time and fixed it fast.,2026-02-09,google,RR00783
+RV00193,J002970,C1002,T06,4,"Happy with the result, pricing was a bit high.",2026-02-11,google,RR00777
+RV00194,J003107,C1404,T06,4,"Job done well, arrival was slightly late.",2026-02-14,facebook,RR00802
+RV00195,J003086,C0774,T03,5,"Very professional crew, would recommend.",2026-02-16,google,RR00794
+RV00196,J003137,C1408,T05,5,Techs were courteous and left no mess.,2026-02-16,facebook,RR00813
+RV00197,J003100,C0983,T04,3,"Okay service, had to call to confirm the appointment.",2026-02-17,google,RR00797
+RV00198,J003112,C1409,T01,5,Techs were courteous and left no mess.,2026-02-17,yelp_style_site,RR00796
+RV00199,J003128,C0428,T02,5,Showed up on time and fixed it fast.,2026-02-18,google,RR00801
+RV00200,J003093,C1313,T01,5,Techs were courteous and left no mess.,2026-02-20,google,RR00795
+RV00201,J003171,C0768,T05,3,Fixed the issue but took two visits.,2026-02-20,google,RR00819
+RV00202,J003140,C0403,T05,5,Techs were courteous and left no mess.,2026-02-21,google,RR00808
+RV00203,J003188,C0750,T02,4,"Job done well, arrival was slightly late.",2026-02-24,facebook,RR00826
+RV00204,J003204,C0294,T06,5,Quick diagnosis and fair price.,2026-02-24,google,RR00827
+RV00205,J003163,C0749,T05,5,Called back quickly and got us cooled down same day.,2026-02-26,google,RR00815
+RV00206,J003234,C0539,T04,5,"Friendly, clean and explained everything clearly.",2026-02-28,google,RR00834
+RV00207,J003279,C1120,T01,5,Techs were courteous and left no mess.,2026-03-04,google,RR00847
+RV00208,J003261,C1438,T01,5,Install was tidy and done ahead of schedule.,2026-03-06,google,RR00840
+RV00209,J003269,C1012,T02,4,"Job done well, arrival was slightly late.",2026-03-06,yelp_style_site,RR00843
+RV00210,J003244,C0604,T01,5,Techs were courteous and left no mess.,2026-03-08,google,RR00838
+RV00211,J003275,C1441,T04,1,No one called back for days and the part never arrived on time.,2026-03-10,google,RR00848
+RV00212,J003330,C0631,T06,5,Called back quickly and got us cooled down same day.,2026-03-12,google,RR00864
+RV00213,J003326,C0672,T01,4,"Good work, just a little wait for the appointment window.",2026-03-18,google,RR00860
+RV00214,J003311,C0837,T03,1,No one called back for days and the part never arrived on time.,2026-03-19,google,RR00857
+RV00215,J003361,C0170,T02,5,Showed up on time and fixed it fast.,2026-03-19,google,RR00876
+RV00216,J003364,C1456,T04,4,"Good work, just a little wait for the appointment window.",2026-03-20,google,RR00873
+RV00217,J003334,C0061,T04,5,Showed up on time and fixed it fast.,2026-03-21,yelp_style_site,RR00867
+RV00218,J003336,C1156,T03,5,Techs were courteous and left no mess.,2026-03-21,facebook,RR00866
+RV00219,J003351,C1139,T02,5,"Great service, system is running perfectly.",2026-03-21,google,RR00870
+RV00220,J003386,C0443,T03,5,Showed up on time and fixed it fast.,2026-03-22,google,RR00879
+RV00221,J003363,C0829,T05,5,Quick diagnosis and fair price.,2026-03-24,google,RR00872
+RV00222,J003382,C0276,T03,5,"Very professional crew, would recommend.",2026-03-24,google,RR00880
+RV00223,J003385,C0380,T01,5,Techs were courteous and left no mess.,2026-03-26,google,RR00882
+RV00224,J003407,C1390,T02,5,Quick diagnosis and fair price.,2026-04-01,google,RR00886
+RV00225,J003408,C1423,T01,4,"Good work, just a little wait for the appointment window.",2026-04-01,google,RR00885
+RV00226,J003476,C1306,T01,5,Techs were courteous and left no mess.,2026-04-03,google,RR00902
+RV00227,J003448,C1418,T01,3,"Work was fine, scheduling was confusing.",2026-04-07,google,RR00893
+RV00228,J003482,C0421,T02,5,"Great service, system is running perfectly.",2026-04-09,facebook,RR00901
+RV00229,J003484,C1345,T03,1,No one called back for days and the part never arrived on time.,2026-04-11,google,RR00905
+RV00230,J003553,C1387,T05,5,Techs were courteous and left no mess.,2026-04-17,google,RR00924
+RV00231,J003541,C0971,T01,4,"Solid repair, communication could be a bit faster.",2026-04-18,yelp_style_site,RR00922
+RV00232,J003600,C0639,T02,5,"Very professional crew, would recommend.",2026-04-20,google,RR00935
+RV00233,J003621,C0304,T06,5,Techs were courteous and left no mess.,2026-04-24,google,RR00938
+RV00234,J003584,C0578,T04,4,"Good work, just a little wait for the appointment window.",2026-04-25,google,RR00934
+RV00235,J003645,C0356,T04,5,Quick diagnosis and fair price.,2026-04-26,google,RR00950
+RV00236,J003618,C0801,T06,5,"Friendly, clean and explained everything clearly.",2026-04-30,google,
+RV00237,J003695,C1227,T06,5,"Great service, system is running perfectly.",2026-05-05,google,RR00962
+RV00238,J003735,C0880,T02,4,"Solid repair, communication could be a bit faster.",2026-05-06,google,RR00970
+RV00239,J003779,C0093,T04,5,Install was tidy and done ahead of schedule.,2026-05-06,google,RR00977
+RV00240,J003715,C0004,T02,5,Showed up on time and fixed it fast.,2026-05-08,facebook,RR00965
+RV00241,J003762,C0375,T01,5,Called back quickly and got us cooled down same day.,2026-05-09,facebook,RR00975
+RV00242,J003782,C0253,T05,5,Called back quickly and got us cooled down same day.,2026-05-09,google,RR00983
+RV00243,J003731,C0610,T01,5,"Great service, system is running perfectly.",2026-05-13,google,RR00974
+RV00244,J003783,C1176,T01,4,"Job done well, arrival was slightly late.",2026-05-15,google,RR00981
+RV00245,J003869,C0121,T04,5,Called back quickly and got us cooled down same day.,2026-05-16,facebook,RR01002
+RV00246,J003803,C0183,T05,3,"Work was fine, scheduling was confusing.",2026-05-22,google,
+RV00247,J003929,C0367,T03,5,Techs were courteous and left no mess.,2026-05-30,facebook,RR01012
+RV00248,J003984,C0629,T02,5,"Great service, system is running perfectly.",2026-05-31,google,RR01033
+RV00249,J003980,C1491,T02,5,Install was tidy and done ahead of schedule.,2026-06-02,google,RR01032
+RV00250,J003966,C0323,T01,2,Tech was nice but the problem came back.,2026-06-04,google,RR01025
+RV00251,J004026,C1525,T05,4,"Good work, just a little wait for the appointment window.",2026-06-04,google,RR01044
+RV00252,J004001,C0677,T02,5,Called back quickly and got us cooled down same day.,2026-06-08,google,RR01036
+RV00253,J004060,C0108,T02,5,"Very professional crew, would recommend.",2026-06-09,google,RR01053
+RV00254,J004064,C1116,T02,5,"Great service, system is running perfectly.",2026-06-09,facebook,RR01054
+RV00255,J004039,C0932,T01,5,"Great service, system is running perfectly.",2026-06-12,google,RR01039
+RV00256,J004114,C0724,T01,4,"Job done well, arrival was slightly late.",2026-06-13,google,RR01066
+RV00257,J004119,C0826,T06,5,Called back quickly and got us cooled down same day.,2026-06-13,facebook,
+RV00258,J004138,C0632,T01,5,Called back quickly and got us cooled down same day.,2026-06-17,google,RR01070
+RV00259,J004145,C0484,T02,5,Called back quickly and got us cooled down same day.,2026-06-18,google,RR01076
+RV00260,J004102,C1537,T03,5,Called back quickly and got us cooled down same day.,2026-06-19,google,RR01067
+RV00261,J004190,C0095,T03,5,Showed up on time and fixed it fast.,2026-06-22,facebook,RR01082
+RV00262,J004157,C1218,T01,5,Called back quickly and got us cooled down same day.,2026-06-24,google,RR01075
+RV00263,J004179,C0199,T01,5,"Very professional crew, would recommend.",2026-06-24,facebook,RR01079
+RV00264,J004232,C1396,T06,4,"Good work, just a little wait for the appointment window.",2026-06-28,google,RR01087
+RV00265,J004256,C1567,T05,5,Install was tidy and done ahead of schedule.,2026-07-02,google,RR01096
+RV00266,J004252,C0293,T02,5,"Great service, system is running perfectly.",2026-07-05,google,RR01091
+RV00267,J004285,C1581,T02,5,"Great service, system is running perfectly.",2026-07-07,google,RR01102
+RV00268,J004289,C1278,T05,5,Install was tidy and done ahead of schedule.,2026-07-07,google,RR01103
+RV00269,J004375,C0913,T03,5,"Very professional crew, would recommend.",2026-07-10,google,RR01125
+RV00270,J004279,C1300,T05,5,"Very professional crew, would recommend.",2026-07-11,google,RR01099
+RV00271,J004371,C1291,T05,4,"Job done well, arrival was slightly late.",2026-07-11,google,RR01121
+RV00272,J004376,C0546,T04,5,Called back quickly and got us cooled down same day.,2026-07-13,google,RR01123
+RV00273,J004458,C0617,T01,5,"Great service, system is running perfectly.",2026-07-18,google,RR01134
+RV00274,J004433,C0841,T01,5,"Very professional crew, would recommend.",2026-07-22,google,RR01133
+RV00275,J004514,C0491,T02,5,Showed up on time and fixed it fast.,2026-07-23,google,RR01141
+RV00276,J004488,C0499,T05,4,"Solid repair, communication could be a bit faster.",2026-07-26,facebook,RR01136
+RV00277,J004421,C1607,T03,4,"Happy with the result, pricing was a bit high.",2026-07-29,facebook,RR01146
+RV00278,J004430,C1115,T01,3,"Part was out of stock, system down longer than expected.",2026-07-29,google,RR01152
+RV00279,J004615,C1127,T04,5,Called back quickly and got us cooled down same day.,2026-07-31,google,RR01173
+RV00280,J004559,C0430,T02,5,Quick diagnosis and fair price.,2026-08-01,google,RR01178
+RV00281,J004587,C0169,T04,5,Called back quickly and got us cooled down same day.,2026-08-01,facebook,RR01171
+RV00282,J004569,C0246,T01,3,Fixed the issue but took two visits.,2026-08-03,google,RR01164
+RV00283,J004561,C1151,T04,3,"Work was fine, scheduling was confusing.",2026-08-06,yelp_style_site,RR01158
+RV00284,J004626,C1448,T06,5,"Great service, system is running perfectly.",2026-08-06,google,RR01175
+RV00285,J004635,C0161,T03,1,Missed appointment and no heads-up.,2026-08-07,facebook,RR01179
+RV00286,J004609,C0733,T02,5,"Great service, system is running perfectly.",2026-08-08,facebook,RR01177
+RV00287,J004668,C1660,T02,5,Showed up on time and fixed it fast.,2026-08-09,yelp_style_site,RR01192
+RV00288,J004627,C0556,T01,5,"Great service, system is running perfectly.",2026-08-10,google,RR01189
+RV00289,J004670,C0041,T02,5,"Very professional crew, would recommend.",2026-08-13,yelp_style_site,RR01197
+RV00290,J004746,C0865,T04,5,"Great service, system is running perfectly.",2026-08-14,facebook,RR01216
+RV00291,J004705,C1238,T01,5,Install was tidy and done ahead of schedule.,2026-08-16,facebook,RR01206
+RV00292,J004774,C1594,T01,5,Install was tidy and done ahead of schedule.,2026-08-17,google,RR01224
+RV00293,J004797,C1495,T01,3,"Okay service, had to call to confirm the appointment.",2026-08-21,facebook,RR01234
+RV00294,J004778,C1681,T06,3,"Work was fine, scheduling was confusing.",2026-08-23,google,RR01226
+RV00295,J004800,C0712,T02,5,"Friendly, clean and explained everything clearly.",2026-08-23,facebook,RR01229
+RV00296,J004787,C0093,T01,5,Quick diagnosis and fair price.,2026-08-27,facebook,RR01233
+RV00297,J004849,C1586,T01,5,Quick diagnosis and fair price.,2026-08-27,google,RR01246
+RV00298,J004872,C0155,T01,5,Techs were courteous and left no mess.,2026-08-28,google,RR01251
+RV00299,J004835,C1145,T01,5,"Great service, system is running perfectly.",2026-08-29,google,RR01247
+RV00300,J004862,C0814,T01,5,"Very professional crew, would recommend.",2026-08-31,google,RR01253
+RV00301,J004779,C0058,T04,5,"Friendly, clean and explained everything clearly.",2026-09-02,google,
+RV00302,J004866,C0843,T05,5,"Great service, system is running perfectly.",2026-09-02,google,RR01255
+RV00303,J004865,C0561,T02,5,"Great service, system is running perfectly.",2026-09-03,google,RR01257
+RV00304,J004864,C0991,T01,5,Techs were courteous and left no mess.,2026-09-05,google,RR01254
+RV00305,J004905,C0057,T01,5,Called back quickly and got us cooled down same day.,2026-09-08,google,RR01264
+RV00306,J004900,C0374,T01,5,Quick diagnosis and fair price.,2026-09-09,google,RR01266
+RV00307,J004891,C1707,T05,5,Showed up on time and fixed it fast.,2026-09-10,google,RR01258
+RV00308,J004922,C1524,T02,4,"Happy with the result, pricing was a bit high.",2026-09-14,google,RR01268
+RV00309,J004943,C1678,T02,4,"Happy with the result, pricing was a bit high.",2026-09-17,facebook,RR01270
+RV00310,J005011,C0880,T02,5,Showed up on time and fixed it fast.,2026-09-17,google,RR01292
+RV00311,J005017,C0262,T01,5,Quick diagnosis and fair price.,2026-09-19,google,RR01296
+RV00312,J005023,C0795,T02,4,"Job done well, arrival was slightly late.",2026-09-19,google,RR01295
+RV00313,J005003,C0495,T01,5,Called back quickly and got us cooled down same day.,2026-09-20,google,RR01286
+RV00314,J004989,C1378,T04,5,Showed up on time and fixed it fast.,2026-09-21,facebook,RR01283
+RV00315,J005022,C0490,T03,5,"Very professional crew, would recommend.",2026-09-24,google,RR01294
+RV00316,J005040,C0432,T03,5,Techs were courteous and left no mess.,2026-09-25,facebook,RR01304
+RV00317,J005066,C0295,T01,3,Fixed the issue but took two visits.,2026-09-27,google,
+RV00318,J005062,C1710,T05,5,Called back quickly and got us cooled down same day.,2026-09-28,google,RR01305
+RV00319,J005072,C0154,T01,5,Quick diagnosis and fair price.,2026-09-28,google,RR01308
+RV00320,J005136,C1135,T03,5,"Very professional crew, would recommend.",2026-10-01,facebook,RR01326
+RV00321,J005059,C1376,T03,5,Install was tidy and done ahead of schedule.,2026-10-02,google,RR01312
+RV00322,J005190,C1266,T02,5,Install was tidy and done ahead of schedule.,2026-10-03,google,RR01337
+RV00323,J005131,C0394,T04,5,Quick diagnosis and fair price.,2026-10-05,google,RR01325
+RV00324,J005222,C0081,T04,5,"Friendly, clean and explained everything clearly.",2026-10-10,google,RR01347
+RV00325,J005225,C1249,T01,5,"Very professional crew, would recommend.",2026-10-12,google,RR01346
+RV00326,J005230,C0961,T04,5,"Friendly, clean and explained everything clearly.",2026-10-12,google,RR01348
+RV00327,J005302,C1337,T03,5,Install was tidy and done ahead of schedule.,2026-10-14,yelp_style_site,RR01368
+RV00328,J005280,C0591,T02,5,Install was tidy and done ahead of schedule.,2026-10-15,google,RR01361
+RV00329,J005312,C0195,T04,5,Showed up on time and fixed it fast.,2026-10-15,google,RR01371
+RV00330,J005371,C0651,T04,5,"Friendly, clean and explained everything clearly.",2026-10-22,yelp_style_site,RR01387
+RV00331,J005389,C1491,T01,5,Quick diagnosis and fair price.,2026-10-22,facebook,RR01392
+RV00332,J005358,C1304,T01,5,"Very professional crew, would recommend.",2026-10-24,google,RR01380
+RV00333,J005427,C1747,T06,5,"Very professional crew, would recommend.",2026-10-24,google,RR01401
+RV00334,J005372,C1540,T05,5,Install was tidy and done ahead of schedule.,2026-10-29,google,
+RV00335,J005387,C0965,T02,5,"Great service, system is running perfectly.",2026-10-30,google,RR01396
+RV00336,J005431,C1054,T04,5,"Very professional crew, would recommend.",2026-10-31,google,RR01403
+RV00337,J005504,C0530,T01,4,"Good work, just a little wait for the appointment window.",2026-10-31,facebook,RR01432
+RV00338,J005483,C1355,T01,5,"Great service, system is running perfectly.",2026-11-01,facebook,RR01424
+RV00339,J005464,C0604,T03,5,"Friendly, clean and explained everything clearly.",2026-11-04,google,RR01409
+RV00340,J005496,C0244,T01,5,"Great service, system is running perfectly.",2026-11-06,google,RR01435
+RV00341,J005535,C1731,T04,5,"Very professional crew, would recommend.",2026-11-12,google,RR01440
+RV00342,J005615,C1779,T05,4,"Job done well, arrival was slightly late.",2026-11-14,google,RR01453

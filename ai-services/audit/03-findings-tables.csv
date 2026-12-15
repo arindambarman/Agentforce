@@ -1,0 +1,289 @@
+section,metric,value,label,note
+calls,total_calls,14428.0,COMPUTED FROM DATA,
+calls,missed_incl_voicemail,3174.0,COMPUTED FROM DATA,
+calls,missed_rate,0.22,COMPUTED FROM DATA,
+calls_hour,00:00 missed_rate,0.5,COMPUTED FROM DATA,n=34
+calls_hour,01:00 missed_rate,0.5769,COMPUTED FROM DATA,n=26
+calls_hour,02:00 missed_rate,0.2222,COMPUTED FROM DATA,n=18
+calls_hour,03:00 missed_rate,0.65,COMPUTED FROM DATA,n=20
+calls_hour,04:00 missed_rate,0.6,COMPUTED FROM DATA,n=25
+calls_hour,05:00 missed_rate,0.4815,COMPUTED FROM DATA,n=27
+calls_hour,06:00 missed_rate,0.5914,COMPUTED FROM DATA,n=93
+calls_hour,07:00 missed_rate,0.2604,COMPUTED FROM DATA,n=599
+calls_hour,08:00 missed_rate,0.1993,COMPUTED FROM DATA,n=1119
+calls_hour,09:00 missed_rate,0.1888,COMPUTED FROM DATA,n=1515
+calls_hour,10:00 missed_rate,0.1879,COMPUTED FROM DATA,n=1501
+calls_hour,11:00 missed_rate,0.1888,COMPUTED FROM DATA,n=1308
+calls_hour,12:00 missed_rate,0.1464,COMPUTED FROM DATA,n=1161
+calls_hour,13:00 missed_rate,0.1517,COMPUTED FROM DATA,n=1213
+calls_hour,14:00 missed_rate,0.1537,COMPUTED FROM DATA,n=1256
+calls_hour,15:00 missed_rate,0.1477,COMPUTED FROM DATA,n=1083
+calls_hour,16:00 missed_rate,0.1474,COMPUTED FROM DATA,n=997
+calls_hour,17:00 missed_rate,0.3097,COMPUTED FROM DATA,n=791
+calls_hour,18:00 missed_rate,0.4635,COMPUTED FROM DATA,n=520
+calls_hour,19:00 missed_rate,0.3937,COMPUTED FROM DATA,n=442
+calls_hour,20:00 missed_rate,0.4143,COMPUTED FROM DATA,n=321
+calls_hour,21:00 missed_rate,0.5899,COMPUTED FROM DATA,n=217
+calls_hour,22:00 missed_rate,0.5714,COMPUTED FROM DATA,n=91
+calls_hour,23:00 missed_rate,0.4118,COMPUTED FROM DATA,n=51
+calls_dow,Mon,0.2041,COMPUTED FROM DATA,n=2499
+calls_dow,Tue,0.1898,COMPUTED FROM DATA,n=2429
+calls_dow,Wed,0.1901,COMPUTED FROM DATA,n=2494
+calls_dow,Thu,0.1766,COMPUTED FROM DATA,n=2401
+calls_dow,Fri,0.1918,COMPUTED FROM DATA,n=2346
+calls_dow,Sat,0.3407,COMPUTED FROM DATA,n=1412
+calls_dow,Sun,0.4416,COMPUTED FROM DATA,n=847
+calls,missed_rate_weekday_8to17,0.1332,COMPUTED FROM DATA,
+calls,missed_rate_evening_wknd_other,0.3809,COMPUTED FROM DATA,
+calls,share_of_missed_outside_weekday_8to17,0.6068,COMPUTED FROM DATA,
+calls_season,cooling_JunAug,0.2349,COMPUTED FROM DATA,n=5415
+calls_season,heating_DecFeb,0.2337,COMPUTED FROM DATA,n=3787
+calls_season,shoulder,0.1946,COMPUTED FROM DATA,n=5226
+calls_month,01,0.2706,COMPUTED FROM DATA,calls=1648
+calls_month,02,0.2074,COMPUTED FROM DATA,calls=1413
+calls_month,03,0.1888,COMPUTED FROM DATA,calls=948
+calls_month,04,0.209,COMPUTED FROM DATA,calls=689
+calls_month,05,0.1823,COMPUTED FROM DATA,calls=894
+calls_month,06,0.222,COMPUTED FROM DATA,calls=1473
+calls_month,07,0.2422,COMPUTED FROM DATA,calls=2325
+calls_month,08,0.2362,COMPUTED FROM DATA,calls=1617
+calls_month,09,0.2046,COMPUTED FROM DATA,calls=963
+calls_month,10,0.198,COMPUTED FROM DATA,calls=798
+calls_month,11,0.1884,COMPUTED FROM DATA,calls=934
+calls_month,12,0.2011,COMPUTED FROM DATA,calls=726
+calls_type,existing,0.2208,COMPUTED FROM DATA,n=12057
+calls_type,new,0.2117,COMPUTED FROM DATA,n=1370
+calls_type,unknown,0.2218,COMPUTED FROM DATA,n=1001
+callbacks,missed_with_no_callback,0.3198,COMPUTED FROM DATA,
+callbacks,missed_callback_within_60min,0.0923,COMPUTED FROM DATA,
+callbacks,median_callback_min_when_made,720.0,COMPUTED FROM DATA,
+callbacks,mean_callback_min_when_made,1260.7119,COMPUTED FROM DATA,
+callbacks,missed_calls_from_new_callers,290.0,COMPUTED FROM DATA,
+callbacks,new_caller_missed_no_cb_or_over_60min,243.0,COMPUTED FROM DATA,
+leads,leads_total,2669.0,COMPUTED FROM DATA,
+leads,status_booked,951.0,COMPUTED FROM DATA,
+leads,status_lost,1513.0,COMPUTED FROM DATA,
+leads,status_no_response,183.0,COMPUTED FROM DATA,
+leads,status_open,22.0,COMPUTED FROM DATA,
+leads,median_first_response_min_all,21.0,COMPUTED FROM DATA,
+leads,booked_rate_resp_le60min,0.499,COMPUTED FROM DATA,
+leads,booked_rate_resp_gt60min_or_none,0.1728,COMPUTED FROM DATA,
+leads,leads_no_response_share,0.0686,COMPUTED FROM DATA,
+quotes,quotes_total,796.0,COMPUTED FROM DATA,
+quotes,never_followed_up_share,0.3995,COMPUTED FROM DATA,
+quotes,win_rate_decided,0.3016,COMPUTED FROM DATA,
+quotes,win_rate_followup_within_48h,0.4391,COMPUTED FROM DATA,n=271
+quotes,win_rate_followup_after_48h,0.2353,COMPUTED FROM DATA,n=170
+quotes,win_rate_never_followed_up,0.2136,COMPUTED FROM DATA,n=295
+quotes,win_rate_ratio_48h_vs_none,2.0562,COMPUTED FROM DATA,
+quotes,avg_quote_amount,10373.8568,COMPUTED FROM DATA,
+quotes,won_revenue_total,2207440.0,COMPUTED FROM DATA,
+quotes,unfollowed_decided_quotes,295.0,COMPUTED FROM DATA,
+quotes,unfollowed_quotes_value,3076240.0,COMPUTED FROM DATA,
+quotes,unfollowed_lost_value,2450590.0,COMPUTED FROM DATA,
+quotes_roi,low_extra_revenue_23mo,173465.3814,ESTIMATE,gap closed 25%; extra wins=16.6
+quotes_roi,low_extra_revenue_annual,90503.6773,ESTIMATE,
+quotes_roi,base_extra_revenue_23mo,346930.7629,ESTIMATE,gap closed 50%; extra wins=33.3
+quotes_roi,base_extra_revenue_annual,181007.3546,ESTIMATE,
+quotes_roi,high_extra_revenue_23mo,693861.5258,ESTIMATE,gap closed 100%; extra wins=66.5
+quotes_roi,high_extra_revenue_annual,362014.7091,ESTIMATE,
+quotes,avg_unfollowed_quote_amount,10427.9322,COMPUTED FROM DATA,
+quotes_lost,deferred_project,94.0,COMPUTED FROM DATA,
+quotes_lost,no_response_to_us,152.0,COMPUTED FROM DATA,
+quotes_lost,price,132.0,COMPUTED FROM DATA,
+quotes_lost,went_with_competitor,136.0,COMPUTED FROM DATA,
+appts,appointments_resolved,7066.0,COMPUTED FROM DATA,
+appts,no_show_or_late_cancel_rate,0.09,COMPUTED FROM DATA,
+appts,no_show_rate,0.059,COMPUTED FROM DATA,
+appts,late_cancel_rate,0.031,COMPUTED FROM DATA,
+appts_reminder,n,0.1871,COMPUTED FROM DATA,n=978
+appts_reminder,na,0.0083,COMPUTED FROM DATA,n=1200
+appts_reminder,y,0.0906,COMPUTED FROM DATA,n=4888
+appts_type,estimate,0.1413,COMPUTED FROM DATA,n=927
+appts_type,install,0.0,COMPUTED FROM DATA,n=119
+appts_type,maintenance,0.1506,COMPUTED FROM DATA,n=1925
+appts_type,repair,0.0525,COMPUTED FROM DATA,n=4095
+appts_leadtime,0-1d,0.051,COMPUTED FROM DATA,n=1705
+appts_leadtime,2-7d,0.086,COMPUTED FROM DATA,n=3804
+appts_leadtime,8-14d,0.1496,COMPUTED FROM DATA,n=789
+appts_leadtime,15d+,0.1354,COMPUTED FROM DATA,n=768
+appts,avg_repair_job_revenue,708.6701,COMPUTED FROM DATA,
+appts,avg_job_revenue_all,759.4814,COMPUTED FROM DATA,
+appts,bad_visits_in_no_reminder_group,183.0,COMPUTED FROM DATA,
+ar,invoices_total,5634.0,COMPUTED FROM DATA,
+ar,status_open,50.0,COMPUTED FROM DATA,
+ar,status_overdue,45.0,COMPUTED FROM DATA,
+ar,status_paid,5502.0,COMPUTED FROM DATA,
+ar,status_written_off,37.0,COMPUTED FROM DATA,
+ar_bucket,0-30,68.0,COMPUTED FROM DATA,"$55,738"
+ar_bucket,31-45,7.0,COMPUTED FROM DATA,"$3,545"
+ar_bucket,46-60,11.0,COMPUTED FROM DATA,"$6,509"
+ar_bucket,61-90,9.0,COMPUTED FROM DATA,"$11,339"
+ar_bucket,90+,37.0,COMPUTED FROM DATA,"$54,311"
+ar_bucket,paid,5502.0,COMPUTED FROM DATA,"$4,147,477"
+ar,unpaid_open_total_usd,77130.6,COMPUTED FROM DATA,
+ar,unpaid_over45_count,20.0,COMPUTED FROM DATA,
+ar,share_invoices_over45_days_incl_paid_late_and_written_off,0.12,COMPUTED FROM DATA,days to pay or to 2026-11-30
+ar,share_over45_dollars,0.1736,COMPUTED FROM DATA,
+ar,written_off_usd,54310.58,COMPUTED FROM DATA,
+ar,unpaid_over45_usd,17847.73,COMPUTED FROM DATA,
+ar_payer,chronic_late,0.6612,COMPUTED FROM DATA,"invoices=245, customers=12, mean_days=73.2"
+ar_payer,normal,0.0901,COMPUTED FROM DATA,"invoices=5263, customers=1585, mean_days=16.0"
+ar_payer,slow,0.3175,COMPUTED FROM DATA,"invoices=126, customers=44, mean_days=33.8"
+ar,customers_with_2plus_invoices_over45,94.0,COMPUTED FROM DATA,
+ar,repeat_late_share_of_over45_invoices,0.5089,COMPUTED FROM DATA,
+ar,repeat_late_customers_profile_chronic_late_share,0.1277,COMPUTED FROM DATA,
+ar,chronic_late_customers_total,12.0,COMPUTED FROM DATA,
+ar,chronic_late_share_of_over45_invoices,0.2396,COMPUTED FROM DATA,
+ar,segment_commercial_light_over45_rate,0.2692,COMPUTED FROM DATA,
+ar,segment_residential_over45_rate,0.0987,COMPUTED FROM DATA,
+plans,plan_terms,833.0,COMPUTED FROM DATA,
+plans,resolved_terms,404.0,COMPUTED FROM DATA,
+plans,pending_terms,429.0,COMPUTED FROM DATA,
+plans,lapse_rate_resolved,0.3416,COMPUTED FROM DATA,
+plans_outreach,outreach=n,0.4349,COMPUTED FROM DATA,n=292
+plans_outreach,outreach=y,0.0982,COMPUTED FROM DATA,n=112
+plans,resolved_terms_no_outreach_share,0.7228,COMPUTED FROM DATA,
+plans,avg_annual_price,382.2653,COMPUTED FROM DATA,
+plans,lapsed_annual_value_usd,54762.0,COMPUTED FROM DATA,
+plans,resolved_span_years,1.8986,COMPUTED FROM DATA,
+plans_roi,low_plans_saved_per_year,12.9464,ESTIMATE,closing 25% of outreach gap
+plans_roi,low_plan_revenue_per_year,4948.9459,ESTIMATE,"plan fee only, excludes add-on repairs"
+plans_roi,base_plans_saved_per_year,25.8927,ESTIMATE,closing 50% of outreach gap
+plans_roi,base_plan_revenue_per_year,9897.8917,ESTIMATE,"plan fee only, excludes add-on repairs"
+plans_roi,high_plans_saved_per_year,51.7855,ESTIMATE,closing 100% of outreach gap
+plans_roi,high_plan_revenue_per_year,19795.7834,ESTIMATE,"plan fee only, excludes add-on repairs"
+reviews,reviews,338.0,COMPUTED FROM DATA,
+reviews,completed_jobs,5634.0,COMPUTED FROM DATA,
+reviews,review_rate_per_job,0.06,COMPUTED FROM DATA,
+reviews,avg_rating,4.5976,COMPUTED FROM DATA,
+reviews_rating,1,7.0,COMPUTED FROM DATA,
+reviews_rating,2,11.0,COMPUTED FROM DATA,
+reviews_rating,3,14.0,COMPUTED FROM DATA,
+reviews_rating,4,47.0,COMPUTED FROM DATA,
+reviews_rating,5,259.0,COMPUTED FROM DATA,
+reviews,jobs_with_review_request,1412.0,COMPUTED FROM DATA,
+reviews,request_rate_per_job,0.2506,COMPUTED FROM DATA,
+reviews,reviews_per_request,0.2288,COMPUTED FROM DATA,
+reviews_channel,email,0.2174,COMPUTED FROM DATA,n=368
+reviews_channel,text,0.2353,COMPUTED FROM DATA,n=765
+reviews_channel,verbal_ask,0.2258,COMPUTED FROM DATA,n=279
+reviews,unsolicited_reviews,15.0,COMPUTED FROM DATA,
+reviews,review_rate_on_jobs_never_asked,0.0036,COMPUTED FROM DATA,
+reviews_roi,low_reviews_per_year_at_10pct_rate,293.9478,ESTIMATE,target review rate is an ASSUMPTION
+reviews_roi,base_reviews_per_year_at_15pct_rate,440.9217,ESTIMATE,target review rate is an ASSUMPTION
+reviews_roi,high_reviews_per_year_at_20pct_rate,587.8957,ESTIMATE,target review rate is an ASSUMPTION
+reviews_platform,facebook,73.0,COMPUTED FROM DATA,avg=4.55
+reviews_platform,google,240.0,COMPUTED FROM DATA,avg=4.61
+reviews_platform,yelp_style_site,25.0,COMPUTED FROM DATA,avg=4.60
+time,tech_weeks,594.0,COMPUTED FROM DATA,
+time,avg_paperwork_hours_per_tech_week,7.2559,COMPUTED FROM DATA,
+time,median_paperwork_hours,7.2,COMPUTED FROM DATA,
+time,avg_parts_run_hours_per_tech_week,3.8074,COMPUTED FROM DATA,
+time,paperwork_share_of_total_hours,0.1786,COMPUTED FROM DATA,
+time,avg_total_hours_per_week,40.6268,COMPUTED FROM DATA,
+time,avg_overtime_hours,4.4157,COMPUTED FROM DATA,
+time,avg_hourly_cost,36.8333,COMPUTED FROM DATA,
+time,paperwork_cost_per_year_6techs,83111.8626,COMPUTED FROM DATA,
+time,parts_run_cost_per_year_6techs,43488.3354,COMPUTED FROM DATA,
+time,paperwork_hours_per_year_6techs,2263.8384,COMPUTED FROM DATA,
+time_roi,low_hours_saved_per_year,339.5758,ESTIMATE,15% paperwork reduction (ASSUMPTION)
+time_roi,low_cost_value_per_year,12466.7794,ESTIMATE,loaded hourly_cost basis
+time_roi,base_hours_saved_per_year,679.1515,ESTIMATE,30% paperwork reduction (ASSUMPTION)
+time_roi,base_cost_value_per_year,24933.5588,ESTIMATE,loaded hourly_cost basis
+time_roi,high_hours_saved_per_year,1018.7273,ESTIMATE,45% paperwork reduction (ASSUMPTION)
+time_roi,high_cost_value_per_year,37400.3382,ESTIMATE,loaded hourly_cost basis
+time_stockout_wk,n,2.7517,COMPUTED FROM DATA,parts_run_hours n=180
+time_stockout_wk,y,4.2664,COMPUTED FROM DATA,parts_run_hours n=414
+inventory,stockout_events,62.0,COMPUTED FROM DATA,
+inventory,distinct_parts,8.0,COMPUTED FROM DATA,
+inventory,avg_delay_days,6.3226,COMPUTED FROM DATA,
+inventory,jobs_delayed_total_events_field,276.0,COMPUTED FROM DATA,
+inventory_part,capacitor,13.0,COMPUTED FROM DATA,avg_delay=7.1d jobs_delayed=143
+inventory_part,igniter,11.0,COMPUTED FROM DATA,avg_delay=7.6d jobs_delayed=48
+inventory_part,air_filter,9.0,COMPUTED FROM DATA,avg_delay=3.9d jobs_delayed=10
+inventory_part,contactor,8.0,COMPUTED FROM DATA,avg_delay=5.2d jobs_delayed=28
+inventory_part,flame_sensor,6.0,COMPUTED FROM DATA,avg_delay=6.2d jobs_delayed=30
+inventory_part,blower_motor,5.0,COMPUTED FROM DATA,avg_delay=9.2d jobs_delayed=7
+inventory_part,condensate_pump,5.0,COMPUTED FROM DATA,avg_delay=4.2d jobs_delayed=4
+inventory_part,thermostat,5.0,COMPUTED FROM DATA,avg_delay=7.0d jobs_delayed=6
+inventory,jobs_with_delay,276.0,COMPUTED FROM DATA,
+inventory,jobs_with_delay_share,0.049,COMPUTED FROM DATA,
+inventory,avg_job_delay_days,4.9928,COMPUTED FROM DATA,
+inventory,delayed_jobs_revenue_usd,199467.09,COMPUTED FROM DATA,
+inventory,top3_parts_share_events,0.5323,COMPUTED FROM DATA,
+season_month,2025-01,888.0,COMPUTED FROM DATA,"jobs=265 revenue=$189,371"
+season_month,2025-02,581.0,COMPUTED FROM DATA,"jobs=168 revenue=$182,059"
+season_month,2025-03,449.0,COMPUTED FROM DATA,"jobs=175 revenue=$245,460"
+season_month,2025-04,356.0,COMPUTED FROM DATA,"jobs=231 revenue=$156,782"
+season_month,2025-05,458.0,COMPUTED FROM DATA,"jobs=236 revenue=$145,767"
+season_month,2025-06,666.0,COMPUTED FROM DATA,"jobs=228 revenue=$193,208"
+season_month,2025-07,1199.0,COMPUTED FROM DATA,"jobs=291 revenue=$203,590"
+season_month,2025-08,767.0,COMPUTED FROM DATA,"jobs=247 revenue=$228,481"
+season_month,2025-09,470.0,COMPUTED FROM DATA,"jobs=225 revenue=$187,956"
+season_month,2025-10,397.0,COMPUTED FROM DATA,"jobs=284 revenue=$106,980"
+season_month,2025-11,456.0,COMPUTED FROM DATA,"jobs=160 revenue=$229,985"
+season_month,2025-12,726.0,COMPUTED FROM DATA,"jobs=221 revenue=$230,783"
+season_month,2026-01,760.0,COMPUTED FROM DATA,"jobs=236 revenue=$215,635"
+season_month,2026-02,832.0,COMPUTED FROM DATA,"jobs=252 revenue=$179,742"
+season_month,2026-03,499.0,COMPUTED FROM DATA,"jobs=205 revenue=$281,671"
+season_month,2026-04,333.0,COMPUTED FROM DATA,"jobs=263 revenue=$114,629"
+season_month,2026-05,436.0,COMPUTED FROM DATA,"jobs=268 revenue=$107,639"
+season_month,2026-06,807.0,COMPUTED FROM DATA,"jobs=271 revenue=$188,642"
+season_month,2026-07,1126.0,COMPUTED FROM DATA,"jobs=316 revenue=$194,047"
+season_month,2026-08,850.0,COMPUTED FROM DATA,"jobs=276 revenue=$197,551"
+season_month,2026-09,493.0,COMPUTED FROM DATA,"jobs=262 revenue=$208,510"
+season_month,2026-10,401.0,COMPUTED FROM DATA,"jobs=321 revenue=$117,721"
+season_month,2026-11,478.0,COMPUTED FROM DATA,"jobs=233 revenue=$172,710"
+season,peak_month_calls_vs_avg_month,1.9337,COMPUTED FROM DATA,
+season,trough_month_calls_vs_avg_month,0.5731,COMPUTED FROM DATA,
+season,peak_trough_ratio_calls,3.3745,COMPUTED FROM DATA,
+weather,weather_events,20.0,COMPUTED FROM DATA,
+weather,weather_event_days,52.0,COMPUTED FROM DATA,
+weather,avg_calls_per_day_weather,46.5385,COMPUTED FROM DATA,
+weather,avg_calls_per_day_other,18.5595,COMPUTED FROM DATA,
+weather,missed_rate_weather_days,0.2413,COMPUTED FROM DATA,
+weather,missed_rate_other_days,0.2157,COMPUTED FROM DATA,
+weather,weather_day_lift_month_matched,1.8335,COMPUTED FROM DATA,mean across months with both
+email,service_request,30.0,COMPUTED FROM DATA,20.0%; needs_human=0%
+email,reschedule_cancel,22.0,COMPUTED FROM DATA,14.7%; needs_human=0%
+email,quote_request,18.0,COMPUTED FROM DATA,12.0%; needs_human=0%
+email,billing_question,18.0,COMPUTED FROM DATA,12.0%; needs_human=0%
+email,vendor_spam,12.0,COMPUTED FROM DATA,8.0%; needs_human=0%
+email,plan_renewal,12.0,COMPUTED FROM DATA,8.0%; needs_human=0%
+email,praise_review,10.0,COMPUTED FROM DATA,6.7%; needs_human=0%
+email,complaint,10.0,COMPUTED FROM DATA,6.7%; needs_human=100%
+email,parts_warranty,8.0,COMPUTED FROM DATA,5.3%; needs_human=0%
+email,emergency,6.0,COMPUTED FROM DATA,4.0%; needs_human=100%
+email,job_inquiry,4.0,COMPUTED FROM DATA,2.7%; needs_human=0%
+email,needs_human_share,0.1067,COMPUTED FROM DATA,
+email,after_hours_share,0.6667,COMPUTED FROM DATA,
+email,"routine_categories_share(service_request,quote_request,reschedule_cancel,billing_question,plan_renewal)",0.6667,COMPUTED FROM DATA,
+rev,total_job_revenue_2025,2300421.25,COMPUTED FROM DATA,
+rev_mix2025,install,0.3204,COMPUTED FROM DATA,
+rev_mix2025,maintenance,0.0667,COMPUTED FROM DATA,
+rev_mix2025,repair,0.6129,COMPUTED FROM DATA,
+mcalls,missed_slow_or_no_callback,2881.0,COMPUTED FROM DATA,
+mcalls,missed_slow_new_callers,243.0,COMPUTED FROM DATA,
+mcalls,phone_leads,1189.0,COMPUTED FROM DATA,
+mcalls,phone_lead_booked_rate,0.4987,COMPUTED FROM DATA,
+mcalls_roi,low_recovered_revenue_per_year,51371.985,ESTIMATE,"15% of slow-missed calls recovered, 30% convert, avg job $759"
+mcalls_roi,base_recovered_revenue_per_year,114159.9666,ESTIMATE,"25% of slow-missed calls recovered, 40% convert, avg job $759"
+mcalls_roi,high_recovered_revenue_per_year,228319.9333,ESTIMATE,"40% of slow-missed calls recovered, 50% convert, avg job $759"
+appts_type_x_reminder,estimate/n,0.2455,COMPUTED FROM DATA,n=167
+appts_type_x_reminder,estimate/y,0.1184,COMPUTED FROM DATA,n=760
+appts_type_x_reminder,install/y,0.0,COMPUTED FROM DATA,n=119
+appts_type_x_reminder,maintenance/n,0.2508,COMPUTED FROM DATA,n=295
+appts_type_x_reminder,maintenance/y,0.1325,COMPUTED FROM DATA,n=1630
+appts_type_x_reminder,repair/n,0.1318,COMPUTED FROM DATA,n=516
+appts_type_x_reminder,repair/na,0.0083,COMPUTED FROM DATA,n=1200
+appts_type_x_reminder,repair/y,0.0576,COMPUTED FROM DATA,n=2379
+appts,reminder_gap_pp,0.0965,COMPUTED FROM DATA,
+assump,contribution_margin_assumed,0.35,ASSUMPTION,share of job revenue kept after parts+labour; not in the data
+assump,gross_margin_after_parts_computed,0.6698,COMPUTED FROM DATA,
+appts_roi,low_visits_saved_per_year,12.3083,ESTIMATE,25% of reminder gap closed; 30% of saved visits would otherwise be lost revenue
+appts_roi,low_revenue_per_year,2804.381,ESTIMATE,
+appts_roi,base_visits_saved_per_year,24.6166,ESTIMATE,50% of reminder gap closed; 50% of saved visits would otherwise be lost revenue
+appts_roi,base_revenue_per_year,9347.9368,ESTIMATE,
+appts_roi,high_visits_saved_per_year,39.3866,ESTIMATE,80% of reminder gap closed; 70% of saved visits would otherwise be lost revenue
+appts_roi,high_revenue_per_year,20939.3783,ESTIMATE,
