@@ -92,7 +92,7 @@ Version-sensitive: context window sizes, long-context quality and fine-tuning av
 | Durable execution (engine or run store) | Runs span hours, wait for approvals, or include side effects that must happen once | Platform dependency; determinism rules; versioning of in-flight runs |
 | Batch | Offline work with no one waiting and a relaxed deadline | Long turnaround; failures found late |
 
-Decision rule: the moment a run waits for a human or performs a non-idempotent write that cannot be repeated, move to durable execution with a step journal (see Chapter 15). Anything over about a minute of wall time deserves persistence per step.
+Decision rule: the moment a run waits for a human or performs a non-idempotent write that cannot be repeated, move to durable execution with a step journal (see Chapter 15). For example, a run that takes more than a minute of wall time may deserve persistence per step; set the line from your own interruption rate.
 
 ### Table 5: Autonomy level by action risk
 
@@ -111,7 +111,7 @@ Decision rule: classify by tool plus arguments plus context, not by tool name al
 | Layer | Buy or adopt when | Build when | Cost or risk |
 |---|---|---|---|
 | Model access | Almost always buy; hosted models are the default | Data residency or isolation rules forbid hosted use and the team can run models | Provider dependence, behavior change on upgrade; pin and evaluate |
-| Loop and orchestration | A library or managed runtime whose state model the team understands | Requirements are narrow, audit is strict, or the loop is under 200 lines of understood logic | Libraries hide behavior and change on upgrade; own loops need maintenance |
+| Loop and orchestration | A library or managed runtime whose state model the team understands | Requirements are narrow, audit is strict, or the loop is small enough to be fully understood by the team (for example, a couple of hundred lines) | Libraries hide behavior and change on upgrade; own loops need maintenance |
 | Durable execution | A workflow engine when runs wait or retry for hours | A run store is enough when runs last minutes in one service | Engines add a platform; home-grown stores add owned bugs |
 | Tool and integration layer | MCP servers for shared, standard integrations after review | Wrappers for sensitive systems where you need control of descriptions and scopes | Third-party text enters context with host authority (see Chapter 6) |
 | Retrieval and vector store | A managed index for typical text corpora | Custom pipeline when access control per document or freshness is hard | Index quality and permission mirroring are the real costs |

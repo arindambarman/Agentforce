@@ -483,7 +483,7 @@ flowchart TD
 
 ### Eval and ops minimum
 
-Compare against a single-agent baseline on the same questions; keep the multi-agent design only if it wins on quality per cost. Grade both claim support and coverage of what a thorough answer should include. Watch for echo chamber effects, where subagents read each other's conclusions rather than sources.
+Compare against a single-agent baseline on the same questions; keep the multi-agent design only if it wins on quality per cost. Grade both claim support and coverage of what a thorough answer should include. Watch for echo effects, where subagents read each other's conclusions rather than sources.
 
 ### Leave out at v1
 
@@ -732,7 +732,7 @@ Autonomous execution under any threshold, learning approval thresholds from hist
 
 ### Chapters
 
-Chapter 15 (ledger and idempotency), Chapter 16 (injection in documents), Chapter 17 (approvals and separation of duties), Chapter 20 (policy as code), Chapter 27 (worked solutions).
+Chapter 15 (ledger and idempotency), Chapter 16 (injection in documents), Chapter 17 (approvals and separation of duties), Chapter 20 (policy gates for write actions), Chapter 27 (worked solutions).
 
 **Takeaway.** Approvals work only when bound to the exact payload, separated by role, expiring, and measured for real attention.
 
