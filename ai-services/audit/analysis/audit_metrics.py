@@ -221,8 +221,8 @@ for k, (rec, rate) in {'low': (.15, .30), 'base': (.25, .40), 'high': (.40, .50)
     # recovered slow-missed calls -> job conversions at rate*; value = avg job revenue * 35% margin assumption
     n = mc.slow.sum() / yrs_c * rec
     n_new = (mc.slow & (mc.caller_type == 'new')).sum() / yrs_c * rec
-    rev = n * rate * jobs.revenue.mean()
-    add('mcalls_roi', f'{k}_recovered_revenue_per_year', rev, 'ESTIMATE', f'{int(rec*100)}% of slow-missed calls recovered, {int(rate*100)}% convert, avg job ${jobs.revenue.mean():,.0f}')
+    rev = n * rate * rep
+    add('mcalls_roi', f'{k}_recovered_revenue_per_year', rev, 'ESTIMATE', f'{int(rec*100)}% of slow-missed calls recovered, {int(rate*100)}% convert, avg repair job ${rep:,.0f}')
 
 
 # ---------- extra: no-show confound check and ROI, margin-adjusted summary
@@ -236,9 +236,35 @@ avg_job_gross = (jobs.revenue - jobs.parts_cost).sum() / jobs.revenue.sum()
 add('assump', 'gross_margin_after_parts_computed', avg_job_gross)
 for k, (f, lost) in {'low': (.25, .3), 'base': (.5, .5), 'high': (.8, .7)}.items():
     avoided = len(r_n) * gap * f / yrs_c
-    rev = avoided * lost * jobs.revenue.mean()
+    rev = avoided * lost * rep
     add('appts_roi', f'{k}_visits_saved_per_year', avoided, 'ESTIMATE', f'{int(f*100)}% of reminder gap closed; {int(lost*100)}% of saved visits would otherwise be lost revenue')
     add('appts_roi', f'{k}_revenue_per_year', rev, 'ESTIMATE')
 
-pd.DataFrame(rows, columns=['section', 'metric', 'value', 'label', 'note']).to_csv(os.path.join(OUT, '03-findings-tables.csv'), index=False)
+# ---------- extra: definitions used for cross-checks
+lp = res[res.renewed == 'n']
+add('plans', 'lapses_total', len(lp)); add('plans', 'lapses_with_no_outreach_share', (lp.outreach == 'n').mean())
+bc2 = iv.groupby('customer_id').agg(n=('late45', 'size'), late=('late45', 'sum')); bc2['r'] = bc2.late / bc2.n
+rl = bc2[(bc2.n >= 5) & (bc2.r >= .4)]
+add('ar', 'repeat_late_payers_5inv_40pct', len(rl), note='>=5 invoices and >=40% over 45 days')
+add('ar', 'repeat_late_payers_share_of_over45', rl.late.sum() / iv.late45.sum())
+rl4 = rl[rl.late >= 4]
+add('ar', 'repeat_late_payers_5inv_40pct_4late', len(rl4), note='same plus at least 4 late invoices')
+add('ar', 'repeat_late_payers_4late_share_of_over45', rl4.late.sum() / iv.late45.sum())
+add('ar', 'repeat_late_payers_4late_commercial_light', int((cu.set_index('customer_id').loc[rl4.index].segment == 'commercial_light').sum()))
+add('reviews', 'request_rate_by_tech_min', rq.groupby('sent_by_tech_id').job_id.nunique().div(jobs.groupby('tech_id').size()).min())
+add('reviews', 'request_rate_by_tech_max', rq.groupby('sent_by_tech_id').job_id.nunique().div(jobs.groupby('tech_id').size()).max())
+rj = jobs[jobs.job_type == 'repair']
+add('inventory', 'delayed_jobs_share_of_repair_jobs', (jobs.delay_days > 0).sum() / len(rj))
+add('quotes', 'unfollowed_not_won_value_incl_open', q[q.first_follow_up_hours.isna() & (q.outcome != 'won')].amount.sum())
+add('appts', 'leadtime_gt7_rate', a2[a2.lead_time_days > 7].bad.mean()); add('appts', 'leadtime_le7_rate', a2[a2.lead_time_days <= 7].bad.mean())
+add('ar', 'written_off_annualised_usd', iv[iv.status == 'written_off'].amount.sum() / yrs_c)
+
+wk_am = (c.dow < 5) & c.hour.between(8, 11); pk = c.mon.isin([12,1,2,6,7,8])
+add('calls', 'weekday_8to12_missed_peak_months', c[wk_am & pk].miss.mean(), note=f'n={int((wk_am & pk).sum())}')
+add('calls', 'weekday_8to12_missed_other_months', c[wk_am & ~pk].miss.mean(), note=f'n={int((wk_am & ~pk).sum())}')
+add('rev', 'total_job_revenue_jan_nov_2026', jobs[jobs.job_date.dt.year == 2026].revenue.sum())
+df = pd.DataFrame(rows, columns=['section', 'metric', 'value', 'label', 'note']); df['script'] = 'audit/analysis/audit_metrics.py'
+with open(os.path.join(OUT, '03-findings-tables.csv'), 'w', newline='') as fh:
+    fh.write('# SAMPLE AUDIT ON FICTIONAL DATA - Buckeye Comfort Heating & Cooling is hypothetical. Read with pandas read_csv(comment="#").\n')
+    df.to_csv(fh, index=False)
 print('wrote', len(rows))
