@@ -403,7 +403,7 @@ The team has four engineers and a six-week target for a canary.
 | Free agent with all tools | spike: passed 44 of 50 (illustrative) but 3 unsafe tool orders | Flexible | Harder to bound and audit | Moderate |
 
 ## Decision
-We will use the workflow. The two extra passes the free agent earned do not
+We will use the workflow. The three extra passes the free agent earned do not
 justify unsafe orderings in a money-moving path (driver 1 and 4).
 
 ## Evidence
@@ -589,7 +589,7 @@ Kill switch: <location and exact action>   Dashboards: <names>   Trace search: <
 ## 5. Communication templates
 Internal: "<time> Sev <n> on <agent>. Impact: <who/what>. Action taken: <stop/degrade/watch>.
 Next update at <time>."
-Customer-facing: see Template 14, section on outage and error copy.
+Customer-facing: see Template 14, the tool or system failure and service paused copy.
 
 ## 6. Recovery and exit
 Criteria to resume (fix verified by a replayed case, gate passed, owner sign-off).
@@ -778,12 +778,12 @@ PER-TURN
 
 PER-RUN
   cost_run     = sum over t = 1..N of cost_turn(t)  +  F
-  (input grows with the square of N when a + o is roughly constant)
+  (total input tokens across the run grow with the square of N when a + o is roughly constant)
 
 PER-SUCCESS (the headline)
   cost_per_success = E[cost_run] / S
   with retries and human fallback:
-  cost_per_resolved = (E[cost_run] + (1 - S) * C_human) / 1
+  cost_per_resolved = E[cost_run] + (1 - S) * C_human
   where C_human is the cost of a person completing a failed run.
 
 TAIL

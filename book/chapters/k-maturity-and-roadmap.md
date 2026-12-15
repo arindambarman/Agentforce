@@ -296,18 +296,18 @@ Typical trap: building a central platform before any team has agreed on the prob
 ```mermaid
 stateDiagram-v2
     [*] --> Brief
-    Brief --> Cases: "objective and baseline written"
-    Cases --> Build: "criteria written before tuning"
-    Build --> Shadow: "limits traces and CI gate in place"
-    Shadow --> Canary: "promotion criteria met"
-    Canary --> GA: "criteria met at minimum sample size"
-    Shadow --> Hold: "criteria not met"
-    Canary --> Hold: "criteria not met"
-    Hold --> Build: "fix and add regression cases"
-    Canary --> Killed: "kill criteria met"
-    GA --> Review: "scheduled review"
-    Review --> GA: "earns autonomy"
-    Review --> Killed: "does not earn autonomy"
+    Brief --> Cases: objective and baseline written
+    Cases --> Build: criteria written before tuning
+    Build --> Shadow: limits traces and CI gate in place
+    Shadow --> Canary: promotion criteria met
+    Canary --> GA: criteria met at minimum sample size
+    Shadow --> Hold: criteria not met
+    Canary --> Hold: criteria not met
+    Hold --> Build: fix and add regression cases
+    Canary --> Killed: kill criteria met
+    GA --> Review: scheduled review
+    Review --> GA: earns autonomy
+    Review --> Killed: does not earn autonomy
     Killed --> [*]
 ```
 

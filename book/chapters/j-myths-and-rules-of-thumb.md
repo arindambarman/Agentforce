@@ -81,14 +81,14 @@ A rule of thumb compresses experience into a default. Each rule below names its 
 | 1 | Start at the simplest rung of the ladder that could work and move up only on measured failure. | New projects with a measurable task. | The simplest design cannot meet a hard requirement, such as a long unknowable path, so a measurement would only waste a cycle. | 1 |
 | 2 | If you can enumerate the path, write a workflow. | Tasks with a stable, known structure. | The path is enumerable in principle but changes weekly, and maintaining the code costs more than the variance. | 1, 9 |
 | 3 | Confine the agent to the variable step and keep the rest in code. | Hybrid designs with one open-ended step. | The variable step touches the others so tightly that the boundary leaks state in both directions. | 1, 9 |
-| 4 | Put every invariant in code and every judgment in the model. | Anything with money, law, safety or tenancy. | The invariant cannot be expressed as a check, in which case route to a human decision instead. | 2, 20 |
+| 4 | Enforce must-hold invariants in code and leave judgment calls to the model. | Anything with money, law, safety or tenancy. | The invariant cannot be expressed as a check, in which case route to a human decision instead. | 2, 20 |
 | 5 | Use deterministic checks before model-based checks. | Validation and gating steps. | The property is genuinely semantic and no cheap deterministic proxy exists. | 9 |
 | 6 | Place a gate right after the step most likely to introduce bad data. | Chains of dependent model steps. | The gate adds a failure path nobody defined, turning it into an unbounded retry loop. | 9 |
 | 7 | Give a router a closed label set with an explicit other path. | Classification and routing. | The label space is genuinely open, in which case route by retrieval or by human triage. | 9 |
 | 8 | Parallelize only branches proven independent. | Fan-out workflows. | Independence holds for the data but not for shared rate limits, shared state or shared assumptions. | 9 |
 | 9 | Default to one agent with good tools before adding agents. | Any multi-agent proposal. | The context genuinely overflows or the work is breadth-first and parallel, as in broad research. | 11 |
 | 10 | Do not delegate tightly coupled edits. | Coding or document editing by several workers. | Workers own disjoint files or sections, with versioned shared state. | 11 |
-| 11 | Treat an orchestrator's plan as untrusted data and validate it before dispatch. | Orchestrator-worker systems. | Never, but validation can be too shallow to catch semantic overlap, which needs a second check. | 10, 11 |
+| 11 | Treat an orchestrator's plan as untrusted data and validate it before dispatch. | Orchestrator-worker systems. | Validation is too shallow to catch semantic overlap between subtasks, which needs a second check, or the plan is fixed and trivial. | 10, 11 |
 | 12 | Prefer an API to a GUI agent when one exists. | Computer-use and browser automation. | The API is missing, gated or does not expose the needed capability. | 22 |
 
 ### Context, tools and memory rules
@@ -115,7 +115,7 @@ A rule of thumb compresses experience into a default. Each rule below names its 
 
 | # | Rule | Scope | Fails when | Chapter |
 |---|------|-----------------------------------|-----------|---------|
-| 28 | Validate structured output in your own code even with constrained decoding. | All machine-consumed output. | Never skippable, but deep validation can be expensive for huge outputs. | 8 |
+| 28 | Validate structured output in your own code even with constrained decoding. | All machine-consumed output. | Deep validation of very large outputs costs more than the risk it covers, so validate the fields the consumer acts on. | 8 |
 | 29 | Bound repair loops to one or two attempts and feed back specific errors. | Schema or validation failures. | The failure is systematic, so a repair only masks a prompt or schema defect. | 8 |
 | 30 | Classify errors by who can act on them, and give each class one handler. | Tool and API failures. | Provider error codes are unreliable, so classification itself needs verification. | 8 |
 | 31 | Write the success criterion before running the evaluation. | Every eval and release gate. | Criteria are impossible to state beforehand for exploratory work, which then needs a labeled exploration phase. | 12 |
@@ -141,8 +141,8 @@ A rule of thumb compresses experience into a default. Each rule below names its 
 | 46 | Test recovery by crashing between intent and result. | Durable workflows. | The effect is naturally idempotent and a crash window is harmless. | 15 |
 | 47 | Assume a model that reads untrusted content can be persuaded and bound what it can reach. | Agents with tools. | The agent has no tools and no private data, so the blast radius is low. | 16 |
 | 48 | Never let private data, untrusted content and an external channel meet in one run unguarded. | Assistants with browsing or email. | A human reviews every outbound message, which narrows but does not remove the path. | 16 |
-| 49 | Take tenant and user scope from authenticated state, not from model arguments. | Multi-tenant tools. | Never, but legacy tools that accept identifiers need a wrapper first. | 16, 20 |
-| 50 | Treat model output as untrusted input to every downstream consumer. | Rendering, SQL, shell and HTML paths. | Never relaxed, though the strictness of the sanitizer can vary with the sink. | 16 |
+| 49 | Take tenant and user scope from authenticated state, not from model arguments. | Multi-tenant tools. | A legacy tool takes identifiers directly and cannot be changed, so a wrapper must inject and check scope first. | 16, 20 |
+| 50 | Treat model output as untrusted input to every downstream consumer. | Rendering, SQL, shell and HTML paths. | The sanitizer is chosen for the wrong sink, so valid-looking output still injects, which makes sink-specific encoding the test. | 16 |
 | 51 | Gate irreversible or high-impact actions and let reversible ones run with logging and undo. | Approval design. | Reversibility is only apparent, as with emails sent or money moved. | 17 |
 | 52 | Bind approval to the exact resolved payload and let it expire. | Human approval steps. | The payload changes legitimately after approval, so the change must trigger reapproval. | 17 |
 | 53 | Test the kill switch. | Ambient and unattended agents. | The switch relies on the same infrastructure that has failed. | 24 |
@@ -152,9 +152,9 @@ A rule of thumb compresses experience into a default. Each rule below names its 
 | # | Rule | Scope | Fails when | Chapter |
 |---|------|-----------------------------------|-----------|---------|
 | 54 | Judge cost per successful task under an eval gate. | Cost optimization. | Success is not measurable, so cost cannot be normalized. | 18 |
-| 55 | Reduce turns before reducing model size. | Agent cost control. | Each turn is already minimal and the model tier is the real lever. | 18 |
+| 55 | Look at turn count before switching to a smaller model. | Agent cost control. | Each turn is already minimal and the model tier is the real lever. | 18 |
 | 56 | Report latency as percentiles and budget it by stage. | Interactive and voice agents. | Traffic is too low for percentiles to stabilize. | 14, 18, 24 |
-| 57 | Make queue handlers idempotent with durable keys. | Event-driven and ambient agents. | Never skippable where delivery is at least once. | 24 |
+| 57 | Make queue handlers idempotent with durable keys. | Event-driven and ambient agents. | Delivery is exactly once end to end and the effect is naturally idempotent, which is rare and should be verified, not assumed. | 24 |
 | 58 | Grow exposure in stages with promotion and kill criteria written beforehand. | Rollouts. | Traffic is too small to reach any stage with enough data, so staged exposure needs time rather than numbers. | 25 |
 | 59 | Name an owner and an on-call path before launch. | Every production agent. | An internal prototype with no users and no side effects. | 25 |
 | 60 | Verify every product-specific claim against the current release before building on it. | Frameworks, platforms and models. | Verification itself is costly, so keep the list of dependencies short. | 6, 25 |
@@ -169,7 +169,7 @@ Ask these in order within an area. A good answer names a mechanism, an artifact 
 |---|----------|--------------------------|-----------------|---------|
 | 1 | Who owns control flow in this system? | The decision list names which branches code owns and which the model owns. | "The agent decides everything" with no list. | 1 |
 | 2 | Can you enumerate the path for the common case? | Yes, and it is a workflow. Or no, here is why the path varies. | "It could be anything" without examples. | 1, 9 |
-| 3 | What would a workflow baseline score? | A measured baseline exists on the same tasks. | No baseline was built. | 1, 25 |
+| 3 | What would a workflow baseline score? | A measured baseline exists on the same tasks. | No baseline was built. | 1, 9 |
 | 4 | What is the blast radius of the worst action? | A named worst action with who is affected and how it is undone. | "It only reads" while holding write tools. | 1, 17 |
 | 5 | How will you know the task was done correctly? | A verifier: state check, test or reference answer. | "A human will look at it sometimes." | 12 |
 | 6 | What is out of scope, and what does the agent do when asked? | A refusal or escalation path that is tested. | The agent tries anything it is asked. | 2, 20 |
@@ -352,7 +352,7 @@ Each name is the label used in the failure clinics of the chapter listed. Using 
 ## Where this connects
 
 - Chapter 1: the control-flow definition behind myths 1 and 2 and the first scoping questions.
-- Chapter 2: why guarantees belong in code, behind rules 4 and 28.
+- Chapter 2: why guarantees belong in code, behind myth 6 and rule 4.
 - Chapter 4: context measurement and compaction, behind the context questions.
 - Chapter 5: tool design rules and the tool questions.
 - Chapter 7: memory and retrieval, behind the memory section.

@@ -404,7 +404,7 @@
    },
    {
     "ch": "ch-15",
-    "why": "Kill switches and double-write chaos tests"
+    "why": "Chaos and fault-injection tests for double writes and resumption"
    },
    {
     "ch": "ch-18",

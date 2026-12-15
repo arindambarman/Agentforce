@@ -24,14 +24,14 @@ How to use them: read the Situation and Timeline, stop, and write down your own 
 ## Case 1: The overnight loop
 
 ### Situation
-A finance-operations team runs a reconciliation agent that matches bank lines to ledger entries using a search tool and a read tool. It is launched on a Friday afternoon with a nightly batch of unmatched items. The harness sets a per-run time limit but no step limit and no spend limit per run or per day.
+A finance-operations team runs a reconciliation agent that matches bank lines to ledger entries using a search tool and a read tool. It is launched on a Friday afternoon with a nightly batch of unmatched items. The harness sets a time limit that the scheduler resets each time it resumes the batch, and no step limit and no spend limit per run or per day.
 
 ### Timeline
 | When | Event |
 |---|---|
 | Friday 17:00 | Batch starts, 300 items in the queue (for example). |
 | Friday 19:30 | One item references a ledger entry that the search tool returns with a stale, near-duplicate row each time. The agent searches again with slightly different terms. |
-| Friday 19:31 to 23:40 | The run keeps searching. Each step carries the growing transcript, so every call costs more than the last. The time limit applies to wall clock for the whole batch, not for one item. |
+| Friday 19:31 to 23:40 | The run keeps searching. Each step carries the growing transcript, so every call costs more than the last. The time limit is a batch-level setting that the scheduler resets on resume, so it never bounds one item. |
 | Saturday 02:00 | Two more items enter similar loops after an upstream feed adds duplicate rows. |
 | Saturday to Sunday | Spend continues at a rising rate. No alert exists because the dashboard shows only daily averages. |
 | Monday 08:40 | A finance analyst notices the invoice-matching backlog is not shrinking and asks why the batch is still "running". |
@@ -337,7 +337,7 @@ A purchasing agent creates supplier orders through an API. The API is occasional
 | Day 1 | Launch; retries are described in the design as "resilience". |
 | Day 6, 14:02 | The ordering API is slow under load. The agent submits order A; the call times out at the client, but the server completes it. |
 | Day 6, 14:02:30 | Retry 1 submits order A again. The server creates a second order. |
-| Day 6, 14:03 | Retry 2 times out as well; retry 3 succeeds. Three orders now exist. |
+| Day 6, 14:03 | Retry 2 submits it a third time and returns normally. Three orders now exist. |
 | Day 6, afternoon | The supplier confirms three shipments; the buyer notices. |
 | Day 7 | Review finds duplicates on several earlier slow-API days; they had been attributed to user error. |
 
@@ -450,7 +450,7 @@ A voice agent for a clinic books and changes appointments over the phone. Speech
 | Week 2 | Launch on a small share of calls. |
 | Week 3 | A caller says "move it to Thursday". The agent starts: "To confirm, I will move your appointment to Thursday at nine, and then also..." |
 | Week 3, same call | The caller says "uh-huh" while the agent speaks. The system treats it as a barge-in, stops speaking, and the model receives the full planned sentence as already said. |
-| Week 3, same call | The caller then says "no wait, Friday". The agent's state still shows the Thursday confirmation as played and the user's later "uh-huh" as agreement. It commits Thursday. |
+| Week 3, same call | The caller then says "no wait, Friday". The agent's state still shows the Thursday confirmation as played and the user's earlier "uh-huh" as agreement. It commits Thursday. |
 | Week 3, day 2 | The caller misses the visit; the clinic receives a complaint. |
 | Week 4 | Review finds the stored assistant turn contained text that was never spoken. |
 
