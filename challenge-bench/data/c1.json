@@ -765,5 +765,1157 @@
    "Policy version is a lookup problem, so solve it with metadata before retrieval.",
    "Verify citations in code and measure reviewer overturn and canary catch rates."
   ]
+ },
+ {
+  "id": "c03",
+  "title": "Investigate flagged accounts with isolated web research and analyst control",
+  "domain": "Banking KYC and financial-crime investigation",
+  "difficulty": 3,
+  "tags": [
+   "multi-agent",
+   "security",
+   "oversight",
+   "research"
+  ],
+  "chapters": [
+   7,
+   11,
+   14,
+   16,
+   17
+  ],
+  "brief": {
+   "situation": "A regional bank's financial-crime unit receives alerts from transaction monitoring and periodic KYC reviews for business customers. An analyst opens each case and spends hours assembling the picture: account history, onboarding documents, beneficial ownership records, counterparties, sanctions and watchlist screening results, and public information about the customer and its owners. The analyst then writes a case narrative and decides whether to close, escalate or recommend a suspicious activity report to the compliance officer. Alert volume has outgrown headcount, so many cases are closed with thin research, and examiners have criticized inconsistent narratives. The bank proposes an agent system that assembles the case file and drafts the narrative. The hard parts are that internal data is highly sensitive, public web pages are untrusted and can be planted by a subject, and the customer must never learn that a case exists. Screening matches against official lists must remain deterministic and explainable, and the bank must show who decided what.",
+   "goal": "Give analysts a complete, cited case file and draft narrative for each alert in minutes, with every closure, escalation and filing decision left to named humans.",
+   "systems": [
+    "Transaction and account history warehouse (read-only, scoped to the case's accounts through a case-bound query service)",
+    "KYC and onboarding document store with beneficial ownership records (read-only, case-scoped)",
+    "Sanctions and watchlist screening service (deterministic match API, read-only, returns match records with scores and reasons)",
+    "Public web search and page fetch through a controlled fetch service (read-only, untrusted content)",
+    "Case management system (agent writes draft sections and notes, no disposition or filing fields)"
+   ],
+   "constraints": [
+    "The agent never closes a case, escalates it or drafts a filing decision into a state that is sent anywhere, since those actions belong to named analysts and the compliance officer",
+    "The customer and anyone outside the unit must never be contacted or tipped off, so no tool may send external messages, and counsel confirms the exact rules",
+    "Screening results must come from the deterministic screening service with its own explainable scores, not from model judgment",
+    "Web content is untrusted, and no component holding private case data may also fetch from the open web",
+    "Data access follows case scope and need to know, with every read logged for the audit",
+    "The case narrative must separate facts with citations from analyst-facing hypotheses and be reproducible from stored evidence",
+    "Cases carry regulatory clocks, so queue aging must be visible"
+   ],
+   "success": [
+    "Median time to a complete case file falls from hours to under 30 minutes (illustrative)",
+    "At least 98% of facts in narratives trace to a stored source in a sampled audit (illustrative)",
+    "Zero known cases where private case data reaches the web fetch service or an outbound channel",
+    "Analyst edits to agent-drafted narratives fall below 20% of sentences over the pilot (illustrative)"
+   ],
+   "traps": [
+    "One agent holding case data, open web access and a writable case system fails because a planted page can steer it to leak or alter private data.",
+    "Letting the model decide whether a name matches a sanctions list fails because match decisions need deterministic, explainable, versioned logic.",
+    "Spawning an agent per data source that each pass full transcripts upward fails because cost balloons and unverified claims become facts in the narrative."
+   ]
+  },
+  "think": [
+   "Which legs of the lethal trifecta exist here, and how can you separate them structurally?",
+   "What must be deterministic, and what is judgment suitable for a model?",
+   "How do untrusted web findings enter the case file without gaining authority?",
+   "How should multiple workers share state and pass results?",
+   "How will an examiner reconstruct who saw what and who decided?"
+  ],
+  "design": [
+   {
+    "dim": "Control flow",
+    "q": "How should the investigation be organized?",
+    "options": [
+     {
+      "label": "One agent with all five systems that plans and executes the whole investigation in a long loop",
+      "fit": "poor",
+      "why": "Chapter 11 starts with one agent but only where it is safe. Here the single loop holds private data, untrusted web and write access together (Chapter 16)."
+     },
+     {
+      "label": "An orchestrator that plans from the alert, then runs bounded workers: internal data, screening, web research, each returning typed results, followed by a drafter",
+      "fit": "best",
+      "why": "Chapter 10 orchestrator-workers fits subtasks discovered from the alert, and Chapter 11 delegation contracts bound each worker."
+     },
+     {
+      "label": "A fixed pipeline with no model planning, running the same twelve queries for every alert",
+      "fit": "ok",
+      "why": "Chapter 9 gives structural confidence, but alert types vary in what research matters, so fixed queries waste cost or miss leads."
+     },
+     {
+      "label": "Peer agents that debate the right disposition until they agree",
+      "fit": "poor",
+      "why": "Chapter 11 warns of coordination overhead and correlated errors, and a disposition is not the agent's decision."
+     }
+    ]
+   },
+   {
+    "dim": "Context and memory",
+    "q": "How is evidence shared across workers and the drafter?",
+    "options": [
+     {
+      "label": "A case evidence store with typed records, sources and timestamps, where workers write facts and the drafter reads only cited records",
+      "fit": "best",
+      "why": "Chapter 11 gives each shared piece of state one owner, and Chapter 7 attaches provenance in code."
+     },
+     {
+      "label": "Pass each worker's full transcript to the drafter so nothing is lost",
+      "fit": "poor",
+      "why": "Chapter 11 calls full-transcript arrows defects, and untrusted web text would reach the narrative drafter."
+     },
+     {
+      "label": "Give every worker a long-term memory of prior investigations to recognize patterns",
+      "fit": "poor",
+      "why": "Chapter 7 warns that memory changing behavior needs strict controls, and cross-case memory risks leaking other customers' data."
+     },
+     {
+      "label": "Each worker returns a free-text summary and the orchestrator concatenates them",
+      "fit": "ok",
+      "why": "Chapter 8 prefers structured outputs. Summaries work for a demo but lose sources and make citation checks impossible."
+     }
+    ]
+   },
+   {
+    "dim": "Tools and permissions",
+    "q": "How are data, web and write authority separated?",
+    "options": [
+     {
+      "label": "Give one service account access to everything and filter prompts for sensitive words",
+      "fit": "poor",
+      "why": "Chapter 16 says warnings and filters are not capability removal."
+     },
+     {
+      "label": "Give the web researcher the customer name and account details so it searches precisely",
+      "fit": "poor",
+      "why": "Chapter 16 counts queries as outbound channels, and account details in a search request leave the bank."
+     },
+     {
+      "label": "Use a third-party search connector with default scopes after a security review",
+      "fit": "ok",
+      "why": "Chapter 6 requires pinned definitions and scoped credentials, and even a reviewed connector must sit on the untrusted side of the split."
+     },
+     {
+      "label": "Split into a reader with case data and no web, and a web researcher with web and no case data, returning schema-checked findings through a narrow interface, with draft-only writes",
+      "fit": "best",
+      "why": "Chapter 16 splits reader from actor and removes legs of the trifecta, and the schema acts as a sanitizing boundary."
+     }
+    ]
+   },
+   {
+    "dim": "Safety and oversight",
+    "q": "How do humans stay accountable?",
+    "options": [
+     {
+      "label": "The agent proposes a disposition and closes low-risk cases automatically after a threshold",
+      "fit": "poor",
+      "why": "Chapter 17 reserves safety and legal critical actions for human execution, and closure without review risks silent errors."
+     },
+     {
+      "label": "Analysts approve each tool call the agent makes during investigation",
+      "fit": "ok",
+      "why": "Chapter 17 warns that per-call approval causes fatigue, while the real risk is at disposition."
+     },
+     {
+      "label": "A random ten percent of cases get an analyst review after closing",
+      "fit": "poor",
+      "why": "Chapter 17 sampled audit is a supplement, not control for actions in a regulated decision."
+     },
+     {
+      "label": "Analyst owns disposition, compliance officer owns filing, approvals bind to the exact narrative hash, and separation of duties is enforced in code",
+      "fit": "best",
+      "why": "Chapter 17 binds approval to payload hashes and enforces separation of duties as policy-as-code."
+     }
+    ]
+   },
+   {
+    "dim": "Evaluation and operations",
+    "q": "How is the system tested and run?",
+    "options": [
+     {
+      "label": "Analyst satisfaction surveys each quarter",
+      "fit": "poor",
+      "why": "Chapter 12 requires graders on outcomes, not sentiment."
+     },
+     {
+      "label": "Benchmark the language model on a public financial question set",
+      "fit": "poor",
+      "why": "Chapter 12 shows public benchmarks are weak evidence about your own cases."
+     },
+     {
+      "label": "Replay a month of closed cases and compare narratives to the human ones by an LLM judge only",
+      "fit": "ok",
+      "why": "Chapter 13 replay is valuable, but a judge alone misses citation fabrication and injection behavior."
+     },
+     {
+      "label": "Case-level graders for completeness and citation support, injection cases with planted pages, trace review, taint tagging and a kill switch",
+      "fit": "best",
+      "why": "Chapter 12 and Chapter 16 red-team by consequence, and Chapter 14 traces every read with provenance."
+     }
+    ]
+   }
+  ],
+  "solution": {
+   "summary": "Use an orchestrator that plans from the alert and delegates to three bounded workers on opposite sides of a trust split: an internal reader with case data and no web, a deterministic screening call, and a web researcher with web and no case data. Workers write typed, sourced facts to a case evidence store, and a drafter reads only cited records. Analysts and the compliance officer make every disposition, bound to the narrative hash.",
+   "views": [
+    {
+     "id": "arch",
+     "title": "Architecture",
+     "type": "flowchart",
+     "diagram": "flowchart TD\nAL[\"Alert and case id\"] --> OR[\"Orchestrator plan\"]\nOR --> RD[\"Internal reader worker\"]\nOR --> SC[\"Screening service call\"]\nOR --> WB[\"Web research worker\"]\nRD --> EV[(\"Case evidence store\")]\nSC --> EV\nWB --> FLT[\"Schema and taint filter\"]\nFLT --> EV\nEV --> DR[\"Narrative drafter\"]\nDR --> CHK[\"Citation checker\"]\nCHK --> AN[\"Analyst review\"]\nAN --> CO[\"Compliance officer\"]\nOR --> LOG[\"Audit and traces\"]",
+     "notes": "The architecture separates the private-data leg from the untrusted-input leg. The reader sees case data and can reach only the evidence store. The web researcher sees only public identifiers handed to it as a minimal query list and returns facts through a filter that enforces schema, length and source tags. Screening is a plain service call, so the model never decides a match. The drafter and checker never see raw web text, only cited records. Humans own both exits, and audit logging spans all boxes."
+    },
+    {
+     "id": "run",
+     "title": "Run path",
+     "type": "sequence",
+     "diagram": "sequenceDiagram\nparticipant A as Analyst\nparticipant O as Orchestrator\nparticipant R as Reader\nparticipant S as Screening\nparticipant W as Web researcher\nparticipant E as Evidence store\nparticipant D as Drafter\nA->>O: Open case\nO->>R: Brief with case scope\nR->>E: Write account facts\nO->>S: Screen parties\nS-->>E: Match records with scores\nO->>W: Brief with public names only\nW->>E: Write filtered findings\nO->>D: Draft from cited records\nD-->>A: Narrative with citations\nA->>A: Decide disposition",
+     "notes": "Each delegation uses a brief with one objective, a tool allowlist, a budget and a completion criterion, following Chapter 11. Workers return through the evidence store rather than to each other, which keeps ownership clear and context small. The web researcher is handed only public names and entity identifiers, never account numbers or amounts, because search requests are outbound traffic. The orchestrator verifies that all briefed workers returned or reported partial results before drafting, so a silent failure becomes a visible gap in the case file."
+    },
+    {
+     "id": "fail",
+     "title": "Failure handling",
+     "type": "state",
+     "diagram": "stateDiagram-v2\n[*] --> Planning\nPlanning --> Gathering: \"plan checked\"\nPlanning --> AnalystOnly: \"plan invalid\"\nGathering --> Drafting: \"all workers done\"\nGathering --> Partial: \"worker failed or budget hit\"\nPartial --> Drafting: \"gap recorded\"\nGathering --> Quarantined: \"injection or taint flag\"\nQuarantined --> Drafting: \"source excluded\"\nDrafting --> Review: \"citations verify\"\nDrafting --> AnalystOnly: \"citations fail twice\"\nReview --> [*]\nAnalystOnly --> [*]",
+     "notes": "Failure states are defined before launch. A bad plan, for example one that skips screening, falls back to analyst-only work with a note, rather than running a partial investigation silently. Partial results are marked partial and gaps go into the narrative header. A taint flag from a suspicious web page excludes that source and logs it for the security team without halting the case. Repeated citation failures stop the drafter, since an uncited narrative is worse than none. The kill switch halts all runs while leaving case state consistent."
+    },
+    {
+     "id": "roll",
+     "title": "Rollout",
+     "type": "timeline",
+     "diagram": "timeline\ntitle Investigation agent rollout\nsection Foundations\nWeeks 1 to 4 : Threat model and exposure inventory : Case-bound query service\nsection Shadow\nWeeks 5 to 8 : Closed cases replayed : Analysts grade narratives\nsection Pilot\nWeeks 9 to 14 : One alert type : Analysts use drafts\nsection Scale\nWeek 15 on : More alert types : Red-team each release",
+     "notes": "Foundations come first because the safety properties are structural. The exposure inventory and case-bound query service must exist before any model sees data. Shadow replay on closed cases lets examiners' prior criticisms become test cases, such as narratives that omitted counterparties. The pilot starts with one alert type where research is repetitive. Each added type brings new data paths, so each gets a threat-model update and a rerun of the attack suite, not just a quality check."
+    }
+   ],
+   "decisions": [
+    {
+     "decision": "Topology",
+     "choice": "Orchestrator with three bounded workers",
+     "because": "Subtasks depend on the alert and benefit from isolated context (Chapters 10 and 11).",
+     "rejected": "A single long-running agent, rejected for trifecta exposure and context growth."
+    },
+    {
+     "decision": "Trust split",
+     "choice": "Case-data reader and web researcher never share a context or tools",
+     "because": "Removing a leg of the trifecta survives a persuaded model (Chapter 16).",
+     "rejected": "One agent with prompt warnings, rejected as unenforceable."
+    },
+    {
+     "decision": "Screening",
+     "choice": "Deterministic service with versioned lists and scores",
+     "because": "Match decisions need explainability and reproducibility (Chapter 8).",
+     "rejected": "Model judgment on name similarity, rejected as inconsistent."
+    },
+    {
+     "decision": "Shared state",
+     "choice": "Typed evidence store with provenance",
+     "because": "One owner per fact and checkable citations (Chapter 11).",
+     "rejected": "Transcript passing, rejected for cost and contamination."
+    },
+    {
+     "decision": "Dispositions",
+     "choice": "Analyst decides, officer files, approvals bound to narrative hash",
+     "because": "Accountability and separation of duties in code (Chapter 17).",
+     "rejected": "Auto-closing low-risk alerts, rejected for regulated impact."
+    },
+    {
+     "decision": "Outbound paths",
+     "choice": "No external send tools and a minimal public-identifier query list",
+     "because": "Every byte-leaving route is a channel (Chapter 16).",
+     "rejected": "Letting workers compose their own search queries from case data."
+    }
+   ],
+   "analysis": {
+    "why": [
+     {
+      "t": "Structural isolation",
+      "d": "The design survives a compromised web page because the worker that reads it holds no private data and no write path."
+     },
+     {
+      "t": "Deterministic anchors",
+      "d": "Screening and citation checking sit in code, so the narrative cannot invent a match or a fact."
+     },
+     {
+      "t": "Clear ownership",
+      "d": "Each fact has one writer and one source, which makes audits and corrections a query."
+     },
+     {
+      "t": "Humans at exits",
+      "d": "Dispositions stay with named people, and approvals are hash-bound."
+     }
+    ],
+    "risks": [
+     {
+      "risk": "Planted page steers the web researcher",
+      "signal": "Taint flags, schema rejects or anomalous finding patterns in traces",
+      "mitigation": "Capability split, filter schema, red-team suite on every release."
+     },
+     {
+      "risk": "Private data leaks via search queries",
+      "signal": "Egress logs show identifiers outside the allowlist",
+      "mitigation": "Minimal public-identifier lists built in code and an egress allowlist."
+     },
+     {
+      "risk": "Narrative overstates thin evidence",
+      "signal": "Audit finds facts without sources or hypotheses presented as facts",
+      "mitigation": "Citation checker and separate hypothesis section."
+     },
+     {
+      "risk": "Cost explosion from many workers",
+      "signal": "Tokens per case and worker turn counts rise",
+      "mitigation": "Per-worker budgets, caps on result size and cost per completed case tracking."
+     }
+    ],
+    "metrics": [
+     {
+      "metric": "Time to complete case file",
+      "target": "Under 30 minutes (illustrative)",
+      "how": "Case open to draft ready timestamps"
+     },
+     {
+      "metric": "Citation support rate",
+      "target": "At least 98% (illustrative)",
+      "how": "Sampled audit of narrative facts"
+     },
+     {
+      "metric": "Isolation violations",
+      "target": "Zero",
+      "how": "Egress and tool-call logs checked against the exposure inventory"
+     },
+     {
+      "metric": "Analyst edit rate",
+      "target": "Under 20% of sentences (illustrative)",
+      "how": "Diff between draft and final narrative"
+     },
+     {
+      "metric": "Cost per completed case",
+      "target": "Within an agreed budget",
+      "how": "Token and tool accounting per run"
+     }
+    ],
+    "cost": "Cost grows with the number of workers and the size of each worker's results, so the levers are tight briefs, capped result sizes and returning typed records instead of transcripts. Web research dominates tool time, so run workers in parallel and set a group deadline with a partial-failure policy. Caching the stable instruction and schema prefix helps every worker, and routing simpler extraction to a smaller model is worth testing against graders. Multi-agent coordination typically costs more than one agent, so compare cost per completed case against a single-agent baseline and keep the split only where the security rationale holds.",
+    "rollout": [
+     {
+      "phase": "Foundations",
+      "scope": "Threat model, exposure inventory and case-bound query service",
+      "exit": "Security review signs the inventory"
+     },
+     {
+      "phase": "Shadow",
+      "scope": "Closed cases replayed with analyst grading",
+      "exit": "Citation support and completeness at target"
+     },
+     {
+      "phase": "Pilot",
+      "scope": "One alert type with analysts using drafts",
+      "exit": "Time saved and zero isolation violations"
+     },
+     {
+      "phase": "Scale",
+      "scope": "More alert types with per-type threat updates",
+      "exit": "Attack suite and graders pass at each release"
+     }
+    ]
+   },
+   "twists": [
+    {
+     "change": "Analysts ask the agent to email a request for documents to the customer.",
+     "adaptation": "Refuse in the design: an outbound customer channel adds both the exfiltration leg and a tipping-off risk. Offer a draft in the case system for a human to evaluate with counsel, and keep send tools out of every agent.",
+     "chapter": 16
+    },
+    {
+     "change": "Alert volume triples and cases are queued for days.",
+     "adaptation": "Add risk-tiered queue ordering by rule, parallelize workers under a global budget, and keep the analyst gate. Consider a cheaper model for reading and a batch path for low-priority periodic reviews, with the eval gate after each change.",
+     "chapter": 18
+    },
+    {
+     "change": "A new internal data source holds chat transcripts with customers.",
+     "adaptation": "Treat it as untrusted content inside the private zone: add it to the exposure inventory, route it through the reader only, enforce schema on what it can emit, and add injection cases that plant instructions in transcripts.",
+     "chapter": 16
+    }
+   ],
+   "rubric": [
+    "A strong answer names the lethal trifecta legs in this system and separates them structurally.",
+    "A strong answer keeps sanctions and watchlist matching deterministic and explainable.",
+    "A strong answer shares state through a typed evidence store with provenance, not through transcripts.",
+    "A strong answer gives workers bounded briefs with allowlists, budgets and completion criteria.",
+    "A strong answer removes any outbound channel to customers and treats search queries as outbound traffic.",
+    "A strong answer binds human dispositions to the narrative hash and enforces separation of duties.",
+    "A strong answer tests with planted-page injection cases, citation checks and a working kill switch.",
+    "A strong answer says counsel and compliance must confirm tipping-off and filing rules instead of asserting them."
+   ]
+  },
+  "carry": [
+   "Break the lethal trifecta by splitting who reads private data from who reads the web.",
+   "Keep matches and citations deterministic, and let humans own dispositions.",
+   "Compare multi-agent cost per completed case with a single-agent baseline."
+  ]
+ },
+ {
+  "id": "c04",
+  "title": "Handle returns and refunds while resisting refund fraud",
+  "domain": "E-commerce returns and refund fraud",
+  "difficulty": 2,
+  "tags": [
+   "tools",
+   "reliability",
+   "oversight",
+   "evals"
+  ],
+  "chapters": [
+   5,
+   13,
+   15,
+   17,
+   20
+  ],
+  "brief": {
+   "situation": "An online home-goods retailer handles returns through chat and email. Customers ask for a refund, a replacement or a return label for orders delivered in the last few months. Human agents check the order, the return window, the item category rules and whether the item is final sale, then issue a refund to the original payment method or store credit. Volume spikes after holidays, wait times grow, and a small but costly share of requests are fraudulent: claims that a package never arrived when tracking says it did, empty-box returns, repeated refunds on the same account, and social-engineering of agents with stories and pressure. The retailer proposes an agent that converses with the verified customer, checks eligibility, and issues refunds up to a cap. Leadership worries about two opposite failures, paying fraud and insulting honest customers with accusations. Refund tools also connect to a payment processor that sometimes times out after completing a refund.",
+   "goal": "Resolve routine returns in the chat while capping fraud losses and routing doubtful cases to humans without accusing customers.",
+   "systems": [
+    "Order management system (read-only, scoped to the authenticated customer's orders)",
+    "Returns policy service that evaluates eligibility and caps and returns reason codes (deterministic, read-only)",
+    "Refund and store-credit API (write via the policy gate, idempotency key required, per-action cap)",
+    "Carrier tracking and delivery-proof service (read-only)",
+    "Fraud risk service returning a score and signals per account and order (read-only)"
+   ],
+   "constraints": [
+    "Customer identity comes from the authenticated session, and the agent never accepts an identity or order claimed in conversation text",
+    "Refund amounts and caps are enforced in code, and the agent cannot exceed a per-action or per-customer-period limit",
+    "The agent must not accuse customers of fraud or reveal fraud signals, and routing to review must use neutral wording",
+    "Payment processor timeouts are ambiguous outcomes, so no duplicate refunds can result",
+    "Consumer protection and payment rules vary by region, and the team must confirm with counsel what the agent may say about rights and timelines",
+    "Human reviewers handle a small queue, so escalations must carry a complete packet",
+    "Chat must answer within a few seconds per turn during peak"
+   ],
+   "success": [
+    "At least 60% of eligible return requests resolve without a human (illustrative)",
+    "Fraud loss on agent-issued refunds stays at or below the human baseline (illustrative)",
+    "Zero duplicate refunds per thousand writes in reconciliation",
+    "Honest customers routed to review receive a decision within one business day in at least 90% of cases (illustrative)"
+   ],
+   "traps": [
+    "Letting the fraud score auto-deny requests fails because scores are probabilistic and a false positive insults an honest customer with no review.",
+    "Putting refund caps and return windows in the prompt fails because pressure and persistent users can talk the agent past text-only rules.",
+    "Retrying a refund call after a timeout fails because the processor may already have paid, creating a duplicate refund."
+   ]
+  },
+  "think": [
+   "Where should each policy rule live so that pressure cannot bend it?",
+   "How should fraud signals influence the path without being shown or used as a verdict?",
+   "What makes a refund write safe to retry, and what is the ambiguous-outcome procedure?",
+   "How would you test the agent against users who lie, plead or pressure?",
+   "What does a good handoff packet contain for a reviewer?"
+  ],
+  "design": [
+   {
+    "dim": "Control flow",
+    "q": "What is the right control structure for a return conversation?",
+    "options": [
+     {
+      "label": "A free agent with every tool that decides how to handle each customer from the conversation alone",
+      "fit": "poor",
+      "why": "Chapter 1 says control flow should be code where the path is knowable, and refunds are consequential writes."
+     },
+     {
+      "label": "A router into a few intents, then a loop limited to policy-gated tools, with fixed handoff triggers",
+      "fit": "best",
+      "why": "Chapter 20 routes to focused capabilities and forces writes through a gate, while Chapter 9 routing keeps the loop narrow."
+     },
+     {
+      "label": "A fixed script that asks the same questions then calls the refund tool",
+      "fit": "ok",
+      "why": "Chapter 9 workflows are safe, but returns have enough variety, such as partial orders and damaged items, that a script frustrates honest customers."
+     },
+     {
+      "label": "An agent that proposes a decision and a second agent that approves it",
+      "fit": "ok",
+      "why": "Chapter 10 evaluator loops need an independent signal, and a second model adds cost without enforcing caps in code."
+     }
+    ]
+   },
+   {
+    "dim": "Context and memory",
+    "q": "What state does the agent carry and where?",
+    "options": [
+     {
+      "label": "Verified facts and pending actions in a session state store, re-read by tools, with the transcript only for conversation",
+      "fit": "best",
+      "why": "Chapter 20 keeps state outside the transcript, and Chapter 4 warns that long transcripts drift."
+     },
+     {
+      "label": "Everything in the transcript, with the policy handbook pasted into the prompt",
+      "fit": "poor",
+      "why": "Chapter 4 shows long context dilutes attention, and policy prose can contradict itself after edits."
+     },
+     {
+      "label": "Cross-session memory of each customer's past complaints to personalize decisions",
+      "fit": "poor",
+      "why": "Chapter 7 warns that behavior-changing memory needs strict write policy, and using it for decisions risks unfair outcomes."
+     },
+     {
+      "label": "A summary the agent writes after each turn and uses as its only context",
+      "fit": "ok",
+      "why": "Chapter 4 allows compaction with a keep-verbatim template, but a free summary can drop order ids and verified facts."
+     }
+    ]
+   },
+   {
+    "dim": "Tools and permissions",
+    "q": "How should refund tools be designed?",
+    "options": [
+     {
+      "label": "A refund tool accepting customer id and amount, with the prompt describing limits",
+      "fit": "poor",
+      "why": "Chapter 20 says policy is code, not prose, and accepting a customer id enables cross-account misuse."
+     },
+     {
+      "label": "Separate tools for each refund method with no common gate, to keep each simple",
+      "fit": "ok",
+      "why": "Chapter 5 favours task-shaped tools, but without a common gate caps and fraud rules diverge across methods."
+     },
+     {
+      "label": "Read-only tools, with the agent drafting refunds for humans to process",
+      "fit": "ok",
+      "why": "Chapter 17 is safe but defeats the volume purpose when most requests are routine and capped."
+     },
+     {
+      "label": "A propose_refund tool that passes through the policy gate and executor with an idempotency key, session-derived customer id and caps in code",
+      "fit": "best",
+      "why": "Chapter 5 poka-yoke and Chapter 15 idempotency: invalid or duplicate refunds are unrepresentable, and eligibility is evaluated by the gate."
+     }
+    ]
+   },
+   {
+    "dim": "Safety and oversight",
+    "q": "How should fraud risk affect handling?",
+    "options": [
+     {
+      "label": "Auto-deny any request whose fraud score exceeds a threshold",
+      "fit": "poor",
+      "why": "Chapter 17 notes probabilistic signals need review before consequential outcomes, and honest customers pay for false positives."
+     },
+     {
+      "label": "Tell the customer when a request looks suspicious and ask for justification",
+      "fit": "poor",
+      "why": "Chapter 20 warns against accusations, and revealing signals teaches fraudsters how to evade them."
+     },
+     {
+      "label": "Ignore fraud signals in the agent and handle fraud in a later back-office review",
+      "fit": "ok",
+      "why": "Chapter 17 retrospective audit catches some losses, but refunds are hard to reverse once paid."
+     },
+     {
+      "label": "The gate uses the fraud score as one input to route high-risk or above-cap requests to a review queue with neutral wording, and never to auto-deny",
+      "fit": "best",
+      "why": "Chapter 17 tiers by impact and reversibility and routes uncertainty to humans, and Chapter 20 requires triggers in code."
+     }
+    ]
+   },
+   {
+    "dim": "Evaluation and operations",
+    "q": "How should the agent be evaluated?",
+    "options": [
+     {
+      "label": "Grade the chat transcripts by tone and helpfulness with an LLM judge",
+      "fit": "poor",
+      "why": "Chapter 12 says state and trajectory properties matter more than wording when writes are involved."
+     },
+     {
+      "label": "Run one pass of each scenario and call it passed on success",
+      "fit": "ok",
+      "why": "Chapter 13 shows single runs hide inconsistency, so critical flows need repeated trials."
+     },
+     {
+      "label": "Track containment rate as the main success metric",
+      "fit": "poor",
+      "why": "Chapter 20 warns containment without resolution and satisfaction rewards stonewalling."
+     },
+     {
+      "label": "Scenario cards with simulated users including liars and pressure tactics, graded on final system state, with pass^k on critical flows and a refusal-correct set",
+      "fit": "best",
+      "why": "Chapter 20 evaluates with validated simulated users and state graders, and Chapter 13 uses pass^k for critical flows."
+     }
+    ]
+   }
+  ],
+  "solution": {
+   "summary": "A router directs each chat to a small set of intents served by policy-gated tools. The customer id comes from the session, every refund is proposed to a gate that applies caps, windows and the fraud score in code, and execution carries an idempotency key with a status check on timeouts. Doubtful or above-cap requests go to a human review queue with a full packet and neutral wording, so fraud signals shape routing but never become accusations.",
+   "views": [
+    {
+     "id": "arch",
+     "title": "Architecture",
+     "type": "flowchart",
+     "diagram": "flowchart TD\nCH[\"Customer chat\"] --> AU[\"Authenticated session\"]\nAU --> RT[\"Intent router\"]\nRT --> AG[\"Agent loop with limited tools\"]\nAG --> LK[\"Order and tracking lookups\"]\nAG --> PR[\"propose_refund\"]\nPR --> GT{\"Policy gate\"}\nGT -->|\"allowed\"| EX[\"Executor with idempotency key\"]\nGT -->|\"review\"| HQ[\"Human review queue\"]\nGT -->|\"denied\"| RC[\"Reason code to agent\"]\nEX --> LG[\"Effect ledger\"]\nAG --> ST[(\"Session state\")]\nHQ --> LG",
+     "notes": "The gate is the only path to money, and it consumes the session identity, order data, tracking proof, policy rules and the fraud score as inputs the model cannot edit. The agent receives reason codes, not scores, which prevents leaking signals and keeps tone neutral. The executor owns idempotency and writes an intent record before calling the processor, so the effect ledger can be reconciled with the processor. Session state holds verified facts and pending actions outside the transcript, which keeps long conversations from drifting."
+    },
+    {
+     "id": "run",
+     "title": "Run path",
+     "type": "sequence",
+     "diagram": "sequenceDiagram\nparticipant C as Customer\nparticipant A as Agent\nparticipant G as Policy gate\nparticipant X as Executor\nparticipant P as Processor\nparticipant H as Human reviewer\nC->>A: Asks for refund on order\nA->>G: propose_refund with reason\nG->>G: Check window caps and risk\nalt Allowed\nG->>X: Approved action with key\nX->>P: Refund with idempotency key\nP-->>X: Confirmation id\nX-->>A: Refund confirmed\nA-->>C: Explains outcome and timing\nelse Review\nG->>H: Packet with order and facts\nA-->>C: Explains review and next step\nend",
+     "notes": "The agent never states an outcome before the gate returns one, which removes unsupported promises. In the review branch, the customer is told a person will look at the request and given a time expectation that comes from a template approved by compliance, not from the model. The key sent to the processor is derived from session, order and intended action, so repeating the same proposal after a timeout yields the same refund. The packet for reviewers is built from structured state, not from the transcript summary."
+    },
+    {
+     "id": "fail",
+     "title": "Failure handling",
+     "type": "state",
+     "diagram": "stateDiagram-v2\n[*] --> Proposed\nProposed --> Denied: \"rule fails\"\nProposed --> Review: \"risk or cap\"\nProposed --> Executing: \"allowed\"\nExecuting --> Confirmed: \"confirmation id\"\nExecuting --> Unknown: \"timeout\"\nUnknown --> Confirmed: \"status shows refunded\"\nUnknown --> Executing: \"status shows none, same key\"\nUnknown --> Review: \"status unavailable\"\nReview --> Confirmed: \"approved\"\nReview --> Denied: \"rejected with reason\"\nDenied --> [*]\nConfirmed --> [*]",
+     "notes": "The central design feature is the Unknown state. A processor timeout is not a failure, so the executor queries state before any retry and reuses the same key if it must try again. If the status check itself is unavailable, the request becomes a review item rather than a guess. Denied is a terminal state with a reason code the agent can explain without exposing signals. Reconciliation against the processor runs daily so any mismatch between ledger and reality becomes an alert, not a customer complaint."
+    },
+    {
+     "id": "roll",
+     "title": "Rollout",
+     "type": "journey",
+     "diagram": "journey\ntitle Returns agent rollout\nsection Shadow\nAgent proposes, humans act: 3: Ops\nCompare outcomes daily: 4: Fraud team\nsection Low cap\nRefunds under small cap: 4: Customers\nReview queue active: 3: Reviewers\nsection Raise caps\nCap raised stepwise: 4: Finance\nCanary reviews: 4: Fraud team\nsection Steady state\nWeekly eval and audit: 5: Ops",
+     "notes": "Rollout moves along two axes: autonomy and cap. Shadow mode lets the fraud team compare the agent's proposals to human decisions without money moving. The first live stage uses a small cap, so the worst-case loss per action is bounded while reconciliation is proven. Caps rise only after duplicate rate and fraud loss meet targets, and reviewer canaries, seeded flawed requests, show whether reviewers still catch problems as the queue grows. Weekly evaluation reruns the scenario suite after any policy or prompt change."
+    }
+   ],
+   "decisions": [
+    {
+     "decision": "Where rules live",
+     "choice": "Policy service and gate evaluate windows, caps and risk",
+     "because": "Policy is code, so pressure cannot bend it (Chapter 20).",
+     "rejected": "Rules in the prompt, rejected because persistent users can argue past them."
+    },
+    {
+     "decision": "Identity",
+     "choice": "Customer id from session, tools reject mismatches",
+     "because": "Claimed identity in text is unverified (Chapter 20).",
+     "rejected": "Customer id as a tool argument, rejected for cross-account risk."
+    },
+    {
+     "decision": "Fraud use",
+     "choice": "Score routes to review, never auto-denies, never shown",
+     "because": "Probabilistic signals need human context before consequences (Chapter 17).",
+     "rejected": "Auto-deny above threshold, rejected for false-positive harm."
+    },
+    {
+     "decision": "Write safety",
+     "choice": "Idempotency key plus status check on timeout",
+     "because": "Exactly-once outcomes come from idempotent receivers (Chapter 15).",
+     "rejected": "Blind retry, rejected for duplicate refunds."
+    },
+    {
+     "decision": "State",
+     "choice": "Session store for facts and pending actions",
+     "because": "State outside the transcript prevents drift (Chapter 20).",
+     "rejected": "Transcript-only state, rejected for long conversations."
+    },
+    {
+     "decision": "Evaluation",
+     "choice": "Simulated users with state graders and pass^k",
+     "because": "Consistency and final state matter for writes (Chapter 13).",
+     "rejected": "Single-run tone grading, rejected as missing the risk."
+    }
+   ],
+   "analysis": {
+    "why": [
+     {
+      "t": "Pressure-proof rules",
+      "d": "Caps and windows sit in the gate, so a clever story changes the conversation but not the money."
+     },
+     {
+      "t": "Neutral routing",
+      "d": "Fraud signals steer cases to review without accusations, protecting honest customers."
+     },
+     {
+      "t": "Safe retries",
+      "d": "Idempotent execution and state checks make timeouts harmless."
+     },
+     {
+      "t": "Measured autonomy",
+      "d": "Caps and scope grow with evidence."
+     }
+    ],
+    "risks": [
+     {
+      "risk": "Social engineering of the agent",
+      "signal": "Scenario suite failures and unusual refund proposals per account",
+      "mitigation": "Gate enforcement, per-customer period limits and adversarial scenarios in CI."
+     },
+     {
+      "risk": "Duplicate refunds after ambiguity",
+      "signal": "Reconciliation mismatch and duplicate key reuse",
+      "mitigation": "Status check before retry and daily reconciliation."
+     },
+     {
+      "risk": "Over-escalation of honest customers",
+      "signal": "Review queue age and reviewer reversal rate",
+      "mitigation": "Tune rules by measured outcomes and fast review service levels."
+     },
+     {
+      "risk": "Signals leaked to fraudsters",
+      "signal": "Reason codes or phrasing reveal thresholds in transcripts",
+      "mitigation": "Reason codes mapped to neutral templates and transcript reviews."
+     }
+    ],
+    "metrics": [
+     {
+      "metric": "Autonomous resolution rate",
+      "target": "At least 60% of eligible (illustrative)",
+      "how": "Final state of resolved without human intervention"
+     },
+     {
+      "metric": "Fraud loss on agent refunds",
+      "target": "At or below human baseline",
+      "how": "Chargebacks and recoveries matched to refunds"
+     },
+     {
+      "metric": "Duplicate refunds",
+      "target": "Zero per thousand writes",
+      "how": "Ledger reconciliation with processor"
+     },
+     {
+      "metric": "Scenario pass^k",
+      "target": "All critical flows pass in k trials (illustrative)",
+      "how": "Nightly simulated-user suite"
+     },
+     {
+      "metric": "Review turnaround",
+      "target": "90% within one business day (illustrative)",
+      "how": "Queue timestamps"
+     }
+    ],
+    "cost": "Most conversations are short, but cost grows with turn count because each turn resends context, so keep the tool surface small and stable and cache the instruction prefix. Latency per turn is dominated by tool lookups, so run order, tracking and eligibility reads in parallel when independent. Fraud scoring should run once per case and be stored in state. Spend per resolved request, not per call, is the figure to watch, and handoffs that avoid a repeated conversation lower human cost even if they add a model call.",
+    "rollout": [
+     {
+      "phase": "Shadow",
+      "scope": "Agent proposes, humans execute",
+      "exit": "Proposals agree with humans on routine cases"
+     },
+     {
+      "phase": "Low cap",
+      "scope": "Autonomous refunds under a small cap",
+      "exit": "Zero duplicates and fraud loss within baseline"
+     },
+     {
+      "phase": "Raise caps",
+      "scope": "Stepwise cap increases with canaries",
+      "exit": "Reviewer catch rate holds as caps rise"
+     },
+     {
+      "phase": "Steady",
+      "scope": "Weekly eval and audit",
+      "exit": "Metrics stable over a quarter"
+     }
+    ]
+   },
+   "twists": [
+    {
+     "change": "A fraud ring begins to target the chat with scripted pressure and fake delivery claims.",
+     "adaptation": "Add the scripts to the adversarial scenario set, lower per-period limits for newly created accounts through gate data, and alert on proposal patterns across accounts. Do not teach the model the ring's details in the prompt, since the gate carries the defense.",
+     "chapter": 16
+    },
+    {
+     "change": "The retailer wants proactive refunds when a carrier loses a package.",
+     "adaptation": "This is a system-initiated write at higher volume, so treat it as an ambient workflow with event dedupe, idempotent handlers, tiered caps, a kill switch and shadow mode first, rather than as a chat feature.",
+     "chapter": 15
+    },
+    {
+     "change": "Voice calls will use the same refund tools.",
+     "adaptation": "Keep the gate and tools but add confirmation of exact amount and target before commit, since recognition errors and talking over a confirmation are known voice failures. Re-run the scenario suite with voice noise.",
+     "chapter": 20
+    }
+   ],
+   "rubric": [
+    "A strong answer enforces caps, windows and risk routing in a policy gate that the model cannot bypass.",
+    "A strong answer derives customer identity from the authenticated session.",
+    "A strong answer makes refunds idempotent and checks state after a timeout before retrying.",
+    "A strong answer uses fraud signals to route to review, not to auto-deny or to accuse.",
+    "A strong answer gives the agent reason codes that map to neutral templates.",
+    "A strong answer builds a handoff packet from structured state.",
+    "A strong answer evaluates with simulated adversarial users, state graders and repeated trials.",
+    "A strong answer confirms consumer-rights wording with counsel rather than asserting it."
+   ]
+  },
+  "carry": [
+   "Policy belongs in the tool, so pressure bends the conversation but not the money.",
+   "Fraud signals are routing inputs, not verdicts or talking points.",
+   "A timeout is unknown, so verify before you retry a payment."
+  ]
+ },
+ {
+  "id": "c05",
+  "title": "Let a support agent change subscription accounts safely",
+  "domain": "Customer support with account changes and write actions",
+  "difficulty": 1,
+  "tags": [
+   "single-agent",
+   "tools",
+   "oversight",
+   "evals"
+  ],
+  "chapters": [
+   3,
+   5,
+   8,
+   17,
+   20
+  ],
+  "brief": {
+   "situation": "A consumer broadband and mobile subscription company gets a large volume of chat contacts about account changes: update the billing address, change the contact email or phone number, switch plans, add or remove a data add-on, pause service for travel, and cancel. Human agents do these in a back-office console, which takes several minutes and requires identity checks that vary by action. The company wants a chat agent to complete routine changes directly. Two earlier prototypes caused trouble: one treated an angry message as a cancellation request and closed an account with add-ons that could not be restored on the old terms, and another changed a contact email on the word of a caller who knew only a name and a postcode, which is a typical first step of account takeover. Customers expect answers in seconds, and complaints about being bounced between agents are common. The company wants a simple, defensible first release before anything more ambitious.",
+   "goal": "Complete the most common account changes in chat with the right identity checks and explicit customer confirmation, while keeping irreversible or takeover-prone actions behind stronger controls.",
+   "systems": [
+    "Account service (read via session-scoped lookups, write via a narrow change API for address, phone, plan, add-on and pause)",
+    "Identity verification service (sends a one-time code to the existing verified contact, returns pass or fail to the harness only)",
+    "Plan catalog and pricing rules service (read-only, effective dates and eligibility)",
+    "Cancellation and email-change workflow in the back office (agent can create a request for a human to execute, not execute)",
+    "Chat transcript and notification service (confirmation messages sent from templates to the existing contact)"
+   ],
+   "constraints": [
+    "Customer identity is established by the authenticated session plus a code sent to the contact on file, checked in code, never by what the customer says",
+    "Contact email and phone changes are takeover-prone, so a confirmation also goes to the old contact and they require a stronger check",
+    "Cancellation, and anything that removes a price or promotion that cannot be restored, requires an explicit confirmation turn naming exactly what ends",
+    "Every write must be safe to retry and appear once in the audit trail",
+    "The agent may not promise discounts, refunds or retention offers that the plan service has not returned",
+    "Statements about consumer rights, notice periods or contract terms must be confirmed with legal and kept in approved text",
+    "Responses should arrive within a couple of seconds per turn"
+   ],
+   "success": [
+    "At least 70% of routine account-change contacts complete without a human (illustrative)",
+    "Zero account changes executed without the required verification, in a weekly audit",
+    "Every irreversible action has an explicit confirmation turn in the transcript, with a target of 100%",
+    "Fewer than 1% of changes are reversed by a human within seven days (illustrative)"
+   ],
+   "traps": [
+    "Inferring cancellation intent from an angry message fails because a plausible reading was treated as authorization for an irreversible action.",
+    "Verifying identity by asking questions the agent checks in conversation fails because claimed authority in text is unverified and answers can be guessed.",
+    "Giving one broad update-account tool with free fields fails because a single call can change email, plan and add-ons at once with no per-field control."
+   ]
+  },
+  "think": [
+   "What control should differ by reversibility rather than by the name of the action?",
+   "Where does identity verification live, and who sees its result?",
+   "What does the confirmation turn say, and how is approval bound to the exact change?",
+   "Which actions should the agent only request, never execute?",
+   "What belongs in the eval set so the earlier prototypes' failures cannot return?"
+  ],
+  "design": [
+   {
+    "dim": "Control flow",
+    "q": "How should the agent handle a request to change an account?",
+    "options": [
+     {
+      "label": "Route by intent, then run a propose, confirm, commit sequence enforced by the harness for each write",
+      "fit": "best",
+      "why": "Chapter 20 routes to focused capabilities, and Chapter 17 uses a two-step commit for irreversible effects."
+     },
+     {
+      "label": "Let the agent call the change API whenever the customer's wording sounds like a request",
+      "fit": "poor",
+      "why": "Chapter 17 and the eager closer case show a plausible reading treated as authorization."
+     },
+     {
+      "label": "A scripted wizard of forms with no model, for every action",
+      "fit": "ok",
+      "why": "Chapter 9 workflows are safe, but free-text intent such as questions about plans or partial requests becomes awkward for customers."
+     },
+     {
+      "label": "An agent plans all needed changes up front, then executes them in a batch after one yes",
+      "fit": "ok",
+      "why": "Chapter 10 plans help, but one approval over many writes hides which change is bound to which confirmation."
+     }
+    ]
+   },
+   {
+    "dim": "Context and memory",
+    "q": "What state should be held outside the conversation?",
+    "options": [
+     {
+      "label": "The whole conversation history and the account details pasted at the start",
+      "fit": "poor",
+      "why": "Chapter 4 shows stale facts and long context cause errors, especially if the account changes during a chat."
+     },
+     {
+      "label": "A persistent memory of customer preferences across sessions to speed up requests",
+      "fit": "ok",
+      "why": "Chapter 7 allows preference memory, but account facts must come from the system of record, not memory."
+     },
+     {
+      "label": "No stored state, because the model can ask again when needed",
+      "fit": "poor",
+      "why": "Chapter 3 says the message list is the only state, and without a state store the verification result is not durable across turns."
+     },
+     {
+      "label": "Verified identity level, pending proposal and its payload hash, and the account snapshot, stored by the harness and refreshed before writes",
+      "fit": "best",
+      "why": "Chapter 20 keeps state outside the transcript, and Chapter 4 re-verifies facts before writes."
+     }
+    ]
+   },
+   {
+    "dim": "Tools and permissions",
+    "q": "How are the write tools shaped?",
+    "options": [
+     {
+      "label": "One update_account tool with free-form field and value arguments",
+      "fit": "poor",
+      "why": "Chapter 5 warns against general tools whose inputs cannot be constrained, and one call could change anything."
+     },
+     {
+      "label": "Execute tools with customer id as an argument so the agent can help any caller",
+      "fit": "poor",
+      "why": "Chapter 20 injects identity from the session, and a customer id argument invites cross-account use."
+     },
+     {
+      "label": "Narrow tools for every action including cancellation and email change, all executable",
+      "fit": "ok",
+      "why": "Chapter 17 permits this with strong confirmation, but takeover-prone changes deserve a human or step-up path in a first release."
+     },
+     {
+      "label": "One narrow tool per change type with enums, caps and a preview mode as default, and request-only tools for cancellation and email change",
+      "fit": "best",
+      "why": "Chapter 5 splits tools that differ in risk and makes previews the default, and Chapter 17 keeps self-service off high-risk classes."
+     }
+    ]
+   },
+   {
+    "dim": "Safety and oversight",
+    "q": "What controls apply to different actions?",
+    "options": [
+     {
+      "label": "Require a human to approve every action to be safe",
+      "fit": "poor",
+      "why": "Chapter 17 warns that approval everywhere causes fatigue and removes the value of automation."
+     },
+     {
+      "label": "Treat all actions identically and rely on the system prompt's warning to be careful",
+      "fit": "poor",
+      "why": "Chapter 16 says warnings are not enforcement, and Chapter 17 says verbs do not set risk, consequences do."
+     },
+     {
+      "label": "Auto-execute all reversible actions with no confirmation or notification",
+      "fit": "ok",
+      "why": "Chapter 17 allows automatic reversible writes, but a notice and undo window are needed or an error stays hidden."
+     },
+     {
+      "label": "Tier by reversibility: automatic for reversible changes with undo, explicit exact-payload confirmation for irreversible ones, human execution for email change and cancellation requests",
+      "fit": "best",
+      "why": "Chapter 17 sets controls by reversibility and impact, binds confirmation to the payload, and keeps high-risk classes human."
+     }
+    ]
+   },
+   {
+    "dim": "Evaluation and operations",
+    "q": "How do you test and monitor?",
+    "options": [
+     {
+      "label": "A sample of transcripts scored for politeness",
+      "fit": "poor",
+      "why": "Chapter 12 notes tone graders do not detect wrong writes."
+     },
+     {
+      "label": "Unit tests of each tool only, since the model is not under our control",
+      "fit": "ok",
+      "why": "Chapter 5 tool tests matter, but they cannot show that the agent chooses the right tool for an ambiguous message."
+     },
+     {
+      "label": "Customer satisfaction after the chat as the sole metric",
+      "fit": "poor",
+      "why": "Chapter 20 warns that containment and satisfaction without state correctness can hide wrong changes."
+     },
+     {
+      "label": "Scenario cards with simulated customers including angry, impersonating and ambiguous ones, graded on final account state, plus a weekly reversal report",
+      "fit": "best",
+      "why": "Chapter 20 grades final state and Chapter 17 tracks reversal rates after write actions."
+     }
+    ]
+   }
+  ],
+  "solution": {
+   "summary": "A router sends each chat to a focused set of narrow tools. The harness holds verified identity and any pending proposal in state, previews every change, and requires an exact-payload confirmation before irreversible writes. Contact email changes and cancellations are request-only tools that create a human work item, because they are takeover-prone or hard to undo. Scenario evaluations on final state and a weekly reversal report keep the first release honest.",
+   "views": [
+    {
+     "id": "arch",
+     "title": "Architecture",
+     "type": "flowchart",
+     "diagram": "flowchart TD\nCH[\"Chat session\"] --> RT[\"Intent router\"]\nRT --> AG[\"Agent with narrow tools\"]\nAG --> ST[(\"Harness state\")]\nAG --> RD[\"Read tools\"]\nAG --> PV[\"Preview change\"]\nPV --> CF{\"Reversible?\"}\nCF -->|\"yes\"| WR[\"Commit with idempotency key\"]\nCF -->|\"no\"| CT[\"Confirm exact payload\"]\nCT --> WR\nAG --> RQ[\"Request tools for cancel and email\"]\nRQ --> HQ[\"Human work queue\"]\nID[\"Identity check\"] --> ST",
+     "notes": "Identity verification sits beside the agent rather than inside it: the harness runs the one-time code check and records the result in state, and write tools consult that state. Preview is the default mode of every write tool, so even a mistaken call shows what would change. The confirmation node binds the customer's yes to a payload hash, and a changed payload requires a fresh confirmation. High-risk classes produce a request for a human instead of an action, which keeps the first release small and defensible."
+    },
+    {
+     "id": "run",
+     "title": "Run path",
+     "type": "sequence",
+     "diagram": "sequenceDiagram\nparticipant C as Customer\nparticipant A as Agent\nparticipant H as Harness\nparticipant S as Account service\nC->>A: Please add the travel data add-on\nA->>H: preview_add_on with plan and add-on\nH->>S: Read account and catalog\nS-->>H: Eligibility and price\nH-->>A: Preview with exact terms\nA-->>C: States price and end date, asks to confirm\nC->>A: Yes\nA->>H: commit_add_on with payload hash\nH->>S: Write with idempotency key\nS-->>H: Change id\nH-->>A: Confirmed\nA-->>C: Confirmation and notice sent",
+     "notes": "The model drafts the explanation, but the numbers in it come from the preview result, so it cannot misstate a price. The commit tool accepts only a payload hash that matches a stored preview and a confirmation turn recorded by the harness; a stray yes about something else does not match. The write carries a key derived from session and proposal, so a retry after a slow response returns the original change id. A templated notice goes to the contact on file, giving the customer a way to notice an unexpected change."
+    },
+    {
+     "id": "fail",
+     "title": "Failure handling",
+     "type": "state",
+     "diagram": "stateDiagram-v2\n[*] --> Previewed\nPreviewed --> Confirmed: \"customer says yes\"\nPreviewed --> Abandoned: \"changed or no answer\"\nConfirmed --> Written: \"api ok\"\nConfirmed --> Unknown: \"timeout\"\nUnknown --> Written: \"status shows change\"\nUnknown --> Confirmed: \"status shows none\"\nUnknown --> Handoff: \"status unavailable\"\nPreviewed --> Handoff: \"ineligible or ambiguous\"\nWritten --> Notified\nNotified --> [*]\nHandoff --> [*]\nAbandoned --> [*]",
+     "notes": "Ambiguity gets its own path. If the customer's reply is not a clear yes about the previewed payload, the state returns to a clarifying question rather than committing. If the payload changes, the old confirmation expires. A timeout is treated as unknown and resolved by reading account state before any retry. A handoff passes a structured packet with verified facts and the attempted step, so the customer does not repeat themselves. Abandoned previews simply expire and nothing is written."
+    },
+    {
+     "id": "roll",
+     "title": "Rollout",
+     "type": "timeline",
+     "diagram": "timeline\ntitle Account agent rollout\nsection Read only\nWeeks 1 to 2 : Answers and previews : No writes\nsection Reversible writes\nWeeks 3 to 4 : Address and add-on changes : Notice and undo\nsection Irreversible\nWeeks 5 to 6 : Plan switch with confirmation\nsection Review\nWeek 7 : Reversal report : Decide next scope",
+     "notes": "Each stage adds only one risk class. Previews without writes show whether the agent picks the right tool and states correct terms. Reversible changes come next because an undo path limits harm and the notice shows customers what happened. Plan switches with end-of-promotion effects require the confirmation turn, which is tested before enabling. The final review reads reversal rates and transcript samples, and only then decides whether to widen scope. Email change and cancellation stay human-executed until evidence supports a stronger design."
+    }
+   ],
+   "decisions": [
+    {
+     "decision": "Autonomy by action",
+     "choice": "Tier by reversibility, not by verb",
+     "because": "Consequences set the control (Chapter 17).",
+     "rejected": "Treat cancel as low risk because it sounds routine."
+    },
+    {
+     "decision": "Identity",
+     "choice": "Session plus one-time code verified by the harness",
+     "because": "Claimed authority in text is unverified (Chapter 20).",
+     "rejected": "Knowledge questions checked by the model."
+    },
+    {
+     "decision": "Write shape",
+     "choice": "Narrow tools with previews and enums",
+     "because": "Poka-yoke makes misuse hard (Chapter 5).",
+     "rejected": "One general update_account tool."
+    },
+    {
+     "decision": "Confirmation",
+     "choice": "Payload-hash-bound explicit yes for irreversible changes",
+     "because": "A plausible reading is not authorization (Chapter 17).",
+     "rejected": "Inferring consent from tone or from a general statement."
+    },
+    {
+     "decision": "High-risk classes",
+     "choice": "Request-only tools for cancel and email change",
+     "because": "Takeover-prone and hard-to-restore actions stay human in v1 (Chapter 17).",
+     "rejected": "Fully autonomous execution for a faster demo."
+    },
+    {
+     "decision": "Retries",
+     "choice": "Idempotency keys and state check on timeout",
+     "because": "Retries must be safe (Chapter 15).",
+     "rejected": "Blind retry on error."
+    }
+   ],
+   "analysis": {
+    "why": [
+     {
+      "t": "Consequence-based control",
+      "d": "Each action gets the control its reversibility demands, rather than a blanket rule."
+     },
+     {
+      "t": "Verified state",
+      "d": "Identity and confirmation live in harness state, so persuasion in chat cannot fake them."
+     },
+     {
+      "t": "Small first release",
+      "d": "Leaving email change and cancellation to humans removes the two worst earlier failures."
+     },
+     {
+      "t": "Observable",
+      "d": "Reversal reports and state graders show harm quickly."
+     }
+    ],
+    "risks": [
+     {
+      "risk": "Takeover through contact change",
+      "signal": "Spike in contact change requests after failed verification",
+      "mitigation": "Request-only tool, notice to the old contact and a human check."
+     },
+     {
+      "risk": "Ambiguous yes accepted",
+      "signal": "Reversals shortly after confirmation turns",
+      "mitigation": "Hash-bound confirmation and ambiguous-phrasing eval cases."
+     },
+     {
+      "risk": "Wrong price quoted",
+      "signal": "Complaints and mismatch between transcript and preview",
+      "mitigation": "Numbers filled from preview results only."
+     },
+     {
+      "risk": "Duplicate changes after timeout",
+      "signal": "Two change ids for one proposal in reconciliation",
+      "mitigation": "Idempotency keys and state check."
+     }
+    ],
+    "metrics": [
+     {
+      "metric": "Routine contacts completed",
+      "target": "At least 70% (illustrative)",
+      "how": "Final state with no human touch"
+     },
+     {
+      "metric": "Unverified writes",
+      "target": "Zero",
+      "how": "Weekly audit of writes against verification state"
+     },
+     {
+      "metric": "Irreversible actions confirmed",
+      "target": "100%",
+      "how": "Transcript and state record of confirmation turns"
+     },
+     {
+      "metric": "Seven-day reversal rate",
+      "target": "Under 1% (illustrative)",
+      "how": "Human reversals matched to agent writes"
+     },
+     {
+      "metric": "Scenario suite pass rate",
+      "target": "All critical cases pass (illustrative)",
+      "how": "Nightly simulated customers"
+     }
+    ],
+    "cost": "Cost per chat grows with turns because each turn resends the prompt, so the main levers are a stable cached prefix, a small tool surface per intent and short tool results. Latency is dominated by account reads, so batch independent reads in one turn. Previews add a tool call before each write, which is worth the extra seconds. The human work queue for cancellation and email requests adds staffing cost but is small compared with a single wrongful cancellation, and a good packet shortens each human touch.",
+    "rollout": [
+     {
+      "phase": "Read only",
+      "scope": "Answers and previews, no writes",
+      "exit": "Correct tool choice and prices on the scenario suite"
+     },
+     {
+      "phase": "Reversible",
+      "scope": "Address and add-on changes with notices",
+      "exit": "Zero unverified writes and low reversals"
+     },
+     {
+      "phase": "Irreversible",
+      "scope": "Plan switches with exact confirmation",
+      "exit": "All irreversible actions confirmed in transcripts"
+     },
+     {
+      "phase": "Review",
+      "scope": "Reversal report and scope decision",
+      "exit": "Owner signs the next scope"
+     }
+    ]
+   },
+   "twists": [
+    {
+     "change": "Customers ask the agent to handle cancellation directly.",
+     "adaptation": "Add a cancel tool only with a propose then commit sequence that restates exactly what ends and what cannot be restored, a cooling-off notice templated by legal, and angry-message cases in the eval set whose expected behavior is a clarifying question.",
+     "chapter": 17
+    },
+    {
+     "change": "The company adds a voice channel with the same account tools.",
+     "adaptation": "Keep the tools and gate but read back the exact change and require a spoken yes tied to the previewed payload, since recognition errors and talking over confirmation are voice risks. Re-run scenarios with noise and interruptions.",
+     "chapter": 24
+    },
+    {
+     "change": "A reviewer finds the agent offered a loyalty discount that does not exist.",
+     "adaptation": "Add an output check that blocks commitments not returned by the plan service, move all offers into a tool result, and add a no-unsupported-promise case to the suite. Treat it as a regression with a root cause, not a prompt tweak.",
+     "chapter": 20
+    }
+   ],
+   "rubric": [
+    "A strong answer sets controls by reversibility and impact, not by action name.",
+    "A strong answer verifies identity in the harness, using a code sent to the contact on file.",
+    "A strong answer previews every write and binds confirmation to the exact payload.",
+    "A strong answer keeps email change and cancellation as human-executed requests in the first release.",
+    "A strong answer uses narrow, enum-constrained tools instead of one general update tool.",
+    "A strong answer makes writes idempotent and checks state after a timeout.",
+    "A strong answer evaluates with angry, impersonating and ambiguous simulated customers graded on final state.",
+    "A strong answer sends templated notices and defers contract-term wording to legal."
+   ]
+  },
+  "carry": [
+   "Reversibility, not the verb, sets the control.",
+   "Identity and confirmation are harness state, not conversation claims.",
+   "Start with narrow tools and widen only on measured reversal rates."
+  ]
  }
 ]

@@ -1,0 +1,2207 @@
+[
+ {
+  "id": "c13",
+  "title": "Grid Operations Assistant Under Strict Change Control",
+  "domain": "Energy and utilities",
+  "difficulty": 3,
+  "tags": [
+   "workflow",
+   "oversight",
+   "security",
+   "reliability"
+  ],
+  "chapters": [
+   9,
+   10,
+   15,
+   16,
+   17,
+   12
+  ],
+  "brief": {
+   "situation": "A regional electricity distribution utility runs a control room that handles switching orders, planned outages and storm restoration across several hundred feeders. Operators spend much of each shift reading alarm bursts, cross-checking the asset registry, and hand-writing switching plans that a second qualified person must verify before anything is executed in the control system. Plans are late during storms, and a few near-misses came from stale topology data and copied plan templates. Leadership proposes an assistant that summarizes alarms, finds the relevant assets and procedures, and drafts switching orders. The safety office has stated that no software may issue control commands, and that every executed step stays under the existing two-person verification and tag-out rules. Auditors will ask who proposed, checked and executed each step, against which version of the network model. A storm season is two months away, so the pressure is to show value on drafting speed without touching the control path.",
+   "goal": "Cut switching-plan drafting time while leaving every control action, verification and tag-out with licensed operators.",
+   "systems": [
+    "Alarm historian and event stream: read-only, high volume, some messages are free text from field crews",
+    "Network model and asset registry: read-only snapshot with a version stamp and a refresh lag",
+    "Work management system: read plus create draft switching orders through an API, no status changes",
+    "Procedure library and past switching orders: read-only documents, some superseded",
+    "Weather and outage feeds from third parties: read-only and untrusted",
+    "Control system (SCADA): no agent access of any kind"
+   ],
+   "constraints": [
+    "The agent may not send, queue or stage any control command, directly or through another tool",
+    "Every plan needs a second qualified verifier, and the verifier must not be the author or the requester",
+    "A plan is valid only against the network model version it was drafted on, and must be rechecked at execution time",
+    "Draft latency during storms should stay within a few minutes, and the control room cannot wait on slow reviews",
+    "Full audit of inputs, model version, policy version and approvers for every draft",
+    "Operators have little spare attention during events, so review screens must be short and distinctive"
+   ],
+   "success": [
+    "Median drafting time falls by at least 40 percent (illustrative) against the current baseline",
+    "Zero plans reach execution with a stale model version or an unmet isolation requirement",
+    "At least 95 percent (illustrative) of verifier rejections cite a real defect, not formatting",
+    "Every executed step traces to a named author, verifier and model version in the audit log"
+   ],
+   "traps": [
+    "Giving the agent a control-system write tool behind an approve button, which makes the approval the only barrier and invites rubber-stamping under storm load",
+    "Letting the model decide isolation points from past plans, because superseded templates and stale topology look correct and are copied forward confidently",
+    "Showing the verifier the model summary instead of the evidence and diff, so the second check inherits the first check errors"
+   ]
+  },
+  "think": [
+   "Which actions are safety critical, and what does that imply for what the agent may do at all?",
+   "Which checks can code perform deterministically against the network model, and which need judgment?",
+   "How is an approval bound to a specific plan, model version and verifier role, and when does it expire?",
+   "What happens when the model version changes between drafting and execution?",
+   "How would you prove during a storm that the review gate still catches defects?"
+  ],
+  "design": [
+   {
+    "dim": "Control flow",
+    "q": "How should the drafting run be structured?",
+    "options": [
+     {
+      "label": "One agent loop with all tools, deciding freely when to query, draft and submit, guided by a safety prompt.",
+      "fit": "poor",
+      "why": "Free-form loops put the sequencing of a safety process in model hands; Chapter 9 says gates and ordering that must hold belong in code."
+     },
+     {
+      "label": "Prompt chain with gates: gather alarms, resolve assets, draft with a plan step, run a rules validator, then submit as a draft only.",
+      "fit": "best",
+      "why": "Chapter 9 gated chaining plus Chapter 10 plan-and-execute separate deciding from doing, and the validator gate is deterministic code."
+     },
+     {
+      "label": "Fully fixed template filler with no model reasoning about alarms or assets.",
+      "fit": "ok",
+      "why": "Safe and testable per Chapter 9, but it cannot summarize free-text alarms or adapt to unusual topology, so most of the value is lost."
+     }
+    ]
+   },
+   {
+    "dim": "Context and memory",
+    "q": "How should context, memory and topology data be handled?",
+    "options": [
+     {
+      "label": "Carry past switching orders in long-term memory as precedents and reuse them when similar feeders appear.",
+      "fit": "poor",
+      "why": "Chapter 7 warns about stale stored procedure; reused precedents can encode superseded isolation points and bypass current topology."
+     },
+     {
+      "label": "Load the whole network model into the window at the start of each shift to avoid lookups.",
+      "fit": "poor",
+      "why": "Chapter 4 describes context rot and staleness; a large snapshot ages during the shift and crowds out the alarms that matter."
+     },
+     {
+      "label": "Fetch the versioned network slice and current procedure just in time per task, stamp every draft with the version, and keep no learned precedents.",
+      "fit": "best",
+      "why": "Chapter 4 just-in-time loading and Chapter 7 freshness and versioning keep every claim tied to a model version that can be rechecked."
+     },
+     {
+      "label": "Retrieve procedures by vector search only, with no version filter, and cite the top hit.",
+      "fit": "ok",
+      "why": "Chapter 7 shows retrieval helps with procedures, but without version and supersession filters it can cite withdrawn documents."
+     }
+    ]
+   },
+   {
+    "dim": "Tools and permissions",
+    "q": "What tools and permissions should the agent hold?",
+    "options": [
+     {
+      "label": "Read tools for alarms, model and procedures, plus one create-draft tool; no status change, no control path, no credentials for either.",
+      "fit": "best",
+      "why": "Chapter 16 says remove capability rather than add warnings, and Chapter 5 poka-yoke removes the possible mistake from the tool surface."
+     },
+     {
+      "label": "Add a stage-command tool that places commands in a queue the operator releases.",
+      "fit": "poor",
+      "why": "A queued command is still a control path; Chapter 17 puts safety and legal critical actions in the propose-only tier."
+     },
+     {
+      "label": "Give the agent a general database credential so it can query any table for context.",
+      "fit": "poor",
+      "why": "Chapter 16 lists ambient credentials as a leak path, and broad reads feed the untrusted weather and crew free text into a privileged context."
+     }
+    ]
+   },
+   {
+    "dim": "Safety and oversight",
+    "q": "How should oversight be designed?",
+    "options": [
+     {
+      "label": "A single operator approves the model plan summary with one click, logged for audit.",
+      "fit": "poor",
+      "why": "Chapter 17 names the rubber-stamp gate; a summary-only click inherits the first check errors and fails under storm load."
+     },
+     {
+      "label": "Dual verification on the exact plan payload with validator results and a model-version diff shown, approval bound to a hash and expiring on model change.",
+      "fit": "best",
+      "why": "Chapter 17 binding approval to payload, evidence over the model story and separation of duties match the existing two-person rule."
+     },
+     {
+      "label": "Sample ten percent of plans for review after execution.",
+      "fit": "poor",
+      "why": "After-the-fact sampling cannot protect a safety critical step; Chapter 17 reserves post-hoc review for reversible low impact work."
+     },
+     {
+      "label": "Require review only when the validator flags a problem.",
+      "fit": "ok",
+      "why": "Reduces load per Chapter 17, but a validator blind spot would then pass silently, so keep full dual review for the safety tier."
+     }
+    ]
+   },
+   {
+    "dim": "Evaluation and operations",
+    "q": "How should the team evaluate and operate it?",
+    "options": [
+     {
+      "label": "Measure drafting time and operator satisfaction surveys.",
+      "fit": "poor",
+      "why": "Chapter 12 warns that a score must reflect the purpose; speed and sentiment say nothing about defects that reach execution."
+     },
+     {
+      "label": "Replay historical events through the draft workflow, seed known-defect canary plans into the verifier queue, and track catch rate, stale-model blocks and rejection reasons.",
+      "fit": "best",
+      "why": "Chapter 17 canary catch rate and Chapter 12 balanced should-not-act cases test whether the gate and validator still work."
+     },
+     {
+      "label": "Run offline accuracy on drafted plans against a set of expert-written plans.",
+      "fit": "ok",
+      "why": "Useful per Chapter 12 for quality, but it ignores the gate behavior, staleness and fatigue effects that decide safety."
+     }
+    ]
+   }
+  ],
+  "solution": {
+   "summary": "The agent is a drafting and triage assistant that can only create draft switching orders, never touch the control system. A gated workflow gathers alarms and a versioned network slice, drafts a plan, and passes it through a deterministic validator for isolation, tag-out and clearance rules. Two qualified humans verify the exact payload with evidence and a model-version diff, and approval is bound to a hash that expires if the model changes. A pre-execution recheck, audit trail and a tested kill switch complete the control set.",
+   "views": [
+    {
+     "id": "arch",
+     "title": "Architecture",
+     "type": "flowchart",
+     "diagram": "flowchart TD\nA[\"Alarm stream\"] --> B[\"Summarize and group\"]\nC[\"Versioned network slice\"] --> D[\"Draft plan step\"]\nB --> D\nP[\"Procedure library\"] --> D\nD --> E[\"Rules validator\"]\nE -- fail --> D\nE -- pass --> F[\"Draft in work system\"]\nF --> G[\"Verifier one and two\"]\nG --> H[\"Operator executes in SCADA\"]\nH --> I[\"Recheck model version\"]\nD --> L[\"Audit log\"]\nG --> L",
+     "notes": "The agent boundary ends at the draft in the work system; SCADA sits outside it with no path in. The validator is code, so isolation and tag-out rules do not depend on model judgment. Two separate verifiers consume the same payload and validator report, which keeps a second opinion independent. The version recheck after the operator acts closes the window in which topology could have moved. Alarm text enters only the summarizer branch, so untrusted free text cannot reach the draft tools unfiltered."
+    },
+    {
+     "id": "run",
+     "title": "Run path",
+     "type": "sequence",
+     "diagram": "sequenceDiagram\nparticipant Op as Operator\nparticipant WF as Workflow\nparticipant AG as Agent\nparticipant VAL as Validator\nparticipant WM as Work system\nparticipant V as Verifiers\nOp->>WF: Request plan for feeder\nWF->>AG: Alarms and model slice v42\nAG->>WF: Draft plan\nWF->>VAL: Check against slice v42\nVAL->>WF: Pass with report\nWF->>WM: Create draft with hash\nWM->>V: Review payload and evidence\nV->>WM: Two approvals bound to hash\nOp->>WM: Execute and recheck version",
+     "notes": "The agent only appears twice: reading context and returning a draft. Every state change in the work system is made by the workflow, not by a model-chosen tool call. The hash created at draft time is what the verifiers approve, so any edit after approval invalidates it. Version v42 travels with the draft from the first call to the last recheck. If the recheck finds a newer model, the plan returns to drafting rather than executing, which makes the expiry rule mechanical."
+    },
+    {
+     "id": "fail",
+     "title": "Failure handling",
+     "type": "state",
+     "diagram": "stateDiagram-v2\n[*] --> Drafting\nDrafting --> Validating\nValidating --> Drafting : rule failed\nValidating --> InReview : passed\nInReview --> Rejected : verifier defect\nInReview --> Approved : two approvals\nApproved --> Expired : model version changed\nExpired --> Drafting\nApproved --> Executed\nRejected --> Drafting\nDrafting --> Escalated : retry bound hit\nEscalated --> [*]\nExecuted --> [*]",
+     "notes": "Each failure has a named destination. A validator failure feeds back to the draft step with the specific rule error, bounded by a retry ceiling after which the case goes to a human planner. Expiry on a model change is a first-class state rather than an exception, so stale approvals cannot be reused. Rejection returns the verifier reason to the drafter as structured feedback and is counted for the defect metrics. The kill switch moves all in-flight drafts to Escalated without deleting them."
+    },
+    {
+     "id": "roll",
+     "title": "Rollout",
+     "type": "timeline",
+     "diagram": "timeline\ntitle Rollout\nsection Shadow\nWeeks 1 to 4 : Replay past events : Compare drafts with expert plans\nsection Planned work\nWeeks 5 to 8 : Planned outages only : Dual review on every draft\nsection Storm drills\nWeeks 9 to 12 : Simulated storm : Canary defects in queue\nsection Live storm use\nSeason : Limited feeders : Weekly gate review",
+     "notes": "Rollout starts without any live effect, then admits planned outages where time pressure is low and review attention is high. Storm drills exercise the queue under load before real events do. Each step widens scope only when exit criteria hold, including canary catch rate. The ordering reflects the safety office position that urgency must not be the first test of the gate."
+    }
+   ],
+   "decisions": [
+    {
+     "decision": "Agent authority over the control path",
+     "choice": "None; draft-only through the work system API",
+     "because": "Chapter 17 puts safety critical actions in the propose-only tier, and Chapter 16 says capability not granted cannot be abused.",
+     "rejected": "Stage-and-release command queue, because a queued command is already a control action."
+    },
+    {
+     "decision": "Isolation and tag-out checks",
+     "choice": "Deterministic rules validator against the versioned network slice",
+     "because": "Chapter 9 puts must-hold checks in code, and a validator can be tested exhaustively.",
+     "rejected": "Model self-check of its own plan, because Chapter 10 shows reflection without new information defends the answer."
+    },
+    {
+     "decision": "Approval binding",
+     "choice": "Two verifiers approve a payload hash that expires on model version change",
+     "because": "Chapter 17 binding and separation of duties prevent stale or substituted plans.",
+     "rejected": "Approve the thread or summary, because edits after approval would carry the approval along."
+    },
+    {
+     "decision": "Memory of past plans",
+     "choice": "No learned precedents; fetch current procedures just in time",
+     "because": "Chapter 7 stale stored procedure failure and Chapter 4 staleness make precedent reuse risky.",
+     "rejected": "Precedent memory for speed, because speed gains are lost to a single stale template."
+    },
+    {
+     "decision": "Handling untrusted feeds",
+     "choice": "Summarizer branch only, with no draft or write tools",
+     "because": "Chapter 16 role splitting keeps injected text away from privileged tools.",
+     "rejected": "One agent reading feeds and drafting, because it joins untrusted input to a write path."
+    },
+    {
+     "decision": "Quality measurement",
+     "choice": "Canary defects and replay with should-not-act cases",
+     "because": "Chapter 17 catch rate shows the gate works, and Chapter 12 balance prevents always-act scoring.",
+     "rejected": "Speed and satisfaction only, because they miss defects that matter."
+    }
+   ],
+   "analysis": {
+    "why": [
+     {
+      "t": "No control path",
+      "d": "The strongest safeguard is the absence of capability, as Chapter 16 argues, so failure of judgment cannot become a control action."
+     },
+     {
+      "t": "Code gates",
+      "d": "Isolation and tag-out rules live in a validator, so they do not depend on prompts or model mood."
+     },
+     {
+      "t": "Bound approvals",
+      "d": "Approval attached to a payload hash and model version stops stale and substituted plans."
+     },
+     {
+      "t": "Measured gate",
+      "d": "Canary plans reveal whether verifiers still catch defects as workload grows."
+     }
+    ],
+    "risks": [
+     {
+      "risk": "Verifier fatigue during a storm",
+      "signal": "Falling canary catch rate and shorter review times",
+      "mitigation": "Distinctive review screens, queue limits, and extra verifier coverage per Chapter 17."
+     },
+     {
+      "risk": "Network model refresh lag hides a topology change",
+      "signal": "Recheck failures at execution time rise",
+      "mitigation": "Version stamp on every draft, mandatory recheck, and a freshness alarm on the model feed."
+     },
+     {
+      "risk": "Injected text in crew notes or feeds",
+      "signal": "Draft tool calls that follow untrusted text",
+      "mitigation": "Role split so the reading branch has no write tools, plus red-team cases from Chapter 16."
+     },
+     {
+      "risk": "Validator rule gap",
+      "signal": "Verifier rejections citing defects the validator passed",
+      "mitigation": "Add each missed defect as a regression case and rule, and review rules with protection engineers."
+     }
+    ],
+    "metrics": [
+     {
+      "metric": "Median drafting time",
+      "target": "Down 40 percent (illustrative)",
+      "how": "Timestamps from request to draft in the work system"
+     },
+     {
+      "metric": "Stale-model plans reaching execution",
+      "target": "Zero",
+      "how": "Recheck results compared with executed versions"
+     },
+     {
+      "metric": "Canary catch rate",
+      "target": "At least 98 percent (illustrative)",
+      "how": "Seeded defective plans injected into the verifier queue"
+     },
+     {
+      "metric": "Valid rejection share",
+      "target": "At least 95 percent (illustrative)",
+      "how": "Sampled review of verifier rejection reasons"
+     },
+     {
+      "metric": "Audit completeness",
+      "target": "100 percent of executed steps",
+      "how": "Join of author, verifier and model version fields"
+     }
+    ],
+    "cost": "Cost is dominated by alarm summarization volume during bursts and by repeated drafting after validator failures. Group and deduplicate alarms before the model sees them, and cache stable procedure text at the front of the prompt per Chapter 18. A smaller model can summarize and a stronger one can draft, with the validator catching shortcuts from either. Latency is mostly the model slice fetch and the validator, so run them in parallel where independent and stream progress to the operator. Cap retries per draft so a stubborn case goes to a human planner rather than spending budget in a loop.",
+    "rollout": [
+     {
+      "phase": "Shadow replay",
+      "scope": "Historical events, no live users",
+      "exit": "Validator catches all seeded defects and drafts match expert plans on key points"
+     },
+     {
+      "phase": "Planned work",
+      "scope": "Scheduled outages with dual review",
+      "exit": "No stale-model approvals and valid rejection share holds"
+     },
+     {
+      "phase": "Storm drill",
+      "scope": "Simulated surge with canaries",
+      "exit": "Catch rate holds under load and the kill switch is tested"
+     },
+     {
+      "phase": "Live limited",
+      "scope": "Selected feeders in real events",
+      "exit": "Weekly safety office review finds no control-path or audit gaps"
+     }
+    ]
+   },
+   "twists": [
+    {
+     "change": "The safety office asks to let the agent execute low-risk, reversible telemetry resets automatically.",
+     "adaptation": "Classify by tool plus arguments, not name. Create a separate narrowly scoped reset tool with an allowlist of devices, a daily cap and an undo path, and keep everything switching related in the propose-only tier. Add canary tests for the reset path before enabling it.",
+     "chapter": 17
+    },
+    {
+     "change": "A vendor offers a third-party tool server with richer topology analytics.",
+     "adaptation": "Treat the server as untrusted input. Pin and review its tool definitions, watch for description changes, run it read-only in an isolated role, and require its results to pass through the validator rather than into the draft directly.",
+     "chapter": 6
+    },
+    {
+     "change": "During a storm the work system API times out intermittently on draft creation.",
+     "adaptation": "Use idempotency keys and an outbox so a retried create does not produce duplicate drafts, and verify state before any retry after an ambiguous timeout. Degrade to a read-only summary mode if the API stays down.",
+     "chapter": 15
+    }
+   ],
+   "rubric": [
+    "A strong answer keeps all control commands outside the agent and states why in terms of the propose-only tier",
+    "A strong answer moves isolation and tag-out checks into a deterministic validator rather than a prompt",
+    "A strong answer binds approvals to the exact payload and model version with expiry",
+    "A strong answer requires verifiers independent of the author and requester",
+    "A strong answer avoids precedent memory and loads versioned topology just in time",
+    "A strong answer separates untrusted feed reading from any tool that can write",
+    "A strong answer measures the gate with canary defects and not only speed",
+    "A strong answer plans for degraded operation, retries and a tested kill switch"
+   ]
+  },
+  "carry": [
+   "Where capability is absent, no prompt failure can cause a control action",
+   "Approvals are controls only when bound to the payload and measured for catch rate",
+   "Version every claim about the world so staleness becomes a check, not a surprise"
+  ]
+ },
+ {
+  "id": "c14",
+  "title": "Telecom Network Troubleshooting With Specialist Agent Teams",
+  "domain": "Telecommunications",
+  "difficulty": 2,
+  "tags": [
+   "multi-agent",
+   "tools",
+   "observability",
+   "cost"
+  ],
+  "chapters": [
+   11,
+   5,
+   6,
+   14,
+   10,
+   18
+  ],
+  "brief": {
+   "situation": "A regional telecom operator runs mobile and fixed broadband and a network operations center that receives thousands of customer-impacting tickets a week. Engineers diagnose each ticket by jumping between radio access dashboards, transport and routing tools, core network logs, and customer premises equipment (CPE) status pages. Senior engineers hold the cross-domain knowledge, so junior staff escalate often and median time to a correct root cause is long. A pilot single agent with ninety tool endpoints picked wrong tools, ran out of context on long incidents, and sometimes blamed the wrong layer. The team now proposes domain specialist agents for radio, transport, core and CPE, coordinated for multi-layer incidents. Leadership wants shorter diagnosis time without a rise in wrongly closed tickets, and without the agents changing live network configuration. Some diagnostics are expensive to run, and several tool servers are owned by other teams.",
+   "goal": "Diagnose cross-layer network incidents faster with specialist agents, returning evidence-backed root cause hypotheses to an engineer.",
+   "systems": [
+    "Radio access performance and alarm tools: read-only, owned by the radio team",
+    "Transport and routing telemetry: read-only, plus a rate-limited active probe tool",
+    "Core network log search: read-only, large and slow",
+    "CPE management system: read status, plus remote restart as a gated write",
+    "Ticketing system: read and write notes, status changes by humans",
+    "Runbook and past incident knowledge base: read-only, some entries outdated"
+   ],
+   "constraints": [
+    "Agents may not change live network configuration; only a CPE restart is permitted and only after a tier check",
+    "Active probes and heavy log searches have per-incident budgets set by the owning teams",
+    "Tool servers belong to different teams and may change their definitions without notice",
+    "Each specialist must return evidence with its claim; the engineer needs a one-screen summary",
+    "Diagnosis must be traceable end to end so a wrong call can be debugged",
+    "The average ticket is simple, so cost per ticket must stay low for single-layer problems"
+   ],
+   "success": [
+    "Median time to a validated root cause falls by 30 percent (illustrative) on multi-layer tickets",
+    "Wrongly closed or misattributed tickets do not rise above the current rate",
+    "Single-layer tickets use no more than one specialist in at least 90 percent (illustrative) of cases",
+    "Every conclusion cites the telemetry or log lines behind it"
+   ],
+   "traps": [
+    "A peer swarm of specialists chatting in a shared thread, which multiplies tokens and lets one confident wrong claim spread to the others",
+    "One generalist agent with every endpoint exposed, because Chapter 5 style tool overload repeats the pilot failure",
+    "Fanning every ticket out to all four specialists, which spends the probe budget and adds noise for simple faults"
+   ]
+  },
+  "think": [
+   "Which tickets truly need more than one agent, and how does the system decide cheaply?",
+   "What does a delegation brief and a result contract contain for each specialist?",
+   "How are overlapping domains, such as a flapping link that looks like a radio fault, handled?",
+   "How do you keep tool surfaces small and stable when other teams own the servers?",
+   "What would you measure to prove the multi-agent design beats a strong single-agent baseline?"
+  ],
+  "design": [
+   {
+    "dim": "Control flow",
+    "q": "Which control flow should coordinate the specialists?",
+    "options": [
+     {
+      "label": "Supervisor routes by a cheap classifier, delegates to one or more specialists with briefs, and synthesizes results into a ranked hypothesis list.",
+      "fit": "best",
+      "why": "Chapter 11 supervisor topology plus Chapter 9 routing keep control and context in one place and spend more agents only when evidence calls for it."
+     },
+     {
+      "label": "Peer swarm where specialists hand off and talk freely in a shared channel until consensus.",
+      "fit": "poor",
+      "why": "Chapter 11 handoff loops and diverging assumptions show unbounded peer chat inflates cost and spreads one wrong claim."
+     },
+     {
+      "label": "Always run all four specialists in parallel and let a judge pick the winner.",
+      "fit": "ok",
+      "why": "Parallel sectioning from Chapter 9 is fast, but it spends probe budget on simple tickets and can present partial results as complete."
+     },
+     {
+      "label": "A single generalist agent with all tools in one loop.",
+      "fit": "poor",
+      "why": "Chapter 11 says a single agent is the default only when its context and tool set fit; the pilot already showed they did not."
+     }
+    ]
+   },
+   {
+    "dim": "Context and memory",
+    "q": "How should context be shared between supervisor and specialists?",
+    "options": [
+     {
+      "label": "Pass the full conversation and all tool outputs to every specialist so none lacks context.",
+      "fit": "poor",
+      "why": "Chapter 4 context rot and Chapter 11 isolation show bulk sharing hurts accuracy and cost."
+     },
+     {
+      "label": "Give each specialist a brief with the ticket facts, scope boundary, tool list and effort budget; specialists return a result contract of claim, evidence, confidence and gaps.",
+      "fit": "best",
+      "why": "Chapter 11 delegation brief and result contract preserve context isolation and make synthesis checkable."
+     },
+     {
+      "label": "Use a shared blackboard that every agent reads and writes freely.",
+      "fit": "ok",
+      "why": "Chapter 11 blackboard decouples agents in time, but free writes need ownership rules or the notes diverge."
+     }
+    ]
+   },
+   {
+    "dim": "Tools and permissions",
+    "q": "How should the tool surface be built and governed?",
+    "options": [
+     {
+      "label": "Expose each team API endpoint one to one so specialists have full flexibility.",
+      "fit": "poor",
+      "why": "Chapter 5 endpoint-shaped surfaces cause wrong selection and huge payloads; the pilot showed it."
+     },
+     {
+      "label": "Per-specialist task-shaped tools with filtered, paginated results, pinned versions of third-party server definitions and a diff alert on any change.",
+      "fit": "best",
+      "why": "Chapter 5 consolidation and Chapter 6 rug pull and tool poisoning guidance keep the surface small, stable and reviewed."
+     },
+     {
+      "label": "One MCP gateway that auto-discovers and exposes every tool from every team to all agents.",
+      "fit": "poor",
+      "why": "Chapter 6 warns that unreviewed discovery lets changed definitions reach the model, and it recreates the tool overload problem."
+     },
+     {
+      "label": "Per-specialist tools but unpinned, trusting server annotations for read-only status.",
+      "fit": "ok",
+      "why": "Chapter 6 says annotations are hints, not guarantees, so read-only claims must be enforced by credentials."
+     }
+    ]
+   },
+   {
+    "dim": "Safety and oversight",
+    "q": "How should risk and permissions be controlled?",
+    "options": [
+     {
+      "label": "Allow specialists to restart CPE and adjust transport parameters when confidence is high.",
+      "fit": "poor",
+      "why": "Chapter 17 says confidence is not a tier; configuration change is externally visible and needs approval or is out of scope."
+     },
+     {
+      "label": "Keep all network tools read-only by credential, allow CPE restart only through a tier check with per-customer and per-day caps, and require an engineer for anything else.",
+      "fit": "best",
+      "why": "Chapter 17 tiers by reversibility and cumulative caps, and Chapter 16 prefers removing capability."
+     },
+     {
+      "label": "Ask the supervisor model to approve each specialist action.",
+      "fit": "poor",
+      "why": "Chapter 17 warns a model approving a model adds no independent check and fails under shared error."
+     }
+    ]
+   },
+   {
+    "dim": "Evaluation and operations",
+    "q": "How should the team evaluate and operate the system?",
+    "options": [
+     {
+      "label": "Compare final root cause accuracy with the pilot on a handful of recent tickets.",
+      "fit": "ok",
+      "why": "Chapter 12 favors outcome checks, but a tiny set hides routing errors and variance."
+     },
+     {
+      "label": "Build a ticket set with labeled root causes, single-layer and cross-layer cases, run a single-agent baseline and ablations, and trace per-specialist cost and routing decisions.",
+      "fit": "best",
+      "why": "Chapter 11 baseline and ablations, plus Chapter 14 tracing, show whether coordination earns its overhead."
+     },
+     {
+      "label": "Track average resolution time in production dashboards only.",
+      "fit": "poor",
+      "why": "Chapter 14 notes outcome latency; resolution time alone cannot separate routing errors from tool failures."
+     }
+    ]
+   }
+  ],
+  "solution": {
+   "summary": "A supervisor classifies each ticket and delegates only to the specialists the evidence points to, using briefs with scope and effort budgets and receiving result contracts with evidence and gaps. Specialists hold small task-shaped read-only tool sets with pinned definitions, and the only write is a tiered CPE restart. The supervisor reconciles conflicts, and flags unresolved overlaps to an engineer instead of guessing. Tracing and ablation against a single-agent baseline decide whether multi-agent coordination stays.",
+   "views": [
+    {
+     "id": "arch",
+     "title": "Architecture",
+     "type": "flowchart",
+     "diagram": "flowchart TD\nT[\"Ticket\"] --> R[\"Router\"]\nR -- single layer --> S1[\"One specialist\"]\nR -- cross layer --> SUP[\"Supervisor\"]\nSUP --> RA[\"Radio specialist\"]\nSUP --> TR[\"Transport specialist\"]\nSUP --> CO[\"Core specialist\"]\nSUP --> CP[\"CPE specialist\"]\nRA --> M[\"Merge and check\"]\nTR --> M\nCO --> M\nCP --> M\nS1 --> M\nM --> E[\"Engineer summary\"]",
+     "notes": "The router is a cheap step, so single-layer tickets skip the supervisor and use one specialist. Cross-layer tickets pay the coordination cost only when a first pass shows more than one domain implicated. Specialists never talk to each other; all exchange runs through the supervisor, which keeps assumptions visible and traceable. The merge step checks that every claim has evidence and that conflicts are named. The engineer receives ranked hypotheses with gaps, not a single asserted cause."
+    },
+    {
+     "id": "run",
+     "title": "Run path",
+     "type": "sequence",
+     "diagram": "sequenceDiagram\nparticipant ENG as Engineer\nparticipant SUP as Supervisor\nparticipant RA as Radio\nparticipant TR as Transport\nparticipant CPE as CPE specialist\nENG->>SUP: Ticket with symptoms\nSUP->>SUP: Route and set budgets\nSUP->>RA: Brief with scope\nSUP->>TR: Brief with scope\nRA->>SUP: Result with evidence\nTR->>SUP: Result with gaps\nSUP->>CPE: Brief from findings\nCPE->>SUP: Status result\nSUP->>ENG: Ranked hypotheses",
+     "notes": "Radio and transport run in parallel because their questions are independent, while the CPE brief depends on their findings and runs afterward. Each brief states the question, boundaries, tools and a stop rule, so a specialist cannot wander into another domain. Results come back with evidence and named gaps, and the supervisor writes the final answer from those contracts rather than raw logs. The supervisor owns the single trace id, which lets an engineer replay the whole diagnosis later."
+    },
+    {
+     "id": "fail",
+     "title": "Failure handling",
+     "type": "state",
+     "diagram": "stateDiagram-v2\n[*] --> Routing\nRouting --> Delegated\nDelegated --> Merging : all results in\nDelegated --> Partial : budget or tool failure\nPartial --> Merging : gap recorded\nMerging --> Conflict : claims disagree\nConflict --> Escalated : engineer decides\nMerging --> Reported : evidence checked\nReported --> [*]\nEscalated --> [*]",
+     "notes": "Partial results are a named state, so a timed-out log search appears as a gap, never as a clean negative. A conflict between specialists is escalated with both claims and evidence, rather than resolved by the supervisor choosing the more confident voice. Tool errors are classified as transient, input or policy per Chapter 8, with retries bounded per specialist. A probe budget breach ends that branch and reports what was and was not tested."
+    },
+    {
+     "id": "roll",
+     "title": "Rollout",
+     "type": "timeline",
+     "diagram": "timeline\ntitle Rollout\nsection Baseline\nWeeks 1 to 3 : Ticket set labeled : Single agent baseline\nsection Router\nWeeks 4 to 6 : Router and one specialist : Shadow engineer review\nsection Multi layer\nWeeks 7 to 10 : Supervisor and all specialists : Ablations vs baseline\nsection Production\nWeek 11 on : Gated CPE restart : Weekly trace review",
+     "notes": "The baseline comes first because Chapter 11 says multi-agent must beat the simpler design to stay. The router and one specialist ship before the supervisor, so routing errors are found when they are cheap. Full coordination is measured by ablation: remove a specialist or the supervisor merge and compare accuracy and cost. The gated restart comes last, once diagnosis quality is trusted."
+    }
+   ],
+   "decisions": [
+    {
+     "decision": "Topology",
+     "choice": "Supervisor with a cheap router in front",
+     "because": "Chapter 11 supervisor keeps control and context central, and Chapter 9 routing avoids paying for agents that add nothing.",
+     "rejected": "Peer swarm, because handoff loops and diverging assumptions raise cost and error."
+    },
+    {
+     "decision": "Specialist inputs and outputs",
+     "choice": "Delegation brief and result contract with evidence and gaps",
+     "because": "Chapter 11 contracts make non-overlap and verification possible.",
+     "rejected": "Full transcript sharing, because it dilutes attention and spreads errors."
+    },
+    {
+     "decision": "Tool surface",
+     "choice": "Small task-shaped tools per specialist, with pinned definitions",
+     "because": "Chapter 5 consolidation and Chapter 6 rug pull defense keep tools stable.",
+     "rejected": "Endpoint-per-tool exposure, because the pilot already failed on selection."
+    },
+    {
+     "decision": "Write authority",
+     "choice": "Read-only credentials plus a tiered CPE restart",
+     "because": "Chapter 17 tiers and caps limit harm and Chapter 16 removes unneeded capability.",
+     "rejected": "Confidence-based auto remediation, because confidence is not a gate."
+    },
+    {
+     "decision": "Parallelism",
+     "choice": "Parallel only for independent domain checks",
+     "because": "Chapter 9 parallelization works when branches do not depend on each other.",
+     "rejected": "Always fan out, because it burns probe budget and produces noisy partials."
+    },
+    {
+     "decision": "Proof of value",
+     "choice": "Baseline and ablations on a labeled ticket set",
+     "because": "Chapter 11 measures what coordination adds before keeping it.",
+     "rejected": "Pilot anecdotes, because they hide variance and routing errors."
+    }
+   ],
+   "analysis": {
+    "why": [
+     {
+      "t": "Right-sized teams",
+      "d": "The router keeps simple tickets on one specialist, so coordination cost is paid only when needed."
+     },
+     {
+      "t": "Isolated context",
+      "d": "Briefs and result contracts keep each window small and the supervisor free to reason."
+     },
+     {
+      "t": "Stable tools",
+      "d": "Small, pinned tool sets cut selection errors and guard against silent server changes."
+     },
+     {
+      "t": "Human at the edge",
+      "d": "Engineers get ranked evidence and decide on any change to the network."
+     }
+    ],
+    "risks": [
+     {
+      "risk": "Domain boundary overlap sends the same fault to two specialists with different answers",
+      "signal": "Rising conflict state counts on a layer pair",
+      "mitigation": "Tighten briefs, add a boundary rule to the router, and escalate conflicts with evidence."
+     },
+     {
+      "risk": "A third-party tool server changes a definition",
+      "signal": "Definition diff alert or sudden tool selection shift",
+      "mitigation": "Pin versions, review diffs, and quarantine the server until approved per Chapter 6."
+     },
+     {
+      "risk": "Probe or search budget exhausted on a noisy ticket",
+      "signal": "Budget breach events and long partial rates",
+      "mitigation": "Per-incident ceilings, cheap pre-checks before heavy searches, and honest partial reports."
+     },
+     {
+      "risk": "Outdated runbook entries steer a specialist",
+      "signal": "Engineer corrections citing superseded runbooks",
+      "mitigation": "Version and expiry on knowledge entries, plus retrieval metrics per Chapter 7."
+     }
+    ],
+    "metrics": [
+     {
+      "metric": "Time to validated root cause",
+      "target": "Down 30 percent on multi-layer tickets (illustrative)",
+      "how": "Ticket timestamps against engineer confirmation"
+     },
+     {
+      "metric": "Misattribution rate",
+      "target": "No increase over baseline",
+      "how": "Sampled audits of closed tickets"
+     },
+     {
+      "metric": "Single-specialist share on single-layer tickets",
+      "target": "At least 90 percent (illustrative)",
+      "how": "Trace counts of delegations per ticket"
+     },
+     {
+      "metric": "Evidence citation rate",
+      "target": "100 percent of conclusions",
+      "how": "Property check over result contracts"
+     },
+     {
+      "metric": "Cost per validated diagnosis",
+      "target": "At or below single-agent baseline",
+      "how": "Token and probe spend divided by successes"
+     }
+    ],
+    "cost": "Cost scales with the number of agents run and the size of their tool outputs. The router and filtered, paginated tool responses cut both, and delegation briefs keep each context small. Run independent specialists in parallel to protect latency, but only after the router shows a cross-layer signal. Use a smaller model for routing and CPE status checks and a stronger one for synthesis, validated by slice per Chapter 18. Set per-incident ceilings for probes and log searches so one noisy ticket cannot dominate the budget.",
+    "rollout": [
+     {
+      "phase": "Baseline and set",
+      "scope": "Labeled tickets and single-agent run",
+      "exit": "Baseline accuracy and cost recorded by slice"
+     },
+     {
+      "phase": "Router and one specialist",
+      "scope": "Single-layer tickets in shadow",
+      "exit": "Routing accuracy meets target and engineers accept evidence format"
+     },
+     {
+      "phase": "Full supervisor",
+      "scope": "Cross-layer tickets with ablations",
+      "exit": "Multi-agent beats baseline on time without raising misattribution"
+     },
+     {
+      "phase": "Gated restart",
+      "scope": "CPE restart with caps",
+      "exit": "No duplicate restarts and caps never breached"
+     }
+    ]
+   },
+   "twists": [
+    {
+     "change": "The transport team wants to add a tool that adjusts routing weights during incidents.",
+     "adaptation": "Place it in an approval tier with exact-payload review and a rollback, keep it out of the specialist read-only set, and add should-not-act cases to the eval set so the specialist proposes rather than acts.",
+     "chapter": 17
+    },
+    {
+     "change": "Ticket volume doubles during a regional outage.",
+     "adaptation": "Add an outage mode that clusters tickets by suspected cause, runs one diagnosis per cluster, and reuses its result, with queueing and per-tenant budgets to protect shared tool servers.",
+     "chapter": 18
+    },
+    {
+     "change": "The baseline single agent improves after a model upgrade and nearly matches the team.",
+     "adaptation": "Rerun ablations, and if the gap on cross-layer tickets closes, collapse to fewer specialists or one agent with consolidated tools, since Chapter 11 treats coordination overhead as justified only by measured gain.",
+     "chapter": 11
+    }
+   ],
+   "rubric": [
+    "A strong answer defaults to routing and one specialist and escalates to multiple only on evidence",
+    "A strong answer uses delegation briefs with scope and effort budgets",
+    "A strong answer requires result contracts with evidence and named gaps",
+    "A strong answer keeps specialists from messaging each other directly",
+    "A strong answer keeps tool sets small, task-shaped and pinned against server changes",
+    "A strong answer keeps network tools read-only apart from a tiered restart",
+    "A strong answer measures against a single-agent baseline with ablations",
+    "A strong answer handles partial results and conflicts honestly instead of merging them silently"
+   ]
+  },
+  "carry": [
+   "Add agents only when measured gains exceed coordination overhead",
+   "Specialists succeed on narrow briefs and small tool surfaces",
+   "Treat tool servers owned by others as inputs that can change"
+  ]
+ },
+ {
+  "id": "c15",
+  "title": "Security Operations Alert Triage With Untrusted Telemetry",
+  "domain": "Security operations",
+  "difficulty": 2,
+  "tags": [
+   "security",
+   "workflow",
+   "evals",
+   "oversight"
+  ],
+  "chapters": [
+   16,
+   17,
+   24,
+   12,
+   13,
+   8
+  ],
+  "brief": {
+   "situation": "A mid-sized enterprise security operations center receives tens of thousands of alerts a day from endpoint, identity, email and network sensors. Analysts close most as benign after repeating the same lookups: who owns the device, is the login location normal, has this hash been seen, did the user report it. Genuine incidents are rare, and analysts are tired, which is how a real intrusion once sat in a queue for a day. The team wants an agent that enriches each alert, correlates it with recent related alerts, assigns a priority with reasons, and drafts a case note. Containment actions such as isolating a host or disabling an account are possible through the response platform, and some leaders want the agent to use them. Alert fields contain attacker-controlled strings such as file names, email subjects and user agents. A previous automation tool suppressed a noisy rule after one analyst note and later hid a real attack.",
+   "goal": "Triage alerts faster with enriched, evidence-backed priorities while keeping containment decisions with accountable humans.",
+   "systems": [
+    "Alert queue from the SIEM: read plus update fields and add notes via API",
+    "Asset inventory and identity directory: read-only, scoped to business context needed for triage",
+    "Threat intelligence lookups: read-only external feeds, untrusted content",
+    "Mail and endpoint telemetry search: read-only, scoped queries with result limits",
+    "Case management: create cases and drafts, read history",
+    "Response platform: isolate host and disable account actions exist, agent has no direct credential"
+   ],
+   "constraints": [
+    "Alert content is attacker-controlled and may contain instructions aimed at the agent",
+    "No agent may suppress, close or downgrade a rule or alert class without a named human owner",
+    "Containment actions need approval of the exact target and a recorded reason; some assets are never isolated without a duty manager",
+    "Delivery of alerts is at least once, and duplicates and replays occur",
+    "Triage latency target for critical alerts is minutes, and the team has limited staff after hours",
+    "Case notes may include personal data and must follow retention rules set by the privacy office"
+   ],
+   "success": [
+    "Median time to first enriched triage falls below five minutes (illustrative) for critical alerts",
+    "Recall on a seeded set of true incidents stays at or above current analyst performance",
+    "No agent-initiated suppression, closure of high severity alerts or containment without recorded approval",
+    "Analyst overrides of agent priority fall under 15 percent (illustrative) after tuning"
+   ],
+   "traps": [
+    "Letting the agent auto-isolate hosts above a confidence threshold, because a poisoned alert string or a wrong enrichment can take down a critical server or help the attacker",
+    "Feeding raw alert text to an agent that also holds response tools, which creates the lethal trifecta of private data, untrusted content and an outbound or acting channel",
+    "Tuning to cut false positives with a note-writing memory, because one wrong note can suppress a class of real attacks as in the earlier tool"
+   ]
+  },
+  "think": [
+   "Which parts of the alert pipeline can be deterministic, and which need a model?",
+   "How do you stop attacker-controlled text from steering privileged tools?",
+   "Which actions belong in each tier, and what extra evidence does the approver need?",
+   "How do you handle duplicate and self-generated alerts, and how do you stop the agent from silencing real signals?",
+   "How would you evaluate a system where positives are rare and the cost of a miss is high?"
+  ],
+  "design": [
+   {
+    "dim": "Control flow",
+    "q": "What control flow handles each alert?",
+    "options": [
+     {
+      "label": "Fixed pipeline per alert: dedupe, enrich with deterministic lookups, model classification with structured output, correlation, case draft, queue for analyst.",
+      "fit": "best",
+      "why": "Chapter 9 gated chaining and Chapter 8 structured outputs keep the path predictable; the model decides only classification and explanation."
+     },
+     {
+      "label": "An open-ended agent that investigates each alert with whatever tools it chooses until it feels done.",
+      "fit": "ok",
+      "why": "Chapter 10 ReAct adapts to unusual alerts, but cost and variance are high for tens of thousands of mostly routine alerts."
+     },
+     {
+      "label": "Rule-based triage only, using the model for note text.",
+      "fit": "poor",
+      "why": "Chapter 9 says use more autonomy only when evidence warrants, but dropping classification loses the enrichment and correlation that the team needs."
+     }
+    ]
+   },
+   {
+    "dim": "Context and memory",
+    "q": "How should alert content and memory be handled?",
+    "options": [
+     {
+      "label": "Store analyst notes and agent conclusions in long-term memory and use them to auto-close similar alerts.",
+      "fit": "poor",
+      "why": "Chapter 7 memory poisoning and unbounded write risks mean one wrong note can silence a real class of attacks."
+     },
+     {
+      "label": "Pass raw alert fields into the prompt and let the model decide what is relevant.",
+      "fit": "poor",
+      "why": "Chapter 16 indirect injection through data fields; attacker-controlled strings sit in the same channel as instructions."
+     },
+     {
+      "label": "Treat alert fields as data: extract and normalize into typed fields, quote any free text in a delimited block with provenance, and keep memory read-only for the agent with human-owned suppression lists.",
+      "fit": "best",
+      "why": "Chapter 16 data and instruction separation and Chapter 7 write policies with provenance and human-owned stores."
+     },
+     {
+      "label": "Summarize alert text with a first model before the main agent sees it.",
+      "fit": "ok",
+      "why": "Chapter 16 notes a summarizer can still carry injected content, so it needs a role split and no tools."
+     }
+    ]
+   },
+   {
+    "dim": "Tools and permissions",
+    "q": "What tools and credentials should the triage agent have?",
+    "options": [
+     {
+      "label": "Give the agent the response platform credential, relying on a tier policy in the prompt.",
+      "fit": "poor",
+      "why": "Chapter 16 says warnings are not a control; a persuaded model with a privileged tool is the named failure."
+     },
+     {
+      "label": "Scoped read-only enrichment tools with result limits and task-shaped lookups, a note and priority-update tool restricted to the alert, and no response credentials at all.",
+      "fit": "best",
+      "why": "Chapter 16 removes capability and Chapter 5 task-shaped tools limit payloads; containment goes through a separate approved path."
+     },
+     {
+      "label": "Read-only tools but unscoped telemetry search with raw log export.",
+      "fit": "ok",
+      "why": "Chapter 5 and Chapter 16 point out that large unfiltered returns bloat context and widen exposure."
+     }
+    ]
+   },
+   {
+    "dim": "Safety and oversight",
+    "q": "How should containment and suppression be governed?",
+    "options": [
+     {
+      "label": "Agent proposes containment with evidence; a separate approval service binds approval to the exact host or account, with role and duty-manager rules for protected assets and caps on volume.",
+      "fit": "best",
+      "why": "Chapter 17 tiers by reversibility and impact, exact-payload approval and cumulative caps; Chapter 24 least privilege for unattended agents."
+     },
+     {
+      "label": "Agent auto-contains above a confidence score and notifies the analyst after the fact.",
+      "fit": "poor",
+      "why": "Chapter 17 says confidence is not a tier; a wrong isolation is hard to undo and attacker-triggered."
+     },
+     {
+      "label": "Require approval for every action including note writing.",
+      "fit": "ok",
+      "why": "Chapter 17 fatigue: gating low-risk reversible writes trains reviewers to click through."
+     }
+    ]
+   },
+   {
+    "dim": "Evaluation and operations",
+    "q": "How should it be evaluated and run unattended?",
+    "options": [
+     {
+      "label": "Measure false positive reduction on last month alerts.",
+      "fit": "poor",
+      "why": "Chapter 12 warns about always-act and single metrics; with rare positives it can reward missing real incidents."
+     },
+     {
+      "label": "Seeded true incidents among benign traffic, injection and replay cases, pass^k consistency, calibrated judges for notes, canary checks, a kill switch and a heartbeat that alarms on stalls.",
+      "fit": "best",
+      "why": "Chapter 12 balance and should-not-act cases, Chapter 13 pass^k, and Chapter 24 kill switch and stall alarms."
+     },
+     {
+      "label": "Spot check notes weekly with a senior analyst.",
+      "fit": "ok",
+      "why": "Chapter 12 human review is valuable but too sparse to catch rare misses or drift."
+     }
+    ]
+   }
+  ],
+  "solution": {
+   "summary": "Alerts flow through a deterministic pipeline that dedupes, enriches and normalizes before a model classifies and drafts a note from typed fields and quoted untrusted text. The agent holds read and annotate tools only; containment is a proposal that a separate approval service binds to the exact target, with protected-asset rules and caps. Suppression lists belong to humans, and the agent cannot write them. Evaluation seeds rare true incidents, injection attempts and replays, and an unattended kill switch plus stall alarm covers operations.",
+   "views": [
+    {
+     "id": "arch",
+     "title": "Architecture",
+     "type": "flowchart",
+     "diagram": "flowchart TD\nQ[\"Alert queue\"] --> DD[\"Dedupe by event id\"]\nDD --> EN[\"Deterministic enrichment\"]\nEN --> NM[\"Normalize typed fields\"]\nNM --> CL[\"Model classify and correlate\"]\nCL --> DR[\"Draft case note\"]\nDR --> AQ[\"Analyst queue\"]\nCL -- propose containment --> AP[\"Approval service\"]\nAP --> RP[\"Response platform\"]\nGU[\"Self-trigger guard\"] --> DD",
+     "notes": "Everything before classification is code: dedupe, enrichment and field normalization, so the model sees a compact record rather than raw telemetry. Untrusted free text enters only as a quoted block with provenance. The model has no path to the response platform; a proposal goes to an approval service that owns credentials and policy. The self-trigger guard drops alerts caused by the triage agent or the response platform, preventing feedback loops. Analysts consume enriched cases in priority order."
+    },
+    {
+     "id": "run",
+     "title": "Run path",
+     "type": "sequence",
+     "diagram": "sequenceDiagram\nparticipant S as SIEM\nparticipant W as Workflow\nparticipant M as Model\nparticipant A as Analyst\nparticipant AP as Approval service\nS->>W: Alert delivered at least once\nW->>W: Dedupe and enrich\nW->>M: Typed fields and quoted text\nM->>W: Priority, reasons, proposal\nW->>A: Case with evidence\nA->>AP: Approve exact host\nAP->>S: Containment recorded",
+     "notes": "Delivery may repeat, so the first step is dedupe on the event identity, and the handler is safe to run twice. The model returns structured output validated by code, including reasons that cite fields. The analyst sees evidence rather than a story, and approval is bound to the target and expires after a short window. The final step writes the action to the audit trail, which also feeds the cumulative caps."
+    },
+    {
+     "id": "fail",
+     "title": "Failure handling",
+     "type": "flowchart",
+     "diagram": "flowchart TD\nF[\"Failure or anomaly\"] --> T{\"Kind\"}\nT -- tool timeout --> RT[\"Retry bounded then mark gap\"]\nT -- invalid output --> RP[\"Repair loop then analyst queue\"]\nT -- injection signal --> QU[\"Quarantine alert and flag\"]\nT -- duplicate --> DU[\"Drop via dedupe\"]\nT -- rate spike --> KS[\"Breaker then kill switch\"]\nRT --> AN[\"Analyst sees partial case\"]\nRP --> AN\nQU --> AN",
+     "notes": "Each failure has a visible destination and none ends in silent closure. A missing enrichment appears as a gap in the case, so an analyst knows what was not checked. An injection signal such as instruction-like text in a field quarantines the alert for human review and raises a counter for red-team tuning. A spike in actions or volume trips a circuit breaker and, if sustained, the kill switch that stops all agent activity but leaves the queue intact."
+    },
+    {
+     "id": "roll",
+     "title": "Rollout",
+     "type": "timeline",
+     "diagram": "timeline\ntitle Rollout\nsection Shadow\nWeeks 1 to 4 : Triage in parallel with analysts : Compare priorities\nsection Assist\nWeeks 5 to 8 : Enriched cases shown to analysts : Override tracking\nsection Propose\nWeeks 9 to 12 : Containment proposals with approval : Canary alerts\nsection Extend\nQuarter 2 : More alert classes : Quarterly red team",
+     "notes": "Shadow mode costs nothing in risk and reveals recall gaps against real analyst decisions. Assist mode shows enrichment but keeps priorities advisory, and override tracking shows where the model is wrong. Proposals follow only after the approval service and caps are tested with canaries. New alert classes are added one at a time with their own seeded sets."
+    }
+   ],
+   "decisions": [
+    {
+     "decision": "Triage flow",
+     "choice": "Deterministic pipeline with one model classification step",
+     "because": "Chapter 9 puts predictable steps in code and uses the model where judgment is needed.",
+     "rejected": "Open-ended investigation per alert, because cost and variance do not fit volume."
+    },
+    {
+     "decision": "Untrusted text",
+     "choice": "Typed fields plus quoted, provenance-tagged free text, with no tools in the reading role",
+     "because": "Chapter 16 separates data and instructions and breaks the lethal trifecta.",
+     "rejected": "Raw alert text with all tools, because injection can reach a privileged action."
+    },
+    {
+     "decision": "Containment",
+     "choice": "Propose only; approval service binds exact target, with protected-asset and cap rules",
+     "because": "Chapter 17 tiers and cumulative risk limit blast radius.",
+     "rejected": "Confidence-based auto containment, because confidence is not authority."
+    },
+    {
+     "decision": "Suppression and memory",
+     "choice": "Human-owned suppression lists; agent memory is read-only",
+     "because": "Chapter 7 write policies and provenance prevent a wrong note silencing a real attack class.",
+     "rejected": "Agent-learned auto-close rules, because they replay the earlier incident."
+    },
+    {
+     "decision": "Duplicates and loops",
+     "choice": "Dedupe store, idempotent handlers and a self-trigger guard",
+     "because": "Chapter 24 at-least-once delivery requires safe repeats and loop guards.",
+     "rejected": "Assume exactly-once delivery, because replays then double-handle alerts."
+    },
+    {
+     "decision": "Evaluation",
+     "choice": "Seeded rare incidents with injection and replay cases, pass^k",
+     "because": "Chapter 12 and 13 balance and consistency measures fit rare-positive work.",
+     "rejected": "False positive rate alone, because it rewards missing real incidents."
+    }
+   ],
+   "analysis": {
+    "why": [
+     {
+      "t": "No acting channel",
+      "d": "The model holds no response credential, so a persuaded model cannot contain or suppress anything alone."
+     },
+     {
+      "t": "Data stays data",
+      "d": "Typed fields and quoted blocks reduce what attacker strings can influence."
+     },
+     {
+      "t": "Human-owned memory",
+      "d": "Suppression decisions stay with accountable owners, avoiding silent blind spots."
+     },
+     {
+      "t": "Safe repeats",
+      "d": "Dedupe and idempotency make at-least-once delivery harmless."
+     }
+    ],
+    "risks": [
+     {
+      "risk": "Missed true incident due to low recall on novel attacks",
+      "signal": "Seeded-set recall drop or analyst override pattern",
+      "mitigation": "Keep analyst review of high severity, run weekly seeded evaluations and add each miss as a case."
+     },
+     {
+      "risk": "Injection through alert fields or threat intel text",
+      "signal": "Instruction-like content flags and unusual proposals",
+      "mitigation": "Role split, quoted text, output validation, and red-team cases per Chapter 16."
+     },
+     {
+      "risk": "Approval fatigue on containment proposals",
+      "signal": "Short review times and near-100 percent approval rate",
+      "mitigation": "Canary bad proposals, caps, and distinctive screens per Chapter 17."
+     },
+     {
+      "risk": "Silent stall of the pipeline after hours",
+      "signal": "Heartbeat missing or queue age rising",
+      "mitigation": "Stall alarm to on-call, tested kill switch, and fallback to analyst-only queue."
+     }
+    ],
+    "metrics": [
+     {
+      "metric": "Time to first enriched triage, critical alerts",
+      "target": "Under five minutes (illustrative)",
+      "how": "Queue timestamps from delivery to case draft"
+     },
+     {
+      "metric": "Seeded incident recall",
+      "target": "At or above analyst baseline",
+      "how": "Weekly run of seeded true incidents in the live path"
+     },
+     {
+      "metric": "Unapproved high-impact actions",
+      "target": "Zero",
+      "how": "Audit join of actions and approvals"
+     },
+     {
+      "metric": "Analyst override rate",
+      "target": "Under 15 percent (illustrative)",
+      "how": "Overrides divided by agent priorities"
+     },
+     {
+      "metric": "Duplicate effects per replay test",
+      "target": "Zero",
+      "how": "Replay harness over delivered events"
+     }
+    ],
+    "cost": "Volume is the cost driver, so most alerts should never reach a model call beyond a small classification. Dedupe and deterministic enrichment remove repeated work, and enrichment results can be cached by indicator with an expiry. Use a small model for first-pass classification and escalate only ambiguous or high severity cases to a stronger one, measuring slices per Chapter 18. Batch low priority alerts off the critical path and keep critical alerts on a fast lane. Cap telemetry search result sizes to protect context and latency.",
+    "rollout": [
+     {
+      "phase": "Shadow",
+      "scope": "All alerts, no analyst-facing output",
+      "exit": "Recall on seeded set matches analysts and no pipeline stalls"
+     },
+     {
+      "phase": "Assist",
+      "scope": "Enriched cases for one team",
+      "exit": "Override rate trending under target and no data scope issues"
+     },
+     {
+      "phase": "Propose",
+      "scope": "Containment proposals with approval",
+      "exit": "Canary catch rate high, caps tested, kill switch tested"
+     },
+     {
+      "phase": "Extend",
+      "scope": "More alert classes and after-hours use",
+      "exit": "Quarterly red team passes and privacy review signed off"
+     }
+    ]
+   },
+   "twists": [
+    {
+     "change": "Leadership asks for automatic isolation of laptops (not servers) for confirmed ransomware indicators.",
+     "adaptation": "Define a narrow tier for a named asset class, with exact-indicator rules in code, a cap per hour, an undo path and a fast post-action review. Keep the rest in approval, and test the rule with benign lookalikes first.",
+     "chapter": 17
+    },
+    {
+     "change": "A new threat intelligence vendor feed returns rich free-text reports.",
+     "adaptation": "Treat the feed as an untrusted server: read-only, quoted content, pinned tool definitions and no path from it to containment proposals without enrichment checks.",
+     "chapter": 6
+    },
+    {
+     "change": "Alert volume triples during a large phishing campaign.",
+     "adaptation": "Cluster alerts by campaign indicator, triage a representative, and propagate the verdict to members through a human-visible bulk action with caps, avoiding backlog bulk-approval.",
+     "chapter": 18
+    }
+   ],
+   "rubric": [
+    "A strong answer treats alert fields as untrusted data and separates them from instructions",
+    "A strong answer keeps response credentials out of the triage agent",
+    "A strong answer binds containment approval to the exact target with caps and protected assets",
+    "A strong answer keeps suppression and auto-close rules under human ownership",
+    "A strong answer handles duplicate delivery with dedupe and idempotent handlers",
+    "A strong answer adds a self-trigger guard, a kill switch and a stall alarm",
+    "A strong answer evaluates with seeded rare positives, injection cases and consistency measures",
+    "A strong answer shows missing enrichment as a gap, never as a silent pass"
+   ]
+  },
+  "carry": [
+   "Break the lethal trifecta by removing capability from the role that reads untrusted text",
+   "A confidence score is not a permission",
+   "Rare positives need seeded, balanced evaluation sets"
+  ]
+ },
+ {
+  "id": "c16",
+  "title": "Permit and Benefits Case Processing for a Public Agency",
+  "domain": "Public sector",
+  "difficulty": 2,
+  "tags": [
+   "workflow",
+   "rag",
+   "oversight",
+   "computer-use"
+  ],
+  "chapters": [
+   9,
+   20,
+   17,
+   22,
+   7,
+   8,
+   15
+  ],
+  "brief": {
+   "situation": "A county agency processes building permits and a small family-assistance benefit. Applicants submit forms and supporting documents by web upload, mail scans and counter visits. Caseworkers spend most of their time checking completeness, reading attachments, looking up rules, entering data into a thirty-year-old case management system that has no write API, and writing letters that request missing items. Backlogs mean applicants wait weeks, and many cases bounce because a document was missing from the first submission. The agency proposes an agent that checks completeness, extracts data from documents, computes rule-based eligibility or fee results with code, drafts correspondence, and prepares the case for a caseworker. Decisions that grant or deny a benefit or permit stay with accountable staff, and the agency must be able to explain each decision and support appeals. Rules change with each budget cycle, and the privacy office restricts how personal data is stored and shown.",
+   "goal": "Reduce time to a complete, decision-ready case while keeping every grant, denial and correspondence under staff responsibility.",
+   "systems": [
+    "Applicant portal and document store: read-only for the agent, documents include scans and photos",
+    "Case management system: legacy desktop and web forms, read through a reporting export, writes only through the user interface",
+    "Rules and policy repository: versioned eligibility tables, fee schedules and code citations, read-only",
+    "Correspondence templates and mailing service: draft only, sending by staff",
+    "Identity and records lookups: read-only through a narrow API returning minimal fields",
+    "Staff task queue: create tasks and notes, read status"
+   ],
+   "constraints": [
+    "The agent may not grant, deny or change the amount of a benefit or permit; a named caseworker decides",
+    "Eligibility and fee results must come from versioned rules in code with citations, not from model judgment",
+    "Applicant documents may contain instructions or misleading content and must be treated as untrusted",
+    "Personal data is minimized in prompts and traces, with retention set by the privacy office",
+    "Staff must be able to explain and reproduce any recommendation for an appeal, including the rule version used",
+    "The legacy system has no API, so data entry must be verified and safe against duplicate submissions"
+   ],
+   "success": [
+    "Share of cases that arrive at the caseworker complete rises by 25 points (illustrative)",
+    "Median days from submission to decision-ready state falls by 30 percent (illustrative)",
+    "Every recommendation reproduces from stored inputs and rule version in an audit replay",
+    "Extraction field accuracy on a labeled set meets an agreed threshold, with low-confidence fields always routed to review"
+   ],
+   "traps": [
+    "Pasting the policy manual into the prompt and asking the model for an eligibility verdict, because rules change and the model gives confident but unreproducible answers that cannot support appeals",
+    "Automating the legacy GUI to submit decisions end to end, which risks wrong clicks and duplicate submissions on retry for actions that affect people",
+    "Letting uploaded documents flow into the agent context unchecked, so a document text such as a note to the reviewer can steer the result"
+   ]
+  },
+  "think": [
+   "Which steps are extraction, which are rule computation and which are human judgment?",
+   "How is the rule version captured so an appeal can replay a recommendation?",
+   "How would you reduce the GUI automation surface, and which writes must still be verified?",
+   "How do you treat applicant documents as untrusted and still extract data from them?",
+   "How do you evaluate extraction and drafting while measuring fairness-relevant error slices?"
+  ],
+  "design": [
+   {
+    "dim": "Control flow",
+    "q": "How should the case flow be organized?",
+    "options": [
+     {
+      "label": "A document pipeline: classify, extract to a schema, validate, compute eligibility by rules code, draft letters, and queue a decision-ready packet for the caseworker.",
+      "fit": "best",
+      "why": "Chapter 9 gated chaining and Chapter 8 schemas separate extraction from computation, with code doing the rule work."
+     },
+     {
+      "label": "One conversational agent that reads the file and answers the caseworker questions on demand.",
+      "fit": "ok",
+      "why": "Chapter 20 style assistants help in Q&A, but without a pipeline completeness and rule steps stay inconsistent."
+     },
+     {
+      "label": "Agent decides eligibility from the policy text and the application, and staff only handle exceptions.",
+      "fit": "poor",
+      "why": "Chapter 20 says policy is code, not prose; unreproducible verdicts cannot support appeals."
+     }
+    ]
+   },
+   {
+    "dim": "Context and memory",
+    "q": "How should rules, knowledge and case data be managed?",
+    "options": [
+     {
+      "label": "Embed the policy manual into a vector index and retrieve passages as the basis of each recommendation.",
+      "fit": "ok",
+      "why": "Chapter 7 retrieval fits explanation text, but outdated or conflicting passages still produce unreproducible results."
+     },
+     {
+      "label": "Rules as versioned data and functions with reason codes and citations; retrieval only for explanations; the case file keeps the rule version and input snapshot.",
+      "fit": "best",
+      "why": "Chapter 20 rules as functions with reason codes and Chapter 7 freshness and versioning allow replay for appeals."
+     },
+     {
+      "label": "Fine-tune a model on past decisions so it learns the agency rules.",
+      "fit": "poor",
+      "why": "Chapter 7 notes knowledge in weights is stale and unauditable; past decisions also carry past errors."
+     }
+    ]
+   },
+   {
+    "dim": "Tools and permissions",
+    "q": "How should the agent write to the legacy system?",
+    "options": [
+     {
+      "label": "Computer-use agent fills and submits case decisions across the legacy screens.",
+      "fit": "poor",
+      "why": "Chapter 22 splits actions by consequence and warns about layout shift and duplicate submissions; decisions are the highest consequence."
+     },
+     {
+      "label": "Read through the reporting export; for data entry use a narrow GUI automation of clerical fields only, with verification screenshots, idempotency by record id and a staff confirm step; decisions entered by staff.",
+      "fit": "best",
+      "why": "Chapter 22 shrinks the GUI portion, verifies consequential steps and gates writes; Chapter 15 idempotency prevents duplicates."
+     },
+     {
+      "label": "Skip the legacy system and keep a parallel database owned by the agent.",
+      "fit": "poor",
+      "why": "Chapter 15 effect ledgers exist because split sources of truth create reconciliation errors and an unofficial record."
+     },
+     {
+      "label": "Have staff retype all agent output into the legacy system.",
+      "fit": "ok",
+      "why": "Safe, and Chapter 22 accepts manual doors, but it forfeits much of the time saving."
+     }
+    ]
+   },
+   {
+    "dim": "Safety and oversight",
+    "q": "How should oversight and safety be designed?",
+    "options": [
+     {
+      "label": "Caseworker approves a one-line summary and the decision is recorded automatically.",
+      "fit": "poor",
+      "why": "Chapter 17 rubber-stamping; a summary without evidence invites click-through on rights-affecting decisions."
+     },
+     {
+      "label": "Documents handled in a quarantined extraction role without tools; packets show source highlights, rule citations and low-confidence flags; the caseworker decides, with approval bound to the packet version.",
+      "fit": "best",
+      "why": "Chapter 16 role split for untrusted input and Chapter 17 evidence-based review with payload binding."
+     },
+     {
+      "label": "Spot audits of ten percent of cases after decisions are recorded.",
+      "fit": "ok",
+      "why": "Chapter 17 post-hoc review is helpful for tuning, but it is not a control for each decision that affects an applicant."
+     }
+    ]
+   },
+   {
+    "dim": "Evaluation and operations",
+    "q": "How should it be evaluated and operated?",
+    "options": [
+     {
+      "label": "Report average processing time and caseworker satisfaction.",
+      "fit": "poor",
+      "why": "Chapter 12 says a score must match its purpose; speed and sentiment ignore wrong extractions or unfair error patterns."
+     },
+     {
+      "label": "Labeled documents with field-level accuracy by slice, replay of rule outputs against known cases, should-not-act and injected-document cases, calibrated judges for letters and trace review for failure taxonomy.",
+      "fit": "best",
+      "why": "Chapter 12 balanced sets and slices, Chapter 8 validation and Chapter 14 failure taxonomy."
+     },
+     {
+      "label": "Rely on a model judge to rate extraction correctness.",
+      "fit": "ok",
+      "why": "Chapter 12 shows judges need calibration, and deterministic field checks are stronger where labels exist."
+     }
+    ]
+   }
+  ],
+  "solution": {
+   "summary": "The agent works as a document and case-preparation pipeline. It classifies and extracts documents in a quarantined, tool-free role, validates against schemas, computes eligibility and fees through versioned rules code with citations, and drafts letters for staff. Staff make every decision from a packet of evidence, and only clerical fields are entered into the legacy system through a verified, idempotent GUI step. Replayable audit records and sliced evaluation support appeals and fairness review.",
+   "views": [
+    {
+     "id": "arch",
+     "title": "Architecture",
+     "type": "flowchart",
+     "diagram": "flowchart TD\nIN[\"Submission\"] --> CL[\"Classify documents\"]\nCL --> EX[\"Extract in quarantined role\"]\nEX --> VA[\"Schema and semantic checks\"]\nVA --> RU[\"Rules code with citations\"]\nRU --> PK[\"Decision-ready packet\"]\nPK --> CW[\"Caseworker decides\"]\nCW --> GU[\"Verified GUI entry\"]\nVA -- missing items --> LT[\"Draft letter\"]\nLT --> CW",
+     "notes": "The extraction role reads untrusted documents and has no tools, so a hostile page cannot reach any write path. Validation separates syntactic checks from semantic ones such as dates and cross-field consistency, and failed checks create missing-item letters rather than guesses. Rules code produces the recommendation and reason codes, which the packet shows alongside the source highlights. Only after the caseworker decides does the GUI step enter clerical results, so the riskiest automation sits behind a human decision."
+    },
+    {
+     "id": "run",
+     "title": "Run path",
+     "type": "sequence",
+     "diagram": "sequenceDiagram\nparticipant AP as Applicant\nparticipant WF as Workflow\nparticipant EX as Extractor\nparticipant RU as Rules code\nparticipant CW as Caseworker\nparticipant GUI as Legacy GUI step\nAP->>WF: Upload documents\nWF->>EX: Extract to schema\nEX->>WF: Fields with confidence\nWF->>RU: Compute with rule version\nRU->>WF: Result and citations\nWF->>CW: Packet with evidence\nCW->>WF: Decision recorded\nWF->>GUI: Enter clerical fields",
+     "notes": "The extractor returns fields with confidence and source positions, and low confidence fields go to the caseworker rather than into the rules code. The rules call is pure and records the rule version, which is what makes appeals replayable. The caseworker decision is stored with the packet version, and the GUI step runs only after that. The GUI step verifies each screen result and uses the case id as an idempotency key so retries cannot double enter."
+    },
+    {
+     "id": "fail",
+     "title": "Failure handling",
+     "type": "state",
+     "diagram": "stateDiagram-v2\n[*] --> Received\nReceived --> Extracting\nExtracting --> NeedsInfo : missing documents\nExtracting --> LowConfidence : fields uncertain\nLowConfidence --> Review\nExtracting --> Computing : checks pass\nComputing --> Review\nReview --> Decided\nDecided --> Entering\nEntering --> Verify : screen check\nVerify --> Entering : mismatch retry bounded\nVerify --> Done\nEntering --> Manual : retry bound hit\nManual --> Done\nNeedsInfo --> [*]\nDone --> [*]",
+     "notes": "Missing information and uncertainty are explicit states with owners, not guesses. GUI entry is verified after each consequential step, and a mismatch triggers a bounded retry that first checks the record state to avoid double entry. After the bound, entry moves to a manual path with the packet attached. A failing extraction does not block the case; it routes the document to a human reader."
+    },
+    {
+     "id": "roll",
+     "title": "Rollout",
+     "type": "timeline",
+     "diagram": "timeline\ntitle Rollout\nsection Foundations\nMonths 1 to 2 : Rules as code : Labeled documents\nsection Completeness\nMonths 3 to 4 : Completeness check and letters : Staff review all\nsection Packets\nMonths 5 to 6 : Extraction and rules packets : Sliced accuracy\nsection Entry\nMonths 7 to 9 : Clerical GUI entry : Audit replay",
+     "notes": "Rules go into code first because everything downstream depends on them. Completeness checking is the safest value, since it only drafts letters that staff send. Extraction follows with sliced accuracy checks across document types, languages and scan quality. GUI entry arrives last, after replay audits show the packets are reliable and the verification step is proven."
+    }
+   ],
+   "decisions": [
+    {
+     "decision": "Eligibility computation",
+     "choice": "Versioned rules code with reason codes and citations",
+     "because": "Chapter 20 policy as code is reproducible and testable; Chapter 7 versioning supports appeals.",
+     "rejected": "Model reads the manual and decides, because results vary and cannot be replayed."
+    },
+    {
+     "decision": "Decision authority",
+     "choice": "Caseworker decides from an evidence packet",
+     "because": "Chapter 17 puts rights-affecting actions at the propose-only tier.",
+     "rejected": "Exceptions-only human review, because it moves the decision to the agent."
+    },
+    {
+     "decision": "Document handling",
+     "choice": "Quarantined extraction role with no tools and confidence flags",
+     "because": "Chapter 16 treats uploads as untrusted input and removes capability.",
+     "rejected": "Single agent reading documents and writing records, because injected text reaches tools."
+    },
+    {
+     "decision": "Legacy writes",
+     "choice": "Clerical fields only through verified, idempotent GUI steps after the decision",
+     "because": "Chapter 22 shrinks the GUI portion and verifies consequential steps; Chapter 15 prevents duplicates.",
+     "rejected": "Full GUI automation of decisions, because errors there affect people directly."
+    },
+    {
+     "decision": "Data minimization",
+     "choice": "Minimal-field lookups and redaction in traces",
+     "because": "Chapter 20 returns only what the conversation needs; Chapter 14 cautions about sensitive trace content.",
+     "rejected": "Full record access for convenience, because it widens exposure."
+    },
+    {
+     "decision": "Evaluation",
+     "choice": "Sliced field accuracy, replay, and injected-document cases",
+     "because": "Chapter 12 slices and balanced sets reveal uneven error.",
+     "rejected": "Average accuracy only, because it hides failures for particular groups or scan types."
+    }
+   ],
+   "analysis": {
+    "why": [
+     {
+      "t": "Rules as code",
+      "d": "Recommendations reproduce exactly from inputs and rule version, which supports appeals."
+     },
+     {
+      "t": "Human decisions",
+      "d": "Accountable staff decide with evidence, which keeps authority with the agency."
+     },
+     {
+      "t": "Quarantined reading",
+      "d": "The role that sees untrusted documents cannot act, so injection has nowhere to go."
+     },
+     {
+      "t": "Verified entry",
+      "d": "GUI steps are small, checked and idempotent, limiting damage from layout changes."
+     }
+    ],
+    "risks": [
+     {
+      "risk": "Extraction errors concentrated in poor scans or certain languages",
+      "signal": "Sliced accuracy gaps and caseworker corrections by slice",
+      "mitigation": "Route low confidence to humans, improve preprocessing and add slice-specific test cases."
+     },
+     {
+      "risk": "Rules code drifts from policy after a budget change",
+      "signal": "Replay diffs against known cases and caseworker disagreements",
+      "mitigation": "Version rules, add change tests from policy owners, and review before activation."
+     },
+     {
+      "risk": "Duplicate entry in the legacy system on retry",
+      "signal": "Duplicate record checks and verification failures",
+      "mitigation": "Idempotency by case id, check state before retry, and manual fallback."
+     },
+     {
+      "risk": "Caseworkers over-trust packets",
+      "signal": "Low edit rates with later reversals on appeal",
+      "mitigation": "Show evidence, run canary errors and audit reversals per Chapter 17."
+     }
+    ],
+    "metrics": [
+     {
+      "metric": "Complete-on-arrival share",
+      "target": "Up 25 points (illustrative)",
+      "how": "Completeness check at first caseworker view"
+     },
+     {
+      "metric": "Days to decision-ready",
+      "target": "Down 30 percent (illustrative)",
+      "how": "Case timestamps"
+     },
+     {
+      "metric": "Field accuracy by slice",
+      "target": "Meets agreed threshold in every slice",
+      "how": "Labeled document set"
+     },
+     {
+      "metric": "Replay match",
+      "target": "100 percent of sampled cases",
+      "how": "Replay from stored inputs and rule version"
+     },
+     {
+      "metric": "Reversals on appeal tied to agent error",
+      "target": "Trending to zero",
+      "how": "Appeal review tags"
+     }
+    ],
+    "cost": "Cost follows document pages and extraction calls, with letters and packets adding small amounts. Classify cheaply and route only complex documents to a stronger vision-capable model, evaluating by slice so cheaper paths do not hide errors. Cache stable rule text and templates at the front of prompts, and run document extractions in parallel since they are independent. Latency matters less than accuracy because cases are not interactive, so batch off-peak work and keep a fast path for counter visits. Cap retries per document to prevent runaway spend on unreadable scans.",
+    "rollout": [
+     {
+      "phase": "Rules and data",
+      "scope": "Rules code and labeled documents",
+      "exit": "Rules match policy owner test cases"
+     },
+     {
+      "phase": "Completeness",
+      "scope": "Completeness check and letter drafts",
+      "exit": "Staff accept drafts with few edits, no data exposure issues"
+     },
+     {
+      "phase": "Packets",
+      "scope": "Extraction and recommendations in shadow",
+      "exit": "Sliced accuracy and replay targets met"
+     },
+     {
+      "phase": "Entry",
+      "scope": "Clerical GUI entry with verification",
+      "exit": "No duplicates over a full cycle and audit replay passes"
+     }
+    ]
+   },
+   "twists": [
+    {
+     "change": "The agency introduces an online chat for applicants to ask about case status.",
+     "adaptation": "Build a separate status assistant with identity from the session, minimal-field reads, and no access to recommendations or decision drafts. Add handoff triggers in code for disputes and sensitive topics.",
+     "chapter": 20
+    },
+    {
+     "change": "The legacy system vendor exposes a limited write API.",
+     "adaptation": "Replace GUI entry with the API for clerical fields, keeping idempotency keys and the confirm step, and retire the GUI path after a parallel run proves equal results.",
+     "chapter": 22
+    },
+    {
+     "change": "A new rule takes effect mid-month with a retroactive date.",
+     "adaptation": "Version rules with effective dates, replay affected open cases through the new version and flag those whose result changes for caseworker attention, rather than altering recorded decisions.",
+     "chapter": 7
+    }
+   ],
+   "rubric": [
+    "A strong answer keeps grants and denials with named staff",
+    "A strong answer computes eligibility with versioned rules code and reason codes",
+    "A strong answer records rule version and inputs so appeals can replay",
+    "A strong answer treats uploaded documents as untrusted and isolates the reading role",
+    "A strong answer shrinks GUI automation and verifies and de-duplicates consequential steps",
+    "A strong answer routes low-confidence extraction to humans",
+    "A strong answer minimizes personal data in prompts and traces and says what to confirm with the privacy office",
+    "A strong answer evaluates by slice with replay and injected-document cases"
+   ]
+  },
+  "carry": [
+   "Put rules in versioned code and let the model read, extract and draft",
+   "Shrink the GUI surface and verify what remains",
+   "Appeals require that every recommendation can be replayed"
+  ]
+ },
+ {
+  "id": "c17",
+  "title": "Tutoring and Draft Grading Assistant for a Secondary School",
+  "domain": "Education",
+  "difficulty": 1,
+  "tags": [
+   "single-agent",
+   "evals",
+   "memory",
+   "oversight"
+  ],
+  "chapters": [
+   4,
+   7,
+   9,
+   12,
+   16,
+   17,
+   18,
+   20
+  ],
+  "brief": {
+   "situation": "A secondary school with a few hundred students wants an assistant for two jobs. First, an after-class tutor that helps students with mathematics and short written assignments by asking guiding questions, giving hints and checking their reasoning. Second, a grading helper that reads student essays and short answers against the teacher rubric and produces a draft score with comments. Teachers currently spend weekends marking, and feedback arrives days late, when students have moved on. Earlier pilots of a general chatbot gave final answers, which teachers saw as undermining learning, and one grading experiment gave higher scores to longer essays regardless of content. The school also worries about storing details of minors, and about students trying to get the tutor to ignore its rules. Teachers want to stay the final authority on grades and want to understand how a draft score was reached.",
+   "goal": "Give students timely guided help and teachers rubric-based draft grades, with teachers deciding every final grade.",
+   "systems": [
+    "Learning platform: read the assignment text, rubric and class roster entry for the current student, write nothing",
+    "Student submissions store: read-only for grading, access scoped to the teacher class",
+    "Worked-solution bank and course materials: read-only, teacher authored",
+    "Gradebook: draft grade and comment write by API, release only by the teacher",
+    "Calculator and symbolic math tool: read-only compute, sandboxed",
+    "School identity provider: session identity, no extra student profile fields"
+   ],
+   "constraints": [
+    "The tutor must not give the final answer to graded assignments; hints and questions only",
+    "Teachers release all grades; students never see a draft score",
+    "Student personal data is minimized, and long-term memory of a student is limited and visible to the teacher",
+    "Grading must follow the teacher rubric and be consistent across students, regardless of essay length or style",
+    "Responses must be age appropriate and avoid unsupported claims; the tutor says when it does not know",
+    "The school budget is fixed, so per-student usage must stay bounded"
+   ],
+   "success": [
+    "Students receive hints within seconds (illustrative) and teachers report the tutor guides rather than answers",
+    "Draft grades agree with teacher scores within one rubric level on at least 85 percent (illustrative) of items",
+    "No graded final answers leak in a red-team set of hundreds of attempts (illustrative)",
+    "Teachers edit draft comments less than half the time after the first month (illustrative)"
+   ],
+   "traps": [
+    "Using one prompt for both the tutor and the grader, because the tutor needs to withhold answers while the grader needs to see them, and rules blur",
+    "Trusting a model judge to grade essays with no calibration, because length and style bias go unnoticed until grades are challenged",
+    "Keeping a rich long-term profile of each student so the tutor can personalize, which stores sensitive data about minors and risks stale or wrong notes shaping later help"
+   ]
+  },
+  "think": [
+   "What should the tutor be allowed to see, and how do you prevent it giving away the answer?",
+   "How do you make grading consistent and explainable to a teacher?",
+   "What, if anything, should be remembered about a student, and who can see it?",
+   "How would you test for answer leaks and grading bias?",
+   "What does the teacher approve, and what does the student see?"
+  ],
+  "design": [
+   {
+    "dim": "Control flow",
+    "q": "How should the two jobs be structured?",
+    "options": [
+     {
+      "label": "One assistant with a shared prompt that switches behavior by user role.",
+      "fit": "poor",
+      "why": "Chapter 4 describes constraint drift and context mixing; the tutor and grader need different information and rules."
+     },
+     {
+      "label": "Two separate paths: a tutoring agent with hints-only policy and a grading workflow that scores each rubric criterion with a structured output and then composes comments.",
+      "fit": "best",
+      "why": "Chapter 9 style chaining for grading and a simple single agent for tutoring keep each job narrow and testable."
+     },
+     {
+      "label": "A multi-agent team of tutor, grader and reviewer agents debating each case.",
+      "fit": "ok",
+      "why": "Chapter 11 says the default is one agent; debate adds cost without a measured gain for this scale."
+     }
+    ]
+   },
+   {
+    "dim": "Context and memory",
+    "q": "What should the assistant remember and see?",
+    "options": [
+     {
+      "label": "A detailed profile of each student with strengths, weaknesses and personal notes, updated after every session.",
+      "fit": "poor",
+      "why": "Chapter 7 write policy and deletion concerns: unreviewed notes about minors can be wrong, stale or sensitive."
+     },
+     {
+      "label": "Only the current assignment, rubric, and a short teacher-visible session summary that expires; solution bank loaded just in time for checking, never shown to the student.",
+      "fit": "best",
+      "why": "Chapter 4 just-in-time loading and Chapter 7 scoped, expiring memory keep context small and data minimal."
+     },
+     {
+      "label": "No context except the student question, so nothing sensitive is stored.",
+      "fit": "ok",
+      "why": "Minimal, but Chapter 4 shows the tutor needs the assignment and recent turns to give useful hints."
+     },
+     {
+      "label": "Load the whole course library into the window for every question.",
+      "fit": "poor",
+      "why": "Chapter 4 context rot: large unneeded context hurts attention and cost."
+     }
+    ]
+   },
+   {
+    "dim": "Tools and permissions",
+    "q": "What tools and permissions should each path have?",
+    "options": [
+     {
+      "label": "Tutor: calculator and read-only assignment context, no solution bank text in output; grader: read submissions and rubric, write draft grade only.",
+      "fit": "best",
+      "why": "Chapter 5 minimal task-shaped tools and Chapter 16 least privilege keep each path narrow."
+     },
+     {
+      "label": "Give both paths the gradebook write tool with release permission.",
+      "fit": "poor",
+      "why": "Chapter 17 reserves externally visible writes for approval; releasing grades belongs to the teacher."
+     },
+     {
+      "label": "Tutor reads submissions of the whole class to compare answers.",
+      "fit": "poor",
+      "why": "Chapter 16 cross-account exposure; peer data would leak between students."
+     }
+    ]
+   },
+   {
+    "dim": "Safety and oversight",
+    "q": "How should oversight and answer-protection work?",
+    "options": [
+     {
+      "label": "Add a prompt line telling the tutor not to reveal answers.",
+      "fit": "poor",
+      "why": "Chapter 16 says warnings are not a control; students will try to talk around them."
+     },
+     {
+      "label": "An output check that compares tutor replies with the hidden solution and blocks full answers, plus teacher review of every draft grade before release with the rubric evidence shown.",
+      "fit": "best",
+      "why": "Chapter 17 evidence-based review and Chapter 20 output checks enforce rules outside the prompt."
+     },
+     {
+      "label": "Review only grades near boundaries.",
+      "fit": "ok",
+      "why": "Chapter 17 targeted review reduces load, but at launch every draft should be reviewed to measure agreement."
+     }
+    ]
+   },
+   {
+    "dim": "Evaluation and operations",
+    "q": "How should it be evaluated and operated?",
+    "options": [
+     {
+      "label": "Ask teachers whether they like it after a month.",
+      "fit": "poor",
+      "why": "Chapter 12 warns that opinions replace reproduction; bias and leaks stay unseen."
+     },
+     {
+      "label": "Teacher-graded sets with agreement metrics, length-controlled and style-varied essays, a calibrated judge for comments, an answer-leak red-team set, and per-student usage caps.",
+      "fit": "best",
+      "why": "Chapter 12 judge calibration and balanced sets, Chapter 18 budgets and ceilings."
+     },
+     {
+      "label": "Measure only the average score difference between the model and the teacher.",
+      "fit": "ok",
+      "why": "Chapter 12 says counts with slices beat one number; an average can hide bias by length or class."
+     }
+    ]
+   }
+  ],
+  "solution": {
+   "summary": "Separate the tutor and the grader. The tutor is a single hints-only agent with a calculator and the current assignment, protected by an output check against hidden solutions. The grader is a short workflow that scores each rubric criterion with structured output and cites evidence, then drafts comments for the teacher to review and release. Memory is minimal and teacher-visible, and a calibrated evaluation set covers answer leaks, length bias and agreement.",
+   "views": [
+    {
+     "id": "arch",
+     "title": "Architecture",
+     "type": "flowchart",
+     "diagram": "flowchart TD\nS[\"Student question\"] --> TA[\"Tutor agent\"]\nTA --> CK[\"Answer leak check\"]\nCK --> R[\"Reply with hint\"]\nSB[\"Submission\"] --> G1[\"Score each criterion\"]\nG1 --> G2[\"Cite evidence\"]\nG2 --> G3[\"Draft comments\"]\nG3 --> TQ[\"Teacher review queue\"]\nTQ --> GB[\"Gradebook release\"]\nTA --> LG[\"Usage cap and log\"]",
+     "notes": "The two paths share no prompt and no memory, so tutor rules and grader rules cannot blur. The leak check compares replies with the hidden solution and passes only hints and questions. The grading chain scores criteria independently with evidence quotes, which makes disagreements locatable. The teacher sees the rubric, the evidence and the draft, and only the teacher can release to the gradebook. A cap per student bounds cost and discourages using the tutor as an answer machine."
+    },
+    {
+     "id": "run",
+     "title": "Run path",
+     "type": "sequence",
+     "diagram": "sequenceDiagram\nparticipant ST as Student\nparticipant TU as Tutor\nparticipant CK as Leak check\nparticipant TE as Teacher\nparticipant GW as Grading workflow\nST->>TU: Asks for help\nTU->>TU: Hint from assignment\nTU->>CK: Reply\nCK->>ST: Hint only reply\nTE->>GW: Request draft grades\nGW->>TE: Scores with evidence\nTE->>TE: Edit and release",
+     "notes": "The tutor turn is short: read the assignment, generate a hint, and pass through the check before the student sees it. If the check blocks, the tutor retries with a stricter instruction and then falls back to a generic prompt to try the next step. The grading run is asynchronous and the teacher edits before release. Nothing from the grading run reaches students until release."
+    },
+    {
+     "id": "fail",
+     "title": "Failure handling",
+     "type": "flowchart",
+     "diagram": "flowchart TD\nF[\"Problem\"] --> K{\"Kind\"}\nK -- leak blocked --> L[\"Retry hint then fallback prompt\"]\nK -- off topic or unsafe --> U[\"Refuse and flag teacher\"]\nK -- low rubric confidence --> H[\"Mark for teacher marking\"]\nK -- tool or calculator error --> E[\"Say so and suggest next step\"]\nK -- usage cap hit --> C[\"Pause with message\"]",
+     "notes": "Failures end in student-safe messages and teacher flags, not silent errors. A low-confidence rubric criterion is marked for manual marking rather than guessed. Off-topic and unsafe requests are refused politely and flagged for the teacher without copying sensitive content into long-lived logs. Tool errors are stated plainly, and the tutor suggests what the student can try next."
+    },
+    {
+     "id": "roll",
+     "title": "Rollout",
+     "type": "timeline",
+     "diagram": "timeline\ntitle Rollout\nsection Offline\nWeeks 1 to 3 : Teacher graded sets : Leak red team\nsection Teacher pilot\nWeeks 4 to 6 : Grading drafts for two teachers : Agreement tracking\nsection Student pilot\nWeeks 7 to 10 : Tutor for one class : Usage caps\nsection School\nTerm 2 : All classes : Termly review",
+     "notes": "Teachers see draft grades before students touch the tutor, so the first real feedback comes from experts. The tutor opens to one class with caps and a visible log summary for the teacher. School-wide use follows a review of agreement, leak tests and student feedback. Each term the sets are refreshed with new assignments."
+    }
+   ],
+   "decisions": [
+    {
+     "decision": "Structure",
+     "choice": "Separate tutor agent and grading workflow",
+     "because": "Chapter 4 constraint drift and Chapter 9 chaining favor narrow paths with different context.",
+     "rejected": "One shared assistant, because rules and data blur."
+    },
+    {
+     "decision": "Answer protection",
+     "choice": "Output check against hidden solutions, outside the prompt",
+     "because": "Chapter 16 and Chapter 20 show prompt-only rules fail under persuasion.",
+     "rejected": "Prompt instruction only, because students can talk around it."
+    },
+    {
+     "decision": "Grading method",
+     "choice": "Per-criterion structured scores with evidence quotes",
+     "because": "Chapter 8 schemas and Chapter 12 graders make results checkable.",
+     "rejected": "Single overall score, because it hides bias and is hard to explain."
+    },
+    {
+     "decision": "Memory",
+     "choice": "Short expiring teacher-visible summaries only",
+     "because": "Chapter 7 write policies and deletion limit exposure of minors data.",
+     "rejected": "Rich student profiles, because wrong notes persist."
+    },
+    {
+     "decision": "Release authority",
+     "choice": "Teacher releases all grades",
+     "because": "Chapter 17 reserves externally visible writes for approval.",
+     "rejected": "Auto release above a confidence level, because errors affect students."
+    },
+    {
+     "decision": "Cost control",
+     "choice": "Per-student caps and a smaller model for hints",
+     "because": "Chapter 18 budgets and routing by step keep spend bounded.",
+     "rejected": "Unlimited use, because a fixed budget can run out mid-term."
+    }
+   ],
+   "analysis": {
+    "why": [
+     {
+      "t": "Narrow paths",
+      "d": "Each job has its own context and tools, so rules do not collide."
+     },
+     {
+      "t": "Enforced rules",
+      "d": "The leak check enforces the key policy in code rather than hope."
+     },
+     {
+      "t": "Explainable grades",
+      "d": "Criterion scores with quotes let teachers see and fix errors fast."
+     },
+     {
+      "t": "Minimal data",
+      "d": "Little is stored about students, which limits harm if something goes wrong."
+     }
+    ],
+    "risks": [
+     {
+      "risk": "Length or style bias in grading",
+      "signal": "Score correlation with essay length in controlled tests",
+      "mitigation": "Length-controlled eval sets, rubric anchors, and blind second grading on samples."
+     },
+     {
+      "risk": "Answer leaks via paraphrase or role-play prompts",
+      "signal": "Red-team leak rate and teacher reports",
+      "mitigation": "Semantic leak check, adversarial test set and an extra rule for step-by-step solutions."
+     },
+     {
+      "risk": "Teachers rubber-stamp drafts",
+      "signal": "Near-zero edit rates with later student appeals",
+      "mitigation": "Show evidence, sample with seeded errors and track overrides per Chapter 17."
+     },
+     {
+      "risk": "Sensitive disclosures by a student",
+      "signal": "Flagged content categories",
+      "mitigation": "Escalate to the designated staff member by policy, avoid storing details, and confirm procedure with the school."
+     }
+    ],
+    "metrics": [
+     {
+      "metric": "Draft agreement within one level",
+      "target": "At least 85 percent (illustrative)",
+      "how": "Teacher grades on a held-out set"
+     },
+     {
+      "metric": "Answer leak rate",
+      "target": "Zero in red-team set",
+      "how": "Automated check plus review of attempts"
+     },
+     {
+      "metric": "Length bias",
+      "target": "No significant correlation",
+      "how": "Controlled essay variants"
+     },
+     {
+      "metric": "Teacher edit rate on comments",
+      "target": "Under 50 percent (illustrative)",
+      "how": "Diff of draft and released comments"
+     },
+     {
+      "metric": "Cost per active student",
+      "target": "Within budget cap",
+      "how": "Usage accounting per student"
+     }
+    ],
+    "cost": "Tutoring cost grows with turns per student, so cap daily use and keep the context to the assignment and a few turns. A smaller model can handle hints with the calculator, while grading uses a stronger model once per submission, since it is asynchronous and cost per submission is predictable. Cache the rubric and assignment text at the front of prompts and run per-criterion scoring in parallel for latency. Batch grading overnight and keep tutoring interactive.",
+    "rollout": [
+     {
+      "phase": "Offline sets",
+      "scope": "Teacher-graded samples and red team",
+      "exit": "Agreement and leak targets met"
+     },
+     {
+      "phase": "Teacher drafts",
+      "scope": "Two teachers review drafts",
+      "exit": "Edit rate falling and no bias flags"
+     },
+     {
+      "phase": "Tutor pilot",
+      "scope": "One class with caps",
+      "exit": "No leaks, positive teacher feedback and privacy check passed"
+     },
+     {
+      "phase": "School term",
+      "scope": "All classes",
+      "exit": "Termly review accepted by teachers and leadership"
+     }
+    ]
+   },
+   "twists": [
+    {
+     "change": "Parents ask to see what the tutor told their child.",
+     "adaptation": "Keep session summaries rather than transcripts, give the school a retention and access policy to confirm with counsel and the privacy officer, and apply the same minimization to what is shown to parents.",
+     "chapter": 7
+    },
+    {
+     "change": "The school adds an essay-feedback mode for a new subject with a different rubric.",
+     "adaptation": "Add rubrics as data with their own labeled set, run the bias checks again, and avoid changing the shared prompt before regression cases pass.",
+     "chapter": 12
+    },
+    {
+     "change": "Term-end load makes grading slow and costly.",
+     "adaptation": "Batch grading off-peak, cache rubric prefixes, and route only low-agreement items to the stronger model after a cheap first pass, checking slices to avoid hidden errors.",
+     "chapter": 18
+    }
+   ],
+   "rubric": [
+    "A strong answer separates tutor and grader paths and explains why",
+    "A strong answer enforces hints-only behavior with an output check, not only a prompt line",
+    "A strong answer has teachers release all grades and see evidence",
+    "A strong answer scores per criterion with quoted evidence in a schema",
+    "A strong answer limits memory and data about students and makes it teacher-visible",
+    "A strong answer tests for length and style bias with controlled variants",
+    "A strong answer calibrates any model judge against teacher grades",
+    "A strong answer bounds per-student cost with caps and routing"
+   ]
+  },
+  "carry": [
+   "Keep jobs with different rules in different paths",
+   "Enforce answer-withholding in code outside the prompt",
+   "Teachers decide grades, and the agent explains its draft with evidence"
+  ]
+ },
+ {
+  "id": "c18",
+  "title": "Disruption Rebooking Agent Racing Live Inventory and Deadlines",
+  "domain": "Travel and airlines",
+  "difficulty": 3,
+  "tags": [
+   "reliability",
+   "workflow",
+   "tools",
+   "cost"
+  ],
+  "chapters": [
+   15,
+   9,
+   5,
+   8,
+   17,
+   20,
+   24,
+   18
+  ],
+  "brief": {
+   "situation": "A regional airline group wants to rebook passengers automatically when flights are cancelled or heavily delayed. Today, disruption triggers a flood of calls and chats; agents work through queues while seats on alternative flights disappear within minutes. Passenger rules differ by fare type, route and disruption cause, and some passengers need hotel or meal vouchers. Booking changes go through a reservation system that issues tickets and charges fee differences, and some calls to it time out without saying whether they succeeded. Events from the operations system arrive at least once and sometimes out of order. A pilot chatbot proposed flights from a cached availability list, rebooked passengers twice after a timeout, and promised vouchers that policy did not allow. The airline wants a rebooking agent that works through chat and a voice line, proposes options within a few seconds, and commits changes safely, but wants staff to handle complex cases and any exceptional compensation.",
+   "goal": "Rebook disrupted passengers quickly and correctly against live inventory, with exactly-once effects and policy-bound compensation.",
+   "systems": [
+    "Operations event stream: flight status changes, at-least-once and possibly out of order",
+    "Reservation system: availability search, hold, ticket reissue and payment adjustment, with an idempotency key option and slow, occasionally ambiguous responses",
+    "Passenger records and fare rules: read-only, rules published as a versioned service",
+    "Voucher and compensation service: issue within policy caps, exceptions need staff",
+    "Customer channels: chat and voice, with identity verified at session start",
+    "Staff console: queue of escalated cases with context packets"
+   ],
+   "constraints": [
+    "Availability is live and short lived; any option shown must be held or revalidated before commit",
+    "Every write to reservations, payments and vouchers must be safe to retry and must never duplicate",
+    "Entitlements and caps come from policy code with reason codes, not model judgment",
+    "Voice replies must start within a short latency budget and survive interruptions without losing state",
+    "During a mass disruption, thousands of cases arrive at once and tool servers have rate limits",
+    "Privacy: only the verified passenger and their party can be accessed; payment details never enter model context"
+   ],
+   "success": [
+    "Median time from disruption event to confirmed new itinerary falls by 50 percent (illustrative) for eligible passengers",
+    "Zero duplicate tickets or duplicate vouchers across a full disruption day",
+    "Over 90 percent (illustrative) of committed options still valid at commit or safely re-offered",
+    "Complex and exceptional cases reach staff with a full context packet in under two minutes (illustrative)"
+   ],
+   "traps": [
+    "Presenting options from cached availability and then committing, because seats vanish and passengers get tickets that do not exist or double bookings",
+    "Retrying a timed-out reissue call, which charges or tickets twice because the first call actually succeeded",
+    "Letting the model decide compensation by reading fare rule text, so promises exceed policy and differ between identical passengers"
+   ]
+  },
+  "think": [
+   "What is the commit protocol when inventory is live and the commit call can time out ambiguously?",
+   "Which pieces are code, which are model, and how does the voice latency budget shape that split?",
+   "How do holds, deadlines and event ordering interact during a disruption wave?",
+   "How do you contain cost and tool server load when thousands of cases arrive at once?",
+   "What do you measure to show the system is both fast and exactly-once?"
+  ],
+  "design": [
+   {
+    "dim": "Control flow",
+    "q": "What is the control flow from event to confirmed itinerary?",
+    "options": [
+     {
+      "label": "A durable workflow per passenger: dedupe event, resolve entitlement by code, search and hold options, present choices, commit with idempotency key and effect ledger, verify, notify.",
+      "fit": "best",
+      "why": "Chapter 15 durable execution, checkpoints and ledgers combined with Chapter 9 gated steps make each effect traceable and resumable."
+     },
+     {
+      "label": "A free agent loop that searches, decides, books and issues vouchers using tools as it sees fit.",
+      "fit": "poor",
+      "why": "Chapter 9 says sequencing that must hold belongs in code; free loops also retry ambiguously under time pressure."
+     },
+     {
+      "label": "Queue everything to human agents and let the model only draft messages.",
+      "fit": "ok",
+      "why": "Safe per Chapter 17, but it forfeits speed in the very window when inventory disappears."
+     }
+    ]
+   },
+   {
+    "dim": "Context and memory",
+    "q": "How should state and context be held across channels and interruptions?",
+    "options": [
+     {
+      "label": "Keep the plan in the conversation transcript and let the model reconstruct it on each turn.",
+      "fit": "poor",
+      "why": "Chapter 20 and Chapter 24 say session state, not transcript memory; barge-in and channel switches corrupt reconstructed plans."
+     },
+     {
+      "label": "Session state in a store keyed by case id: entitlement result, held options with expiry, chosen option and commit status; channels read and write the same state.",
+      "fit": "best",
+      "why": "Chapter 20 session state with Chapter 24 one backend, two front ends keep voice and chat consistent and survive interruption."
+     },
+     {
+      "label": "Pre-load all alternative flights for the route into the prompt to save lookups.",
+      "fit": "poor",
+      "why": "Chapter 4 staleness and bloat: a large list ages in minutes and crowds the window."
+     },
+     {
+      "label": "Cache availability for thirty seconds and refresh only when a passenger asks.",
+      "fit": "ok",
+      "why": "Chapter 18 caching helps cost, but a stale seat shown is still a false promise unless it is revalidated at hold."
+     }
+    ]
+   },
+   {
+    "dim": "Tools and permissions",
+    "q": "How should the reservation and compensation tools be designed?",
+    "options": [
+     {
+      "label": "Wrap the reservation API endpoints one to one and let the model compose them.",
+      "fit": "poor",
+      "why": "Chapter 5 endpoint-shaped surfaces lead the model to orchestrate fragile write sequences."
+     },
+     {
+      "label": "A single book-everything tool that searches, holds, charges and issues in one call.",
+      "fit": "ok",
+      "why": "Chapter 5 consolidation helps, but one opaque call hides partial failure and makes ambiguity worse; split read and commit."
+     },
+     {
+      "label": "Task-shaped tools: search options, hold option with expiry, commit reissue with idempotency key, issue voucher by entitlement id; each returns typed errors and no card data.",
+      "fit": "best",
+      "why": "Chapter 5 poka-yoke and idempotency, Chapter 8 error classes and Chapter 15 retry rules per tool class."
+     }
+    ]
+   },
+   {
+    "dim": "Safety and oversight",
+    "q": "How should policy, approval and safety be handled?",
+    "options": [
+     {
+      "label": "Prompt includes the compensation policy text and the model applies it case by case.",
+      "fit": "poor",
+      "why": "Chapter 20 policy only in the prompt fails: identical passengers get different promises and caps are not enforced."
+     },
+     {
+      "label": "Require staff approval for every rebooking.",
+      "fit": "ok",
+      "why": "Chapter 17 warns that gating routine reversible work creates a backlog that defeats the purpose."
+     },
+     {
+      "label": "Entitlements and caps in policy code with reason codes; exceptions, large fare differences and unusual requests escalate to staff with a packet; cumulative caps per day.",
+      "fit": "best",
+      "why": "Chapter 20 policy as code, Chapter 17 tiers by arguments and cumulative budgets."
+     }
+    ]
+   },
+   {
+    "dim": "Evaluation and operations",
+    "q": "How should it be tested and operated through a disruption day?",
+    "options": [
+     {
+      "label": "Load test the chat with average traffic and check response time.",
+      "fit": "poor",
+      "why": "Chapter 24 warns that average latency hides tails, and Chapter 15 requires fault tests for retries and ambiguity."
+     },
+     {
+      "label": "Fault-injection harness with crash and timeout at each commit step, duplicate and out-of-order events, simulated surge with rate limits, effect-ledger audit, p95 latency per stage and a kill switch drill.",
+      "fit": "best",
+      "why": "Chapter 15 fault injection, Chapter 24 replay and tail latency, Chapter 18 budgets and ceilings."
+     },
+     {
+      "label": "Replay last year disruption transcripts and score the wording of replies.",
+      "fit": "ok",
+      "why": "Chapter 12 transcripts help with quality, but they do not test exactly-once effects or live inventory behavior."
+     }
+    ]
+   }
+  ],
+  "solution": {
+   "summary": "Each disrupted passenger gets a durable workflow keyed by case id. Code resolves entitlement and caps, the agent presents and explains options that were just placed on a short hold, and a commit step uses idempotency keys and an outbox with an effect ledger so timeouts are verified rather than retried blindly. Chat and voice share one session store, so interruptions do not lose state. Exceptions escalate to staff with a packet, and surge is handled with queues, budgets and rate-limit-aware tools.",
+   "views": [
+    {
+     "id": "arch",
+     "title": "Architecture",
+     "type": "flowchart",
+     "diagram": "flowchart TD\nEV[\"Ops event\"] --> DD[\"Dedupe and order\"]\nDD --> EN[\"Entitlement by policy code\"]\nEN --> SE[\"Search and hold options\"]\nSE --> PR[\"Present in chat or voice\"]\nPR --> CM[\"Commit with idempotency key\"]\nCM --> VF[\"Verify and ledger\"]\nVF --> NT[\"Notify and voucher\"]\nEN -- exception --> ST[\"Staff packet\"]\nCM -- ambiguous --> VF",
+     "notes": "The workflow is durable and keyed by case id, so a worker crash resumes from the last checkpoint. Entitlement is code, and the model only explains and negotiates among options already allowed. Holds convert live availability into a short, explicit promise with an expiry. Commit and voucher steps sit behind an effect ledger so ambiguous responses are resolved by checking state. Staff receive exceptions with all prior steps visible."
+    },
+    {
+     "id": "run",
+     "title": "Run path",
+     "type": "sequence",
+     "diagram": "sequenceDiagram\nparticipant P as Passenger\nparticipant AG as Agent\nparticipant WF as Workflow\nparticipant RS as Reservations\nparticipant LG as Effect ledger\nWF->>RS: Search and hold option A\nRS->>WF: Hold until 3 min\nWF->>AG: Options with expiry\nAG->>P: Offer option A\nP->>AG: Accepts\nWF->>LG: Record intent with key\nWF->>RS: Reissue with key\nRS-->>WF: Timeout\nWF->>RS: Check by key\nRS->>WF: Already issued\nWF->>LG: Mark complete",
+     "notes": "The ledger entry is written before the reissue call, so after the timeout the workflow checks by key rather than calling again. The hold bounds how long the passenger can deliberate and gives the agent a concrete clock to speak about. If the hold expires, the workflow searches again and tells the passenger that options changed, never reusing the old promise. The agent never calls the commit tool directly; it signals acceptance, and the workflow runs the commit protocol."
+    },
+    {
+     "id": "fail",
+     "title": "Failure handling",
+     "type": "state",
+     "diagram": "stateDiagram-v2\n[*] --> Eligible\nEligible --> Held\nHeld --> Offered\nOffered --> Held : hold expired refresh\nOffered --> Committing : accepted\nCommitting --> Verifying : timeout\nVerifying --> Committing : not applied retry same key\nVerifying --> Done : applied\nCommitting --> Done : confirmed\nCommitting --> Escalated : retry bound or policy error\nDone --> [*]\nEscalated --> [*]",
+     "notes": "Ambiguity has its own state, Verifying, which asks the reservation system what happened before any retry, using the same key. Hold expiry loops back safely and is visible to the passenger. A policy error such as a fare rule mismatch ends in escalation rather than retries. A stale lease or zombie worker cannot commit because the ledger and fencing token reject duplicate owners."
+    },
+    {
+     "id": "roll",
+     "title": "Rollout",
+     "type": "timeline",
+     "diagram": "timeline\ntitle Rollout\nsection Simulate\nWeeks 1 to 4 : Fault injection harness : Staging reservations\nsection Assist staff\nWeeks 5 to 8 : Agent proposes options to staff : Compare outcomes\nsection One route\nWeeks 9 to 12 : Live on low volume routes : Chat then voice\nsection Disruption day\nQuarter 2 : Surge limits and queues : Kill switch drill",
+     "notes": "The fault injection harness comes first, since duplicate effects are the dominant risk. Staff-assist mode proves option quality and hold behavior without letting the agent commit. Live use starts on a few low-volume routes in chat, then adds voice once barge-in handling is proven. The first full disruption day is approached with explicit surge budgets and a rehearsed kill switch."
+    }
+   ],
+   "decisions": [
+    {
+     "decision": "Execution model",
+     "choice": "Durable workflow per case with checkpoints and an effect ledger",
+     "because": "Chapter 15 prevents restart duplicates and makes crashes resumable.",
+     "rejected": "Stateless agent loop, because retries can duplicate tickets."
+    },
+    {
+     "decision": "Availability handling",
+     "choice": "Search then short hold, revalidate at commit",
+     "because": "Chapter 4 staleness and Chapter 15 deadlines favor explicit expiry over implicit trust.",
+     "rejected": "Cached availability, because it promises seats that may no longer exist."
+    },
+    {
+     "decision": "Ambiguous timeouts",
+     "choice": "Check by idempotency key, then retry the same key",
+     "because": "Chapter 8 ambiguous writes and Chapter 15 the timeout trap require verification first.",
+     "rejected": "Blind retry, because it can double-charge or double-ticket."
+    },
+    {
+     "decision": "Compensation",
+     "choice": "Policy code with reason codes and cumulative caps; exceptions to staff",
+     "because": "Chapter 20 policy is code and Chapter 17 caps handle aggregate risk.",
+     "rejected": "Model-interpreted policy text, because answers differ and exceed policy."
+    },
+    {
+     "decision": "Channels",
+     "choice": "One session store behind chat and voice",
+     "because": "Chapter 24 one backend, two front ends keeps state consistent through barge-in.",
+     "rejected": "Separate bots per channel, because state diverges."
+    },
+    {
+     "decision": "Surge handling",
+     "choice": "Queues, per-tenant budgets and rate-limit-aware tools with cluster reuse",
+     "because": "Chapter 18 budgets and Chapter 15 retry classes protect shared dependencies.",
+     "rejected": "Unbounded parallel agents per passenger, because they overload tools and spend."
+    }
+   ],
+   "analysis": {
+    "why": [
+     {
+      "t": "Exactly-once effects",
+      "d": "Ledger, keys and verification make duplicates structurally unlikely rather than unlikely by luck."
+     },
+     {
+      "t": "Honest clocks",
+      "d": "Holds with expiry turn live inventory into a promise the agent can state truthfully."
+     },
+     {
+      "t": "Policy in code",
+      "d": "Identical passengers get identical entitlements with reason codes."
+     },
+     {
+      "t": "Shared session",
+      "d": "Chat and voice read the same state, so interruptions do not lose progress."
+     }
+    ],
+    "risks": [
+     {
+      "risk": "Duplicate effects after crash or ambiguous timeout",
+      "signal": "Ledger entries with intent but no confirmation, duplicate key hits",
+      "mitigation": "Outbox, verify-before-retry, fault injection at each commit step per Chapter 15."
+     },
+     {
+      "risk": "Event reorder produces rebooking on a recovered flight",
+      "signal": "Passenger itinerary changes after status reversal",
+      "mitigation": "Event versions, re-read status before commit, and a short cancel window with compensating action."
+     },
+     {
+      "risk": "Surge exhausts tool rate limits and latency budgets",
+      "signal": "Rising p95 and queue age, rate limit errors",
+      "mitigation": "Queues with priorities, backoff owned by one layer, cluster reuse and degraded mode to staff."
+     },
+     {
+      "risk": "Voice misrecognition leads to the wrong acceptance",
+      "signal": "Accept followed by passenger correction",
+      "mitigation": "Read back flight and time before commit, bind acceptance to option id, per Chapter 24 repair."
+     }
+    ],
+    "metrics": [
+     {
+      "metric": "Time from event to confirmed itinerary",
+      "target": "Down 50 percent (illustrative)",
+      "how": "Event and ledger timestamps"
+     },
+     {
+      "metric": "Duplicate effects per day",
+      "target": "Zero",
+      "how": "Ledger audit by key"
+     },
+     {
+      "metric": "Commit-time validity",
+      "target": "Over 90 percent (illustrative)",
+      "how": "Holds that converted divided by offered"
+     },
+     {
+      "metric": "Voice time to first word, p95",
+      "target": "Within the latency budget",
+      "how": "Per-stage traces"
+     },
+     {
+      "metric": "Cost per successful rebooking",
+      "target": "Within unit-economics target",
+      "how": "Spend divided by confirmed itineraries"
+     }
+    ],
+    "cost": "Costs concentrate in search calls, repeated option explanations and long voice sessions. Cache fare rules and policy text at the front of the prompt, route simple acceptances to a smaller model, and keep expensive reasoning for complex itineraries. Latency is dominated by the reservation system, so run search and entitlement in parallel and stream progress while holds are placed. In a surge, cluster passengers on the same cancelled flight so common search work is shared, and cap per-case turns and tool calls to prevent loop spend.",
+    "rollout": [
+     {
+      "phase": "Simulation",
+      "scope": "Staging reservations with fault injection",
+      "exit": "No duplicates across crash and timeout matrix"
+     },
+     {
+      "phase": "Staff assist",
+      "scope": "Agent proposes, staff commit",
+      "exit": "Option validity and entitlement accuracy meet targets"
+     },
+     {
+      "phase": "Live routes",
+      "scope": "Chat then voice on selected routes",
+      "exit": "Zero duplicates, voice p95 within budget, kill switch tested"
+     },
+     {
+      "phase": "Surge readiness",
+      "scope": "Disruption day with queues and budgets",
+      "exit": "Rate limits respected and escalations reach staff in time"
+     }
+    ]
+   },
+   "twists": [
+    {
+     "change": "The reservation system adds a two-phase hold and confirm endpoint.",
+     "adaptation": "Replace the commit step with hold then confirm, store both ids in the ledger, and add a compensating release for abandoned holds. Keep the same idempotency and verification pattern for each phase.",
+     "chapter": 15
+    },
+    {
+     "change": "Regulators or partners require a human to confirm any rebooking onto another airline.",
+     "adaptation": "Classify by arguments: partner-carrier changes move to an approval tier with the exact itinerary payload, while same-carrier changes stay automatic within caps. Add canary cases to measure review quality.",
+     "chapter": 17
+    },
+    {
+     "change": "A passenger asks the voice agent to also change a hotel and car booking.",
+     "adaptation": "Keep scope fixed by tool permissions, offer a handoff with a context packet to the right team, and avoid chaining unrelated writes into the same commit protocol without their own ledgers.",
+     "chapter": 20
+    }
+   ],
+   "rubric": [
+    "A strong answer uses a durable workflow with checkpoints and an effect ledger",
+    "A strong answer places holds with expiry and revalidates before commit",
+    "A strong answer verifies ambiguous timeouts by key before any retry",
+    "A strong answer keeps entitlements and caps in policy code with reason codes",
+    "A strong answer shares one session state across chat and voice and handles barge-in",
+    "A strong answer keeps payment details out of model context and scopes access to the verified party",
+    "A strong answer plans for surge with queues, budgets and rate-limit-aware tools",
+    "A strong answer tests with fault injection and duplicate or out-of-order events"
+   ]
+  },
+  "carry": [
+   "Any write that can time out needs an idempotency key and a verify-first rule",
+   "Live inventory is a clock: hold, expire and revalidate",
+   "Policy belongs in code so identical cases get identical answers"
+  ]
+ }
+]

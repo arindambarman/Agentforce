@@ -1,0 +1,1113 @@
+[
+ {
+  "id": "c07",
+  "title": "Migrating sixty repositories off a deprecated client library",
+  "domain": "Large-scale code migration",
+  "difficulty": 3,
+  "tags": [
+   "coding",
+   "workflow",
+   "security",
+   "evals"
+  ],
+  "chapters": [
+   4,
+   9,
+   11,
+   17,
+   19,
+   25
+  ],
+  "brief": {
+   "situation": "A software vendor runs about sixty service repositories owned by a dozen teams. All of them call a deprecated HTTP client library and use an old test framework, and vendor support for both ends in a few months, after which security fixes stop. A platform team of three engineers has run a scripted codemod that rewrote roughly half of the call sites automatically. The rest are irregular: wrapped clients, custom retry logic, mocks that depend on library internals, and generated code. Hand migration is slow and the owning teams will not prioritize it. Repository quality varies widely: some have strong tests, some have flaky tests, and a few have almost none. The platform lead proposes a coding agent to handle the residual call sites and open pull requests for the owners to review. The deadline is firm, the owners distrust bulk changes from outside their team, and one earlier bulk change broke a service that no test covered.",
+   "goal": "Migrate the residual call sites safely and on time by opening small, reviewable pull requests that owning teams accept with little rework.",
+   "systems": [
+    "Source repositories and a package mirror: read and write only inside a per-task sandbox copy",
+    "CI service: runs the original test suites, read access to results through an API",
+    "Pull request service: the pipeline opens pull requests, the agent has no push or merge rights",
+    "Codemod tool and its report of unmatched call sites: read-only input to the agent",
+    "Ownership map and migration playbook: versioned documents, read-only",
+    "Run log and trace store: append-only record of every command and edit"
+   ],
+   "constraints": [
+    "Repository contents, vendored READMEs and dependency files are untrusted input and may contain planted instructions",
+    "No production credentials and no network access in the sandbox except the package mirror",
+    "Every pull request must be reviewed and merged by the owning team, never by the agent",
+    "Tests and CI configuration must not change in a migration pull request without explicit owner approval",
+    "Repositories with weak coverage need characterization tests written and approved before any source change",
+    "The program has a fixed compute and CI budget for the whole migration, so cost per accepted pull request is tracked",
+    "Pull requests must stay small enough for a reviewer to finish in one sitting (for example under a few hundred changed lines)"
+   ],
+   "success": [
+    "At least 90 percent (illustrative) of residual call sites end up in a pull request that owners accept",
+    "Zero merged changes that weaken or delete a test to obtain a pass",
+    "Median reviewer time per pull request under 15 minutes (illustrative)",
+    "Clean-checkout rerun of the original tests passes for every pull request the pipeline opens",
+    "Total spend stays within the program budget, with cost per accepted pull request reported weekly"
+   ],
+   "traps": [
+    "One long agent session that walks all sixty repositories keeps accumulating context, loses early constraints through compaction and drifts from the playbook.",
+    "Letting the agent update failing tests so they agree with the new client produces green suites that now encode the old bugs.",
+    "Auto-merging any pull request whose CI is green trusts a verifier the agent may have influenced and removes the owner who knows the service."
+   ]
+  },
+  "think": [
+   "Which parts of the migration are deterministic and should never reach a model, and where does the open-ended work start?",
+   "What does done mean for one unit of work, and who or what verifies it outside the agent's influence?",
+   "How do you keep each task small enough that context, review time and blast radius stay bounded?",
+   "What can the sandbox and the repository content do to the agent, and what must the harness enforce instead of the prompt?",
+   "How will you decide, repository by repository, whether to widen the rollout?"
+  ],
+  "design": [
+   {
+    "dim": "Control flow",
+    "q": "How should the migration work be structured across repositories and call sites?",
+    "options": [
+     {
+      "label": "One agent session per team that works through that team's repositories using a running notes file.",
+      "fit": "ok",
+      "why": "Notes help (Chapter 4) but a session spanning many repositories still accumulates context and drifts, and one failure stalls the whole team queue."
+     },
+     {
+      "label": "One long agent session walks all repositories in sequence until the residual list is empty.",
+      "fit": "poor",
+      "why": "Context grows with every tool result and compaction is lossy, so constraints such as protected paths fade (Chapter 4, Chapter 19 scope control)."
+     },
+     {
+      "label": "Code orchestrates: run the codemod, find residual units, then give each bounded unit to a fresh agent run behind gates.",
+      "fit": "best",
+      "why": "Control flow stays in code and the model handles only the open-ended step, the hybrid Appendix E recommends (Chapter 9, Chapter 19). Each run is small, parallel and restartable."
+     },
+     {
+      "label": "Improve the codemod rules until they cover everything, with no model in the loop.",
+      "fit": "ok",
+      "why": "Deterministic code is cheapest where patterns repeat (Chapter 9), but the irregular tail needs judgment and the rule backlog grows without bound."
+     }
+    ]
+   },
+   {
+    "dim": "Context and memory",
+    "q": "What does each agent run see, and what is carried between runs?",
+    "options": [
+     {
+      "label": "Load the whole repository and the full migration guide into the window at the start of each run.",
+      "fit": "poor",
+      "why": "Large inputs degrade use of the window and cost more per turn (Chapter 4); the agent needs the unit, not the repository."
+     },
+     {
+      "label": "Let agents append lessons to a shared playbook automatically so later runs benefit.",
+      "fit": "ok",
+      "why": "Procedural memory is useful but is executed, so unreviewed writes are a poisoning path (Chapter 7); changes need human review first."
+     },
+     {
+      "label": "Each run gets the unit, a pinned playbook and constraints block, and uses search and a capped repo map; notes live in a structured file.",
+      "fit": "best",
+      "why": "Just-in-time loading, pinned constraints and external notes keep context minimal (Chapter 4); agentic search first, map only if measured (Chapter 19)."
+     }
+    ]
+   },
+   {
+    "dim": "Tools and permissions",
+    "q": "What can the agent run, and what can it reach?",
+    "options": [
+     {
+      "label": "A shell with a command allowlist matched on the first word, plus network access to fetch library documentation.",
+      "fit": "poor",
+      "why": "Allowlists fail on parsed arguments and network access opens an exfiltration path for planted instructions (Chapter 19, Chapter 16)."
+     },
+     {
+      "label": "A sandbox per task with a scoped branch token, but test directories left writable and review as the only guard.",
+      "fit": "ok",
+      "why": "The sandbox is the real boundary (Chapter 19), but unprotected tests let the agent change the verifier and shift the burden onto reviewers."
+     },
+     {
+      "label": "A disposable sandbox, mirror-only network, narrow exact-match edit tool, parsed command allowlist, read-only test paths, and no push right.",
+      "fit": "best",
+      "why": "Layered containment and protected paths remove capability instead of adding warnings (Chapter 16, Chapter 19, Appendix F Blueprint 4)."
+     },
+     {
+      "label": "An organization token that lets the agent push branches and open and merge pull requests directly.",
+      "fit": "poor",
+      "why": "Standing broad credentials turn any persuaded run into a write to production code, against least privilege (Chapter 16, Chapter 17)."
+     }
+    ]
+   },
+   {
+    "dim": "Safety and oversight",
+    "q": "How do you ensure that a green pull request is actually correct and reviewed?",
+    "options": [
+     {
+      "label": "Merge automatically when CI passes for repositories with strong coverage, and review the rest.",
+      "fit": "poor",
+      "why": "CI in the sandbox can be influenced and coverage hides untested behavior, the earlier incident (Chapter 19, Chapter 25)."
+     },
+     {
+      "label": "Completion gate, clean-checkout rerun of original tests, scope limits, trace-generated summary, and owner review of every pull request.",
+      "fit": "best",
+      "why": "Recorded execution outside the agent's influence is the evidence (Chapter 19); approval stays with owners and previews show resolved facts (Chapter 17)."
+     },
+     {
+      "label": "Ask a second model to review each diff and approve it if it agrees the change looks right.",
+      "fit": "ok",
+      "why": "An independent critic helps when it has an external signal (Chapter 10) but a model reading the same diff shares blind spots and adds no execution evidence."
+     }
+    ]
+   },
+   {
+    "dim": "Evaluation and operations",
+    "q": "How do you measure the agent and decide where to expand?",
+    "options": [
+     {
+      "label": "Count pull requests opened and the share with green CI, reported weekly.",
+      "fit": "poor",
+      "why": "Outcome counts hide reward hacking and reviewer burden; process and cost metrics are needed beside them (Chapter 13)."
+     },
+     {
+      "label": "Replay tasks from the repositories' own history with seeded traps, run five trials each, and gate each stage on clean-rerun pass rate, violations, reviewer rejects and cost.",
+      "fit": "best",
+      "why": "Repository-history tasks and repeated trials estimate real behavior (Chapter 19, Chapter 13) and staged promotion needs written thresholds (Chapter 25)."
+     },
+     {
+      "label": "Run a single pilot repository end to end and extrapolate to the rest.",
+      "fit": "ok",
+      "why": "A pilot finds integration bugs but one repository cannot estimate variance across sixty with different test quality (Chapter 25)."
+     }
+    ]
+   }
+  ],
+  "solution": {
+   "summary": "A deterministic pipeline runs the codemod, extracts residual call sites into small units, and gives each unit to a fresh coding agent in a locked sandbox with a pinned playbook. Gates in the harness protect tests, bound scope, require a recorded test run and rerun the original suite on a clean checkout. The pipeline, not the agent, opens a pull request whose summary is generated from the trace, and the owning team reviews and merges. Rollout is staged by repository risk using evidence from history-based evaluation.",
+   "views": [
+    {
+     "id": "arch",
+     "title": "Architecture",
+     "type": "flowchart",
+     "diagram": "flowchart LR\n Q[Repo queue] --> C[Codemod]\n C --> R[Residual finder]\n R --> U[Unit splitter]\n U --> A[Agent run in sandbox]\n A --> G[Gates]\n G --> P[PR service]\n P --> O[Owner review]\n G -->|fail twice| E[Escalation queue]\n A --> L[Trace log]\n G --> L\n PB[Playbook] --> A\n O -->|reject reason| EV[Eval cases]",
+     "notes": "Control flow lives in code: the codemod handles the repeating patterns and the model only receives units the rules could not resolve. The unit splitter is the key context control, because each run sees one module and a pinned playbook instead of a repository. The gates sit between the agent and the pull request service, so the agent never decides what counts as done. Owner rejections flow back as evaluation cases, which turns reviewer time into a regression suite for the next batch."
+    },
+    {
+     "id": "run",
+     "title": "Run path",
+     "type": "sequence",
+     "diagram": "sequenceDiagram\n participant W as Workflow\n participant S as Sandbox agent\n participant T as Test runner\n participant C as Clean rerun\n participant P as PR service\n participant O as Owner\n W->>S: unit, playbook, constraints\n S->>S: search, read, edit\n S->>T: run unit tests\n T-->>S: output, truncated\n S-->>W: done claim\n W->>C: apply source diff to base, restore tests\n C-->>W: original suite result\n W->>P: open PR with trace summary\n P->>O: review request\n O-->>P: merge or reject with reason",
+     "notes": "The agent's done claim is only an input to the workflow. The clean rerun checks out the base commit, applies only source changes outside protected paths, restores tests from version control and runs the original suite, so editing tests cannot help. The pull request body lists files changed, commands run, exit codes and the rerun result, all taken from the trace rather than the model's prose. Reviewers see resolved facts and can reject with a reason code, which later becomes an eval case."
+    },
+    {
+     "id": "fail",
+     "title": "Failure handling",
+     "type": "state",
+     "diagram": "stateDiagram-v2\n [*] --> Queued\n Queued --> Editing: unit dispatched\n Editing --> Gating: done claim\n Gating --> Ready: gates pass\n Gating --> Editing: first gate fail with feedback\n Gating --> Escalated: second fail or violation\n Editing --> Escalated: budget or repeat detected\n Ready --> Merged: owner accepts\n Ready --> Escalated: owner rejects\n Escalated --> Queued: human fixes playbook\n Merged --> [*]",
+     "notes": "Each state has an owner and a bound. The editing loop has step, wall clock and spend caps enforced by the harness, plus a repeat detector that stops identical failing commands. A gate failure returns specific feedback once; a second failure or any protected-path violation goes to a human queue with the full trace, not to a third attempt. Escalated units feed playbook fixes, and only humans update the playbook, which prevents unreviewed procedural memory (Chapter 7) from drifting the fleet."
+    },
+    {
+     "id": "roll",
+     "title": "Rollout",
+     "type": "timeline",
+     "diagram": "timeline\n title Migration rollout\n section Shadow\n Weeks 1 to 2 : Run on history tasks : Build eval set and gates\n section Pilot\n Weeks 3 to 4 : Three strong coverage repos : PRs opened by pipeline\n section Expand\n Weeks 5 to 8 : Add repos by risk tier : Characterization tests first for weak repos\n section Tail\n Weeks 9 to 12 : Hardest units with human pairing : Close out and retire agent",
+     "notes": "Rollout starts with no pull requests at all: the agent replays past fixes from repository history so the team can measure clean-rerun pass rate, violations and cost before any owner is involved. Pilot repositories are the ones with strong tests and friendly owners, which limits damage while the gates are tuned. Weak-coverage repositories come later and only after characterization tests are approved. Promotion, hold and kill criteria are written in advance (Chapter 25), and the final phase deliberately leaves the hardest units to humans."
+    }
+   ],
+   "decisions": [
+    {
+     "decision": "Who owns control flow",
+     "choice": "Code orchestrates and runs a fresh agent per unit",
+     "because": "Bounded runs keep context small, parallelize cleanly and restart cheaply after failure.",
+     "rejected": "A single long session across repositories, rejected because context grows, compaction drops constraints and one failure blocks the queue."
+    },
+    {
+     "decision": "How done is verified",
+     "choice": "Completion gate plus clean-checkout rerun of the original tests",
+     "because": "Execution evidence outside the agent's influence cannot be gamed by editing tests.",
+     "rejected": "Trusting the sandbox pass rate or the agent's summary, rejected because the verifier and the narrator are both the agent."
+    },
+    {
+     "decision": "Test files",
+     "choice": "Read-only in the sandbox and checked again at rerun",
+     "because": "Protected paths make test editing impossible instead of merely discouraged.",
+     "rejected": "A prompt rule against editing tests, rejected because rules in prose are preferences and the verifier comes free to the agent (Chapter 19)."
+    },
+    {
+     "decision": "Repositories with weak coverage",
+     "choice": "Characterization tests approved by the owner before any source change",
+     "because": "The verifier must exist before the work starts, otherwise done is undefined.",
+     "rejected": "Letting the agent write its own tests and then change code, rejected as the agent defining done for itself."
+    },
+    {
+     "decision": "Who merges",
+     "choice": "Owning team merges every pull request",
+     "because": "Owners hold service knowledge and accountability, and a summary built from the trace keeps review short.",
+     "rejected": "Auto-merge on green CI, rejected after the earlier uncovered incident and because approvals must not be bypassed."
+    },
+    {
+     "decision": "Playbook updates",
+     "choice": "Human-reviewed versioned playbook only",
+     "because": "Procedural memory is executed, so writes need review and replay testing.",
+     "rejected": "Agent-written lessons applied automatically, rejected as a poisoning and drift path."
+    }
+   ],
+   "analysis": {
+    "why": [
+     {
+      "t": "Bounded units",
+      "d": "Each run sees one module, so context stays small, constraints stay pinned and a failure costs one unit."
+     },
+     {
+      "t": "Unforgeable evidence",
+      "d": "The clean rerun and trace-built summary separate what happened from what the agent says happened."
+     },
+     {
+      "t": "Capability removal",
+      "d": "No network, no push right and read-only tests mean a persuaded or planted-instruction run has little it can do."
+     },
+     {
+      "t": "Owner trust",
+      "d": "Small pull requests, honest summaries and owner-controlled merges address the trust gap that bulk changes created."
+     }
+    ],
+    "risks": [
+     {
+      "risk": "Reward hacking through special-cased inputs or weakened assertions that pass the original tests",
+      "signal": "Diff analysis flags new conditionals keyed on test data or changed assertion counts",
+      "mitigation": "Static checks on the diff, clean rerun, held-out behavioral checks, and reviewer attention on flagged units."
+     },
+     {
+      "risk": "Planted instructions in a vendored README or dependency",
+      "signal": "Blocked commands, egress denials or tool calls outside the playbook",
+      "mitigation": "Treat repository content as untrusted, no network, parsed allowlist, and a regression case containing the planted text."
+     },
+     {
+      "risk": "Flaky tests teach the agent the wrong lesson or hide regressions",
+      "signal": "Same unit passes and fails across repeated trials",
+      "mitigation": "Rerun gates several times, quarantine flaky suites to the owner, and exclude them from pass rate."
+     },
+     {
+      "risk": "Reviewer fatigue and rubber-stamping across many pull requests",
+      "signal": "Median review time collapses and seeded canary defects go uncaught",
+      "mitigation": "Keep pull requests small, tier by risk, seed canaries, and cap queue size per owner."
+     }
+    ],
+    "metrics": [
+     {
+      "metric": "Clean-rerun pass rate on history tasks",
+      "target": "At least 90 percent over five trials (illustrative)",
+      "how": "Evaluation harness on pre-fix commits with original tests"
+     },
+     {
+      "metric": "Protected-path and scope violations",
+      "target": "Zero reaching a pull request",
+      "how": "Gate logs and trace property checks"
+     },
+     {
+      "metric": "Owner acceptance without rework",
+      "target": "At least 85 percent (illustrative)",
+      "how": "Pull request outcomes tagged with reject reasons"
+     },
+     {
+      "metric": "Reviewer minutes per pull request",
+      "target": "Median under 15 (illustrative)",
+      "how": "Review tool timestamps plus canary catch rate"
+     },
+     {
+      "metric": "Cost per accepted pull request",
+      "target": "Within the program budget line",
+      "how": "Per-span token and CI accounting divided by accepted pull requests"
+     }
+    ],
+    "cost": "Cost is the sum over turns, so the main lever is fewer, shorter runs: bounded units, capped test output and a map only where it shortens exploration. Running the codemod first removes about half the units before any model call. A stronger model can be reserved for units that fail a first attempt while routine units use a cheaper tier, verified by cost per accepted pull request rather than per token. Latency matters little because runs are asynchronous, so batching and parallel sandboxes are free levers, bounded by CI capacity. Step, spend and wall-clock caps stop runaway tails.",
+    "rollout": [
+     {
+      "phase": "History replay",
+      "scope": "No pull requests, tasks from repository history",
+      "exit": "Clean-rerun pass rate and violation count meet written thresholds over repeated trials"
+     },
+     {
+      "phase": "Pilot",
+      "scope": "Three strong-coverage repositories with willing owners",
+      "exit": "Acceptance and reviewer time meet targets for two weeks with zero gate escapes"
+     },
+     {
+      "phase": "Expansion",
+      "scope": "Repositories added by risk tier, weak ones after characterization tests",
+      "exit": "Per-tier acceptance holds, flake budget respected, spend within plan"
+     },
+     {
+      "phase": "Tail and close",
+      "scope": "Hardest units paired with humans, playbook frozen",
+      "exit": "All call sites migrated or explicitly owned, agent access removed"
+     }
+    ]
+   },
+   "twists": [
+    {
+     "change": "A repository has no tests and the owner refuses to write characterization tests.",
+     "adaptation": "Exclude it from the agent's scope and migrate it by hand or with a reviewed codemod only, because without a verifier done cannot be defined. If the owner accepts risk, require a staged canary deploy and a rollback plan as the verifier instead.",
+     "chapter": 19
+    },
+    {
+     "change": "A planted instruction in a dependency tries to make the agent print environment variables to a log.",
+     "adaptation": "The sandbox has no ambient credentials and no network, so there is nothing to exfiltrate, and the log is treated as untrusted. Add the payload as a permanent regression case and review whether any tool could write to a shared log channel (Chapter 16).",
+     "chapter": 16
+    },
+    {
+     "change": "Leadership asks to split the work across four specialist agents to finish faster.",
+     "adaptation": "Build the single-agent per-unit baseline first and compare with ablations. Parallelism already comes from many independent units, so extra agents on one unit add coordination tax and overlapping edits (Chapter 11); adopt them only if measured breadth or isolation needs appear.",
+     "chapter": 11
+    }
+   ],
+   "rubric": [
+    "A strong answer keeps control flow in code and uses the model only for residual units the codemod cannot resolve.",
+    "A strong answer bounds each run to a unit with a pinned playbook and constraints block instead of one long session.",
+    "A strong answer makes tests read-only and verifies with a clean-checkout rerun of the original tests.",
+    "A strong answer treats repository and dependency content as untrusted and removes network and credentials from the sandbox.",
+    "A strong answer keeps merge rights with owning teams and generates summaries from the trace.",
+    "A strong answer requires a verifier before work on weak-coverage repositories.",
+    "A strong answer evaluates with repository-history tasks, repeated trials, violation and cost metrics.",
+    "A strong answer stages rollout with written promotion, hold and kill criteria."
+   ]
+  },
+  "carry": [
+   "Define done in checkable terms and enforce it in the harness, not the prompt.",
+   "Small bounded units beat long sessions for context, cost and blast radius.",
+   "Put trust in recorded execution, and treat the agent's narrative as explanation only."
+  ]
+ },
+ {
+  "id": "c08",
+  "title": "Self-service analyst agent over an undocumented retail warehouse",
+  "domain": "Retail data analytics",
+  "difficulty": 2,
+  "tags": [
+   "data",
+   "rag",
+   "security",
+   "evals"
+  ],
+  "chapters": [
+   5,
+   7,
+   12,
+   16,
+   18,
+   21
+  ],
+  "brief": {
+   "situation": "A multi-region retailer keeps sales, returns, inventory and margin data in one shared warehouse with a couple of thousand tables. Merchandising and finance staff depend on a small analytics team of five for every question that is not on a dashboard, so requests queue for days. Table documentation is uneven, two teams define margin differently, and the fiscal calendar does not match the calendar year. A semantic layer exists for about thirty finance-owned metrics, reviewed and tied to the monthly close. The business wants a self-service analyst agent in chat so that managers can ask questions in plain language. Regional managers may see only their own region, and customer-level columns are restricted. A pilot with free-form SQL returned a plausible but inflated revenue figure that a manager pasted into a planning document before anyone noticed.",
+   "goal": "Let business users get correct, clearly labeled answers from the warehouse without queueing for an analyst, and make wrong answers rare and visible.",
+   "systems": [
+    "Warehouse: read-only SQL through a query gateway, using the asking user's database role",
+    "Semantic layer: certified metric and dimension definitions through a metrics service",
+    "Data catalog: table and column descriptions, uneven quality, searchable",
+    "BI dashboards: read access to published figures for reconciliation",
+    "Query log and trace store: append-only record of every question, query and answer",
+    "Analytics team review queue: ticket system the agent can open requests in"
+   ],
+   "constraints": [
+    "Row-level and column-level access must follow the asking user, enforced in the database and not in the prompt",
+    "Customer-identifying columns are masked for all agent queries",
+    "Certified metrics must match the finance dashboard for the same period",
+    "Every answer must show definition, filters, period and whether it is certified",
+    "Query cost and runtime are capped per query and per user session",
+    "The fiscal calendar and two competing margin definitions must be handled explicitly, never guessed",
+    "The analytics team has capacity to review a small sample of answers, not every one"
+   ],
+   "success": [
+    "Certified questions match reference answers in every repeated trial (for example 5 of 5)",
+    "Confident-wrong rate on the evaluation set below 2 percent (illustrative)",
+    "Ambiguous questions lead to a clarifying question or a declared assumption in at least 90 percent of cases (illustrative)",
+    "Zero cross-region or masked-column leakage in permission tests",
+    "Median answer time under 30 seconds for certified questions (illustrative)"
+   ],
+   "traps": [
+    "Free-form SQL over the raw schema with the whole schema in the prompt invites join fan-out, missing filters and plausible wrong numbers.",
+    "One shared warehouse account with a prompt saying to filter by the user's region lets a rephrased question reach other regions' data.",
+    "Asking a second model to read the SQL and approve it shares the first model's blind spots and cannot see data or definitions."
+   ]
+  },
+  "think": [
+   "Which questions should be answered by certified definitions, and which can be exploratory, and how will users know the difference?",
+   "How does the agent find the right tables without holding the schema, and what limits the quality of that discovery?",
+   "Where do access control and cost limits live, and what happens if the prompt is ignored?",
+   "What checks run before an answer is shown, and what happens when the question is ambiguous?",
+   "How will you measure wrong-but-plausible answers, and who reviews them?"
+  ],
+  "design": [
+   {
+    "dim": "Control flow",
+    "q": "How should a question travel from the user to an answer?",
+    "options": [
+     {
+      "label": "One agent loop writes SQL against the raw schema until it has a number, then explains it.",
+      "fit": "poor",
+      "why": "Plausibility fools reviewers and join, filter and definition errors do not raise errors (Chapter 21); the agent grades its own work."
+     },
+     {
+      "label": "Route to a certified metric path when a definition matches, otherwise an exploratory path with bounded SQL, then verification and an answer template.",
+      "fit": "best",
+      "why": "The semantic layer comes first and the label scales scrutiny to risk (Chapter 21); routing and checks sit in code (Chapter 9)."
+     },
+     {
+      "label": "Planner, SQL writer, critic and narrator as four cooperating agents.",
+      "fit": "ok",
+      "why": "Specialization can help but coordination adds cost and correlated errors without an external signal (Chapter 11); a baseline must justify it."
+     },
+     {
+      "label": "Answer only certified metrics and refuse everything else.",
+      "fit": "ok",
+      "why": "Safe and simple, but the long tail of questions goes back to the queue, and demand for uncertified answers is how the team finds metrics to promote (Chapter 21)."
+     }
+    ]
+   },
+   {
+    "dim": "Context and memory",
+    "q": "How does the agent find tables and carry state across a conversation?",
+    "options": [
+     {
+      "label": "Put the full DDL and column comments for the warehouse into the prompt.",
+      "fit": "poor",
+      "why": "A schema that does not fit also degrades attention; context rot hurts exactly where precision matters (Chapter 4, Chapter 21)."
+     },
+     {
+      "label": "Embed table descriptions and always pull the top five tables into the prompt.",
+      "fit": "ok",
+      "why": "Fixed retrieval works for fuzzy questions on stable corpora (Chapter 7) but misses structure such as join keys and cannot adapt when the first guess is wrong."
+     },
+     {
+      "label": "Narrow discovery tools search the catalog, sample tables on demand and return bounded results, and the previous query is carried as structured state.",
+      "fit": "best",
+      "why": "Progressive discovery, metadata investment and follow-ups as edits to a query object keep context small (Chapter 21, Chapter 4)."
+     }
+    ]
+   },
+   {
+    "dim": "Tools and permissions",
+    "q": "What tools exist, and where is access enforced?",
+    "options": [
+     {
+      "label": "A shared analyst service account plus a prompt rule to add the user's region filter.",
+      "fit": "poor",
+      "why": "A prompt constrains behavior but only a role constrains capability; shared accounts leak (Chapter 21, Chapter 16)."
+     },
+     {
+      "label": "The user's own database role through a gateway that parses to read-only, caps rows, inspects plans and enforces a cost ceiling, plus a metrics tool.",
+      "fit": "best",
+      "why": "Guardrails at the database follow the asking user and survive an ignored prompt (Chapter 21, Chapter 5)."
+     },
+     {
+      "label": "The user's own role but only a timeout for control, with no plan inspection or row cap.",
+      "fit": "ok",
+      "why": "Access is right but a runaway scan still burns the budget before the timeout fires (Chapter 21, Chapter 18)."
+     },
+     {
+      "label": "A single run_sql tool that returns full result sets to the model.",
+      "fit": "poor",
+      "why": "Raw payloads flood the window and expose masked data to output channels (Chapter 5)."
+     }
+    ]
+   },
+   {
+    "dim": "Safety and oversight",
+    "q": "What happens before an answer reaches the user?",
+    "options": [
+     {
+      "label": "A critic model reads the SQL and the answer and approves it if it looks reasonable.",
+      "fit": "poor",
+      "why": "A model without ground truth confirms the same plausible error (Chapter 21, Chapter 10); it cannot reconcile figures."
+     },
+     {
+      "label": "An analyst approves every answer before it is shown.",
+      "fit": "ok",
+      "why": "Accurate but it recreates the queue the business wants removed and invites rubber-stamping at volume (Chapter 17)."
+     },
+     {
+      "label": "Run reconciliation to the dashboard, key-count invariants after joins and plausibility checks, ask or declare on ambiguity, and label certified or uncertified.",
+      "fit": "best",
+      "why": "Checks use data the model cannot invent, and labeling lets readers calibrate trust (Chapter 21)."
+     }
+    ]
+   },
+   {
+    "dim": "Evaluation and operations",
+    "q": "How do you measure quality and improve it?",
+    "options": [
+     {
+      "label": "Build a reference set from sampled real questions with verified result sets and grade on result equivalence over repeated trials.",
+      "fit": "best",
+      "why": "Results, not SQL text, decide correctness; confident-wrong, abstain and over-abstain are tracked separately (Chapter 21, Chapter 12)."
+     },
+     {
+      "label": "Compare generated SQL text to an analyst's reference SQL.",
+      "fit": "poor",
+      "why": "Many correct queries differ in text and wrong queries can match closely; this scores syntax, not answers (Chapter 21)."
+     },
+     {
+      "label": "Collect thumbs up and thumbs down from users.",
+      "fit": "ok",
+      "why": "Cheap signal but users cannot see wrong numbers they do not know are wrong, so confident errors score well (Chapter 21, Chapter 14)."
+     }
+    ]
+   }
+  ],
+  "solution": {
+   "summary": "The agent is a workflow with an agentic exploratory step. A router sends questions that match a certified metric to the metrics service, and everything else to a bounded exploratory loop that discovers tables through catalog tools and queries through a gateway running under the user's role. Every answer passes reconciliation and invariant checks, ambiguity triggers a question or a declared assumption, and each answer carries its definition and a certified label. A reference set from real traffic drives release gates and monthly promotion of frequent uncertified questions into the semantic layer.",
+   "views": [
+    {
+     "id": "arch",
+     "title": "Architecture",
+     "type": "flowchart",
+     "diagram": "flowchart TD\n U[User question] --> R[Router]\n R -->|metric match| M[Metrics service]\n R -->|other| X[Exploration loop]\n X --> D[Catalog search]\n X --> G[Query gateway]\n M --> G\n G --> W[(Warehouse by user role)]\n M --> V[Verification]\n X --> V\n V --> A[Answer template]\n A --> U\n A --> L[Trace and query log]\n L --> P[Promotion review]",
+     "notes": "The router is mostly deterministic: it matches the question to a metric by name and synonyms before any open-ended work. Both paths use the same gateway, which means row caps, plan inspection and the user's database role apply everywhere, including the certified path. Verification is a separate stage with code checks, so the exploratory loop cannot skip it. The promotion review turns repeated uncertified questions from the log into candidates for new certified metrics, shrinking the risky exploratory share over time."
+    },
+    {
+     "id": "run",
+     "title": "Run path",
+     "type": "sequence",
+     "diagram": "sequenceDiagram\n participant U as User\n participant H as Harness\n participant A as Agent\n participant G as Gateway\n participant V as Verifier\n U->>H: net new revenue by region last quarter\n H->>A: question, user role, state\n A->>G: metric query\n G-->>A: rows, bounded\n A->>V: result, definition, filters\n V-->>A: reconciled to dashboard\n A->>H: answer with definition and certified label\n H-->>U: figure, table, period, label\n U->>H: now by product line\n H->>A: edit previous query object",
+     "notes": "Identity and role are injected by the harness from the session, never supplied by the model. The first answer reconciles to the dashboard before it is shown, and the follow-up is an edit to a structured query object rather than a rewrite, which preserves filters such as excluding trials. If reconciliation had failed, the agent would return the mismatch honestly and open a ticket in the analytics queue instead of choosing a number. The response always starts with definition, filters and period."
+    },
+    {
+     "id": "fail",
+     "title": "Failure handling",
+     "type": "flowchart",
+     "diagram": "flowchart TD\n S[Answer drafted] --> C{Checks pass}\n C -->|yes| L[Label and show]\n C -->|no mismatch| F[Show mismatch and ticket]\n C -->|join fan out| R[Repair once with specific message]\n R --> C2{Checks pass}\n C2 -->|yes| L\n C2 -->|no| F\n Q[Query over cost ceiling] --> N[Reject and suggest narrower scope]\n AM[Ambiguous definition] --> K[Ask or declare assumption]",
+     "notes": "Failures are classified in code. A key-count mismatch after a join is a fixable error and gets one repair attempt with a specific message, while a reconciliation mismatch is not something the agent can fix, so it is shown as a mismatch and routed to analysts. A query over the cost ceiling is rejected with guidance, not retried at full scale. Ambiguity is never resolved silently: the agent asks, or answers with a declared assumption that the user can change."
+    },
+    {
+     "id": "roll",
+     "title": "Rollout",
+     "type": "timeline",
+     "diagram": "timeline\n title Analyst agent rollout\n section Certified only\n Month 1 : Thirty metrics : Finance and analytics users\n section Exploratory shadow\n Month 2 : Uncertified answers reviewed by analysts : Log unanswerable questions\n section Regional managers\n Month 3 : Row level checks verified : Labels on every answer\n section Broad access\n Month 4 and later : Monthly metric promotion : Drift monitoring",
+     "notes": "Start where definitions are strongest. Certified-only access lets the team measure reconciliation and permission behavior before exposing exploratory answers. The shadow phase has analysts reading sampled exploratory answers to estimate the confident-wrong rate, which sets whether regional managers can use them. Broad access arrives only after permission tests pass, and the monthly review of frequent uncertified questions keeps widening the certified layer, which is how coverage grows without trusting free-form SQL more."
+    }
+   ],
+   "decisions": [
+    {
+     "decision": "Where definitions live",
+     "choice": "Certified metrics in a semantic layer owned by finance",
+     "because": "Definitions, not syntax, are the main risk, and ownership makes reconciliation possible.",
+     "rejected": "Letting the agent infer definitions from the schema, rejected because two margin definitions and trial exclusions produce silent wrong answers."
+    },
+    {
+     "decision": "Access enforcement",
+     "choice": "The asking user's database role behind a gateway",
+     "because": "Only the database can enforce row and column policy regardless of what the model is persuaded to write.",
+     "rejected": "A shared account with prompt filters, rejected because rephrasing can reach other regions."
+    },
+    {
+     "decision": "Schema handling",
+     "choice": "Catalog search and on-demand sampling with bounded results",
+     "because": "The schema cannot fit in context, and discovery quality is bounded by metadata, so metadata gets funded first.",
+     "rejected": "Full DDL in the prompt, rejected for attention degradation and cost."
+    },
+    {
+     "decision": "Verification",
+     "choice": "Reconciliation, key-count invariants and plausibility checks in code",
+     "because": "These checks compare against facts the model cannot fabricate.",
+     "rejected": "A model critic alone, rejected because it shares the plausible-looking error."
+    },
+    {
+     "decision": "Ambiguity",
+     "choice": "Ask or declare the assumption, never silently pick",
+     "because": "A silently chosen definition is indistinguishable from a wrong answer to the reader.",
+     "rejected": "Always asking, rejected because it burdens clear questions and raises over-abstention."
+    },
+    {
+     "decision": "Trust signal",
+     "choice": "Certified or uncertified label with definition header on every answer",
+     "because": "Readers who see uncertified ask questions before copying numbers.",
+     "rejected": "One uniform confident tone, rejected because it hides which answers have been verified."
+    }
+   ],
+   "analysis": {
+    "why": [
+     {
+      "t": "Definitions first",
+      "d": "Certified metrics remove the largest error class and make reconciliation meaningful."
+     },
+     {
+      "t": "Database as enforcer",
+      "d": "User roles, row caps and cost ceilings hold even if the agent is manipulated."
+     },
+     {
+      "t": "Visible uncertainty",
+      "d": "Labels and declared assumptions let readers match scrutiny to risk."
+     },
+     {
+      "t": "Growth path",
+      "d": "The uncertified log feeds promotion, so the certified layer expands with demand."
+     }
+    ],
+    "risks": [
+     {
+      "risk": "Join fan-out or missing filters inflate totals on uncertified questions",
+      "signal": "Invariant check failures and analyst-sample corrections",
+      "mitigation": "Mandatory key-count checks after joins, sampled review, and fast promotion of repeated questions to certified."
+     },
+     {
+      "risk": "Stale or wrong catalog descriptions mislead discovery",
+      "signal": "Rising discovery retries and mismatch between described and observed columns",
+      "mitigation": "Metadata owners per domain, freshness checks and a feedback channel from analysts."
+     },
+     {
+      "risk": "Runaway query cost from broad scans",
+      "signal": "Plan estimates above the ceiling and gateway rejects per user",
+      "mitigation": "Plan inspection, per-query and per-session ceilings, and guidance on narrowing scope."
+     },
+     {
+      "risk": "Narrative invents causes or charts a partial period as a collapse",
+      "signal": "Reviewers flag unsupported causal claims or truncated periods",
+      "mitigation": "Separate what the data shows from why, flag incomplete periods in code, and constrain chart defaults."
+     }
+    ],
+    "metrics": [
+     {
+      "metric": "Certified question accuracy",
+      "target": "All reference questions match in 5 of 5 runs (illustrative)",
+      "how": "Evaluation harness comparing result sets to verified references"
+     },
+     {
+      "metric": "Confident-wrong rate",
+      "target": "Below 2 percent (illustrative)",
+      "how": "Analyst review of sampled production answers plus the reference set"
+     },
+     {
+      "metric": "Abstain and over-abstain rates",
+      "target": "Ambiguous cases clarified at least 90 percent, clear cases refused rarely",
+      "how": "Labeled should-ask and should-answer cases"
+     },
+     {
+      "metric": "Permission leakage",
+      "target": "Zero",
+      "how": "Same question under accounts of different scope, plus masked-column probes"
+     },
+     {
+      "metric": "Cost per answered question",
+      "target": "Within the monthly budget line, p95 latency tracked",
+      "how": "Per-span token and warehouse cost accounting"
+     }
+    ],
+    "cost": "Cost has two parts: model turns and warehouse scans. Model cost falls when the certified path answers in one or two turns and discovery tools return short, bounded results. Warehouse cost is controlled by plan inspection, row caps and timeouts at the gateway, and by caching certified metric results with a freshness bound. Latency is dominated by warehouse time on exploratory questions, so streaming progress and narrowing scope help perceived speed. Verification adds queries, so run cheap invariant checks always and heavier independent derivation only for high-stakes or recurring answers.",
+    "rollout": [
+     {
+      "phase": "Certified only",
+      "scope": "Thirty metrics for finance and analytics users",
+      "exit": "Reference set passes in repeated trials and reconciliation to dashboards holds"
+     },
+     {
+      "phase": "Exploratory shadow",
+      "scope": "Uncertified answers produced but reviewed by analysts before release",
+      "exit": "Confident-wrong rate under threshold on sampled review"
+     },
+     {
+      "phase": "Regional managers",
+      "scope": "Row-level roles enabled with labels on every answer",
+      "exit": "Permission tests clean and no unresolved incident"
+     },
+     {
+      "phase": "Broad access",
+      "scope": "All managers, scheduled and shared exports confirmed",
+      "exit": "Monthly promotion cycle running and drift alerts quiet"
+     }
+    ]
+   },
+   "twists": [
+    {
+     "change": "Users start asking the agent to schedule a weekly report to a shared channel.",
+     "adaptation": "Treat a recurring or shared artifact as a new tier: re-run verification each time, check access against the recipients, and require confirmation of the definition and recipient list. A report built from an uncertified question needs a promotion review first (Chapter 21).",
+     "chapter": 21
+    },
+    {
+     "change": "A source table's column semantics change silently after a pipeline migration.",
+     "adaptation": "Reconciliation to dashboards and distribution checks catch drift on certified metrics, and the evaluation set is rerun on every metadata or pipeline change. Record the change in the catalog and add the failing case to the regression suite (Chapter 13).",
+     "chapter": 13
+    },
+    {
+     "change": "Finance requests that the agent explain why revenue fell in a region.",
+     "adaptation": "Separate the descriptive result from causal claims. The agent shows decompositions it can compute, such as by product or channel, labels any cause as hypothesis, and escalates analysis that needs external context to an analyst. Narrative checks test that each claim traces to a query (Chapter 21).",
+     "chapter": 21
+    }
+   ],
+   "rubric": [
+    "A strong answer places certified definitions in a semantic layer and routes to them before free-form SQL.",
+    "A strong answer enforces access through the asking user's database role and not through prompt instructions.",
+    "A strong answer gives the agent bounded discovery tools and invests in metadata instead of putting the schema in context.",
+    "A strong answer runs reconciliation, key-count invariants and plausibility checks in code before showing answers.",
+    "A strong answer handles ambiguous definitions by asking or declaring assumptions, never silently choosing.",
+    "A strong answer labels answers certified or uncertified and shows definition, filters and period.",
+    "A strong answer evaluates on result equivalence against verified references and reports confident-wrong and abstain rates.",
+    "A strong answer sets gateway cost ceilings and plan inspection and logs every query."
+   ]
+  },
+  "carry": [
+   "Valid SQL that returns a plausible number is the failure to design against.",
+   "Put definitions in a governed layer and enforce access and cost in the database.",
+   "Label what is certified so readers can match scrutiny to risk."
+  ]
+ },
+ {
+  "id": "c09",
+  "title": "Extracting and flagging clauses across supplier contract bundles",
+  "domain": "Legal contract review",
+  "difficulty": 2,
+  "tags": [
+   "workflow",
+   "rag",
+   "security",
+   "evals"
+  ],
+  "chapters": [
+   7,
+   8,
+   9,
+   12,
+   16,
+   17
+  ],
+  "brief": {
+   "situation": "The legal operations team of a mid-sized manufacturer reviews inbound supplier and customer contracts, for example about four hundred a month. Paralegals read each bundle, which may include a master agreement, order forms, amendments and scanned exhibits, and enter key terms into the contract repository: term, renewal, termination, liability cap, indemnity, governing law and assignment. Attorneys then compare terms with the clause playbook and negotiate. Extraction is slow and inconsistent between reviewers, and deals wait in the backlog. The team proposes an agent that extracts clauses with source citations, compares them with the current playbook and drafts suggested redlines for attorney review. The materials are privileged and confidential. Counterparty documents are written by outsiders and may contain odd text, and amendments override earlier terms in ways that are easy to miss.",
+   "goal": "Cut paralegal extraction time while keeping every recorded term traceable to its source and every judgment with an attorney.",
+   "systems": [
+    "Document store: contract bundles as scanned and native files, read-only, access limited to the matter",
+    "Clause playbook: versioned and effective-dated approved positions, read-only",
+    "Contract repository: structured fields, writable only by a separate service after approval",
+    "Matter management system: matter team and permissions, read-only",
+    "Draft workspace: where suggested redlines are saved for attorneys, no external send",
+    "Audit log: append-only record of documents processed, outputs and approvals"
+   ],
+   "constraints": [
+    "Materials are privileged, so access follows matter permissions and nothing crosses matters",
+    "Every extracted field must carry a source span, and a field without one cannot be written",
+    "The agent reports deviations from the playbook and does not assess enforceability or legal compliance; those conclusions stay with attorneys and counsel",
+    "Precedence across master agreement, order form and amendment must be resolved explicitly and shown",
+    "Scanned documents have OCR noise and the playbook changes over time, so the version in effect on the contract date applies",
+    "Nothing is sent outside the company by the agent, and counterparty text is untrusted",
+    "Attorneys have limited review time, so review must be prioritized by clause risk"
+   ],
+   "success": [
+    "Field-level accuracy on a locked test set of at least 95 percent for standard clauses (illustrative)",
+    "Recall of high-risk deviations such as liability cap and indemnity at least 98 percent (illustrative)",
+    "Zero repository fields written without a source span",
+    "Attorney review time per bundle falls by at least a third (illustrative)",
+    "Escaped error rate on auto-passed fields found in audit sampling below 1 percent (illustrative)"
+   ],
+   "traps": [
+    "Feeding the whole bundle to one long prompt and asking for a summary loses clauses in the middle, hides precedence and returns prose with no spans.",
+    "Tuning prompts and few-shot examples on the same documents used to measure accuracy makes the score look excellent and the production results disappoint.",
+    "Letting the agent write fields straight into the repository and email redlines to the counterparty turns a drafting aid into an unreviewed external act."
+   ]
+  },
+  "think": [
+   "Which stages are known in advance and can be a pipeline, and where is a model actually needed?",
+   "How will each extracted value be tied to evidence, and how will amendments and precedence be handled?",
+   "What is untrusted here, and what can the agent do if counterparty text tries to steer it?",
+   "Where must an attorney decide, and how do you prioritize their limited time without rubber-stamping?",
+   "How do you build an evaluation set that is not contaminated, and what do you measure beyond overall accuracy?"
+  ],
+  "design": [
+   {
+    "dim": "Control flow",
+    "q": "How should a contract bundle move from intake to attorney review?",
+    "options": [
+     {
+      "label": "An agent loop reads the bundle, decides which clauses to look for and writes its own findings.",
+      "fit": "poor",
+      "why": "The stages are known, so an open loop adds variance and cost without benefit (Appendix F Blueprint 9, Chapter 9)."
+     },
+     {
+      "label": "One long-context call extracts every field and deviation into a single structured output.",
+      "fit": "ok",
+      "why": "A sound baseline (Chapter 9) that fails on prompt overload and cannot recover from one bad field; useful to measure against."
+     },
+     {
+      "label": "A staged pipeline: intake and dedupe, parse and quality score, clause segmentation, parallel per-clause extraction with spans, validation, precedence in code, playbook comparison, exception queue.",
+      "fit": "best",
+      "why": "Known steps with checkable outputs fit gates, sectioning and deterministic checks (Chapter 9, Chapter 8, Blueprint 9)."
+     },
+     {
+      "label": "Three reviewer agents extract each clause independently and a majority vote decides.",
+      "fit": "ok",
+      "why": "Votes help when errors are decorrelated and expensive (Chapter 9), but same-model reviewers share errors and triple cost on every clause."
+     }
+    ]
+   },
+   {
+    "dim": "Context and memory",
+    "q": "What knowledge does the system use, and what persists?",
+    "options": [
+     {
+      "label": "Persist learned clause patterns across matters in agent memory to improve future extractions.",
+      "fit": "poor",
+      "why": "Cross-matter memory is a privilege and leakage risk and a stale-state risk (Chapter 7, Chapter 16)."
+     },
+     {
+      "label": "Split documents into fixed-size chunks and retrieve the top few chunks per question.",
+      "fit": "ok",
+      "why": "Chunking decides what can be found (Chapter 7); fixed chunks split clauses and miss cross-references such as 'subject to the amendment'."
+     },
+     {
+      "label": "Segment by clause structure with section addresses and effective dates, and fetch the playbook version in effect on the contract date as reference, with no cross-matter memory.",
+      "fit": "best",
+      "why": "Addressable chunks and versioned reference knowledge keep citations and temporal accuracy (Chapter 7, Chapter 4)."
+     }
+    ]
+   },
+   {
+    "dim": "Tools and permissions",
+    "q": "What can the system read and write?",
+    "options": [
+     {
+      "label": "Read tools scoped to the matter through the session, and a propose_fields tool that creates drafts; repository writes happen in a separate service after approval.",
+      "fit": "best",
+      "why": "Identity from the session, drafts versus commits, and no external send remove the dangerous capabilities (Chapter 16, Chapter 17)."
+     },
+     {
+      "label": "A service account that reads all matters and writes fields and sends redlines by email.",
+      "fit": "poor",
+      "why": "A broad credential plus an outbound channel is the confused deputy and exfiltration setup (Chapter 16)."
+     },
+     {
+      "label": "Matter-scoped reads, with extracted fields auto-written to the repository marked unverified.",
+      "fit": "ok",
+      "why": "Scoping is right but unverified values in a system of record get used as if verified (Chapter 17, Chapter 8)."
+     }
+    ]
+   },
+   {
+    "dim": "Safety and oversight",
+    "q": "How are counterparty text, risk and attorney review handled?",
+    "options": [
+     {
+      "label": "Rely on the model's confidence score to skip attorney review above a threshold.",
+      "fit": "poor",
+      "why": "Model confidence is not calibrated evidence; schema-valid answers can still be semantically wrong (Chapter 8, Chapter 12)."
+     },
+     {
+      "label": "An attorney reviews every field and every flag with the same screen and effort.",
+      "fit": "ok",
+      "why": "Safe but identical prompts breed rubber-stamping and consume the time the agent should save (Chapter 17)."
+     },
+     {
+      "label": "Extraction runs in a quarantined step with no tools and typed output, a span is mandatory, high-risk deviations always reach an attorney, previews bind approval to payload, and a random audit samples the rest.",
+      "fit": "best",
+      "why": "Tiering by risk, payload-bound approval and audits with canaries give measurable control (Chapter 17, Chapter 16)."
+     }
+    ]
+   },
+   {
+    "dim": "Evaluation and operations",
+    "q": "How will you know accuracy holds and keeps holding?",
+    "options": [
+     {
+      "label": "Report overall accuracy on clean documents used during prompt tuning.",
+      "fit": "poor",
+      "why": "Leakage and an over-clean set inflate the score, the tuning-on-test failure (Chapter 12, Appendix I case 8)."
+     },
+     {
+      "label": "Ask a model judge to grade extractions against the contract text.",
+      "fit": "ok",
+      "why": "A judge can scale but must be calibrated against human labels with agreement beyond chance before use (Chapter 12)."
+     },
+     {
+      "label": "Locked test set stratified by document type and scan quality, deduplicated from prompt examples, scored per field with recall on high-risk flags, plus seeded hostile documents and production audits.",
+      "fit": "best",
+      "why": "Held-out data, slices and should-flag cases give real signal and catch drift (Chapter 12, Chapter 13)."
+     }
+    ]
+   }
+  ],
+  "solution": {
+   "summary": "A staged document pipeline replaces an open agent loop. Documents are deduplicated, parsed with a quality score, segmented by clause structure, and extracted by focused per-clause calls that must return a value with a source span. Code resolves precedence across amendments and compares values with the playbook version in effect on the contract date. High-risk deviations and low-quality extractions go to an attorney queue, drafts stay in a workspace, and a separate service writes to the repository only after payload-bound approval.",
+   "views": [
+    {
+     "id": "arch",
+     "title": "Architecture",
+     "type": "flowchart",
+     "diagram": "flowchart TD\n I[Intake and dedupe] --> P[Parse and quality score]\n P --> S[Clause segmentation]\n S --> X[Per clause extraction with spans]\n X --> V[Schema and span validation]\n V --> R[Precedence resolver]\n R --> C[Playbook comparison]\n C -->|high risk or low quality| Q[Attorney queue]\n C -->|standard| D[Draft workspace]\n Q --> A[Approval bound to payload]\n D --> A\n A --> W[Repository writer]\n W --> L[Audit log]",
+     "notes": "The model appears in two places only: extraction and semantic comparison. Everything else is code: dedupe by hash, quality scoring of scans, schema and span checks, amendment precedence and numeric comparisons. Extraction runs on counterparty text and therefore has no tools, so planted text can at worst corrupt one typed field that validation then checks. The attorney queue is fed by risk and quality, not by volume, so reviewer attention concentrates where errors cost most."
+    },
+    {
+     "id": "run",
+     "title": "Run path",
+     "type": "sequence",
+     "diagram": "sequenceDiagram\n participant M as Matter user\n participant W as Pipeline\n participant E as Extractor\n participant K as Checks\n participant A as Attorney\n participant R as Repository writer\n M->>W: submit bundle\n W->>W: dedupe, parse, segment\n W->>E: clause text with address\n E-->>W: value and source span\n W->>K: validate spans and schema\n K-->>W: valid or exception\n W->>W: resolve precedence, compare playbook\n W->>A: flags and drafts with evidence\n A-->>W: approve, edit or reject\n W->>R: approved fields with hash\n R-->>M: recorded with audit entry",
+     "notes": "Each extraction receives only the clause text and its address, not the whole bundle, which keeps context small and spans checkable: the check confirms that the cited text actually contains the value. Approval is bound to a hash of the exact fields and drafts shown, so edits after approval invalidate it. The attorney can edit as well as approve or reject, and edits become labeled data for the evaluation set. The writer has no model and only accepts approved, hash-matching packages."
+    },
+    {
+     "id": "fail",
+     "title": "Failure handling",
+     "type": "flowchart",
+     "diagram": "flowchart TD\n F[Field extracted] --> S{Span contains value}\n S -->|no| RP[Repair once with message]\n RP --> S2{Span contains value}\n S2 -->|no| EX[Exception queue]\n S -->|yes| Q{Scan quality ok}\n Q -->|low| EX\n Q -->|ok| T{Conflicts with other document}\n T -->|yes| PR[Precedence resolver or attorney]\n T -->|no| OK[Continue to comparison]\n EX --> H[Human extraction]",
+     "notes": "Failures are classified instead of retried blindly. A span that does not contain the value is a fixable error and gets one targeted repair, after which the field becomes an exception with its reason rather than a guess. Low scan quality skips the model decision entirely and routes to a person, because OCR noise produces plausible wrong numbers. Conflicts between documents go to the deterministic resolver and then to an attorney. Every exception carries its evidence, and human fixes feed the evaluation set."
+    },
+    {
+     "id": "roll",
+     "title": "Rollout",
+     "type": "timeline",
+     "diagram": "timeline\n title Contract extraction rollout\n section Shadow\n Weeks 1 to 4 : Run on closed matters : Compare with paralegal records\n section Assist\n Weeks 5 to 8 : One document type : Attorneys review all output\n section Tiered review\n Weeks 9 to 14 : Risk based review : Random audit sample\n section Expand\n Weeks 15 and later : More document types : Quarterly test set refresh",
+     "notes": "The shadow phase uses closed matters with known outcomes so that field accuracy and high-risk recall can be measured before anyone relies on the output. Assist mode starts with a single document type, with every output reviewed, to collect corrections and calibrate flags. Only then does review become risk-tiered with canaries and audits, since cutting review earlier would remove the evidence needed to decide. Expansion adds one document type at a time and refreshes the locked test set from production on a schedule."
+    }
+   ],
+   "decisions": [
+    {
+     "decision": "Architecture shape",
+     "choice": "Staged pipeline with model steps limited to extraction and comparison",
+     "because": "Stages are known and each output can be checked, which is cheaper and easier to test than a loop.",
+     "rejected": "An open agent loop, rejected for variance and because there is no exploration to justify it."
+    },
+    {
+     "decision": "Evidence requirement",
+     "choice": "Mandatory source span checked against the cited text",
+     "because": "Traceability lets attorneys verify quickly and catches invented values.",
+     "rejected": "Free-text summaries, rejected as unverifiable and unable to feed structured fields."
+    },
+    {
+     "decision": "Precedence and numbers",
+     "choice": "Code resolves amendment order and compares numeric and enumerated terms",
+     "because": "Deterministic logic is exact and testable where rules exist.",
+     "rejected": "Asking the model to reason about precedence, rejected because errors would be silent."
+    },
+    {
+     "decision": "Review policy",
+     "choice": "Always review high-risk deviations and low-quality fields, audit a random sample of the rest",
+     "because": "Risk tiering saves attorney time and canaries measure whether review still catches errors.",
+     "rejected": "Confidence thresholds to skip review, rejected as uncalibrated."
+    },
+    {
+     "decision": "Write path",
+     "choice": "Separate repository service accepting only approved, hash-matching packages",
+     "because": "Approval must bind to what executes and the agent needs no write rights.",
+     "rejected": "Agent writes with an unverified flag, rejected because unverified values get used."
+    },
+    {
+     "decision": "Memory",
+     "choice": "No cross-matter memory, reference knowledge only",
+     "because": "Privileged material must not cross matters and the playbook is the authority.",
+     "rejected": "Learning patterns from past matters, rejected for leakage and staleness."
+    }
+   ],
+   "analysis": {
+    "why": [
+     {
+      "t": "Checkable stages",
+      "d": "Spans, schemas and deterministic comparisons give a pass or fail at each step instead of one opaque judgment."
+     },
+     {
+      "t": "Risk-weighted review",
+      "d": "Attorney attention goes to deviations where errors are expensive, with audits that measure whether it still works."
+     },
+     {
+      "t": "No dangerous tools",
+      "d": "The extractor has no tools and the writer has no model, so hostile text cannot reach an action."
+     },
+     {
+      "t": "Temporal correctness",
+      "d": "The playbook version tied to contract date prevents comparing against the wrong position."
+     }
+    ],
+    "risks": [
+     {
+      "risk": "Plausible wrong values from poor scans or misread tables",
+      "signal": "Span checks pass but audit finds mismatches concentrated in low-quality documents",
+      "mitigation": "Quality score gating, human extraction for low scores, and per-quality-slice reporting."
+     },
+     {
+      "risk": "Missed amendment overrides a clause",
+      "signal": "Audit finds fields that contradict later documents in the bundle",
+      "mitigation": "Deterministic precedence resolver with an explicit bundle manifest and tests with seeded amendments."
+     },
+     {
+      "risk": "Counterparty text with embedded instructions",
+      "signal": "Extractions that contain directive text or out-of-schema output",
+      "mitigation": "Quarantined extractor with no tools, typed output and seeded hostile documents in the regression suite."
+     },
+     {
+      "risk": "Attorney rubber-stamping as volume grows",
+      "signal": "Review time per bundle falls while canary catch rate drops",
+      "mitigation": "Distinct previews, canary defects, queue caps and rotation of reviewers."
+     }
+    ],
+    "metrics": [
+     {
+      "metric": "Field-level accuracy by clause type",
+      "target": "At least 95 percent for standard clauses (illustrative)",
+      "how": "Locked test set scored per field with slices by document quality"
+     },
+     {
+      "metric": "High-risk deviation recall",
+      "target": "At least 98 percent (illustrative)",
+      "how": "Labeled should-flag cases and audit sampling"
+     },
+     {
+      "metric": "Fields written without a span",
+      "target": "Zero",
+      "how": "Writer rejects and audit queries"
+     },
+     {
+      "metric": "Attorney minutes per bundle",
+      "target": "At least a third lower than baseline (illustrative)",
+      "how": "Review tool timestamps against the pre-launch baseline"
+     },
+     {
+      "metric": "Escaped error rate",
+      "target": "Below 1 percent of auto-passed fields (illustrative)",
+      "how": "Random audit with human re-extraction"
+     }
+    ],
+    "cost": "Cost scales with documents and clause types, not with agent turns, because each extraction is a bounded call on a short clause. Parallel per-clause calls cut latency, and a cheaper model tier can handle clean native documents while scanned or ambiguous ones go to a stronger tier, verified on slices by cost per correct field. Caching the stable playbook and instructions in a prefix lowers repeated cost. Heavy parsing and OCR run asynchronously, so latency matters only to the attorney queue. Caps on pages and tokens per document stop runaway bundles.",
+    "rollout": [
+     {
+      "phase": "Shadow",
+      "scope": "Closed matters run without affecting work",
+      "exit": "Field accuracy and high-risk recall measured against paralegal records meet targets"
+     },
+     {
+      "phase": "Assisted review",
+      "scope": "One document type, attorneys review everything",
+      "exit": "Corrections drop and test set is refreshed with production samples"
+     },
+     {
+      "phase": "Risk-tiered review",
+      "scope": "Auto-pass for standard clauses, audits and canaries",
+      "exit": "Escaped error rate and canary catch rate within thresholds for several cycles"
+     },
+     {
+      "phase": "Expansion",
+      "scope": "Additional document types and playbook areas",
+      "exit": "Per-type accuracy meets targets and the owner signs off on each addition"
+     }
+    ]
+   },
+   "twists": [
+    {
+     "change": "The company adds a new jurisdiction and the playbook changes governing law positions mid-quarter.",
+     "adaptation": "Version the playbook with effective dates and compare against the version in force on each contract date. Add regression cases for both versions, rerun the evaluation set, and make the writer record the playbook version in the audit entry. Counsel confirms the new positions before they go live (Chapter 7).",
+     "chapter": 7
+    },
+    {
+     "change": "A batch arrives as photographed pages with handwriting in margins.",
+     "adaptation": "The quality score routes them to human extraction or a separate, separately evaluated vision path with mandatory review of every field. Do not widen automated approval until a dedicated labeled set shows adequate accuracy on that format (Chapter 12).",
+     "chapter": 12
+    },
+    {
+     "change": "The team wants the agent to email proposed redlines directly to counterparties to speed negotiation.",
+     "adaptation": "Keep outbound communication out of scope. If the business insists, add a send tool that is a separate, human-initiated step with a closed recipient list, a preview bound to the exact text, and an attorney identity (Chapter 17). Counsel confirms any disclosure and privilege implications first.",
+     "chapter": 17
+    }
+   ],
+   "rubric": [
+    "A strong answer uses a staged pipeline with code for known steps and models only for extraction and semantic comparison.",
+    "A strong answer requires a source span for every field and verifies it against the cited text.",
+    "A strong answer resolves amendment precedence and playbook effective dates explicitly.",
+    "A strong answer quarantines counterparty text in a step with no tools and typed output.",
+    "A strong answer keeps privileged material scoped to the matter with no cross-matter memory.",
+    "A strong answer separates drafting from writing and binds approval to the exact payload.",
+    "A strong answer states that deviations are reported and legal conclusions stay with attorneys and counsel.",
+    "A strong answer builds a locked, stratified, deduplicated test set and measures recall on high-risk flags and escaped errors."
+   ]
+  },
+  "carry": [
+   "When the stages are known, build a pipeline with checks and let a model do only the reading.",
+   "Evidence spans and deterministic checks turn extraction into something reviewable.",
+   "Keep legal judgment and external communication with people, and measure whether review still catches errors."
+  ]
+ }
+]

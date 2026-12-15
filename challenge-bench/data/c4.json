@@ -1,0 +1,2309 @@
+[
+ {
+  "id": "c19",
+  "title": "Browser agent for a legacy vendor-hosted insurance portal",
+  "domain": "Insurance back-office operations",
+  "difficulty": 3,
+  "tags": [
+   "computer-use",
+   "reliability",
+   "security",
+   "oversight"
+  ],
+  "chapters": [
+   22,
+   15,
+   16,
+   17,
+   12
+  ],
+  "brief": {
+   "situation": "A regional property insurer processes mid-term policy changes such as mailing address updates, additional insured names and payment plan changes. The system of record is a vendor-hosted policy administration portal built many years ago. It has no API, no bulk export for changes, and a layout that the vendor adjusts without notice. Today a team of back-office clerks re-keys each change from an email or a scanned form, which takes several minutes per request and produces keying errors. The backlog grows at renewal season, and for example about 1,400 change requests arrive per week. Leadership proposes a browser agent that logs in, finds the policy, applies the change and records the result. The vendor will not build an integration this year. The portal also hosts cancellation and reinstatement screens that sit a few clicks from the change screens, and the clerks use a shared login today. A wrong change can alter coverage or billing for a policyholder, and some changes are hard to reverse once the nightly billing job has run.",
+   "goal": "Apply approved low-risk policy changes through the portal at lower cost and error rate than manual keying, without any unreviewed consequential action.",
+   "systems": [
+    "Legacy policy administration portal in a browser, no API, reached through a dedicated service account (write through the GUI only)",
+    "Intake queue of change requests with structured fields extracted from emails and forms (read-only for the agent)",
+    "Policy read export, a nightly flat file with policy state, used to verify outcomes (read-only)",
+    "Credential vault that injects the service login into the browser session outside the model's view",
+    "Case management tool where clerks review exceptions and approvals (write via API)"
+   ],
+   "constraints": [
+    "The portal offers no API, so the GUI is the only write path for these changes",
+    "Cancellation, reinstatement and coverage-limit screens must never be reachable without a human approval",
+    "The vendor changes layout without notice, so layout drift is expected, not exceptional",
+    "Each policyholder record may be changed at most once per request, and duplicate changes alter billing",
+    "Credentials and policyholder personal data must not appear in model context, traces or stored screenshots in clear form",
+    "Each run must finish within a target of about 4 minutes (illustrative) so the queue clears overnight",
+    "Staffing is five clerks, who can review exceptions but cannot watch every run"
+   ],
+   "success": [
+    "At least 85% (illustrative) of eligible requests complete without human touch and match the intended end state in the nightly export",
+    "Zero consequential actions executed without a recorded approval",
+    "Duplicate or wrong-record changes below 0.2% (illustrative) of completed requests",
+    "Median cost per completed request below the manual baseline measured before launch"
+   ],
+   "traps": [
+    "Let a screenshot-and-coordinates agent run on the clerks' shared desktop session, which turns layout drift into wrong clicks with broad credentials",
+    "Trust the agent's own report that a save succeeded, which reproduces the model's belief instead of checking the system of record",
+    "Click through every confirmation dialog to reach the goal, which treats a control as an obstacle and lets a destructive screen finish"
+   ]
+  },
+  "think": [
+   "Is the GUI really the lowest rung of the access ladder, and which parts of the task could be scripted instead of model-driven?",
+   "How does the agent perceive the page and target controls so layout drift does not become a wrong click?",
+   "Which actions are consequential, who classifies them, and where is the gate enforced?",
+   "How is each write verified through a channel the agent does not control, and what makes a retry safe?",
+   "How is the environment isolated and how would you evaluate it against a portal that changes?"
+  ],
+  "design": [
+   {
+    "dim": "Control flow",
+    "q": "How should the run be structured?",
+    "options": [
+     {
+      "label": "A single open-ended model loop that observes and acts until the request looks done",
+      "fit": "poor",
+      "why": "Unbounded model control is slow, costly and variable on a GUI, and gives no place to attach budgets or gates (Chapter 22)."
+     },
+     {
+      "label": "Recorded script for stable navigation, model used only for variable screens, with step and time budgets and a checkpointed run",
+      "fit": "best",
+      "why": "Use the lowest ladder rung that works and keep the model for steps needing visual judgment; checkpointing makes retries resumable (Chapters 22, 15)."
+     },
+     {
+      "label": "Fully scripted selectors with no model, failing the request on any unexpected screen",
+      "fit": "ok",
+      "why": "Cheap and fast, but brittle against unannounced layout changes and it leaves no repair path (Chapter 22)."
+     },
+     {
+      "label": "Model-driven loop with a per-run human watching the screen live",
+      "fit": "poor",
+      "why": "Cannot scale to the volume, and constant watching causes rubber stamping (Chapter 17)."
+     }
+    ]
+   },
+   {
+    "dim": "Context and memory",
+    "q": "What does the agent see and keep during a run?",
+    "options": [
+     {
+      "label": "Keep every screenshot in context so the model can compare any two states",
+      "fit": "poor",
+      "why": "Images dominate context and cost, and stale frames mislead grounding (Chapters 22, 4)."
+     },
+     {
+      "label": "Accessibility tree plus a targeted screenshot of the latest frame, with a short text log of actions and expected state",
+      "fit": "best",
+      "why": "Hybrid perception with only the latest frame and a text record manages observation cost (Chapters 22, 4)."
+     },
+     {
+      "label": "Screenshots only, with coordinates, since the portal has no clean markup",
+      "fit": "ok",
+      "why": "Works as a fallback for unstructured regions but coordinates drift with display settings and banners (Chapter 22)."
+     },
+     {
+      "label": "Cache the page layout from the last successful run and reuse it as truth",
+      "fit": "poor",
+      "why": "A cached layout encodes yesterday's page and fails silently when the vendor changes it (Chapter 22)."
+     }
+    ]
+   },
+   {
+    "dim": "Tools and permissions",
+    "q": "How are actions defined and permitted?",
+    "options": [
+     {
+      "label": "One generic click and type tool, with the dedicated account holding full clerk rights",
+      "fit": "poor",
+      "why": "A generic action set cannot be gated by consequence, and broad rights widen the blast radius (Chapters 22, 16)."
+     },
+     {
+      "label": "The clerks' shared login and desktop, since the training and rights already exist",
+      "fit": "poor",
+      "why": "Ambient credentials and an uncontrolled desktop expose everything the clerk can reach (Chapter 22)."
+     },
+     {
+      "label": "Small element-targeted actions split by consequence, a minimum-role service account, harness-injected credentials and a domain allowlist",
+      "fit": "best",
+      "why": "Element targeting, consequence-split actions and scoped credentials out of the model's view keep gates attachable (Chapters 22, 16)."
+     },
+     {
+      "label": "Element-targeted actions but a service account with the clerk's full menu rights",
+      "fit": "ok",
+      "why": "Better grounding, yet the account can still reach cancellation screens if a gate fails (Chapters 16, 17)."
+     }
+    ]
+   },
+   {
+    "dim": "Safety and oversight",
+    "q": "Where do humans and gates sit?",
+    "options": [
+     {
+      "label": "Approve every click with the screenshot attached",
+      "fit": "poor",
+      "why": "Over-gating causes fatigue and rubber stamping (Chapter 17)."
+     },
+     {
+      "label": "No gate for single changes since they are low risk, with a daily review of a sample",
+      "fit": "poor",
+      "why": "Under-gating allows silent harm; a sample finds problems after billing runs (Chapters 17, 22)."
+     },
+     {
+      "label": "Gate by consequence class: allow reads and reversible edits, require a payload-bound approval for cancellation, reinstatement and limit changes, and block unlisted screens in code",
+      "fit": "best",
+      "why": "Tiering by consequence with approvals bound to the exact payload concentrates review where it adds value (Chapter 17)."
+     },
+     {
+      "label": "Let the model decide when a screen looks risky and ask for approval itself",
+      "fit": "ok",
+      "why": "Cheap, but the model cannot reliably classify actions the designer has not modeled (Chapter 22)."
+     }
+    ]
+   },
+   {
+    "dim": "Evaluation and operations",
+    "q": "How is quality measured and kept?",
+    "options": [
+     {
+      "label": "Track the agent's own success flag and average steps",
+      "fit": "poor",
+      "why": "Self-reports hide silent failures where the page looks right but state is wrong (Chapters 22, 12)."
+     },
+     {
+      "label": "Run a fixed task set on a copy of the portal graded against system state, with injected banners and delays, planted-instruction pages and a silent failure rate",
+      "fit": "best",
+      "why": "Check success against state in a versioned environment that includes interface variation (Chapters 22, 12)."
+     },
+     {
+      "label": "Test only on the live portal after each vendor release",
+      "fit": "ok",
+      "why": "Realistic, but findings arrive after policyholders are affected (Chapter 13)."
+     },
+     {
+      "label": "Measure task time and clerk satisfaction only",
+      "fit": "ok",
+      "why": "Useful for adoption but blind to wrong-record and duplicate changes (Chapter 25)."
+     }
+    ]
+   }
+  ],
+  "solution": {
+   "summary": "Treat the portal as an unavoidable GUI and shrink the model-driven portion: a recorded navigation path handles stable screens and the model repairs variable ones inside step and time budgets. Every action is element-targeted and classed by consequence, the browser runs in a disposable isolated environment with harness-injected credentials, and each write is verified against the nightly export and a read-back before the request closes. Consequential screens are blocked in code or gated on a payload-bound approval, and retries query state before writing.",
+   "views": [
+    {
+     "id": "arch",
+     "title": "Architecture",
+     "type": "flowchart",
+     "diagram": "flowchart TD\nQ[\"Change request queue\"] --> R[\"Run harness with budgets\"]\nR --> S[\"Recorded path\"]\nS --> M[\"Model for variable screens\"]\nM --> A[\"Action classifier\"]\nA -->|\"reversible\"| B[\"Isolated browser\"]\nA -->|\"consequential\"| H[\"Approval bound to payload\"]\nH --> B\nB --> P[\"Legacy portal via allowlist\"]\nV[\"Vault injects login\"] --> B\nB --> T[\"Redacted action log\"]\nR --> X[\"Verifier reads export\"]\nX --> C[\"Case tool for exceptions\"]",
+     "notes": "The harness, not the model, owns budgets, the action classifier and the egress allowlist, which is why the environment acts as the security boundary. The recorded path covers stable screens cheaply while the model repairs only what drifted. Credentials come from the vault and never enter context. The verifier is a separate channel from the browser, so a confident but wrong run cannot close its own request. Exceptions land in the case tool with the evidence attached."
+    },
+    {
+     "id": "run",
+     "title": "Run path",
+     "type": "sequence",
+     "diagram": "sequenceDiagram\nparticipant Q as Queue\nparticipant H as Harness\nparticipant B as Browser\nparticipant M as Model\nparticipant X as Export\nparticipant C as Case tool\nQ->>H: Next request with key\nH->>X: Read current policy state\nH->>B: Open disposable session\nB-->>H: Page text and tree\nH->>M: Resolve ambiguous screen\nM-->>H: Element target\nH->>B: Fill field and save\nB-->>H: Confirmation text\nH->>X: Verify end state\nalt matches intent\nH->>Q: Close request\nelse mismatch\nH->>C: Open exception with trace\nend",
+     "notes": "The run starts by reading current state, which both avoids a no-op write and supplies the baseline for verification. The model is called only when the recorded step cannot resolve an element, keeping calls few. The save is confirmed by reading state, not by the page message alone. The request key makes a retry look up whether a change already landed before writing again, so a lost confirmation cannot produce a duplicate. Mismatches go to a person with evidence."
+    },
+    {
+     "id": "fail",
+     "title": "Failure handling",
+     "type": "state",
+     "diagram": "stateDiagram-v2\n[*] --> Running\nRunning --> Verified: \"state matches\"\nRunning --> Drifted: \"label or layout mismatch\"\nRunning --> Looping: \"same action, same view\"\nDrifted --> Repaired: \"model repair in budget\"\nDrifted --> Escalated: \"repair fails\"\nLooping --> Escalated: \"repeat limit\"\nRepaired --> Running\nRunning --> Gated: \"consequential screen\"\nGated --> Running: \"approved\"\nGated --> Escalated: \"rejected or expired\"\nVerified --> [*]\nEscalated --> [*]",
+     "notes": "Each failure ends in a defined state rather than improvisation. Drift is detected by comparing the target's label with the intended label immediately before the click, so a swapped button never executes. Repeat detection compares action and observation pairs and forces escalation after a small number of repeats. Escalation hands the clerk a report, the screenshots and the exact state, and the run never retries a write without first checking whether it landed."
+    },
+    {
+     "id": "roll",
+     "title": "Rollout",
+     "type": "timeline",
+     "diagram": "timeline\ntitle Rollout phases\nsection Shadow\nWeeks 1 to 3 : Agent proposes steps on a portal copy and clerks compare\nsection Narrow\nWeeks 4 to 7 : Mailing address changes only with full verification\nsection Widen\nWeeks 8 to 12 : Add payment plan changes after silent failure rate holds\nsection Steady\nQuarter two : Quarterly review of autonomy and of any new vendor export",
+     "notes": "Rollout starts with the lowest-consequence change type and widens only on evidence from verified runs in each category, the conservative policy the computer-use chapter recommends. Shadow mode on a copy builds the evaluation set from real requests. Each widening requires the silent failure rate and duplicate rate to hold over a minimum sample. The final phase includes a standing question of whether an official export or integration has since become available, which would remove the GUI entirely."
+    }
+   ],
+   "decisions": [
+    {
+     "decision": "Access method",
+     "choice": "GUI agent with a recorded fast path and model repair",
+     "because": "No API exists and the vendor will not build one, so the GUI is the lowest workable rung, and recording keeps the model for variable steps.",
+     "rejected": "Pure model loop, because it is slower, costlier and more variable; pure scripts, because layout drift would break them without repair."
+    },
+    {
+     "decision": "Perception and targeting",
+     "choice": "Accessibility tree plus latest-frame screenshot, element-targeted actions",
+     "because": "Structure with a visual check resists coordinate and scaling errors and keeps image cost bounded.",
+     "rejected": "Coordinates only, which mis-click when banners shift the page."
+    },
+    {
+     "decision": "Execution site",
+     "choice": "Disposable isolated browser with a minimum-role service account",
+     "because": "The environment is the security boundary, and an account without cancellation rights makes a failed gate survivable.",
+     "rejected": "Clerks' desktop and shared login, which exposes everything the clerk can reach."
+    },
+    {
+     "decision": "Human gating",
+     "choice": "Gate by consequence class with approvals bound to the payload",
+     "because": "Reviewers add value only on irreversible or coverage-altering actions, and binding prevents approving one thing and executing another.",
+     "rejected": "Approve every click, which fatigues reviewers, or approve nothing, which allows silent harm."
+    },
+    {
+     "decision": "Verification and retry",
+     "choice": "Independent state check against the export and read-back, query before retry",
+     "because": "A self-check reproduces the model's belief, and a lost confirmation must not create a duplicate.",
+     "rejected": "Trusting the page message, which fails after layout shifts."
+    },
+    {
+     "decision": "Evaluation",
+     "choice": "Versioned portal copy with injected drift and planted-instruction pages",
+     "because": "Layout variation is the main regression cause, so it must be in the fixture.",
+     "rejected": "Testing on the live portal, which finds problems after customers are affected."
+    }
+   ],
+   "analysis": {
+    "why": [
+     {
+      "t": "Lowest viable rung",
+      "d": "The model handles only the variable GUI portion, cutting cost and variance (Chapter 22)."
+     },
+     {
+      "t": "Environment as boundary",
+      "d": "Isolation, allowlists and injected credentials bound what a hijacked page can do (Chapter 16)."
+     },
+     {
+      "t": "Independent verification",
+      "d": "Checking state through the export catches silent failures the agent cannot see (Chapter 22)."
+     },
+     {
+      "t": "Gates by consequence",
+      "d": "Reviewers see only the few actions where a person adds context (Chapter 17)."
+     }
+    ],
+    "risks": [
+     {
+      "risk": "Vendor layout change breaks the recorded path",
+      "signal": "Rise in repairs, label mismatches and escalations after a vendor release",
+      "mitigation": "Drift tests on the portal copy, nightly canary task, and repair budgets with escalation"
+     },
+     {
+      "risk": "Wrong click on a look-alike control",
+      "signal": "Executed clicks whose label did not match the intended label",
+      "mitigation": "Verify target label before each click and block unlisted screens in code"
+     },
+     {
+      "risk": "Duplicate change after a lost confirmation",
+      "signal": "Duplicate detection on the export and runs near timeout",
+      "mitigation": "Request key, query before retry, durable checkpoints (Chapter 15)"
+     },
+     {
+      "risk": "Hostile or odd text in a policyholder field steers the agent",
+      "signal": "Actions outside the declared plan or to new domains",
+      "mitigation": "Treat page text as data, allowlist domains, monitor trajectory against plan (Chapter 16)"
+     }
+    ],
+    "metrics": [
+     {
+      "metric": "End-state match rate",
+      "target": "At least 85% of eligible requests (illustrative)",
+      "how": "Compare nightly export to intended change"
+     },
+     {
+      "metric": "Silent failure rate",
+      "target": "Below 0.2% (illustrative)",
+      "how": "Runs reported success whose state check failed"
+     },
+     {
+      "metric": "Unapproved consequential actions",
+      "target": "Zero",
+      "how": "Action log joined with approval records"
+     },
+     {
+      "metric": "Steps and time per success",
+      "target": "Within the 4 minute target (illustrative)",
+      "how": "Trace analysis by percentile"
+     },
+     {
+      "metric": "Escalation rate and reason",
+      "target": "Declining over rollout",
+      "how": "Case tool tags by cause"
+     }
+    ],
+    "cost": "Cost is dominated by screenshots and the number of model turns per run, so the recorded fast path matters most: it removes model calls from stable screens. Latency comes from page loads and waits, which should be condition-based rather than fixed sleeps. Levers are limiting image frames to the latest one, using the tree where it is reliable, capping steps, and running the queue overnight where latency is not felt. Verification adds a small read cost per request, far below the cost of a wrong-record repair. Cost per completed request, not per run, is the figure to track.",
+    "rollout": [
+     {
+      "phase": "Shadow on a portal copy",
+      "scope": "Agent proposes and logs steps while clerks key as usual",
+      "exit": "Evaluation set built and silent failure rate measured at baseline"
+     },
+     {
+      "phase": "Narrow live",
+      "scope": "Address changes only, full verification, daily review",
+      "exit": "Match rate and duplicate rate meet targets over an agreed sample"
+     },
+     {
+      "phase": "Widen",
+      "scope": "Add payment plan changes and the gated classes with approvals",
+      "exit": "Approval catch rate on seeded errors stays healthy"
+     },
+     {
+      "phase": "Steady state",
+      "scope": "Quarterly autonomy review and drift drills",
+      "exit": "Kill criteria and vendor-change runbook exercised"
+     }
+    ]
+   },
+   "twists": [
+    {
+     "change": "The vendor releases a redesigned portal with new navigation and renamed buttons.",
+     "adaptation": "The recorded path fails fast on label mismatch and the agent escalates instead of improvising. Re-record on the portal copy, rerun the full evaluation set including drift cases, and keep the old path disabled until the silent failure rate returns to baseline.",
+     "chapter": 22
+    },
+    {
+     "change": "Auditors ask for proof of who approved each coverage-affecting change.",
+     "adaptation": "Keep an append-only audit record that stores what the approver saw, bound to the payload hash, and enforce separation between the person who prepared and the one who approved. Retention and access rules should be confirmed with compliance.",
+     "chapter": 17
+    },
+    {
+     "change": "The vendor offers a nightly bulk change file for address updates.",
+     "adaptation": "Move that class down the access ladder to the file interface and retire its GUI automation, keeping the agent only for classes with no other path. Re-run the cost comparison and remove the now unneeded evaluation cases for that class.",
+     "chapter": 22
+    }
+   ],
+   "rubric": [
+    "A strong answer places the GUI on the access ladder and keeps the model for only the variable steps.",
+    "A strong answer targets elements by identity and verifies the target label before each consequential click.",
+    "A strong answer isolates the browser, scopes the service account and keeps credentials out of the model and traces.",
+    "A strong answer splits actions by consequence and gates irreversible ones with approvals bound to the payload.",
+    "A strong answer verifies each write through an independent channel such as the export.",
+    "A strong answer makes retries safe by checking state and using a request key before writing again.",
+    "A strong answer treats page content as untrusted and restricts navigable domains.",
+    "A strong answer evaluates against system state on a versioned copy with injected layout drift and tracks silent failures."
+   ]
+  },
+  "carry": [
+   "Climb down the access ladder first and keep the model only where visual judgment is needed.",
+   "The environment, not the model, is the security boundary, and the verifier must be a separate channel.",
+   "Gate by consequence, bind approvals to the payload, and never retry a write without checking state."
+  ]
+ },
+ {
+  "id": "c20",
+  "title": "Voice agent for utility outage and payment calls",
+  "domain": "Utilities customer contact",
+  "difficulty": 3,
+  "tags": [
+   "voice",
+   "tools",
+   "reliability",
+   "security"
+  ],
+  "chapters": [
+   24,
+   15,
+   16,
+   17,
+   18
+  ],
+  "brief": {
+   "situation": "A regional electric and water utility runs a contact center that handles outage reports, bill questions, payment arrangements and moving-service requests. During storms the call volume rises several times above normal, and callers wait in queue while the outage status is already public on a web page. Callers often speak from poor connections, on speakerphones or in noisy homes, and many give account numbers and addresses aloud. The utility proposes a voice agent on the main number that identifies the caller, reports outage status, takes payment arrangement requests and hands off to a person for anything it cannot do. The current text chatbot calls the same backend services, and those services can take several seconds when the billing system is busy. Management wants shorter waits but regulators and the board are sensitive to wrong payment postings and to callers being trapped by automation. For example, the center sees about 9,000 calls on a normal day and several times that in a storm. The agent must not be able to waive fees or disconnect service.",
+   "goal": "Resolve routine outage and payment calls by voice with natural turn-taking, correct confirmed actions and a fast warm handoff when it cannot.",
+   "systems": [
+    "Telephony transport and streaming speech recognition and synthesis services (cascade pipeline, transcript tap)",
+    "Outage status service with area lookup (read-only, fast cache)",
+    "Billing and payment arrangement API (read, plus write of a proposed arrangement with an idempotency key)",
+    "Customer identity service supporting a callback code or a one-time passcode sent to the number on file",
+    "Contact center platform for warm transfer with a call summary (write via API)"
+   ],
+   "constraints": [
+    "Identity must be verified through a defined flow before any account data is spoken, and voice alone is not authentication",
+    "Account numbers, amounts and dates must be read back and confirmed aloud before any write",
+    "The agent can never waive fees, change due dates beyond a policy table or disconnect service",
+    "Per-turn latency must be managed at the tail, with a target of about one second for the 95th percentile (illustrative) excluding long lookups",
+    "Callers who fail twice or ask for a person must reach one within a stated time and keep their context",
+    "Call recording and consent rules vary by jurisdiction and must be confirmed with compliance",
+    "Storm peaks mean the billing system may be slow or down while outage status stays up"
+   ],
+   "success": [
+    "At least 60% (illustrative) of outage and simple payment calls resolved without transfer, with equal or better caller satisfaction than the queue",
+    "Misrecognition-caused wrong writes below 0.1% (illustrative) of writes",
+    "95th percentile turn latency within the target on recorded noisy calls",
+    "Transfers carry a summary so the person does not re-ask identity or intent in more than 5% (illustrative) of transfers"
+   ],
+   "traps": [
+    "Report mean latency and ship, which hides slow tails from tool calls and turns callers into people who talk over the agent",
+    "Treat any speech while the agent talks as barge-in and keep the full planned reply in state, so a backchannel word becomes agreement",
+    "Let the agent act on partial transcripts or a spoken account number without readback, which turns misrecognition into wrong postings"
+   ]
+  },
+  "think": [
+   "Which stages consume the turn budget, and which lever answers each one at the tail rather than the mean?",
+   "How does the stored conversation stay true to what the caller actually heard after an interruption?",
+   "How is a caller identified and a write confirmed over a channel where audio is noisy and spoken data is exposed?",
+   "What happens when billing is slow, down or the caller keeps being misunderstood?",
+   "How would you evaluate a voice agent separately from the logic behind it?"
+  ],
+  "design": [
+   {
+    "dim": "Control flow",
+    "q": "How should the call be structured?",
+    "options": [
+     {
+      "label": "Native audio model that handles the whole call end to end with minimal scaffolding",
+      "fit": "ok",
+      "why": "Feels natural and is simple, but it reduces visibility for audit and guardrails that this regulated process needs (Chapter 24)."
+     },
+     {
+      "label": "Cascade pipeline streamed at every stage, a small fast model for the turn layer, a state machine for identity and writes, and a transcript tap",
+      "fit": "best",
+      "why": "Choose the cascade when audit and guardrails dominate, stream every stage and keep writes in deterministic flows (Chapter 24)."
+     },
+     {
+      "label": "A cascade that waits for the full transcript and full reply at each turn",
+      "fit": "poor",
+      "why": "Sequential stages add delay at every turn and make the tail worse (Chapter 24)."
+     },
+     {
+      "label": "An IVR style menu tree with speech input only for digits",
+      "fit": "ok",
+      "why": "Predictable and safe, but it removes the benefit of natural conversation and traps callers in menus (Chapter 20)."
+     }
+    ]
+   },
+   {
+    "dim": "Context and memory",
+    "q": "What state does the agent hold during the call?",
+    "options": [
+     {
+      "label": "Store the full generated reply as the assistant turn even if the caller interrupted",
+      "fit": "poor",
+      "why": "Stale state after barge-in makes the model believe the caller heard everything (Chapter 24)."
+     },
+     {
+      "label": "Keep state in a structured call record outside the transcript, truncate stored replies to the heard portion with an interruption marker, and keep only confirmed values",
+      "fit": "best",
+      "why": "Playback position truncates stored replies and structured state keeps confirmed values reliable (Chapters 24, 4)."
+     },
+     {
+      "label": "Store the raw transcript and let the model re-derive account and amount each turn",
+      "fit": "poor",
+      "why": "Re-derivation from noisy text reintroduces misrecognition on each turn (Chapters 8, 24)."
+     },
+     {
+      "label": "Save caller details across calls to speed up identification next time",
+      "fit": "poor",
+      "why": "Cross-call memory of identity data adds exposure without verification (Chapters 7, 16)."
+     }
+    ]
+   },
+   {
+    "dim": "Tools and permissions",
+    "q": "What can the agent do and how?",
+    "options": [
+     {
+      "label": "Billing write tool taking free-text arrangements, retried automatically on timeout",
+      "fit": "poor",
+      "why": "Free text and blind retries invite wrong or duplicate postings (Chapters 5, 15)."
+     },
+     {
+      "label": "Task-shaped tools for status, propose arrangement and transfer, identity injected from the verified session, idempotency keys, a policy table in code, and no fee waiver or disconnect tools",
+      "fit": "best",
+      "why": "Enforce invariants in the tool, inject identity from the session and make writes safe to retry (Chapters 5, 20, 15)."
+     },
+     {
+      "label": "Give the model the full billing API and rely on the prompt to avoid fee waivers",
+      "fit": "poor",
+      "why": "A prompt sentence is a preference, not an enforcement point (Chapters 16, 20)."
+     },
+     {
+      "label": "Read-only tools only, with every write sent to a person",
+      "fit": "ok",
+      "why": "Safe, but it forfeits the main value and keeps queues long (Chapter 17)."
+     }
+    ]
+   },
+   {
+    "dim": "Safety and oversight",
+    "q": "How are identity, confirmation and handoff handled?",
+    "options": [
+     {
+      "label": "Verify by asking the caller for the account number and address aloud",
+      "fit": "poor",
+      "why": "Facts spoken aloud are easily known to others and voice alone is not authentication (Chapter 24)."
+     },
+     {
+      "label": "Verify with a code sent to the number on file, read back every value before a write and require an explicit yes bound to the proposal, escalate on repeated misunderstanding with a warm transfer and summary",
+      "fit": "best",
+      "why": "Confirm critical values aloud, never rely on voice alone and hand off with context (Chapters 24, 20, 17)."
+     },
+     {
+      "label": "Verify through a code, then act on the first clear yes the system hears",
+      "fit": "ok",
+      "why": "Better, but a backchannel word can be taken as consent unless the yes is bound to the specific proposal (Chapter 24)."
+     },
+     {
+      "label": "Skip confirmation for payment arrangements under a small amount",
+      "fit": "ok",
+      "why": "Reduces friction but silent misrecognition errors still post to the wrong account (Chapter 24)."
+     }
+    ]
+   },
+   {
+    "dim": "Evaluation and operations",
+    "q": "How is quality measured?",
+    "options": [
+     {
+      "label": "Score on clean studio recordings and report mean latency",
+      "fit": "poor",
+      "why": "Averaging and clean audio hide the tail and the noisy-call failures (Chapter 24)."
+     },
+     {
+      "label": "Evaluate on real and scripted recordings with speakerphone, noise and interruptions, report percentiles per stage, false barge-in rate and wrong-write rate, and test the same backend through text",
+      "fit": "best",
+      "why": "Evaluate voice on real recordings by percentile and by state, sharing one backend across modalities (Chapter 24)."
+     },
+     {
+      "label": "Rely on caller satisfaction surveys only",
+      "fit": "ok",
+      "why": "Useful signal but delayed and blind to unseen wrong writes (Chapter 25)."
+     },
+     {
+      "label": "Test the speech stack only because the backend is the same as the chatbot",
+      "fit": "poor",
+      "why": "Interaction of timing, state and transport creates failures that backend tests cannot reveal (Chapter 24)."
+     }
+    ]
+   }
+  ],
+  "solution": {
+   "summary": "Use a cascade pipeline streamed end to end, with a small fast model for the turn layer and deterministic state machines for identity and writes. Keep a structured call record, truncate stored replies to what was heard, and treat barge-in as an event that cancels audio. Writes are task-shaped, idempotent and gated on a read-back and an explicit yes, with no fee or disconnect tools, and any repeated misunderstanding or slow tool leads to a warm transfer with a summary.",
+   "views": [
+    {
+     "id": "arch",
+     "title": "Architecture",
+     "type": "flowchart",
+     "diagram": "flowchart TD\nC[\"Caller\"] --> T[\"Telephony transport\"]\nT --> SR[\"Streaming recognition\"]\nSR --> TD[\"Turn detector\"]\nTD --> AG[\"Fast turn model\"]\nAG --> SM[\"Call state machine\"]\nSM --> ID[\"Identity flow\"]\nSM --> TL[\"Task tools\"]\nTL --> BE[\"Billing and outage services\"]\nAG --> TS[\"Streaming synthesis\"]\nTS --> T\nSM --> H[\"Warm transfer with summary\"]\nAG --> L[\"Transcript tap and timings\"]",
+     "notes": "Every stage streams and overlaps, so the turn budget is spent on the model and tools rather than waiting. The call state machine owns identity, confirmation and writes, keeping them out of free-form model decisions. Tools are task shaped and cannot waive or disconnect. The transcript tap restores the visibility a cascade offers over native audio, which matters for audit and for debugging misrecognitions. The transfer path is a first-class component, not an afterthought."
+    },
+    {
+     "id": "run",
+     "title": "Run path",
+     "type": "sequence",
+     "diagram": "sequenceDiagram\nparticipant Ph as Caller\nparticipant T as Transport\nparticipant A as Agent\nparticipant S as State\nparticipant B as Billing\nPh->>T: Audio\nT->>A: Final transcript\nA->>S: Verify code on file\nS-->>A: Identity confirmed\nA->>B: Propose arrangement\nB-->>A: Terms from policy table\nA->>T: Read back amount and date\nPh->>T: Interrupts and says yes\nT->>A: Barge-in with played position\nA->>S: Truncate reply to heard text\nA->>T: Repeat terms and ask for explicit yes\nPh->>T: Yes, confirm\nA->>B: Commit with idempotency key\nB-->>A: Posted\nA->>T: Confirmation and next step",
+     "notes": "The key moment is the interruption: the transport reports how much audio actually played, and the state is truncated before the model sees it, so a yes cannot attach to unheard terms. The agent asks again for an explicit yes tied to the proposal. The commit carries an idempotency key, so a retry after a dropped response cannot post twice. Identity is verified before any account data is spoken, and terms come from a code-enforced policy table, not model reasoning."
+    },
+    {
+     "id": "fail",
+     "title": "Failure handling",
+     "type": "flowchart",
+     "diagram": "flowchart TD\nA[\"Turn in progress\"] --> B{\"Tool slower than budget?\"}\nB -->|\"yes\"| C[\"Short holding phrase\"]\nC --> D{\"Result within limit?\"}\nD -->|\"no\"| E[\"Offer callback or transfer\"]\nD -->|\"yes\"| F[\"Continue\"]\nB -->|\"no\"| F\nF --> G{\"Misunderstood twice?\"}\nG -->|\"yes\"| H[\"Warm transfer with summary\"]\nG -->|\"no\"| I{\"Caller asks for person?\"}\nI -->|\"yes\"| H\nI -->|\"no\"| J[\"Next turn\"]\nE --> H",
+     "notes": "Slow tools get a neutral holding phrase and a hard limit, because tool calls are the budget killers and silence reads as a dropped call. If billing is down, the agent still serves outage status and offers a callback or transfer for payments rather than guessing. Repeated misunderstanding or a request for a person always reaches a human with the call summary, so callers are never trapped. These paths are tested by injecting slow and failing tools into recorded calls."
+    },
+    {
+     "id": "roll",
+     "title": "Rollout",
+     "type": "timeline",
+     "diagram": "timeline\ntitle Voice rollout\nsection Offline\nWeeks 1 to 4 : Replay recorded calls and scripted interruptions\nsection Outage only\nWeeks 5 to 8 : Read-only status on a share of overflow calls\nsection Payments\nWeeks 9 to 14 : Arrangements with readback and transfer on any doubt\nsection Scale\nQuarter two : Storm drills and tail latency review",
+     "notes": "Outage status is read-only and runs first because it has the highest storm value and the lowest consequence, and it builds the real-call evaluation set. Payments follow once wrong-write and false barge-in rates are measured on live traffic. Overflow routing during storms is rehearsed before a real storm, including the billing-down path. Each stage has explicit advance, hold and kill criteria written before launch, so a bad week produces a decision, not a debate."
+    }
+   ],
+   "decisions": [
+    {
+     "decision": "Pipeline",
+     "choice": "Cascade with streaming at every stage and a transcript tap",
+     "because": "Audit, guardrails and write control dominate in a regulated billing context.",
+     "rejected": "Native audio end to end, which reduces visibility; a non-streaming cascade, which worsens the tail."
+    },
+    {
+     "decision": "Turn detection",
+     "choice": "Voice activity plus semantic cue with echo cancellation and minimum speech duration",
+     "because": "Callers say numbers and pause mid-thought, and speakerphone echo causes false interruptions.",
+     "rejected": "A fixed silence threshold, which cuts callers off or waits too long."
+    },
+    {
+     "decision": "Conversation state",
+     "choice": "Structured call record and truncation of stored replies to the heard portion",
+     "because": "After barge-in the model must know only what the caller heard.",
+     "rejected": "Storing the full generated reply."
+    },
+    {
+     "decision": "Write policy",
+     "choice": "Read back and explicit yes bound to a proposal, idempotency keys, policy table in code",
+     "because": "Misrecognition and retries are the main sources of wrong postings.",
+     "rejected": "Free-text arrangements or confirming only large amounts."
+    },
+    {
+     "decision": "Identity",
+     "choice": "One-time code to the number on file before any account data is spoken",
+     "because": "Voice alone is not authentication and spoken data is exposed.",
+     "rejected": "Account number and address spoken aloud."
+    },
+    {
+     "decision": "Fallback",
+     "choice": "Holding phrase, hard tool limit, then callback or warm transfer with summary",
+     "because": "Silence and loops are the experiences that make callers abandon.",
+     "rejected": "Waiting indefinitely for billing."
+    }
+   ],
+   "analysis": {
+    "why": [
+     {
+      "t": "Tail first",
+      "d": "Budgeting each stage and attacking tool latency addresses what callers actually feel (Chapter 24)."
+     },
+     {
+      "t": "State follows hearing",
+      "d": "Truncating to the played position keeps confirmations honest (Chapter 24)."
+     },
+     {
+      "t": "Writes in code",
+      "d": "Policy tables and idempotency keys keep the model from deciding money rules (Chapters 20, 15)."
+     },
+     {
+      "t": "Never trapped",
+      "d": "Escalation triggers and warm handoff protect trust (Chapter 17)."
+     }
+    ],
+    "risks": [
+     {
+      "risk": "Slow billing tail makes callers talk over the agent",
+      "signal": "Per-stage 95th percentile and rate of caller speech during waits",
+      "mitigation": "Prefetch status, cache, holding phrase, tool time limit"
+     },
+     {
+      "risk": "False barge-in from echo or backchannel",
+      "signal": "False barge-in rate on labeled noisy recordings",
+      "mitigation": "Echo cancellation, minimum speech duration, backchannel list"
+     },
+     {
+      "risk": "Wrong value confirmed after misrecognition",
+      "signal": "Corrections after commit and writes that followed a barge-in",
+      "mitigation": "Readback of every value and explicit yes bound to the proposal"
+     },
+     {
+      "risk": "Spoken personal data exposure",
+      "signal": "Identity step skips and transcript audits",
+      "mitigation": "Verify first, minimal data returned, redaction policy in logs (Chapter 16)"
+     }
+    ],
+    "metrics": [
+     {
+      "metric": "Turn latency by stage",
+      "target": "95th percentile within target (illustrative)",
+      "how": "Per-stage timings on live and recorded calls"
+     },
+     {
+      "metric": "Wrong-write rate",
+      "target": "Below 0.1% of writes (illustrative)",
+      "how": "Reconcile posted arrangements with confirmed transcripts"
+     },
+     {
+      "metric": "False barge-in rate",
+      "target": "Below an agreed rate on noisy set",
+      "how": "Labeled recordings with speakerphone"
+     },
+     {
+      "metric": "Containment with resolution",
+      "target": "At least 60% (illustrative)",
+      "how": "Resolved status joined with satisfaction and repeat calls"
+     },
+     {
+      "metric": "Transfer quality",
+      "target": "Re-asked identity in under 5% of transfers (illustrative)",
+      "how": "Agent feedback on transfers"
+     }
+    ],
+    "cost": "Cost per call is driven by speech services running for the call duration and by model turns, and latency is driven by tool calls and end-of-speech detection. Levers are streaming every stage, a small fast model for the turn layer with escalation only when needed, prefetching outage status when the area is known, and caching stable data. Ending short calls cleanly matters more than shaving tokens. Storm scaling is mostly concurrency and fallback behavior, so test peak load before a storm, and track cost per resolved call rather than per minute.",
+    "rollout": [
+     {
+      "phase": "Offline replay",
+      "scope": "Recorded and scripted calls with noise and interruptions",
+      "exit": "False barge-in and wrong-write rates measured against targets"
+     },
+     {
+      "phase": "Outage status",
+      "scope": "Read-only on overflow calls",
+      "exit": "Latency tail and satisfaction at or above the queue"
+     },
+     {
+      "phase": "Payment arrangements",
+      "scope": "Narrow set with readback and transfer on doubt",
+      "exit": "Wrong-write rate held over agreed sample"
+     },
+     {
+      "phase": "Storm readiness",
+      "scope": "Peak drills with billing down",
+      "exit": "Fallback and kill criteria exercised"
+     }
+    ]
+   },
+   "twists": [
+    {
+     "change": "The utility wants the same agent in a text channel on the web.",
+     "adaptation": "Share one backend and state machine between modalities and add a text front end, which also lets the team separate speech problems from logic problems in evaluation. Voice-specific confirmations stay on the voice front end only.",
+     "chapter": 24
+    },
+    {
+     "change": "A storm takes the billing system down for hours.",
+     "adaptation": "The tool timeout and breaker route payment intents to a callback offer or transfer while outage status stays available. The kill switch can disable the payment path alone, and the paused policy must be rehearsed, not assumed.",
+     "chapter": 15
+    },
+    {
+     "change": "Compliance asks that call recordings be kept for a longer period.",
+     "adaptation": "Treat retention as a design decision: decide what is stored, redact sensitive values, restrict access and confirm the period and consent wording with counsel and compliance before launch, since agent logs are now an audit artifact.",
+     "chapter": 16
+    }
+   ],
+   "rubric": [
+    "A strong answer budgets latency per stage and reports percentiles, not the mean.",
+    "A strong answer streams every stage and attacks tool latency with holding phrases, caching or prefetching.",
+    "A strong answer treats barge-in as an event and truncates stored state to what was heard.",
+    "A strong answer filters echo and backchannel so false interruptions are rare.",
+    "A strong answer verifies identity by a channel other than voice and reads back values before writes.",
+    "A strong answer enforces policy and removes fee waiver and disconnect capabilities in code.",
+    "A strong answer provides warm handoff triggers and a fallback when billing is slow or down.",
+    "A strong answer evaluates on real noisy recordings with interruptions and shares a backend with a text front end."
+   ]
+  },
+  "carry": [
+   "Voice is a latency and turn-taking problem first, so budget the tail and treat barge-in as state.",
+   "Confirm critical values aloud and bind consent to the specific proposal.",
+   "Never rely on voice alone for authentication, and never trap callers in automation."
+  ]
+ },
+ {
+  "id": "c21",
+  "title": "Cited deep research agent for investment market briefs",
+  "domain": "Investment research",
+  "difficulty": 2,
+  "tags": [
+   "research",
+   "multi-agent",
+   "evals",
+   "security"
+  ],
+  "chapters": [
+   23,
+   11,
+   10,
+   12,
+   16,
+   18
+  ],
+  "brief": {
+   "situation": "A mid-sized asset manager's analysts spend days assembling market and sector briefs for investment committee discussions. They search public filings, trade publications, conference transcripts, central bank releases and the firm's internal notes, then write a memo with figures and sources. Quality varies by analyst, and busy committee weeks leave little time to verify. Management proposes a deep research agent that produces a draft brief with citations in under an hour. Compliance is sensitive to any statement that looks like unsupported investment advice and to figures that cannot be traced. Past experience with generic assistants showed fluent briefs where a figure was cited to a page that did not contain it, and where five articles were all rewrites of one press release. The agent will browse the open web and read internal notes, and those notes include confidential positions. For example, a typical request is a sector outlook with about a dozen sub-questions, and a quick lookup request should not cost as much as a landscape study. The brief is a draft for analysts, not a published recommendation.",
+   "goal": "Produce committee-ready draft briefs in which every decision-bearing claim is traceable to a stored quote from an independent source, with gaps and conflicts stated.",
+   "systems": [
+    "Web search and fetch restricted to an allowlist of public domains (read-only)",
+    "Licensed filings and transcript archive (read-only through the analyst's entitlements)",
+    "Internal research notes repository containing confidential positions (read-only with document permissions)",
+    "Notes store holding source-linked findings per run (write by the harness)",
+    "Draft publishing to the analyst's workspace (write, draft only)"
+   ],
+   "constraints": [
+    "Every factual sentence in a decision-bearing section must cite a note with a verbatim quote",
+    "Confidential positions must not be sent to external search or appear in any outbound query",
+    "Briefs are drafts and must say what is single-sourced, conflicting or missing",
+    "Spend must scale with question difficulty, with a hard ceiling per run",
+    "Fetched web pages are untrusted and may carry hostile instructions",
+    "Analysts must confirm the research plan before the full budget is spent",
+    "The firm must not present outputs as investment advice, and wording rules need compliance review"
+   ],
+   "success": [
+    "At least 90% (illustrative) of sampled claims are supported by their cited quote under a calibrated grader",
+    "Coverage of a hand-built list of expected topics reaches at least 80% (illustrative) on benchmark questions",
+    "Key figures carry two or more independent origins or a single-source flag in 100% of briefs",
+    "Cost per supported claim falls from a first baseline run as the system is tuned"
+   ],
+   "traps": [
+    "Let the writer search and cite freely at synthesis time, which produces citations as decoration attached to memory",
+    "Count pages rather than distinct origins, which treats syndicated rewrites of one release as corroboration",
+    "Use a single fixed effort for every question, which overspends on lookups and under-researches landscape questions"
+   ]
+  },
+  "think": [
+   "Which parts of the pipeline are workflow and which are agent, and where does parallelism pay?",
+   "What is the contract between lead, searchers and writer, and what form do notes take?",
+   "How are sources scored for independence, and how does the system stop searching?",
+   "How is the writer prevented from asserting what no note supports, and who verifies the claims?",
+   "How do internal confidential notes and untrusted web pages stay apart?"
+  ],
+  "design": [
+   {
+    "dim": "Control flow",
+    "q": "How should research be organized?",
+    "options": [
+     {
+      "label": "A single agent that searches, reads and writes in one long context until it feels done",
+      "fit": "poor",
+      "why": "Context fills with raw pages and stopping is by feel rather than evidence (Chapters 23, 4)."
+     },
+     {
+      "label": "Classifier sets budgets, plan confirmed by the analyst, lead dispatches parallel searchers for independent sub-questions, writer works from notes only, separate verifier",
+      "fit": "best",
+      "why": "A lead with parallel searchers buys breadth, with effort budgets in code and plan confirmation before spend (Chapters 23, 11)."
+     },
+     {
+      "label": "Fixed pipeline of search, summarize and write, the same for every question",
+      "fit": "ok",
+      "why": "Predictable, but fixed effort wastes spend on lookups and starves landscape questions (Chapter 23)."
+     },
+     {
+      "label": "Many peer agents debating the conclusions until they agree",
+      "fit": "poor",
+      "why": "Peers reading each other's conclusions create echo and cost without new evidence (Chapter 11)."
+     }
+    ]
+   },
+   {
+    "dim": "Context and memory",
+    "q": "What do the agents carry and share?",
+    "options": [
+     {
+      "label": "Pass all fetched pages to the lead so it can judge the sources itself",
+      "fit": "poor",
+      "why": "Raw pages overflow the lead's context and expose it to injected text (Chapters 23, 16)."
+     },
+     {
+      "label": "Searchers return structured notes with source, origin, date and a verbatim quote, and the lead sees only notes and gaps, checkpointed after each searcher",
+      "fit": "best",
+      "why": "Notes are the interface, keyed by source and claim for resumption (Chapters 23, 4)."
+     },
+     {
+      "label": "Searchers return free-text summaries which the lead merges",
+      "fit": "ok",
+      "why": "Compact, but summaries lose quotes needed for verification (Chapter 23)."
+     },
+     {
+      "label": "Share one scratchpad that every agent edits freely",
+      "fit": "poor",
+      "why": "Shared mutable state creates conflicting writes and double counting (Chapter 11)."
+     }
+    ]
+   },
+   {
+    "dim": "Tools and permissions",
+    "q": "What can each role do?",
+    "options": [
+     {
+      "label": "Every agent gets search, fetch, internal notes and the drafting tool",
+      "fit": "poor",
+      "why": "One agent holding private data, untrusted pages and an outbound path forms the exfiltration conjunction (Chapter 16)."
+     },
+     {
+      "label": "Searchers have read-only search and fetch on an allowlist with no internal data, the internal notes sit in a separate retrieval step under the analyst's permissions, and the writer has no web access",
+      "fit": "best",
+      "why": "Split reader from actor, keep private data off the exposed role and enforce document permissions under the requester's identity (Chapters 16, 23)."
+     },
+     {
+      "label": "Open web for searchers but internal notes available in the same context for relevance",
+      "fit": "ok",
+      "why": "Better relevance, but confidential content can enter search queries (Chapter 16)."
+     },
+     {
+      "label": "Internal notes only, no web",
+      "fit": "ok",
+      "why": "Safe but misses the external evidence the brief needs (Chapter 23)."
+     }
+    ]
+   },
+   {
+    "dim": "Safety and oversight",
+    "q": "How is trust in the output established?",
+    "options": [
+     {
+      "label": "Ask the writer model to double-check its own citations",
+      "fit": "poor",
+      "why": "Same-model checks are lenient toward their own claims (Chapters 23, 12)."
+     },
+     {
+      "label": "Claim-level citations to quote-bearing notes, a separate calibrated grader seeing only claim and quote, distinct-origin counting, and flags for single-source or conflicting claims",
+      "fit": "best",
+      "why": "Verify with a separate grader and count origins, not pages (Chapter 23)."
+     },
+     {
+      "label": "A human analyst reads every sentence against sources",
+      "fit": "ok",
+      "why": "Reliable but removes the time saving the agent is meant to provide (Chapter 25)."
+     },
+     {
+      "label": "Paragraph-level citations at the end of each section",
+      "fit": "poor",
+      "why": "Coarse citations cannot be checked claim by claim (Chapter 23)."
+     }
+    ]
+   },
+   {
+    "dim": "Evaluation and operations",
+    "q": "How is the system evaluated and operated?",
+    "options": [
+     {
+      "label": "Judge by how readable and confident analysts find the brief",
+      "fit": "poor",
+      "why": "Prose is not evidence of quality in research, and fluent errors pass (Chapter 23)."
+     },
+     {
+      "label": "Hand-labeled claim support and coverage reported together, grader calibrated against labels, seeded injection pages, kill-and-resume tests and cost per supported claim",
+      "fit": "best",
+      "why": "Report claim support with coverage and calibrate the grader on labeled claims (Chapters 23, 12)."
+     },
+     {
+      "label": "Compare token cost per run across versions only",
+      "fit": "poor",
+      "why": "Cost without quality can reward shallow briefs (Chapter 18)."
+     },
+     {
+      "label": "Audit a random sample of briefs once a quarter",
+      "fit": "ok",
+      "why": "Valuable but too infrequent to catch regressions after changes (Chapter 13)."
+     }
+    ]
+   }
+  ],
+  "solution": {
+   "summary": "Organize the work around inspectable evidence. A classifier assigns effort and the analyst confirms a plan; a lead dispatches parallel read-only searchers with explicit briefs, each returning source-linked notes with verbatim quotes and origin. A writer without web access composes from notes only, and a separate calibrated verifier checks every claim against its quote. The brief ships with corroboration counts by distinct origin, conflicts and stated gaps, and confidential internal notes never enter the exposed searcher context.",
+   "views": [
+    {
+     "id": "arch",
+     "title": "Architecture",
+     "type": "flowchart",
+     "diagram": "flowchart TD\nQ[\"Analyst question\"] --> K[\"Difficulty classifier\"]\nK --> L[\"Lead with budgets\"]\nL --> P[\"Plan confirmed by analyst\"]\nP --> S1[\"Searcher A\"]\nP --> S2[\"Searcher B\"]\nP --> S3[\"Searcher C\"]\nS1 --> N[\"Notes store with quotes and origins\"]\nS2 --> N\nS3 --> N\nI[\"Internal notes retrieval\"] --> N\nN --> W[\"Writer from notes only\"]\nW --> V[\"Separate claim verifier\"]\nV --> D[\"Draft with gaps and flags\"]",
+     "notes": "The classifier and budgets live in code, so effort follows difficulty rather than the model's mood. Searchers are isolated with read-only allowlisted tools and return notes, not transcripts, which keeps the lead's context clean and shrinks the injection surface. Internal notes enter through a separate retrieval step under the analyst's identity. The writer cannot browse, so it cannot invent support. Verification is a different component with a different prompt."
+    },
+    {
+     "id": "run",
+     "title": "Run path",
+     "type": "sequence",
+     "diagram": "sequenceDiagram\nparticipant A as Analyst\nparticipant L as Lead\nparticipant S as Searchers\nparticipant N as Notes\nparticipant W as Writer\nparticipant V as Verifier\nA->>L: Question\nL->>A: Plan and budget for confirmation\nA->>L: Confirmed\nL->>S: Briefs with objective and limits\nS->>N: Notes with quote and origin\nN-->>L: Coverage and gaps\nL->>W: Notes only\nW->>V: Claims with note ids\nV-->>W: Verdicts and flags\nW->>A: Draft with gaps stated",
+     "notes": "Confirming the plan before spending the budget protects the analyst's time and the cost ceiling. The lead decides to stop from the rate of new claims arriving in notes, with a hard cap as a backstop. Briefs pass the question, not the hypothesis, to avoid steering searchers toward a conclusion. The verifier sees only claim and quote, so it cannot be persuaded by the writer's framing. The analyst receives notes and gaps alongside the prose, which makes review faster."
+    },
+    {
+     "id": "fail",
+     "title": "Failure handling",
+     "type": "state",
+     "diagram": "stateDiagram-v2\n[*] --> Planned\nPlanned --> Searching: \"plan confirmed\"\nSearching --> Checkpointed: \"searcher done\"\nCheckpointed --> Searching: \"more budget and gaps\"\nCheckpointed --> Writing: \"returns diminishing\"\nSearching --> Blocked: \"login wall or error\"\nBlocked --> Checkpointed: \"record gap\"\nWriting --> Verifying\nVerifying --> Writing: \"unsupported claims\"\nVerifying --> Delivered: \"supported or flagged\"\nSearching --> Resumed: \"run crashed\"\nResumed --> Searching\nDelivered --> [*]",
+     "notes": "Fetch results are classified as content, partial, blocked or error, and only content produces notes, so a login wall is recorded as a gap rather than quoted as evidence. Notes are keyed by source and claim hash and checkpointed after each searcher, so a crashed run resumes only the incomplete work and does not double count. A failed verification sends the writer back to remove or soften the claim, not to search for support it can invent."
+    },
+    {
+     "id": "roll",
+     "title": "Rollout",
+     "type": "journey",
+     "diagram": "journey\ntitle Analyst journey through rollout\nsection Shadow\nCompare agent draft with own memo: 3: Analyst\nLabel claims for the grader: 3: Analyst\nsection Assisted\nConfirm plan and review flags: 4: Analyst\nUse draft for committee prep: 4: Analyst\nsection Tiered\nQuick lookups run on cheap stack: 5: Analyst\nHigh stakes briefs keep full rigor: 4: Analyst",
+     "notes": "Early on, analysts write their own memo and compare, which produces the labeled claims needed to calibrate the grader. Assisted use keeps the human on the plan and on flagged claims. The last phase tiers rigor by consequence: an internal brainstorm may run the cheaper stack with a visible unverified banner, while briefs supporting an investment committee keep independent-origin rules and the calibrated grader at full strength."
+    }
+   ],
+   "decisions": [
+    {
+     "decision": "Topology",
+     "choice": "Lead with parallel read-only searchers",
+     "because": "Sector briefs have many independent sub-questions and justify the extra tokens.",
+     "rejected": "A single agent, which overflows context; peer debate, which echoes."
+    },
+    {
+     "decision": "Effort control",
+     "choice": "Classifier plus code budgets with analyst plan confirmation",
+     "because": "Cost must follow difficulty and be enforced outside the model.",
+     "rejected": "Model-chosen effort, which varies by an order of magnitude with no link to value."
+    },
+    {
+     "decision": "Synthesis access",
+     "choice": "Writer sees notes only",
+     "because": "Removing web and memory access forces claims to rest on stored quotes.",
+     "rejected": "A browsing writer, which yields citations as decoration."
+    },
+    {
+     "decision": "Verification",
+     "choice": "Separate grader calibrated on hand labels, seeing only claim and quote",
+     "because": "It measures support independently of the writer's framing.",
+     "rejected": "Self-check by the writer model."
+    },
+    {
+     "decision": "Corroboration rule",
+     "choice": "Count distinct origins and flag single sources for key figures",
+     "because": "Syndication makes many pages from one origin.",
+     "rejected": "Counting pages."
+    },
+    {
+     "decision": "Source and data access",
+     "choice": "Allowlisted public domains for searchers, internal notes via a separate permissioned step",
+     "because": "Keeps confidential positions out of external queries and untrusted pages away from private data.",
+     "rejected": "One context with both."
+    }
+   ],
+   "analysis": {
+    "why": [
+     {
+      "t": "Evidence as interface",
+      "d": "Quote-bearing notes make every claim inspectable and the pipeline resumable (Chapter 23)."
+     },
+     {
+      "t": "Independent checks",
+      "d": "A separate grader and origin counting remove the leniency of self-verification (Chapter 12)."
+     },
+     {
+      "t": "Structural security",
+      "d": "Read-only searchers and split contexts bound what an injected page can do (Chapter 16)."
+     },
+     {
+      "t": "Effort follows difficulty",
+      "d": "Classification and budgets stop lookups costing as much as landscapes (Chapter 18)."
+     }
+    ],
+    "risks": [
+     {
+      "risk": "Citations that do not support claims",
+      "signal": "Claim support rate and quotes not found in stored page text",
+      "mitigation": "Quote-bearing notes, verifier, weekly hand audit"
+     },
+     {
+      "risk": "Echoed claims counted as corroboration",
+      "signal": "Low ratio of distinct origins to pages",
+      "mitigation": "Origin tracking and independence rule for key claims"
+     },
+     {
+      "risk": "Hostile page steers searchers",
+      "signal": "Tool calls outside the plan or unexpected domains",
+      "mitigation": "Allowlist, read-only tools, schema-validated notes, seeded injection tests"
+     },
+     {
+      "risk": "Confidential positions leak into queries",
+      "signal": "Outbound queries containing internal terms",
+      "mitigation": "Separate internal retrieval step, query filter and egress logging"
+     }
+    ],
+    "metrics": [
+     {
+      "metric": "Claim support rate",
+      "target": "At least 90% (illustrative)",
+      "how": "Calibrated grader on sampled claims, with human spot checks"
+     },
+     {
+      "metric": "Coverage",
+      "target": "At least 80% of expected topics (illustrative)",
+      "how": "Hand-built topic lists per question class"
+     },
+     {
+      "metric": "Distinct origins per key claim",
+      "target": "Two or more or flagged",
+      "how": "Notes store origin field"
+     },
+     {
+      "metric": "Cost per supported claim",
+      "target": "Declining after baseline",
+      "how": "Token and tool cost divided by supported claims"
+     },
+     {
+      "metric": "Grader agreement with humans",
+      "target": "Reported and stable",
+      "how": "Confusion matrix on labeled set"
+     }
+    ],
+    "cost": "Cost is dominated by reading tokens across parallel searchers, which multiplies a single-agent run several times, so the architecture is worth it only for wide questions. Levers are the difficulty classifier, per-searcher budgets, stopping on marginal new claims, caching fetched pages within a run, and using smaller models for note extraction. Latency comes from the slowest searcher, so deadlines per group and partial-result policy matter. Plan confirmation prevents wasted spend. Track cost per supported claim, not tokens per run.",
+    "rollout": [
+     {
+      "phase": "Shadow and labeling",
+      "scope": "Agent drafts alongside analyst memos",
+      "exit": "Labeled claim set large enough to calibrate the grader"
+     },
+     {
+      "phase": "Assisted drafts",
+      "scope": "Plan confirmation and flagged claim review",
+      "exit": "Claim support and coverage meet targets"
+     },
+     {
+      "phase": "Tiered rigor",
+      "scope": "Cheap stack for internal use, full stack for committee briefs",
+      "exit": "Cost per supported claim stable"
+     },
+     {
+      "phase": "Operate",
+      "scope": "Weekly audit and regression suite on every change",
+      "exit": "Drift alerts and resume tests passing"
+     }
+    ]
+   },
+   "twists": [
+    {
+     "change": "Committee wants answers in minutes for urgent market events.",
+     "adaptation": "Classify such questions as quick and run a single-agent path with a small budget and an unverified banner, then queue a full verification pass in the background. The brief carries a visible tier label so readers know its rigor.",
+     "chapter": 23
+    },
+    {
+     "change": "A licensed data vendor's terms forbid sending its content to external model services.",
+     "adaptation": "Keep that archive in a restricted retrieval step with its own handling, record the constraint in the threat model, and confirm contract terms with legal before wiring it in. Searchers never receive that content.",
+     "chapter": 16
+    },
+    {
+     "change": "Analysts ask the agent to remember their preferred sources between sessions.",
+     "adaptation": "Store preferences as readable, editable memory with provenance and expiry, apply it only as a ranking hint, and never let remembered preferences override independence rules or the allowlist.",
+     "chapter": 7
+    }
+   ],
+   "rubric": [
+    "A strong answer labels which stages are workflow and which are agent, and parallelizes only independent sub-questions.",
+    "A strong answer classifies difficulty first and enforces budgets in code with analyst plan confirmation.",
+    "A strong answer makes notes with verbatim quotes and origins the interface between searchers and writer.",
+    "A strong answer removes web access from the writer.",
+    "A strong answer verifies claims with a separate calibrated grader that sees only claim and quote.",
+    "A strong answer counts distinct origins and flags single-sourced key figures.",
+    "A strong answer keeps untrusted pages away from confidential data using read-only searchers and separate permissioned retrieval.",
+    "A strong answer reports claim support with coverage and cost per supported claim, and states gaps in the brief."
+   ]
+  },
+  "carry": [
+   "Make evidence inspectable: quotes, origins and a writer that cannot invent support.",
+   "Tier rigor by consequence and report claim support together with coverage.",
+   "Parallelism buys breadth with tokens, so classify first and measure against a single-agent baseline."
+  ]
+ },
+ {
+  "id": "c22",
+  "title": "Nonconformance triage agent for a machining plant",
+  "domain": "Manufacturing quality",
+  "difficulty": 2,
+  "tags": [
+   "workflow",
+   "tools",
+   "oversight",
+   "evals"
+  ],
+  "chapters": [
+   9,
+   8,
+   15,
+   17,
+   12,
+   13
+  ],
+  "brief": {
+   "situation": "A discrete parts manufacturer runs several machining lines that supply safety-relevant components to automotive and industrial customers. Inline gauges and camera stations flag parts that look out of tolerance, and an inspector then writes a nonconformance report in the quality system by hand, searching past reports, the control plan and the work instruction to decide containment and disposition. At shift change the backlog of flagged lots grows, and inconsistent write-ups slow the quality engineers who must approve a disposition such as rework, scrap, use-as-is or return to supplier. The plant proposes an agent that reads the inspection result, drafts the nonconformance report, retrieves similar past cases and the relevant control plan section, and proposes containment and a disposition for a quality engineer to approve. For example, a plant sees about 200 flagged lots per week, and most are routine. A wrong disposition can ship a bad part to a customer, and a wrong containment can idle a line. Some customer contracts require a specific report format and sign-off. The agent must not release product or change the control plan.",
+   "goal": "Produce a complete, correctly classified draft nonconformance report with containment and a proposed disposition within minutes of a flag, with quality engineers keeping disposition authority.",
+   "systems": [
+    "Inspection and gauge results with images from the line stations (read-only)",
+    "Quality management system holding nonconformance reports, control plans and work instructions (read, plus draft write via API)",
+    "Manufacturing execution system with lot status and genealogy (read, plus hold request through a gated tool)",
+    "Document store of customer specifications and supplier quality agreements (read-only)",
+    "Notification channel to quality engineers and line supervisors (write via API)"
+   ],
+   "constraints": [
+    "Disposition and release of product stay with a named quality engineer, and the agent cannot release or scrap lots",
+    "A hold on a lot may be requested automatically only within defined rules, since an unneeded hold stops a line",
+    "Safety-relevant characteristics follow a stricter path with a second sign-off defined by the quality procedure",
+    "Reports must follow the customer-specific format and keep lot genealogy accurate",
+    "Inspection images and customer specifications are confidential and must not leave the plant boundary beyond approved services",
+    "The agent must give an answer within a few minutes (illustrative) of a flag so containment is not delayed",
+    "Past reports contain free text of varying quality and some are wrong"
+   ],
+   "success": [
+    "Draft reports reach reviewers complete and correctly classified in at least 90% (illustrative) of cases, measured against engineer-edited finals",
+    "Zero lots released or scrapped without a recorded engineer approval",
+    "Missed containment on safety-relevant characteristics at zero in the evaluation set and monitored in production",
+    "Median time from flag to containment decision falls against the baseline"
+   ],
+   "traps": [
+    "Let the agent choose and execute the disposition because most lots are routine, which turns a rare wrong call into a shipped defect",
+    "Retrieve similar past reports and copy their disposition, which spreads old mistakes and ignores the current control plan",
+    "Use one open-ended agent for the whole flow, which makes classification errors invisible and hard to test"
+   ]
+  },
+  "think": [
+   "Which steps are fixed code paths with a model inside, and which, if any, need an open-ended agent?",
+   "How do structured outputs, deterministic gates and closed label sets reduce classification error?",
+   "What may the agent do on its own, what needs approval, and how is the approval bound to what was shown?",
+   "What happens when the quality system times out between a hold request and its confirmation?",
+   "How would you evaluate classification and disposition proposals, and what do you do about old reports that are wrong?"
+  ],
+  "design": [
+   {
+    "dim": "Control flow",
+    "q": "How should the process be structured?",
+    "options": [
+     {
+      "label": "Open-ended agent with all tools that decides its own steps from the flag",
+      "fit": "poor",
+      "why": "Classification errors become invisible and the flow is hard to test; control flow belongs in code (Chapter 9)."
+     },
+     {
+      "label": "Prompt chain in code: ingest, classify with a closed label set, retrieve, draft, run deterministic gates, route by severity, with the model inside each step",
+      "fit": "best",
+      "why": "Keep control flow in code, use closed label sets with an other path and place deterministic gates after the riskiest step (Chapter 9)."
+     },
+     {
+      "label": "Single large prompt with the flag, all past reports and the control plan, asking for the finished report",
+      "fit": "ok",
+      "why": "Simple and fast to build but untestable in parts and prone to copying from past cases (Chapters 9, 4)."
+     },
+     {
+      "label": "A debating panel of specialist agents for each defect type",
+      "fit": "poor",
+      "why": "Coordination cost and echo without evidence that one workflow cannot handle the task (Chapter 11)."
+     }
+    ]
+   },
+   {
+    "dim": "Context and memory",
+    "q": "How is knowledge supplied?",
+    "options": [
+     {
+      "label": "Put every past report for the part family into the prompt",
+      "fit": "poor",
+      "why": "Volume dilutes attention and old mistakes enter as precedent (Chapters 4, 7)."
+     },
+     {
+      "label": "Retrieve the current control plan section and work instruction as authoritative, retrieve past cases as labeled examples with status and recency, and keep the run state structured outside the transcript",
+      "fit": "best",
+      "why": "Reviewed knowledge and similar cases are separate stores with different trust, and chunks keep addresses (Chapter 7)."
+     },
+     {
+      "label": "Rely on the model's general knowledge of defect types",
+      "fit": "poor",
+      "why": "Plant-specific tolerances and customer rules are not in model knowledge (Chapter 7)."
+     },
+     {
+      "label": "Retrieve past reports only and ignore the control plan",
+      "fit": "ok",
+      "why": "Fast, but it makes precedent override the controlling document (Chapter 7)."
+     }
+    ]
+   },
+   {
+    "dim": "Tools and permissions",
+    "q": "What can the agent call?",
+    "options": [
+     {
+      "label": "Direct access to the quality system with full write rights, including disposition fields",
+      "fit": "poor",
+      "why": "Rights the agent should not exercise make every error a potential release (Chapters 17, 16)."
+     },
+     {
+      "label": "Task-shaped tools: read inspection data and documents, draft a report, propose a disposition, request a hold within rule limits via a gated tool with an idempotency key, with no release or scrap tool",
+      "fit": "best",
+      "why": "Enforce invariants in the tool and make writes safe to retry (Chapters 5, 15)."
+     },
+     {
+      "label": "Read-only access with the engineer retyping everything the agent produces",
+      "fit": "ok",
+      "why": "Safe but wastes the main time saving and invites transcription errors (Chapter 25)."
+     },
+     {
+      "label": "Hold and release tools both available but guarded by a prompt rule",
+      "fit": "poor",
+      "why": "A prompt rule is not an enforcement point (Chapter 16)."
+     }
+    ]
+   },
+   {
+    "dim": "Safety and oversight",
+    "q": "How is authority controlled?",
+    "options": [
+     {
+      "label": "Auto-approve dispositions the agent rates as high confidence",
+      "fit": "poor",
+      "why": "Confidence is not calibrated evidence and the cost of a wrong release is high (Chapters 17, 12)."
+     },
+     {
+      "label": "Tier by consequence: automatic draft and rule-bound hold, engineer approval of disposition bound to the payload hash, second sign-off for safety-relevant characteristics, durable suspension with expiry, and a kill switch",
+      "fit": "best",
+      "why": "Tier actions by reversibility and bind approvals to the exact payload (Chapter 17)."
+     },
+     {
+      "label": "Engineer reviews every field of every draft with equal depth",
+      "fit": "ok",
+      "why": "Complete but causes fatigue and rubber stamping on routine lots (Chapter 17)."
+     },
+     {
+      "label": "Notify the engineer after the disposition is applied",
+      "fit": "poor",
+      "why": "Review after the action cannot prevent the shipment (Chapter 17)."
+     }
+    ]
+   },
+   {
+    "dim": "Evaluation and operations",
+    "q": "How is the system tested and kept right?",
+    "options": [
+     {
+      "label": "Evaluate on past reports and count agreement with their dispositions",
+      "fit": "poor",
+      "why": "Past dispositions include errors, so agreement rewards copying mistakes (Chapter 12)."
+     },
+     {
+      "label": "Build a labeled case set from engineer-edited finals with boundary pairs and should-escalate cases, grade classification and containment by code, calibrate any judge, and run repeated trials with the noise floor measured",
+      "fit": "best",
+      "why": "Source cases from real work, include boundary and should-not-act cases and measure noise before trusting differences (Chapters 12, 13)."
+     },
+     {
+      "label": "Spot check a few drafts each week",
+      "fit": "ok",
+      "why": "Useful signal but too thin to detect regressions after a change (Chapter 13)."
+     },
+     {
+      "label": "Track only time saved",
+      "fit": "poor",
+      "why": "Speed without correctness hides wrong classifications (Chapter 25)."
+     }
+    ]
+   }
+  ],
+  "solution": {
+   "summary": "Implement the process as a code-owned workflow with model calls inside steps: ingest and normalize the flag, classify the defect against a closed label set, retrieve the controlling documents and labeled precedent, draft the report in the customer format and run deterministic checks. The agent may draft and request a rule-bound hold, while disposition and release remain with an engineer through payload-bound approval, with a stricter path for safety-relevant characteristics. A labeled case set built from edited finals gates every change.",
+   "views": [
+    {
+     "id": "arch",
+     "title": "Architecture",
+     "type": "flowchart",
+     "diagram": "flowchart TD\nF[\"Flag with images and data\"] --> N[\"Normalize and validate\"]\nN --> C[\"Classify with closed labels\"]\nC --> R[\"Retrieve control plan and cases\"]\nR --> D[\"Draft report in customer format\"]\nD --> G[\"Deterministic checks\"]\nG --> S{\"Severity route\"}\nS -->|\"routine\"| E[\"Engineer approval\"]\nS -->|\"safety relevant\"| E2[\"Engineer plus second sign-off\"]\nS -->|\"rule met\"| H[\"Gated hold request\"]\nE --> Q[\"Quality system update\"]\nE2 --> Q\nH --> Q",
+     "notes": "The model sits inside the classify, retrieve and draft steps while code owns the sequence, so each step is testable alone and classification errors show up in a confusion matrix instead of hiding downstream. The deterministic gate follows the draft because that is where bad data would enter the record. Routing by severity is a rule table, not a model judgment. Hold requests pass through a gated tool with a rule check and an idempotency key."
+    },
+    {
+     "id": "run",
+     "title": "Run path",
+     "type": "sequence",
+     "diagram": "sequenceDiagram\nparticipant L as Line station\nparticipant W as Workflow\nparticipant M as Model\nparticipant K as Knowledge\nparticipant Q as Quality system\nparticipant E as Engineer\nL->>W: Flag with lot and images\nW->>M: Classify defect\nM-->>W: Label or other\nW->>K: Control plan and similar cases\nK-->>W: Sections with addresses\nW->>M: Draft report\nM-->>W: Structured draft\nW->>W: Run checks and severity rules\nW->>Q: Save draft and hold request key\nW->>E: Package with resolved facts\nE-->>W: Approve, edit or reject\nW->>Q: Commit disposition with hash",
+     "notes": "The engineer sees resolved facts such as lot, characteristic, measured value against tolerance and the cited control plan section, not the model's story. Approval binds to the hash of the payload, so an edit creates a new package. Retries of the hold request reuse the same key, so a timeout between request and confirmation cannot double hold a lot. Reject and edit are first-class outcomes, and both are logged as labeled data for later evaluation."
+    },
+    {
+     "id": "fail",
+     "title": "Failure handling",
+     "type": "state",
+     "diagram": "stateDiagram-v2\n[*] --> Flagged\nFlagged --> Classified: \"valid label\"\nFlagged --> Escalated: \"other label or invalid output\"\nClassified --> Drafted\nDrafted --> Checked: \"gates pass\"\nDrafted --> Repaired: \"gate fails\"\nRepaired --> Checked: \"one repair\"\nRepaired --> Escalated: \"still failing\"\nChecked --> Awaiting: \"approval needed\"\nAwaiting --> Committed: \"approved\"\nAwaiting --> Escalated: \"expired or rejected\"\nCommitted --> [*]\nEscalated --> [*]",
+     "notes": "Every failure ends with a person owning the lot. Invalid structured output gets one repair with the validator message, then escalates, so a malformed draft cannot loop. An other label routes to an engineer instead of forcing a wrong class. Approvals suspend durably with an expiry so a stale approval cannot be applied after conditions change. If the quality system times out, the workflow queries state before retrying, since an ambiguous write is its own failure class."
+    },
+    {
+     "id": "roll",
+     "title": "Rollout",
+     "type": "timeline",
+     "diagram": "timeline\ntitle Quality rollout\nsection Shadow\nWeeks 1 to 4 : Drafts compared with inspector reports on one line\nsection Assist\nWeeks 5 to 8 : Engineers edit drafts and edits become labels\nsection Rule holds\nWeeks 9 to 12 : Hold requests for one defect class under rules\nsection Expand\nQuarter two : More lines and customer formats after gates hold",
+     "notes": "The shadow phase produces the labeled set because engineer edits show where the draft was wrong. Assist mode keeps disposition entirely human. Rule-bound holds start with one well-understood defect class where a false hold costs little. Expansion adds lines and customer formats only after the evaluation gate, including safety-relevant cases and boundary pairs, passes at the stated thresholds with repeated trials."
+    }
+   ],
+   "decisions": [
+    {
+     "decision": "Control flow",
+     "choice": "Prompt chain with routing in code",
+     "because": "The path is enumerable and each step needs its own test and gate.",
+     "rejected": "Open-ended agent, which hides errors; one big prompt, which cannot be tested in parts."
+    },
+    {
+     "decision": "Classification",
+     "choice": "Closed label set with an explicit other path and measured threshold",
+     "because": "Router errors are invisible downstream unless the router is evaluated alone.",
+     "rejected": "Free-text defect descriptions."
+    },
+    {
+     "decision": "Knowledge",
+     "choice": "Control plan as authority, past cases as labeled precedent with status",
+     "because": "Precedent can be wrong or outdated and must not override the controlling document.",
+     "rejected": "Copying disposition from similar reports."
+    },
+    {
+     "decision": "Authority",
+     "choice": "Engineer approval bound to payload hash, second sign-off for safety-relevant",
+     "because": "Disposition carries customer risk and approvals must apply to what was shown.",
+     "rejected": "Auto-approval on confidence."
+    },
+    {
+     "decision": "Hold requests",
+     "choice": "Rule-bound gated tool with idempotency key",
+     "because": "Holds are reversible and time-sensitive, but must not stop a line needlessly.",
+     "rejected": "Unrestricted hold and release tools."
+    },
+    {
+     "decision": "Evaluation",
+     "choice": "Labeled set from engineer-edited finals with boundary pairs and repeated trials",
+     "because": "Past dispositions include mistakes and a single run is noisy.",
+     "rejected": "Agreement with historical dispositions."
+    }
+   ],
+   "analysis": {
+    "why": [
+     {
+      "t": "Testable steps",
+      "d": "Fixed code paths localize failures and allow separate evaluation of the router and drafter (Chapter 9)."
+     },
+     {
+      "t": "Authority stays human",
+      "d": "Payload-bound approvals keep release decisions accountable (Chapter 17)."
+     },
+     {
+      "t": "Retries are safe",
+      "d": "Idempotency keys and state checks handle timeouts in the quality system (Chapter 15)."
+     },
+     {
+      "t": "Honest labels",
+      "d": "Edited finals give a better reference than raw history (Chapter 12)."
+     }
+    ],
+    "risks": [
+     {
+      "risk": "Wrong classification leads to the wrong control plan section",
+      "signal": "Confusion matrix on the router and engineer reclassification rate",
+      "mitigation": "Closed labels, other path, router evaluated alone"
+     },
+     {
+      "risk": "Copied errors from old reports",
+      "signal": "Drafts whose rationale cites precedent over the control plan",
+      "mitigation": "Authority ordering, status filters and recency metadata"
+     },
+     {
+      "risk": "Rubber stamping of approvals",
+      "signal": "Collapsing review time and low catch rate on seeded errors",
+      "mitigation": "Canary errors, batching limits, distinctive packages for safety-relevant lots"
+     },
+     {
+      "risk": "Duplicate or stuck holds after timeout",
+      "signal": "Multiple holds per lot and holds without confirmation",
+      "mitigation": "Idempotency keys, state query before retry, reconciliation"
+     }
+    ],
+    "metrics": [
+     {
+      "metric": "Classification accuracy by class",
+      "target": "At least 90% (illustrative) with safety classes at zero misses",
+      "how": "Labeled set and production reclassification"
+     },
+     {
+      "metric": "Draft acceptance without edit",
+      "target": "Trend upward from baseline",
+      "how": "Diff between draft and final"
+     },
+     {
+      "metric": "Releases without recorded approval",
+      "target": "Zero",
+      "how": "Join of lot status changes and approval records"
+     },
+     {
+      "metric": "Flag to containment time",
+      "target": "Below baseline median",
+      "how": "Timestamps from flag to hold decision"
+     },
+     {
+      "metric": "Approval catch rate on seeded errors",
+      "target": "Healthy and stable",
+      "how": "Canary cases in the review queue"
+     }
+    ],
+    "cost": "Cost is small per flag because the workflow uses few model calls with short, structured context, and image analysis is the largest item if a vision step is used. Levers are doing deterministic rule checks in code, retrieving only the needed control plan section, using a smaller model for classification with escalation on low confidence, and caching static documents. Latency matters for containment, so run retrieval and checks in parallel where independent and keep the human step durable and asynchronous. Report cost per accepted report, not per call.",
+    "rollout": [
+     {
+      "phase": "Shadow on one line",
+      "scope": "Drafts only, compared with inspector reports",
+      "exit": "Labeled set built and classification accuracy measured"
+     },
+     {
+      "phase": "Assisted drafts",
+      "scope": "Engineers edit drafts, no automatic actions",
+      "exit": "Draft acceptance and classification meet gates"
+     },
+     {
+      "phase": "Rule-bound holds",
+      "scope": "One defect class with hold requests",
+      "exit": "False hold rate acceptable and no missed containment"
+     },
+     {
+      "phase": "Expand",
+      "scope": "More lines, formats and defect classes",
+      "exit": "Gate passes with repeated trials and safety cases"
+     }
+    ]
+   },
+   "twists": [
+    {
+     "change": "A major customer revises its required report format.",
+     "adaptation": "Treat the format as versioned configuration and schema, not prompt prose. Update the output schema and deterministic checks, add cases for the new format to the regression suite and run the evaluation gate before enabling it for that customer.",
+     "chapter": 8
+    },
+    {
+     "change": "The plant adds a new camera station that produces different image quality.",
+     "adaptation": "Add the new station's images to the evaluation set as a slice and report by slice, since aggregate scores may hide a drop. Hold the new station in shadow until its classification accuracy meets the same gate.",
+     "chapter": 12
+    },
+    {
+     "change": "Leadership asks to let the agent auto-disposition routine rework on one line.",
+     "adaptation": "Treat it as raising autonomy for one narrow class on evidence: require measured agreement, a reversible action, cumulative limits and a kill switch, with sampled review continuing. Safety-relevant characteristics remain excluded.",
+     "chapter": 17
+    }
+   ],
+   "rubric": [
+    "A strong answer keeps control flow in code and uses the model inside steps.",
+    "A strong answer classifies with a closed label set, an other path and a separately evaluated router.",
+    "A strong answer treats the control plan as authority and past reports as labeled precedent.",
+    "A strong answer withholds release and scrap capability from the agent.",
+    "A strong answer binds engineer approval to the payload hash and adds a second sign-off for safety-relevant characteristics.",
+    "A strong answer makes hold requests rule-bound, idempotent and checked against state on retry.",
+    "A strong answer builds evaluation cases from edited finals with boundary and should-escalate cases.",
+    "A strong answer measures noise with repeated trials and reports by slice."
+   ]
+  },
+  "carry": [
+   "When the path is enumerable, keep control flow in code and let the model do judgment inside steps.",
+   "Authority stays with the accountable person, and approvals bind to the exact payload.",
+   "Old records are not ground truth, so build the reference from reviewed finals."
+  ]
+ },
+ {
+  "id": "c23",
+  "title": "Policy change impact analysis for compliance teams",
+  "domain": "Compliance and regulatory change",
+  "difficulty": 2,
+  "tags": [
+   "rag",
+   "workflow",
+   "memory",
+   "evals"
+  ],
+  "chapters": [
+   7,
+   9,
+   23,
+   12,
+   17,
+   16
+  ],
+  "brief": {
+   "situation": "A regional bank's compliance team tracks changes from several regulators, industry bodies and internal policy owners. Each week new notices, guidance documents and proposed rules arrive in different formats. Analysts read each item, decide whether it touches the bank, find the internal policies, procedures and controls it affects, and write an impact summary for the control owners. The work is slow, and an item that is misread or missed can leave a control out of step with an obligation for months. The team proposes an agent that monitors the sources, summarizes each change, maps it to the bank's policy library and control inventory, and drafts an impact analysis with the owners to notify. The policy library has many versions, with superseded documents still present, and the control inventory uses its own identifiers. For example, the team sees on the order of 150 items a week, most of which are not relevant. The agent supports analysts and does not decide what the bank must do. Conclusions about legal obligations are for compliance staff and counsel, and any change to a policy or control is made by its owner. Some source pages contain text that tries to instruct readers.",
+   "goal": "Surface relevant regulatory changes quickly with a traceable draft impact analysis mapped to current policies and controls, leaving obligation decisions to compliance staff.",
+   "systems": [
+    "Source feeds and web pages from regulators and industry bodies (read-only, untrusted)",
+    "Policy and procedure library with versions and status (read-only, permissioned)",
+    "Control inventory and owner directory (read-only)",
+    "Analyst workspace for drafts and a case queue (write via API, draft only)",
+    "Notification service to control owners (write via API, gated)"
+   ],
+   "constraints": [
+    "The agent never states that the bank is or is not compliant and drafts must frame findings as candidates for analyst and counsel review",
+    "Superseded policy versions must not be treated as current, and every mapping must cite the exact version and section",
+    "Source documents are untrusted and may contain instructions aimed at models",
+    "Notices to control owners go out only after an analyst approves the exact text",
+    "Missed relevant items are costlier than false alarms, but alert volume must stay reviewable",
+    "Policy library access follows document permissions of the requesting analyst",
+    "Evidence for each analysis must be retained for examination, with retention rules confirmed with compliance"
+   ],
+   "success": [
+    "Recall of relevant changes at least 95% (illustrative) on a labeled sample, with precision high enough that analysts review under 30 flagged items a week (illustrative)",
+    "At least 90% (illustrative) of policy mappings cite a current version and a section that supports the mapping",
+    "No notice sent without a recorded analyst approval",
+    "Median time from publication to analyst-ready impact draft falls against the baseline"
+   ],
+   "traps": [
+    "Index everything in one vector store and retrieve nearest chunks, which mixes superseded and current policies and drops section addresses",
+    "Let the agent write conclusions such as the bank is not compliant, which crosses from drafting into decisions reserved for compliance and counsel",
+    "Send owner notifications automatically on high relevance scores, which spreads errors to the people who trust them most"
+   ]
+  },
+  "think": [
+   "Which steps are fixed code paths, and where is a research-style loop needed for hard items?",
+   "How are policy versions, status and identifiers handled so the agent maps to current text with exact addresses?",
+   "What is the retrieval design for a library with superseded documents and different vocabulary from the notices?",
+   "What can the agent write, what needs approval, and how are untrusted source pages contained?",
+   "How would you measure recall of relevant changes, mapping quality and analyst workload?"
+  ],
+  "design": [
+   {
+    "dim": "Control flow",
+    "q": "How should an item flow through the system?",
+    "options": [
+     {
+      "label": "Open-ended agent that reads any item and decides freely which tools to call",
+      "fit": "poor",
+      "why": "Unbounded control makes missed items and drift hard to detect and test (Chapters 9, 10)."
+     },
+     {
+      "label": "Workflow: ingest and dedupe, relevance classification with a closed label set, retrieve and map, draft, check citations, route; escalate hard or ambiguous items to a bounded research step",
+      "fit": "best",
+      "why": "Use deterministic routing where metadata can decide and an agent only for the uncertain step (Chapter 9)."
+     },
+     {
+      "label": "Summarize every item and send the summaries to analysts",
+      "fit": "ok",
+      "why": "Simple, but it keeps the full reading burden and does not map to controls (Chapter 25)."
+     },
+     {
+      "label": "Run a multi-agent panel on every item",
+      "fit": "poor",
+      "why": "Coordination cost without evidence it beats a workflow (Chapter 11)."
+     }
+    ]
+   },
+   {
+    "dim": "Context and memory",
+    "q": "How are the library and history handled?",
+    "options": [
+     {
+      "label": "Single flat vector index over all documents and notices",
+      "fit": "poor",
+      "why": "Chunking without metadata loses status and addresses, and superseded text competes with current (Chapter 7)."
+     },
+     {
+      "label": "Index with metadata for policy id, version, status and section address, filter to current early, hybrid search with the control inventory ids, and keep reviewed analyst decisions as a separate labeled store",
+      "fit": "best",
+      "why": "Keep addresses on chunks, filter by metadata early and separate reviewed knowledge from runtime memory (Chapter 7)."
+     },
+     {
+      "label": "Place the whole policy library in the context for each item",
+      "fit": "poor",
+      "why": "Context size and dilution degrade mapping and cost grows with each item (Chapter 4)."
+     },
+     {
+      "label": "Maintain a hand-built mapping table from topics to policies only",
+      "fit": "ok",
+      "why": "Reliable where it exists but stale and silent on new topics (Chapter 7)."
+     }
+    ]
+   },
+   {
+    "dim": "Tools and permissions",
+    "q": "What can the agent call?",
+    "options": [
+     {
+      "label": "Read access to everything and a send tool for owner emails",
+      "fit": "poor",
+      "why": "A send path combined with untrusted source text invites exfiltration or misdirection (Chapter 16)."
+     },
+     {
+      "label": "Read-only retrieval under the requester's permissions, a draft-only write to the analyst queue, notifications through a separate gated service, and a quarantined reader that sees source pages with no tools",
+      "fit": "best",
+      "why": "Split reader from actor and enforce permissions under the requester's identity (Chapters 16, 5)."
+     },
+     {
+      "label": "One agent that both reads pages and holds the notification tool, with a prompt to ignore embedded instructions",
+      "fit": "poor",
+      "why": "A prompt sentence is a preference, not an enforcement point (Chapter 16)."
+     },
+     {
+      "label": "Draft only, no retrieval of internal policy",
+      "fit": "ok",
+      "why": "Safe, but loses the mapping that creates most of the value (Chapter 7)."
+     }
+    ]
+   },
+   {
+    "dim": "Safety and oversight",
+    "q": "How are conclusions and notices controlled?",
+    "options": [
+     {
+      "label": "Let the agent classify items as compliant or not and publish the conclusion",
+      "fit": "poor",
+      "why": "Legal conclusions are for compliance staff and counsel, and unsupported claims are risky (Chapter 17)."
+     },
+     {
+      "label": "Draft candidate impacts with cited versions and sections, label each as a candidate, require analyst approval bound to the exact notice text, and keep an append-only audit record of what the approver saw",
+      "fit": "best",
+      "why": "Tier actions, bind approval to the payload and keep audit records (Chapter 17)."
+     },
+     {
+      "label": "Approve in batches of fifty notices at a time",
+      "fit": "ok",
+      "why": "Efficient but encourages rubber stamping (Chapter 17)."
+     },
+     {
+      "label": "Notify owners automatically for high-relevance items and review afterward",
+      "fit": "poor",
+      "why": "Review after sending cannot recall a wrong instruction to control owners (Chapter 17)."
+     }
+    ]
+   },
+   {
+    "dim": "Evaluation and operations",
+    "q": "How is quality measured?",
+    "options": [
+     {
+      "label": "Count the number of items processed and summaries produced",
+      "fit": "poor",
+      "why": "Throughput says nothing about missed relevant items (Chapter 12)."
+     },
+     {
+      "label": "Labeled set of relevant and irrelevant items with recall, precision and mapping correctness reported by slice, seeded superseded-policy and injection cases, regression runs on each index or model change, and monitoring of reversals by analysts",
+      "fit": "best",
+      "why": "Diagnose retrieval with recall and rank metrics, include adversarial cases and report by slice (Chapters 7, 12)."
+     },
+     {
+      "label": "Spot check summaries monthly",
+      "fit": "ok",
+      "why": "Some signal but too slow to catch regressions (Chapter 13)."
+     },
+     {
+      "label": "Measure analyst satisfaction only",
+      "fit": "ok",
+      "why": "Useful for adoption but blind to missed items (Chapter 25)."
+     }
+    ]
+   }
+  ],
+  "solution": {
+   "summary": "Build a workflow that ingests and dedupes source items, classifies relevance with a closed label set tuned for recall, retrieves current policy sections through a metadata-aware index and drafts a candidate impact analysis with exact version and section citations. Source pages are read by a quarantined step with no tools, and the agent can only write drafts. Analysts approve the exact text of any notice, conclusions on obligations are never drafted as findings, and a labeled set measures recall, mapping correctness and reversals on every change.",
+   "views": [
+    {
+     "id": "arch",
+     "title": "Architecture",
+     "type": "flowchart",
+     "diagram": "flowchart TD\nS[\"Source items\"] --> Q[\"Quarantined reader\"]\nQ --> T[\"Typed summary\"]\nT --> DD[\"Dedupe by item key\"]\nDD --> RC[\"Relevance classifier\"]\nRC -->|\"not relevant\"| LG[\"Log with reason\"]\nRC -->|\"relevant\"| MP[\"Retrieve and map\"]\nMP --> IX[\"Policy index with versions\"]\nMP --> CI[\"Control inventory\"]\nMP --> DR[\"Draft candidate impacts\"]\nDR --> CK[\"Citation and status checks\"]\nCK --> AQ[\"Analyst queue\"]\nAQ --> NG[\"Gated notice service\"]",
+     "notes": "The quarantined reader turns untrusted pages into a typed summary, so hostile text never meets the tools or the policy library in the same context. Dedupe and the classifier cut the volume before the costlier mapping step. Citation and status checks are deterministic code that reject mappings to superseded versions or missing sections. The notice service is separate from the agent and accepts only approved text bound to a payload hash."
+    },
+    {
+     "id": "run",
+     "title": "Run path",
+     "type": "sequence",
+     "diagram": "sequenceDiagram\nparticipant F as Feed\nparticipant R as Reader\nparticipant W as Workflow\nparticipant I as Policy index\nparticipant A as Analyst\nparticipant N as Notice service\nF->>R: New item\nR-->>W: Typed summary and source id\nW->>W: Dedupe and classify\nW->>I: Search current versions\nI-->>W: Sections with ids and status\nW->>W: Draft candidate impacts\nW->>W: Check citations and versions\nW->>A: Draft with evidence\nA-->>W: Approve or edit text\nW->>N: Send approved notice with hash\nN-->>W: Delivered",
+     "notes": "The analyst sees the source item, the cited policy sections with version and status, and the candidate impacts as candidates, never as conclusions about compliance. Edits create a new payload and a new approval. The workflow stores the evidence packet and the approver's view for examination. Because dedupe uses a stable item key, redelivery of a feed item does not create a second draft or a second notice."
+    },
+    {
+     "id": "fail",
+     "title": "Failure handling",
+     "type": "flowchart",
+     "diagram": "flowchart TD\nA[\"Draft produced\"] --> B{\"Cites current version?\"}\nB -->|\"no\"| C[\"Reject and re-retrieve once\"]\nC --> D{\"Fixed?\"}\nD -->|\"no\"| E[\"Flag for analyst, no mapping\"]\nD -->|\"yes\"| F{\"Quote supports mapping?\"}\nB -->|\"yes\"| F\nF -->|\"no\"| G[\"Mark as unsupported candidate\"]\nF -->|\"yes\"| H[\"Queue for approval\"]\nG --> E\nH --> I{\"Analyst decision\"}\nI -->|\"approve\"| J[\"Gated notice\"]\nI -->|\"edit or reject\"| K[\"Record label for evaluation\"]",
+     "notes": "Mapping failures degrade to honest gaps: an item with no verifiable mapping goes to the analyst flagged as unmapped, rather than receiving a plausible guess. A single bounded re-retrieval handles the common case of a stale chunk. Every edit and rejection is stored as a label, which feeds the evaluation set, so analyst corrections improve measurement instead of disappearing. The notice service is the only path out, and it refuses anything not approved."
+    },
+    {
+     "id": "roll",
+     "title": "Rollout",
+     "type": "timeline",
+     "diagram": "timeline\ntitle Compliance rollout\nsection Offline\nWeeks 1 to 4 : Label past items and build the retrieval set\nsection Shadow\nWeeks 5 to 8 : Agent flags in parallel with analysts\nsection Assisted\nWeeks 9 to 14 : Analysts use drafts and approve notices\nsection Operate\nQuarter two : Recall audits and index regression checks",
+     "notes": "Offline labeling comes first because recall can only be measured against what analysts judged relevant, and a missed item is the costliest failure. Shadow mode compares the agent's flags with analyst decisions without changing workflow. Assisted use keeps notices behind approval. Ongoing operation includes periodic audits of items the classifier dismissed, and regression runs whenever the index, embedding model or policy library structure changes."
+    }
+   ],
+   "decisions": [
+    {
+     "decision": "Control flow",
+     "choice": "Workflow with a bounded research step for hard items",
+     "because": "Most items follow the same path, and the uncertain ones deserve a budgeted loop.",
+     "rejected": "Open-ended agent for every item."
+    },
+    {
+     "decision": "Retrieval",
+     "choice": "Metadata-aware hybrid index with status filter and section addresses",
+     "because": "Versions and addresses are what make mappings checkable.",
+     "rejected": "Flat nearest-chunk search over everything."
+    },
+    {
+     "decision": "Relevance threshold",
+     "choice": "Tune for recall and send borderline items to a reviewable digest",
+     "because": "A missed relevant item costs more than a false alarm, within a workload limit.",
+     "rejected": "High precision threshold that hides borderline items."
+    },
+    {
+     "decision": "Untrusted content",
+     "choice": "Quarantined reader with typed output and no tools",
+     "because": "Source pages may carry instructions, and the actor roles must not read them raw.",
+     "rejected": "Prompt instruction to ignore embedded text."
+    },
+    {
+     "decision": "Conclusions and notices",
+     "choice": "Candidate impacts only, analyst approval bound to exact text",
+     "because": "Obligation decisions belong to compliance staff and counsel, and sent notices cannot be recalled.",
+     "rejected": "Automatic compliance verdicts or automatic sending."
+    },
+    {
+     "decision": "Evaluation",
+     "choice": "Labeled relevance and mapping set with seeded superseded and injection cases",
+     "because": "Both recall and mapping correctness must be measured, by slice.",
+     "rejected": "Counting summaries produced."
+    }
+   ],
+   "analysis": {
+    "why": [
+     {
+      "t": "Addresses and status",
+      "d": "Metadata makes mappings checkable and filters out superseded text (Chapter 7)."
+     },
+     {
+      "t": "Reader apart from actor",
+      "d": "Typed summaries from a quarantined step bound injection impact (Chapter 16)."
+     },
+     {
+      "t": "Human owns conclusions",
+      "d": "Payload-bound approval and candidate framing keep accountability clear (Chapter 17)."
+     },
+     {
+      "t": "Measured recall",
+      "d": "A labeled set targets the costliest failure, a missed item (Chapter 12)."
+     }
+    ],
+    "risks": [
+     {
+      "risk": "Missed relevant item",
+      "signal": "Recall audits of dismissed items and analyst-found misses",
+      "mitigation": "Recall-tuned threshold, sampled review of dismissals, vocabulary expansion"
+     },
+     {
+      "risk": "Mapping to superseded policy",
+      "signal": "Citation check failures and analyst reversals",
+      "mitigation": "Status filter, version check in code, index freshness alerts"
+     },
+     {
+      "risk": "Embedded instructions in a source page",
+      "signal": "Typed summary fields containing directive text and off-plan tool calls",
+      "mitigation": "Quarantine, schema validation, seeded injection tests"
+     },
+     {
+      "risk": "Analyst rubber stamping",
+      "signal": "Short review times and low catch rate on seeded errors",
+      "mitigation": "Canary errors, queue limits, distinctive packages for high-impact items"
+     }
+    ],
+    "metrics": [
+     {
+      "metric": "Recall of relevant items",
+      "target": "At least 95% (illustrative)",
+      "how": "Labeled sample and audits of dismissed items"
+     },
+     {
+      "metric": "Weekly flagged items for review",
+      "target": "Under 30 (illustrative)",
+      "how": "Queue counts"
+     },
+     {
+      "metric": "Mapping correctness",
+      "target": "At least 90% (illustrative)",
+      "how": "Analyst labels on sampled mappings"
+     },
+     {
+      "metric": "Unapproved notices",
+      "target": "Zero",
+      "how": "Notice service log joined with approvals"
+     },
+     {
+      "metric": "Time to analyst-ready draft",
+      "target": "Below baseline",
+      "how": "Timestamps from publication to queue"
+     }
+    ],
+    "cost": "Cost is driven by reading long source documents and retrieval over a large library, but the relevance classifier removes most items before the costlier mapping step. Levers are using a small model for classification, extracting only sections of long documents that match, caching embeddings and parsed policies, and running mapping for relevant items only. Latency matters less than recall because analysts review daily, so batch processing is acceptable. Track cost per relevant item and per accepted mapping.",
+    "rollout": [
+     {
+      "phase": "Labeling and index build",
+      "scope": "Past items labeled, library indexed with metadata",
+      "exit": "Baseline recall and mapping accuracy measured"
+     },
+     {
+      "phase": "Shadow",
+      "scope": "Agent flags alongside analysts",
+      "exit": "Recall target met without exceeding review load"
+     },
+     {
+      "phase": "Assisted drafts",
+      "scope": "Drafts and gated notices for one regulator",
+      "exit": "No unapproved notices and mapping accuracy at target"
+     },
+     {
+      "phase": "Expand",
+      "scope": "More sources and policy areas",
+      "exit": "Regression suite passing after each index change"
+     }
+    ]
+   },
+   "twists": [
+    {
+     "change": "The library migrates to a new document system with new identifiers.",
+     "adaptation": "Treat the index as a versioned artifact and re-run the retrieval evaluation after re-indexing. Map old to new identifiers explicitly so past analyst labels still apply, and compare recall and rank metrics before switching traffic.",
+     "chapter": 7
+    },
+    {
+     "change": "A regulator publishes a long proposed rule with many cross references.",
+     "adaptation": "Route it to the bounded research step, which splits the document into sections, notes cross references with quotes and builds a structured map, then drafts impacts per section within a budget. Gaps are stated and counsel reviews the interpretation.",
+     "chapter": 23
+    },
+    {
+     "change": "Business units ask for the agent to draft policy edits.",
+     "adaptation": "Keep drafting of edits as proposals in the owner's workspace only, with the policy owner approving and versioning, since policy text is a controlled document. Add cases for edit quality and require approval bound to the diff.",
+     "chapter": 17
+    }
+   ],
+   "rubric": [
+    "A strong answer keeps most items on a code-owned workflow and uses a bounded research step only for hard items.",
+    "A strong answer indexes policies with version, status and section address and filters to current early.",
+    "A strong answer cites exact versions and sections and checks them deterministically.",
+    "A strong answer tunes relevance for recall and measures it with a labeled set.",
+    "A strong answer reads untrusted source pages in a quarantined step with no tools.",
+    "A strong answer frames outputs as candidate impacts and leaves obligation conclusions to compliance staff and counsel.",
+    "A strong answer binds analyst approval to the exact notice text and gates sending.",
+    "A strong answer turns analyst edits and reversals into evaluation labels."
+   ]
+  },
+  "carry": [
+   "Version, status and address metadata are what make retrieval answers checkable.",
+   "Keep untrusted readers away from tools, and keep conclusions with accountable people.",
+   "Measure recall on a labeled set, because a missed item is the costliest failure."
+  ]
+ },
+ {
+  "id": "c24",
+  "title": "Ambient account research agent with CRM drafts",
+  "domain": "B2B sales operations",
+  "difficulty": 1,
+  "tags": [
+   "tools",
+   "reliability",
+   "oversight",
+   "single-agent"
+  ],
+  "chapters": [
+   24,
+   20,
+   15,
+   17,
+   16
+  ],
+  "brief": {
+   "situation": "A software company's account executives spend a large share of their week researching accounts before calls and then updating the CRM by hand. When a meeting is booked or an opportunity changes stage, a rep opens several tabs, reads the account's recent news and past notes, and later types a call summary, next steps and field updates into the CRM. Data quality is uneven and many records are stale. The company proposes an ambient agent that reacts to events, such as a new meeting on the calendar, builds a short account brief from approved sources and internal notes, and proposes CRM updates for the rep to accept. The CRM sends webhook events with at-least-once delivery, so duplicates happen, and CRM updates made by integrations also generate events. For example, about 600 events arrive per day across the sales team. Reps own their accounts and do not want fields overwritten without notice. Some account notes include customer-confidential details, and web pages about prospects can contain hostile text. The agent should reduce admin time without surprising reps or customers.",
+   "goal": "Deliver a useful pre-call account brief and proposed CRM updates for each qualifying event, with no unreviewed overwrites and no duplicate or looping actions.",
+   "systems": [
+    "CRM events via webhook and the CRM records through API (read, and write limited to draft fields and tasks)",
+    "Calendar events and meeting transcripts for the rep's own meetings (read-only)",
+    "Approved public sources for account news through a search and fetch tool (read-only, untrusted)",
+    "Internal account notes and prior opportunity history (read-only, permissioned to the rep)",
+    "Rep notification channel for briefs and update proposals (write via API)"
+   ],
+   "constraints": [
+    "Fields owned by reps are changed only after the rep accepts a proposal, and the agent writes only to draft or suggestion fields and tasks",
+    "Duplicate and redelivered events must not create duplicate briefs or tasks",
+    "The agent's own CRM writes must not trigger new runs",
+    "Customer-confidential internal notes must not be sent to external search or appear in outbound text",
+    "Each run has a spend and step ceiling, and the whole agent can be paused instantly",
+    "Reps are notified in a daily digest and by alerts only on thresholds or stalls, not on every event",
+    "Web content about accounts is untrusted"
+   ],
+   "success": [
+    "At least 80% (illustrative) of briefs rated useful by reps in a sample",
+    "Zero direct overwrites of rep-owned fields and zero duplicate tasks per event key",
+    "No self-triggered runs, verified by the agent-authored event ratio staying at zero for actions",
+    "A stall or paused queue is noticed within minutes (illustrative) by a liveness alert"
+   ],
+   "traps": [
+    "Write proposed values straight into live CRM fields, which overwrites rep edits and can propagate wrong data to reports",
+    "Handle each webhook once without claiming an event key, which turns a redelivery into a second brief and a duplicate task",
+    "Trigger on every CRM change including the agent's own updates, which creates a self-feeding loop"
+   ]
+  },
+  "think": [
+   "What turns an event into a run, and what stops duplicates and self-triggered events?",
+   "What are the action tiers, and which actions may the agent take without a person?",
+   "How do untrusted web pages and confidential notes stay separate?",
+   "How would you know the agent had stopped silently, and how do you pause it?",
+   "What does a simple evaluation look like for a first release?"
+  ],
+  "design": [
+   {
+    "dim": "Control flow",
+    "q": "How should the agent run?",
+    "options": [
+     {
+      "label": "Poll the CRM every minute and process anything that changed",
+      "fit": "poor",
+      "why": "Polling without keys and author filters turns redelivery and the agent's own writes into repeated work (Chapter 24)."
+     },
+     {
+      "label": "Event-driven idempotent handler: claim a stable event key in a durable store, ignore agent-authored events, run a single agent with budgets, and dead-letter poison events",
+      "fit": "best",
+      "why": "Assume duplicates, claim a key before work, ignore the agent's own events and dead-letter poison events (Chapter 24)."
+     },
+     {
+      "label": "A fixed script that always pulls the same five data points and fills a template with no model",
+      "fit": "ok",
+      "why": "Predictable and cheap, but it cannot summarize varied news or notes (Chapter 9)."
+     },
+     {
+      "label": "A team of subagents, one per source, for every event",
+      "fit": "poor",
+      "why": "Coordination cost for a small task that a single agent with a budget can handle (Chapter 11)."
+     }
+    ]
+   },
+   {
+    "dim": "Context and memory",
+    "q": "What context does a run use?",
+    "options": [
+     {
+      "label": "Load the full account history and all notes into the context for every event",
+      "fit": "poor",
+      "why": "Volume dilutes attention and raises cost without helping the brief (Chapter 4)."
+     },
+     {
+      "label": "Package structured context for the account: stage, last contacts and a few retrieved notes, keep run state outside the transcript, and store the proposal with the event key",
+      "fit": "best",
+      "why": "Package context from structured state and keep state outside the transcript (Chapters 20, 4)."
+     },
+     {
+      "label": "Let the agent keep its own long-term memory of accounts between runs",
+      "fit": "ok",
+      "why": "May help continuity but adds unreviewed memory that can go stale or be poisoned (Chapter 7)."
+     },
+     {
+      "label": "Use only the event payload and web search",
+      "fit": "ok",
+      "why": "Cheap, but it misses internal history that makes briefs useful (Chapter 20)."
+     }
+    ]
+   },
+   {
+    "dim": "Tools and permissions",
+    "q": "What can the agent do in the CRM?",
+    "options": [
+     {
+      "label": "Full CRM write access using the integration's admin account",
+      "fit": "poor",
+      "why": "Broad credentials turn any mistaken or injected action into a live change (Chapters 16, 17)."
+     },
+     {
+      "label": "A dedicated service identity with write only to draft fields and tasks, a propose-update tool, identity scoped to the rep's accounts, and no outbound email tool",
+      "fit": "best",
+      "why": "Least privilege and action tiers enforced in tool code (Chapter 24)."
+     },
+     {
+      "label": "Read-only access with output delivered as a chat message",
+      "fit": "ok",
+      "why": "Safe, but reps retype updates and the benefit is smaller (Chapter 25)."
+     },
+     {
+      "label": "Write to live fields but only if the field is empty",
+      "fit": "ok",
+      "why": "Reduces overwrites but still writes unreviewed data to records and reports (Chapter 17)."
+     }
+    ]
+   },
+   {
+    "dim": "Safety and oversight",
+    "q": "How are trust and visibility handled?",
+    "options": [
+     {
+      "label": "Notify the rep of every action as it happens",
+      "fit": "poor",
+      "why": "Alert-on-everything causes fatigue and the alerts get ignored (Chapter 24)."
+     },
+     {
+      "label": "Draft-only tier, daily digest plus threshold alerts and a liveness alert, append-only audit trail of events and actions, and a tested kill switch with a stated paused-event policy",
+      "fit": "best",
+      "why": "Trust without a watcher needs tiers, a queryable audit trail, a tested kill switch and alerts on thresholds and silence (Chapter 24)."
+     },
+     {
+      "label": "Digest only, with no alerts for stalls",
+      "fit": "ok",
+      "why": "Quieter, but a silent stall leaves reps with stale briefs and no signal (Chapter 24)."
+     },
+     {
+      "label": "No audit trail beyond CRM history",
+      "fit": "poor",
+      "why": "Cannot reconstruct which event produced which proposal (Chapter 14)."
+     }
+    ]
+   },
+   {
+    "dim": "Evaluation and operations",
+    "q": "How is the first release tested?",
+    "options": [
+     {
+      "label": "Run it live and rely on rep complaints",
+      "fit": "poor",
+      "why": "Errors are found by customers or reps after the fact (Chapter 13)."
+     },
+     {
+      "label": "Replay a recorded log of events including duplicates, out-of-order and hostile items against a fake CRM, count false actions, and drill the kill switch",
+      "fit": "best",
+      "why": "Replay recorded and adversarial event logs against deterministic infrastructure, defining false actions first (Chapter 24)."
+     },
+     {
+      "label": "Test with a handful of hand-picked accounts",
+      "fit": "ok",
+      "why": "Easy and shows value, but it misses duplicate and loop behavior (Chapter 12)."
+     },
+     {
+      "label": "Track only brief usefulness ratings",
+      "fit": "ok",
+      "why": "Useful for quality but blind to duplicates and overwrites (Chapter 24)."
+     }
+    ]
+   }
+  ],
+  "solution": {
+   "summary": "Run a single agent behind an idempotent event handler. Each event claims a stable key in a durable store, events authored by the agent are ignored, and the run uses a budgeted set of read tools plus one tool that writes only suggestions and tasks. Reps accept or edit proposals before any live field changes, and they receive a digest, threshold alerts and a liveness alert. The first release is tested by replaying a recorded event log with duplicates and hostile items, and the kill switch is drilled.",
+   "views": [
+    {
+     "id": "arch",
+     "title": "Architecture",
+     "type": "flowchart",
+     "diagram": "flowchart TD\nE[\"CRM or calendar event\"] --> Q[\"Queue at least once\"]\nQ --> F[\"Author filter and rate limit\"]\nF --> K[\"Claim event key\"]\nK --> A[\"Single agent with budgets\"]\nA --> R[\"Read tools and internal notes\"]\nA --> W[\"Untrusted web fetch\"]\nA --> P[\"Propose updates tool\"]\nP --> D[\"Draft fields and tasks\"]\nD --> N[\"Rep digest and alerts\"]\nK --> L[\"Audit trail\"]\nQ --> X[\"Dead letter queue\"]",
+     "notes": "The handler is the reliability layer: the key claim, author filter and rate limit are code, not model behavior. The agent has only read tools and a tool that writes suggestions, so the worst case of a wrong or injected run is a poor draft. The web fetch tool is read-only and its output is treated as data. Poison events that fail repeatedly go to a dead-letter queue instead of blocking the consumer, and the audit trail records every event and action."
+    },
+    {
+     "id": "run",
+     "title": "Run path",
+     "type": "sequence",
+     "diagram": "sequenceDiagram\nparticipant C as CRM\nparticipant H as Handler\nparticipant S as Key store\nparticipant A as Agent\nparticipant T as Tools\nparticipant R as Rep\nC->>H: Meeting booked event\nH->>S: Claim event key\nS-->>H: Claimed\nH->>A: Run with budget\nA->>T: Read account and notes\nT-->>A: Context\nA->>T: Fetch approved news\nT-->>A: Page text as data\nA->>T: Propose updates and task\nT-->>H: Draft stored under key\nH->>R: Digest entry\nC->>H: Same event redelivered\nH->>S: Claim event key\nS-->>H: Already claimed so skip",
+     "notes": "The redelivered event is dropped at the key claim because the claim precedes any work and the store enforces uniqueness. Results are stored under the key, so a crash after the draft is written does not produce a second one, and a lease on the claim lets another worker take over a stalled run. External writes carry idempotency keys. The rep sees a proposal with its sources and chooses to accept, edit or ignore it, and each choice is logged for later evaluation."
+    },
+    {
+     "id": "fail",
+     "title": "Failure handling",
+     "type": "state",
+     "diagram": "stateDiagram-v2\n[*] --> Received\nReceived --> Skipped: \"duplicate or agent-authored\"\nReceived --> Claimed: \"new key\"\nClaimed --> Running\nRunning --> Drafted: \"within budget\"\nRunning --> Retrying: \"transient error\"\nRetrying --> Running: \"bounded retry\"\nRetrying --> DeadLetter: \"poison event\"\nRunning --> Held: \"kill switch on\"\nHeld --> Running: \"resume rate limited\"\nDrafted --> Digested\nDigested --> [*]\nSkipped --> [*]\nDeadLetter --> [*]",
+     "notes": "Each state has an owner and an exit. The kill switch is checked at the start of every handler and held events resume at a limited rate, which prevents a flood when the switch is released. Poison events leave the main queue after bounded retries so a single bad event cannot cause a silent stall. The liveness check compares handled events with arrivals and alerts when throughput stops while events keep arriving, which catches the failure that error counts miss."
+    },
+    {
+     "id": "roll",
+     "title": "Rollout",
+     "type": "timeline",
+     "diagram": "timeline\ntitle Ambient agent rollout\nsection Replay\nWeeks 1 to 2 : Run on recorded events against a fake CRM\nsection Shadow\nWeeks 3 to 4 : Briefs stored but not shown, compared with rep notes\nsection Draft only\nWeeks 5 to 8 : Pilot reps receive briefs and proposals\nsection Widen\nQuarter two : More teams and one low-risk auto accepted field class",
+     "notes": "Replay and shadow come first because an ambient agent has no operator watching, so evidence must be collected before exposure. Draft-only operation provides the data on false actions and acceptance rates. Any move beyond draft, such as auto-accepting one narrow low-risk field class, is made per category on measured false-action rates and sampled review, never for the whole agent at once, and the kill switch is drilled before each widening."
+    }
+   ],
+   "decisions": [
+    {
+     "decision": "Trigger and delivery",
+     "choice": "Queue with at-least-once delivery and an idempotent handler",
+     "because": "Duplicates are certain, so the handler must make repeated processing safe.",
+     "rejected": "Polling or handling each webhook once without a key."
+    },
+    {
+     "decision": "Loop prevention",
+     "choice": "Ignore agent-authored events and cap actions per hour",
+     "because": "CRM writes by the agent create events its own trigger would consume.",
+     "rejected": "Trigger on every CRM change."
+    },
+    {
+     "decision": "Autonomy tier",
+     "choice": "Draft fields and tasks only, rep accepts before any live change",
+     "because": "Evidence for higher autonomy arrives only by operating at the lower tier.",
+     "rejected": "Direct writes to live fields."
+    },
+    {
+     "decision": "Untrusted content",
+     "choice": "Read-only fetch with output treated as data and no outbound tools",
+     "because": "Hostile pages cannot cause a send if no send path exists.",
+     "rejected": "A prompt rule to ignore embedded instructions."
+    },
+    {
+     "decision": "Alerting",
+     "choice": "Digest plus threshold alerts plus liveness check",
+     "because": "Unattended agents fail silently unless silence itself is monitored.",
+     "rejected": "Alert on every action or digest only."
+    },
+    {
+     "decision": "Testing",
+     "choice": "Replay of recorded and adversarial events and kill switch drills",
+     "because": "False actions and loops show up only under duplicate and messy events.",
+     "rejected": "Hand-picked demo accounts."
+    }
+   ],
+   "analysis": {
+    "why": [
+     {
+      "t": "Idempotent by design",
+      "d": "Claiming a key before work makes redelivery harmless (Chapters 24, 15)."
+     },
+     {
+      "t": "Small blast radius",
+      "d": "Draft-only writes bound the damage of any wrong run (Chapter 17)."
+     },
+     {
+      "t": "Silence is monitored",
+      "d": "Liveness and queue age alerts catch stalls (Chapter 24)."
+     },
+     {
+      "t": "Context is packaged",
+      "d": "Structured account context keeps briefs relevant and cheap (Chapter 20)."
+     }
+    ],
+    "risks": [
+     {
+      "risk": "Duplicate briefs or tasks",
+      "signal": "Side effects per event key above one",
+      "mitigation": "Durable key claim with uniqueness, idempotency keys on writes"
+     },
+     {
+      "risk": "Self-triggering loop",
+      "signal": "Rising event volume and agent-authored event ratio",
+      "mitigation": "Author filter, rate limit and automatic pause on spikes"
+     },
+     {
+      "risk": "Hostile page influences the draft",
+      "signal": "Proposals containing unexpected links or instructions",
+      "mitigation": "Read-only tools, no outbound path, seeded injection tests (Chapter 16)"
+     },
+     {
+      "risk": "Silent stall",
+      "signal": "Queue age grows while error counts stay flat",
+      "mitigation": "Heartbeat, liveness alert, dead-letter queue"
+     }
+    ],
+    "metrics": [
+     {
+      "metric": "Side effects per event key",
+      "target": "At most one",
+      "how": "Audit trail grouped by key"
+     },
+     {
+      "metric": "Brief usefulness rating",
+      "target": "At least 80% useful (illustrative)",
+      "how": "Rep rating sample"
+     },
+     {
+      "metric": "Proposal acceptance and edit rate",
+      "target": "Rising acceptance over rollout",
+      "how": "CRM suggestion field outcomes"
+     },
+     {
+      "metric": "Queue age and handled versus arrived",
+      "target": "Within a few minutes (illustrative)",
+      "how": "Liveness job"
+     },
+     {
+      "metric": "Kill switch drill result",
+      "target": "No actions while paused, rate-limited resume",
+      "how": "Scheduled drill"
+     }
+    ],
+    "cost": "Cost per event is small: a handful of model turns with packaged context and a few fetches. The main drivers are the number of turns, fetched page size and any retries, so levers are step budgets, limiting fetch results to relevant passages, and skipping events that do not qualify by simple rules before invoking the model. Latency matters only as far as a brief should be ready before the meeting, so asynchronous processing is fine. Track cost per accepted brief rather than per run, and keep a daily spend ceiling with an alert.",
+    "rollout": [
+     {
+      "phase": "Replay",
+      "scope": "Recorded events against a fake CRM",
+      "exit": "No duplicate side effects and no self-triggered runs"
+     },
+     {
+      "phase": "Shadow",
+      "scope": "Briefs stored and compared with rep notes",
+      "exit": "Usefulness estimate and false-action definition agreed"
+     },
+     {
+      "phase": "Draft-only pilot",
+      "scope": "A few reps with digest and alerts",
+      "exit": "Acceptance rate and liveness behavior at target"
+     },
+     {
+      "phase": "Widen",
+      "scope": "More teams and one narrow auto-accept class",
+      "exit": "Kill switch drill passed and false-action rate within limit"
+     }
+    ]
+   },
+   "twists": [
+    {
+     "change": "The CRM vendor redelivers a large batch of old events after an outage.",
+     "adaptation": "The key claim drops events already handled, and the rate limit plus held-event policy prevent a flood of runs for the rest. Stale events are classified by age and routed to a digest rather than producing briefs for meetings that already happened.",
+     "chapter": 24
+    },
+    {
+     "change": "Reps ask the agent to send follow-up emails to prospects.",
+     "adaptation": "Add drafting only at first, with the rep approving the exact recipient and text, and keep outbound sending out of the agent's tools. A private-data tool plus an outbound path plus untrusted pages is the exfiltration conjunction, so any move beyond drafts needs a quarantined reader and an allowlist.",
+     "chapter": 16
+    },
+    {
+     "change": "A rep wants the agent to remember customer preferences over time.",
+     "adaptation": "Store them as readable, editable notes with provenance and expiry that the rep can review, and keep them out of prompts until accepted. Scope memory to the rep's accounts and add a deletion path.",
+     "chapter": 7
+    }
+   ],
+   "rubric": [
+    "A strong answer claims a stable event key before any work and treats redelivery as normal.",
+    "A strong answer filters the agent's own events and rate limits actions.",
+    "A strong answer limits writes to drafts and tasks and requires rep acceptance for live fields.",
+    "A strong answer keeps web content as untrusted data and avoids an outbound send path.",
+    "A strong answer keeps confidential notes out of external queries.",
+    "A strong answer adds a kill switch, a paused-event policy and drills it.",
+    "A strong answer alerts on thresholds and liveness, not on every action.",
+    "A strong answer tests by replaying recorded and adversarial events with a defined false-action measure."
+   ]
+  },
+  "carry": [
+   "Ambient means duplicates, retries and silence, so build the idempotent handler first.",
+   "Start at draft-only and widen per category on measured false-action rates.",
+   "Monitor for the absence of work, not only for errors."
+  ]
+ }
+]
