@@ -194,14 +194,14 @@
      "id": "arch",
      "title": "Architecture",
      "type": "flowchart",
-     "diagram": "flowchart TD\nIN[\"Intake queue\"] --> RED[\"Redact and normalize\"]\nRED --> CL[\"Classify step: closed enum\"]\nCL --> G1{\"Valid label and score ok?\"}\nG1 -->|\"no\"| HQ[\"Human triage queue\"]\nG1 -->|\"yes\"| EX[\"Extract step: typed fields\"]\nEX --> G2{\"Schema and policy match?\"}\nG2 -->|\"no, retry once\"| EX\nG2 -->|\"still no\"| HQ\nG2 -->|\"yes\"| RT[\"Deterministic router table\"]\nRT --> WR[\"Create claim and set queue\"]\nWR --> ACK[\"Templated acknowledgement\"]\nRT --> LOG[\"Decision log\"]\nHQ --> LOG",
-     "notes": "The model appears in exactly two boxes, classify and extract, and both emit schema-bound output. Everything that carries consequence, the router table, the write and the acknowledgement template, is code. The human queue is fed by gates rather than by model opinion, which keeps it small and measurable. The decision log stores input hash, label, route and prompt version so a supervisor can audit and an engineer can replay. Following Blueprint 2, the service identity cannot close or reply, which bounds what injected text could achieve."
+     "diagram": "flowchart TD\nIN[\"Intake queue\"] --> RED[\"Redact and normalize\"]\nRED --> CL[\"Classify step: closed enum\"]\nCL --> G1{\"Valid label and score ok?\"}\nG1 -->|\"no\"| HQ[\"Human triage queue\"]\nG1 -->|\"yes\"| EX[\"Extract step: typed fields\"]\nEX --> G2{\"Schema and policy match?\"}\nG2 -->|\"no, retry once\"| EX\nG2 -->|\"still no\"| HQ\nG2 -->|\"yes\"| RT[\"Deterministic router table\"]\nRT --> WR[\"Create claim and set queue\"]\nWR --> ACK[\"Templated acknowledgement\"]\nRT --> LOG[\"Decision log\"]\nHQ --> ACK\nHQ --> LOG",
+     "notes": "The model appears in exactly two boxes, classify and extract, and both emit schema-bound output. Everything that carries consequence, the router table, the write and the acknowledgement template, is code. The human queue is fed by gates rather than by model opinion, which keeps it small and measurable, and items parked there still receive the same templated acknowledgement so the 15-minute clock holds. The decision log stores input hash, label, route and prompt version so a supervisor can audit and an engineer can replay. Following Blueprint 2, the service identity cannot close or reply, which bounds what injected text could achieve."
     },
     {
      "id": "run",
      "title": "Run path",
      "type": "sequence",
-     "diagram": "sequenceDiagram\nparticipant Q as Intake queue\nparticipant W as Workflow\nparticipant M as Model\nparticipant P as Policy system\nparticipant C as Claims API\nparticipant S as Supervisor\nQ->>W: New submission\nW->>W: Redact and hash input\nW->>M: Classify with closed enum\nM-->>W: Label and score\nW->>P: Lookup policy number\nP-->>W: Policy active or not found\nW->>M: Extract typed fields\nM-->>W: Fields JSON\nW->>W: Validate and route by table\nW->>C: Create claim with idempotency key\nC-->>W: Claim id\nW->>S: Add injury items to review queue",
+     "diagram": "sequenceDiagram\nparticipant Q as Intake queue\nparticipant W as Workflow\nparticipant M as Model\nparticipant P as Policy system\nparticipant C as Claims API\nparticipant S as Supervisor\nparticipant K as Claimant\nQ->>W: New submission\nW->>W: Redact and hash input\nW->>M: Classify with closed enum\nM-->>W: Label and score\nW->>P: Lookup policy number\nP-->>W: Policy active or not found\nW->>M: Extract typed fields\nM-->>W: Fields JSON\nW->>W: Validate and route by table\nW->>C: Create claim with idempotency key\nC-->>W: Claim id\nW->>K: Send templated acknowledgement\nW->>S: Add injury items to review queue",
      "notes": "The path is a straight line with two model calls and no loop. The policy lookup is a plain read by the extracted number, and a not-found result becomes a human queue item rather than a model guess. The idempotency key derives from submission id and step, so a timeout followed by a retry returns the first claim id. Injury-class items still get created and acknowledged quickly, then go to a supervisor for confirmation, trading a short delay on assignment for a guaranteed second look on the costliest error class."
     },
     {
@@ -357,7 +357,7 @@
     },
     {
      "change": "The insurer wants the agent to approve small glass claims automatically.",
-     "adaptation": "This moves from triage to a financial write. Add a policy gate with caps, a separate executor service, approval of the exact payload above a limit, and Tier 3 evaluation with state-based graders before any pilot, after counsel confirms the rules.",
+     "adaptation": "This moves from triage to a financial write. Add a policy gate with caps, a separate executor service, approval of the exact payload above a limit, and Appendix E Tier 3 evaluation (state-based graders, shadow mode) before any pilot, after counsel confirms the rules.",
      "chapter": 17
     },
     {
@@ -577,7 +577,7 @@
      "id": "arch",
      "title": "Architecture",
      "type": "flowchart",
-     "diagram": "flowchart TD\nREQ[\"Request intake\"] --> ID[\"Identify procedure and date\"]\nID --> POL[\"Select policy by code and effective date\"]\nPOL --> EVD[\"Extract evidence per criterion\"]\nEVD --> VER{\"Citation verifies?\"}\nVER -->|\"no\"| MARK[\"Mark criterion as unsupported\"]\nVER -->|\"yes\"| PKT[\"Assemble packet\"]\nMARK --> PKT\nPKT --> FLAG{\"Rule flags?\"}\nFLAG -->|\"yes\"| NURSE[\"Nurse review with flags\"]\nFLAG -->|\"no\"| NURSE\nNURSE -->|\"possible denial\"| MD[\"Physician reviewer\"]\nNURSE --> DEC[\"Human decision\"]\nMD --> DEC",
+     "diagram": "flowchart TD\nREQ[\"Request intake\"] --> ID[\"Identify procedure and date\"]\nID --> POL[\"Select policy by code and effective date\"]\nPOL --> EVD[\"Extract evidence per criterion\"]\nEVD --> VER{\"Citation verifies?\"}\nVER -->|\"no\"| MARK[\"Mark criterion as unsupported\"]\nVER -->|\"yes\"| PKT[\"Assemble packet\"]\nMARK --> PKT\nPKT --> FLAG{\"Rule flags?\"}\nFLAG -->|\"yes, flags shown\"| NURSE[\"Nurse review\"]\nFLAG -->|\"no flags\"| NURSE\nNURSE -->|\"possible denial\"| MD[\"Physician reviewer\"]\nNURSE --> DEC[\"Human decision\"]\nMD --> DEC",
      "notes": "The policy step is code, not retrieval luck, because version and procedure are structured fields. The model works inside the extraction box where judgment about notes is needed, and a verifier in code checks that each quoted passage exists in the source and addresses the criterion. Unsupported criteria are labelled as such rather than dropped, so the reviewer sees gaps explicitly. Both branches reach a nurse; flags change what the nurse sees, not whether a human decides. Denial routes always include a physician."
     },
     {
@@ -735,7 +735,7 @@
    "twists": [
     {
      "change": "Providers ask for an automatic approval path for routine imaging.",
-     "adaptation": "Treat it as a separate tier-4 change: counsel and compliance confirm what is permitted, a policy gate and executor service separate from the agent, caps and a human sample, and canary rollout with automatic kill criteria. Denials still never automate.",
+     "adaptation": "Treat it as a separate Appendix E Tier 4 change: counsel and compliance confirm what is permitted, a policy gate and executor service separate from the agent, caps and a human sample, and canary rollout with automatic kill criteria. Denials still never automate.",
      "chapter": 17
     },
     {
@@ -1514,7 +1514,7 @@
     {
      "change": "Voice calls will use the same refund tools.",
      "adaptation": "Keep the gate and tools but add confirmation of exact amount and target before commit, since recognition errors and talking over a confirmation are known voice failures. Re-run the scenario suite with voice noise.",
-     "chapter": 20
+     "chapter": 24
     }
    ],
    "rubric": [
@@ -1736,7 +1736,7 @@
      "id": "run",
      "title": "Run path",
      "type": "sequence",
-     "diagram": "sequenceDiagram\nparticipant C as Customer\nparticipant A as Agent\nparticipant H as Harness\nparticipant S as Account service\nC->>A: Please add the travel data add-on\nA->>H: preview_add_on with plan and add-on\nH->>S: Read account and catalog\nS-->>H: Eligibility and price\nH-->>A: Preview with exact terms\nA-->>C: States price and end date, asks to confirm\nC->>A: Yes\nA->>H: commit_add_on with payload hash\nH->>S: Write with idempotency key\nS-->>H: Change id\nH-->>A: Confirmed\nA-->>C: Confirmation and notice sent",
+     "diagram": "sequenceDiagram\nparticipant C as Customer\nparticipant A as Agent\nparticipant H as Harness\nparticipant S as Account service\nC->>A: Please switch me to the larger plan\nA->>H: preview_plan_switch with target plan\nH->>S: Read account and catalog\nS-->>H: Eligibility and price\nH-->>A: Preview with exact terms\nA-->>C: States price and what ends, asks to confirm\nC->>A: Yes\nA->>H: commit_plan_switch with payload hash\nH->>S: Write with idempotency key\nS-->>H: Change id\nH-->>A: Confirmed\nA-->>C: Confirmation and notice sent",
      "notes": "The model drafts the explanation, but the numbers in it come from the preview result, so it cannot misstate a price. The commit tool accepts only a payload hash that matches a stored preview and a confirmation turn recorded by the harness; a stray yes about something else does not match. The write carries a key derived from session and proposal, so a retry after a slow response returns the original change id. A templated notice goes to the contact on file, giving the customer a way to notice an unexpected change."
     },
     {
@@ -1987,7 +1987,7 @@
      {
       "label": "A persistent agent that watches the alert stream and decides what to do next on its own",
       "fit": "poor",
-      "why": "Chapter 24 blueprint 10 warns against unattended wrong actions without dedupe, tiers and guards, and unbounded loops invite self-triggering."
+      "why": "Appendix F Blueprint 10 and Chapter 24 warn against unattended wrong actions without dedupe, tiers and guards, and unbounded loops invite self-triggering."
      },
      {
       "label": "A fixed runbook executor that runs scripted steps matched by alert name",
@@ -2075,7 +2075,7 @@
      {
       "label": "Tier 0 read and annotate, tier 1 reversible actions with undo window run automatically, tier 2 and 3 need approval of the exact payload with expiry, and a kill switch plus circuit breaker on action rate",
       "fit": "best",
-      "why": "Chapter 17 and Appendix F blueprint 10: tiers, bound approvals, kill switch, and action-rate breakers."
+      "why": "Chapter 17 and Appendix F Blueprint 10: tiers, bound approvals, kill switch, and action-rate breakers."
      }
     ]
    },
@@ -2160,7 +2160,7 @@
     {
      "decision": "Loop prevention",
      "choice": "Self-caused tag, dedupe store and action-rate breaker",
-     "because": "Ambient agents must ignore their own effects (Chapter 24 blueprint 10).",
+     "because": "Ambient agents must ignore their own effects (Appendix F Blueprint 10, Chapter 24).",
      "rejected": "Trust the agent to notice it caused an alert."
     },
     {

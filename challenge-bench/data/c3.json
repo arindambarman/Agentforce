@@ -16,7 +16,9 @@
    15,
    16,
    17,
-   12
+   12,
+   4,
+   7
   ],
   "brief": {
    "situation": "A regional electricity distribution utility runs a control room that handles switching orders, planned outages and storm restoration across several hundred feeders. Operators spend much of each shift reading alarm bursts, cross-checking the asset registry, and hand-writing switching plans that a second qualified person must verify before anything is executed in the control system. Plans are late during storms, and a few near-misses came from stale topology data and copied plan templates. Leadership proposes an assistant that summarizes alarms, finds the relevant assets and procedures, and drafts switching orders. The safety office has stated that no software may issue control commands, and that every executed step stays under the existing two-person verification and tag-out rules. Auditors will ask who proposed, checked and executed each step, against which version of the network model. A storm season is two months away, so the pressure is to show value on drafting speed without touching the control path.",
@@ -116,7 +118,7 @@
      {
       "label": "Add a stage-command tool that places commands in a queue the operator releases.",
       "fit": "poor",
-      "why": "A queued command is still a control path; Chapter 17 puts safety and legal critical actions in the propose-only tier."
+      "why": "A queued command is still a control path; Chapter 17 puts irreversible, high-impact actions behind explicit approval, and here the agent should have no control path at all."
      },
      {
       "label": "Give the agent a general database credential so it can query any table for context.",
@@ -180,15 +182,15 @@
      "id": "arch",
      "title": "Architecture",
      "type": "flowchart",
-     "diagram": "flowchart TD\nA[\"Alarm stream\"] --> B[\"Summarize and group\"]\nC[\"Versioned network slice\"] --> D[\"Draft plan step\"]\nB --> D\nP[\"Procedure library\"] --> D\nD --> E[\"Rules validator\"]\nE -- fail --> D\nE -- pass --> F[\"Draft in work system\"]\nF --> G[\"Verifier one and two\"]\nG --> H[\"Operator executes in SCADA\"]\nH --> I[\"Recheck model version\"]\nD --> L[\"Audit log\"]\nG --> L",
-     "notes": "The agent boundary ends at the draft in the work system; SCADA sits outside it with no path in. The validator is code, so isolation and tag-out rules do not depend on model judgment. Two separate verifiers consume the same payload and validator report, which keeps a second opinion independent. The version recheck after the operator acts closes the window in which topology could have moved. Alarm text enters only the summarizer branch, so untrusted free text cannot reach the draft tools unfiltered."
+     "diagram": "flowchart TD\nA[\"Alarm stream\"] --> B[\"Summarize and group\"]\nC[\"Versioned network slice\"] --> D[\"Draft plan step\"]\nB --> D\nP[\"Procedure library\"] --> D\nD --> E[\"Rules validator\"]\nE -- fail --> D\nE -- pass --> F[\"Draft in work system\"]\nF --> G[\"Verifier one and two\"]\nG --> I[\"Recheck model version\"]\nI --> H[\"Operator executes in SCADA\"]\nD --> L[\"Audit log\"]\nG --> L",
+     "notes": "The agent boundary ends at the draft in the work system; SCADA sits outside it with no path in. The validator is code, so isolation and tag-out rules do not depend on model judgment. Two separate verifiers consume the same payload and validator report, which keeps a second opinion independent. The version recheck just before the operator acts closes the window in which topology could have moved. Alarm text enters only the summarizer branch, so untrusted free text cannot reach the draft tools unfiltered."
     },
     {
      "id": "run",
      "title": "Run path",
      "type": "sequence",
-     "diagram": "sequenceDiagram\nparticipant Op as Operator\nparticipant WF as Workflow\nparticipant AG as Agent\nparticipant VAL as Validator\nparticipant WM as Work system\nparticipant V as Verifiers\nOp->>WF: Request plan for feeder\nWF->>AG: Alarms and model slice v42\nAG->>WF: Draft plan\nWF->>VAL: Check against slice v42\nVAL->>WF: Pass with report\nWF->>WM: Create draft with hash\nWM->>V: Review payload and evidence\nV->>WM: Two approvals bound to hash\nOp->>WM: Execute and recheck version",
-     "notes": "The agent only appears twice: reading context and returning a draft. Every state change in the work system is made by the workflow, not by a model-chosen tool call. The hash created at draft time is what the verifiers approve, so any edit after approval invalidates it. Version v42 travels with the draft from the first call to the last recheck. If the recheck finds a newer model, the plan returns to drafting rather than executing, which makes the expiry rule mechanical."
+     "diagram": "sequenceDiagram\nparticipant Op as Operator\nparticipant WF as Workflow\nparticipant AG as Agent\nparticipant VAL as Validator\nparticipant WM as Work system\nparticipant V as Verifiers\nOp->>WF: Request plan for feeder\nWF->>AG: Alarms and model slice v42\nAG->>WF: Draft plan\nWF->>VAL: Check against slice v42\nVAL->>WF: Pass with report\nWF->>WM: Create draft with hash\nWM->>V: Review payload and evidence\nV->>WM: Two approvals bound to hash\nOp->>WM: Recheck version, then execute",
+     "notes": "The agent only appears twice: reading context and returning a draft. Every state change in the work system is made by the workflow, not by a model-chosen tool call. The hash created at draft time is what the verifiers approve, so any edit after approval invalidates it. Version v42 travels with the draft from the first call to the pre-execution recheck. If the recheck finds a newer model, the plan returns to drafting rather than executing, which makes the expiry rule mechanical."
     },
     {
      "id": "fail",
@@ -209,7 +211,7 @@
     {
      "decision": "Agent authority over the control path",
      "choice": "None; draft-only through the work system API",
-     "because": "Chapter 17 puts safety critical actions in the propose-only tier, and Chapter 16 says capability not granted cannot be abused.",
+     "because": "Chapter 17 puts irreversible, high-impact actions behind approval or denies them to the agent, and Chapter 16 says capability not granted cannot be abused.",
      "rejected": "Stage-and-release command queue, because a queued command is already a control action."
     },
     {
@@ -338,7 +340,7 @@
    "twists": [
     {
      "change": "The safety office asks to let the agent execute low-risk, reversible telemetry resets automatically.",
-     "adaptation": "Classify by tool plus arguments, not name. Create a separate narrowly scoped reset tool with an allowlist of devices, a daily cap and an undo path, and keep everything switching related in the propose-only tier. Add canary tests for the reset path before enabling it.",
+     "adaptation": "Classify by tool plus arguments, not name. Create a separate narrowly scoped reset tool with an allowlist of devices, a daily cap and an undo path, and keep everything switching related out of the agent's reach. Add canary tests for the reset path before enabling it.",
      "chapter": 17
     },
     {
@@ -353,7 +355,7 @@
     }
    ],
    "rubric": [
-    "A strong answer keeps all control commands outside the agent and states why in terms of the propose-only tier",
+    "A strong answer keeps all control commands outside the agent and states why in terms of risk tiers and capability removal",
     "A strong answer moves isolation and tag-out checks into a deterministic validator rather than a prompt",
     "A strong answer binds approvals to the exact payload and model version with expiry",
     "A strong answer requires verifiers independent of the author and requester",
@@ -386,7 +388,9 @@
    6,
    14,
    10,
-   18
+   18,
+   9,
+   17
   ],
   "brief": {
    "situation": "A regional telecom operator runs mobile and fixed broadband and a network operations center that receives thousands of customer-impacting tickets a week. Engineers diagnose each ticket by jumping between radio access dashboards, transport and routing tools, core network logs, and customer premises equipment (CPE) status pages. Senior engineers hold the cross-domain knowledge, so junior staff escalate often and median time to a correct root cause is long. A pilot single agent with ninety tool endpoints picked wrong tools, ran out of context on long incidents, and sometimes blamed the wrong layer. The team now proposes domain specialist agents for radio, transport, core and CPE, coordinated for multi-layer incidents. Leadership wants shorter diagnosis time without a rise in wrongly closed tickets, and without the agents changing live network configuration. Some diagnostics are expensive to run, and several tool servers are owned by other teams.",
@@ -756,7 +760,8 @@
    24,
    12,
    13,
-   8
+   8,
+   7
   ],
   "brief": {
    "situation": "A mid-sized enterprise security operations center receives tens of thousands of alerts a day from endpoint, identity, email and network sensors. Analysts close most as benign after repeating the same lookups: who owns the device, is the login location normal, has this hash been seen, did the user report it. Genuine incidents are rare, and analysts are tired, which is how a real intrusion once sat in a queue for a day. The team wants an agent that enriches each alert, correlates it with recent related alerts, assigns a priority with reasons, and drafts a case note. Containment actions such as isolating a host or disabling an account are possible through the response platform, and some leaders want the agent to use them. Alert fields contain attacker-controlled strings such as file names, email subjects and user agents. A previous automation tool suppressed a noisy rule after one analyst note and later hid a real attack.",
@@ -922,8 +927,8 @@
      "id": "run",
      "title": "Run path",
      "type": "sequence",
-     "diagram": "sequenceDiagram\nparticipant S as SIEM\nparticipant W as Workflow\nparticipant M as Model\nparticipant A as Analyst\nparticipant AP as Approval service\nS->>W: Alert delivered at least once\nW->>W: Dedupe and enrich\nW->>M: Typed fields and quoted text\nM->>W: Priority, reasons, proposal\nW->>A: Case with evidence\nA->>AP: Approve exact host\nAP->>S: Containment recorded",
-     "notes": "Delivery may repeat, so the first step is dedupe on the event identity, and the handler is safe to run twice. The model returns structured output validated by code, including reasons that cite fields. The analyst sees evidence rather than a story, and approval is bound to the target and expires after a short window. The final step writes the action to the audit trail, which also feeds the cumulative caps."
+     "diagram": "sequenceDiagram\nparticipant S as SIEM\nparticipant W as Workflow\nparticipant M as Model\nparticipant A as Analyst\nparticipant AP as Approval service\nparticipant RP as Response platform\nS->>W: Alert delivered at least once\nW->>W: Dedupe and enrich\nW->>M: Typed fields and quoted text\nM->>W: Priority, reasons, proposal\nW->>A: Case with evidence\nA->>AP: Approve exact host\nAP->>RP: Isolate exact host",
+     "notes": "Delivery may repeat, so the first step is dedupe on the event identity, and the handler is safe to run twice. The model returns structured output validated by code, including reasons that cite fields. The analyst sees evidence rather than a story, and approval is bound to the target and expires after a short window. The containment call is made by the approval service, never by the model, and it writes the action to the audit trail, which also feeds the cumulative caps."
     },
     {
      "id": "fail",
@@ -1122,7 +1127,8 @@
    22,
    7,
    8,
-   15
+   15,
+   16
   ],
   "brief": {
    "situation": "A county agency processes building permits and a small family-assistance benefit. Applicants submit forms and supporting documents by web upload, mail scans and counter visits. Caseworkers spend most of their time checking completeness, reading attachments, looking up rules, entering data into a thirty-year-old case management system that has no write API, and writing letters that request missing items. Backlogs mean applicants wait weeks, and many cases bounce because a document was missing from the first submission. The agency proposes an agent that checks completeness, extracts data from documents, computes rule-based eligibility or fee results with code, drafts correspondence, and prepares the case for a caseworker. Decisions that grant or deny a benefit or permit stay with accountable staff, and the agency must be able to explain each decision and support appeals. Rules change with each budget cycle, and the privacy office restricts how personal data is stored and shown.",
@@ -1289,7 +1295,7 @@
      "title": "Run path",
      "type": "sequence",
      "diagram": "sequenceDiagram\nparticipant AP as Applicant\nparticipant WF as Workflow\nparticipant EX as Extractor\nparticipant RU as Rules code\nparticipant CW as Caseworker\nparticipant GUI as Legacy GUI step\nAP->>WF: Upload documents\nWF->>EX: Extract to schema\nEX->>WF: Fields with confidence\nWF->>RU: Compute with rule version\nRU->>WF: Result and citations\nWF->>CW: Packet with evidence\nCW->>WF: Decision recorded\nWF->>GUI: Enter clerical fields",
-     "notes": "The extractor returns fields with confidence and source positions, and low confidence fields go to the caseworker rather than into the rules code. The rules call is pure and records the rule version, which is what makes appeals replayable. The caseworker decision is stored with the packet version, and the GUI step runs only after that. The GUI step verifies each screen result and uses the case id as an idempotency key so retries cannot double enter."
+     "notes": "The extractor returns fields with confidence and source positions, and low confidence fields go to the caseworker rather than into the rules code. The rules call is pure and records the rule version, which is what makes appeals replayable. The caseworker decision is stored with the packet version, and the GUI step runs only after that. The GUI step verifies each screen result and checks the legacy record state for the case id before every entry, since the screens offer no idempotency key, so retries cannot double enter."
     },
     {
      "id": "fail",
@@ -1316,7 +1322,7 @@
     {
      "decision": "Decision authority",
      "choice": "Caseworker decides from an evidence packet",
-     "because": "Chapter 17 puts rights-affecting actions at the propose-only tier.",
+     "because": "Chapter 17 keeps rights-affecting actions behind explicit approval, so the agent only proposes and the caseworker decides.",
      "rejected": "Exceptions-only human review, because it moves the decision to the agent."
     },
     {
@@ -1489,7 +1495,8 @@
    16,
    17,
    18,
-   20
+   20,
+   5
   ],
   "brief": {
    "situation": "A secondary school with a few hundred students wants an assistant for two jobs. First, an after-class tutor that helps students with mathematics and short written assignments by asking guiding questions, giving hints and checking their reasoning. Second, a grading helper that reads student essays and short answers against the teacher rubric and produces a draft score with comments. Teachers currently spend weekends marking, and feedback arrives days late, when students have moved on. Earlier pilots of a general chatbot gave final answers, which teachers saw as undermining learning, and one grading experiment gave higher scores to longer essays regardless of content. The school also worries about storing details of minors, and about students trying to get the tutor to ignore its rules. Teachers want to stay the final authority on grades and want to understand how a draft score was reached.",
@@ -1856,7 +1863,8 @@
    17,
    20,
    24,
-   18
+   18,
+   4
   ],
   "brief": {
    "situation": "A regional airline group wants to rebook passengers automatically when flights are cancelled or heavily delayed. Today, disruption triggers a flood of calls and chats; agents work through queues while seats on alternative flights disappear within minutes. Passenger rules differ by fare type, route and disruption cause, and some passengers need hotel or meal vouchers. Booking changes go through a reservation system that issues tickets and charges fee differences, and some calls to it time out without saying whether they succeeded. Events from the operations system arrive at least once and sometimes out of order. A pilot chatbot proposed flights from a cached availability list, rebooked passengers twice after a timeout, and promised vouchers that policy did not allow. The airline wants a rebooking agent that works through chat and a voice line, proposes options within a few seconds, and commits changes safely, but wants staff to handle complex cases and any exceptional compensation.",
@@ -2022,7 +2030,7 @@
      "id": "run",
      "title": "Run path",
      "type": "sequence",
-     "diagram": "sequenceDiagram\nparticipant P as Passenger\nparticipant AG as Agent\nparticipant WF as Workflow\nparticipant RS as Reservations\nparticipant LG as Effect ledger\nWF->>RS: Search and hold option A\nRS->>WF: Hold until 3 min\nWF->>AG: Options with expiry\nAG->>P: Offer option A\nP->>AG: Accepts\nWF->>LG: Record intent with key\nWF->>RS: Reissue with key\nRS-->>WF: Timeout\nWF->>RS: Check by key\nRS->>WF: Already issued\nWF->>LG: Mark complete",
+     "diagram": "sequenceDiagram\nparticipant P as Passenger\nparticipant AG as Agent\nparticipant WF as Workflow\nparticipant RS as Reservations\nparticipant LG as Effect ledger\nWF->>RS: Search and hold option A\nRS->>WF: Hold with expiry\nWF->>AG: Options with expiry\nAG->>P: Offer option A\nP->>AG: Accepts\nWF->>LG: Record intent with key\nWF->>RS: Reissue with key\nRS-->>WF: Timeout\nWF->>RS: Check by key\nRS->>WF: Already issued\nWF->>LG: Mark complete",
      "notes": "The ledger entry is written before the reissue call, so after the timeout the workflow checks by key rather than calling again. The hold bounds how long the passenger can deliberate and gives the agent a concrete clock to speak about. If the hold expires, the workflow searches again and tells the passenger that options changed, never reusing the old promise. The agent never calls the commit tool directly; it signals acceptance, and the workflow runs the commit protocol."
     },
     {

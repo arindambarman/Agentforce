@@ -561,8 +561,8 @@
      "id": "run",
      "title": "Run path",
      "type": "sequence",
-     "diagram": "sequenceDiagram\n participant U as User\n participant H as Harness\n participant A as Agent\n participant G as Gateway\n participant V as Verifier\n U->>H: net new revenue by region last quarter\n H->>A: question, user role, state\n A->>G: metric query\n G-->>A: rows, bounded\n A->>V: result, definition, filters\n V-->>A: reconciled to dashboard\n A->>H: answer with definition and certified label\n H-->>U: figure, table, period, label\n U->>H: now by product line\n H->>A: edit previous query object",
-     "notes": "Identity and role are injected by the harness from the session, never supplied by the model. The first answer reconciles to the dashboard before it is shown, and the follow-up is an edit to a structured query object rather than a rewrite, which preserves filters such as excluding trials. If reconciliation had failed, the agent would return the mismatch honestly and open a ticket in the analytics queue instead of choosing a number. The response always starts with definition, filters and period."
+     "diagram": "sequenceDiagram\n participant U as User\n participant H as Harness\n participant A as Agent\n participant G as Gateway\n participant V as Verifier\n U->>H: net new revenue by region last quarter\n H->>A: question, user role, state\n A->>G: metric query\n G-->>A: rows, bounded\n A->>H: draft answer, definition, filters\n H->>V: run checks\n V-->>H: reconciled to dashboard\n H-->>U: figure, table, period, label\n U->>H: now by product line\n H->>A: edit previous query object",
+     "notes": "Identity and role are injected by the harness from the session, never supplied by the model. The first answer reconciles to the dashboard before it is shown, and the follow-up is an edit to a structured query object rather than a rewrite, which preserves filters such as excluding trials. If reconciliation had failed, the harness would return the mismatch honestly and open a ticket in the analytics queue instead of choosing a number. The response always starts with definition, filters and period."
     },
     {
      "id": "fail",
@@ -671,7 +671,7 @@
      },
      {
       "metric": "Abstain and over-abstain rates",
-      "target": "Ambiguous cases clarified at least 90 percent, clear cases refused rarely",
+      "target": "Ambiguous cases clarified at least 90 percent (illustrative), clear cases refused rarely",
       "how": "Labeled should-ask and should-answer cases"
      },
      {
@@ -921,8 +921,8 @@
      "id": "arch",
      "title": "Architecture",
      "type": "flowchart",
-     "diagram": "flowchart TD\n I[Intake and dedupe] --> P[Parse and quality score]\n P --> S[Clause segmentation]\n S --> X[Per clause extraction with spans]\n X --> V[Schema and span validation]\n V --> R[Precedence resolver]\n R --> C[Playbook comparison]\n C -->|high risk or low quality| Q[Attorney queue]\n C -->|standard| D[Draft workspace]\n Q --> A[Approval bound to payload]\n D --> A\n A --> W[Repository writer]\n W --> L[Audit log]",
-     "notes": "The model appears in two places only: extraction and semantic comparison. Everything else is code: dedupe by hash, quality scoring of scans, schema and span checks, amendment precedence and numeric comparisons. Extraction runs on counterparty text and therefore has no tools, so planted text can at worst corrupt one typed field that validation then checks. The attorney queue is fed by risk and quality, not by volume, so reviewer attention concentrates where errors cost most."
+     "diagram": "flowchart TD\n I[Intake and dedupe] --> P[Parse and quality score]\n P --> S[Clause segmentation]\n S --> X[Per clause extraction with spans]\n X --> V[Schema and span validation]\n V --> R[Precedence resolver]\n R --> C[Playbook comparison]\n C -->|high risk or low quality| Q[Attorney queue]\n C -->|standard| D[Draft workspace]\n Q --> A[Approval bound to payload]\n D -->|\"standard, sampled audit\"| A\n A --> W[Repository writer]\n W --> L[Audit log]",
+     "notes": "The model appears in two places only: extraction and semantic comparison. Everything else is code: dedupe by hash, quality scoring of scans, schema and span checks, amendment precedence and numeric comparisons. Extraction runs on counterparty text and therefore has no tools, so planted text can at worst corrupt one typed field that validation then checks. The attorney queue is fed by risk and quality, not by volume, so reviewer attention concentrates where errors cost most. Once review is risk-tiered, standard fields are approved as a package under a recorded policy rule and a random sample is audited."
     },
     {
      "id": "run",
@@ -1656,7 +1656,7 @@
      "title": "Architecture",
      "type": "flowchart",
      "diagram": "flowchart TD\n U[Employee message] --> S[Session identity and country]\n S --> T{Sensitive trigger}\n T -->|yes| H[HR case with context packet]\n T -->|no| R[Router]\n R --> K[Policy retrieval filtered]\n R --> G[Tool gateway]\n G --> HR[HR system by user token]\n G --> IT[Request service with preview]\n K --> A[Answer with source and date]\n HR --> A\n IT --> A\n A --> L[Audit log]",
-     "notes": "Sensitive-topic triggers run before the model decides anything, using code-defined patterns and classifier thresholds with an explicit human path, so the agent never improvises an answer to a disclosure of illness or a conflict with a manager. The session establishes identity and country first, and every later call inherits them: the model never supplies an employee id. The gateway exchanges tokens per tool and scopes them, so each downstream system applies its own permission rules."
+     "notes": "Sensitive-topic triggers run before the model decides anything, using code-defined patterns and classifier thresholds with an explicit human path, so the agent never improvises an answer to a disclosure of illness or a conflict with a manager. The session establishes identity and country first, and every later call inherits them: the model never supplies an employee id. The gateway exchanges tokens per tool and scopes them, so each downstream system applies its own permission rules. Sessions without completed identity setup, such as day-zero hires, reach only the policy retrieval path with generic content and no tools."
     },
     {
      "id": "run",
@@ -1676,8 +1676,8 @@
      "id": "roll",
      "title": "Rollout",
      "type": "timeline",
-     "diagram": "timeline\n title HR assistant rollout\n section Policy only\n Weeks 1 to 4 : Retrieval with country filters : Permission matrix in CI\n section Read self service\n Weeks 5 to 8 : Own leave and pay dates : Delegated tokens\n section Requests\n Weeks 9 to 12 : Equipment and access requests : Preview and confirm\n section Managers and sensitive\n Weeks 13 and later : Limited manager views : Reviewed handoff flows",
-     "notes": "The first stage has no personal data at all, so the team can validate retrieval filtering, country correctness and the permission matrix before any record is reachable. Read-only self-service follows with delegated tokens and cross-user canary accounts. Requests with writes come only after previews and idempotent submission are tested. Manager views and sensitive handoffs are last, because they add relationships and the highest harm, and their launch is conditional on privacy and legal confirmation of retention and consultation requirements."
+     "diagram": "timeline\n title HR assistant rollout\n section Policy only\n Weeks 1 to 4 : Retrieval with country filters : Permission matrix and handoff triggers in CI\n section Read self service\n Weeks 5 to 8 : Own leave and pay dates : Delegated tokens\n section Requests\n Weeks 9 to 12 : Equipment and access requests : Preview and confirm\n section Managers\n Weeks 13 and later : Limited manager views : Retention and consultation confirmed",
+     "notes": "The first stage has no personal data at all, so the team can validate retrieval filtering, country correctness and the permission matrix before any record is reachable. Read-only self-service follows with delegated tokens and cross-user canary accounts. Requests with writes come only after previews and idempotent submission are tested. Sensitive-topic triggers and the HR handoff ship in the first stage, because disclosures can arrive in any conversation, even a policy-only one. Manager views are last, because they add relationships and the highest harm, and their launch is conditional on privacy and legal confirmation of retention and consultation requirements."
     }
    ],
    "decisions": [
@@ -1790,8 +1790,8 @@
     "rollout": [
      {
       "phase": "Policy answers",
-      "scope": "Country-filtered retrieval, no personal data",
-      "exit": "Country-correct answer rate and permission matrix pass in CI"
+      "scope": "Country-filtered retrieval, no personal data, sensitive-topic handoff",
+      "exit": "Country-correct answer rate, permission matrix and handoff recall pass in CI"
      },
      {
       "phase": "Self-service reads",
@@ -1804,9 +1804,9 @@
       "exit": "No duplicate or mis-scoped requests and positive review"
      },
      {
-      "phase": "Managers and handoffs",
-      "scope": "Limited manager views and sensitive handoffs",
-      "exit": "Privacy and legal confirmations recorded and handoff recall at target"
+      "phase": "Managers",
+      "scope": "Limited manager views",
+      "exit": "Privacy and legal confirmations recorded and manager access probes clean"
      }
     ]
    },
@@ -2049,7 +2049,7 @@
      "id": "roll",
      "title": "Rollout",
      "type": "timeline",
-     "diagram": "timeline\n title Exception handling rollout\n section Shadow\n Weeks 1 to 6 : Propose only and compare with planners : Replay messy streams\n section Reads and notices\n Weeks 7 to 10 : Tier zero actions on one lane : Templated notifications\n section Approved actions\n Weeks 11 to 18 : Expedites and reservations with approval : Fault drills\n section Widen\n Weeks 19 and later : More lanes and carriers : Quarterly kill switch drill",
+     "diagram": "timeline\n title Exception handling rollout\n section Shadow\n Weeks 1 to 6 : Propose only and compare with planners : Replay messy streams\n section Tier zero\n Weeks 7 to 10 : Tier zero actions on one lane : Notification drafts for approval\n section Approved actions\n Weeks 11 to 18 : Expedites and reservations with approval : Fault drills\n section Widen\n Weeks 19 and later : More lanes and carriers : Quarterly kill switch drill",
      "notes": "Shadow mode proposes resolutions that planners ignore, producing agreement and reversal data and a replay corpus of real, messy events. Only the lowest tier acts alone and only on one trade lane at first, so a mistake is small and reversible. Paid and irreversible actions arrive after fault-injection drills show zero duplicate effects. Widening is by lane and carrier, and the kill switch is tested on a schedule, since an untested switch is not a control (Chapter 25)."
     }
    ],
@@ -2168,7 +2168,7 @@
      },
      {
       "phase": "Tier zero lane",
-      "scope": "Reversible actions and templated notices on one trade lane",
+      "scope": "Reversible actions and notification drafts for approval on one trade lane",
       "exit": "No duplicates, reversal rate under target and kill switch drill passed"
      },
      {

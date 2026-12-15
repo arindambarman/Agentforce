@@ -15,7 +15,8 @@
    15,
    16,
    17,
-   12
+   12,
+   4
   ],
   "brief": {
    "situation": "A regional property insurer processes mid-term policy changes such as mailing address updates, additional insured names and payment plan changes. The system of record is a vendor-hosted policy administration portal built many years ago. It has no API, no bulk export for changes, and a layout that the vendor adjusts without notice. Today a team of back-office clerks re-keys each change from an email or a scanned form, which takes several minutes per request and produces keying errors. The backlog grows at renewal season, and for example about 1,400 change requests arrive per week. Leadership proposes a browser agent that logs in, finds the policy, applies the change and records the result. The vendor will not build an integration this year. The portal also hosts cancellation and reinstatement screens that sit a few clicks from the change screens, and the clerks use a shared login today. A wrong change can alter coverage or billing for a policyholder, and some changes are hard to reverse once the nightly billing job has run.",
@@ -194,15 +195,15 @@
      "id": "arch",
      "title": "Architecture",
      "type": "flowchart",
-     "diagram": "flowchart TD\nQ[\"Change request queue\"] --> R[\"Run harness with budgets\"]\nR --> S[\"Recorded path\"]\nS --> M[\"Model for variable screens\"]\nM --> A[\"Action classifier\"]\nA -->|\"reversible\"| B[\"Isolated browser\"]\nA -->|\"consequential\"| H[\"Approval bound to payload\"]\nH --> B\nB --> P[\"Legacy portal via allowlist\"]\nV[\"Vault injects login\"] --> B\nB --> T[\"Redacted action log\"]\nR --> X[\"Verifier reads export\"]\nX --> C[\"Case tool for exceptions\"]",
+     "diagram": "flowchart TD\nQ[\"Change request queue\"] --> R[\"Run harness with budgets\"]\nR --> S[\"Recorded path\"]\nS --> M[\"Model for variable screens\"]\nM --> A[\"Action classifier\"]\nA -->|\"reversible\"| B[\"Isolated browser\"]\nA -->|\"consequential\"| H[\"Approval bound to payload\"]\nH --> B\nB --> P[\"Legacy portal via allowlist\"]\nV[\"Vault injects login\"] --> B\nB --> T[\"Redacted action log\"]\nR --> X[\"Verifier: read-back and export\"]\nX --> C[\"Case tool for exceptions\"]",
      "notes": "The harness, not the model, owns budgets, the action classifier and the egress allowlist, which is why the environment acts as the security boundary. The recorded path covers stable screens cheaply while the model repairs only what drifted. Credentials come from the vault and never enter context. The verifier is a separate channel from the browser, so a confident but wrong run cannot close its own request. Exceptions land in the case tool with the evidence attached."
     },
     {
      "id": "run",
      "title": "Run path",
      "type": "sequence",
-     "diagram": "sequenceDiagram\nparticipant Q as Queue\nparticipant H as Harness\nparticipant B as Browser\nparticipant M as Model\nparticipant X as Export\nparticipant C as Case tool\nQ->>H: Next request with key\nH->>X: Read current policy state\nH->>B: Open disposable session\nB-->>H: Page text and tree\nH->>M: Resolve ambiguous screen\nM-->>H: Element target\nH->>B: Fill field and save\nB-->>H: Confirmation text\nH->>X: Verify end state\nalt matches intent\nH->>Q: Close request\nelse mismatch\nH->>C: Open exception with trace\nend",
-     "notes": "The run starts by reading current state, which both avoids a no-op write and supplies the baseline for verification. The model is called only when the recorded step cannot resolve an element, keeping calls few. The save is confirmed by reading state, not by the page message alone. The request key makes a retry look up whether a change already landed before writing again, so a lost confirmation cannot produce a duplicate. Mismatches go to a person with evidence."
+     "diagram": "sequenceDiagram\nparticipant Q as Queue\nparticipant H as Harness\nparticipant B as Browser\nparticipant M as Model\nparticipant X as Read-back and export\nparticipant C as Case tool\nQ->>H: Next request with key\nH->>X: Read current policy state\nH->>B: Open disposable session\nB-->>H: Page text and tree\nH->>M: Resolve ambiguous screen\nM-->>H: Element target\nH->>B: Fill field and save\nB-->>H: Confirmation text\nH->>X: Read back saved state\nalt matches intent\nH->>Q: Close request\nelse mismatch\nH->>C: Open exception with trace\nend",
+     "notes": "The run starts by reading current state, which both avoids a no-op write and supplies the baseline for verification. The model is called only when the recorded step cannot resolve an element, keeping calls few. The save is confirmed by reading state, not by the page message alone. The request key makes a retry look up whether a change already landed before writing again, so a lost confirmation cannot produce a duplicate. The nightly export then reconciles every closed request against the intended change, and a mismatch reopens the request for a person. Mismatches go to a person with evidence."
     },
     {
      "id": "fail",
@@ -235,7 +236,7 @@
     {
      "decision": "Execution site",
      "choice": "Disposable isolated browser with a minimum-role service account",
-     "because": "The environment is the security boundary, and an account without cancellation rights makes a failed gate survivable.",
+     "because": "The environment is the security boundary, and an account without cancellation rights makes a failed gate survivable. A cancellation or limit change that a human approves is executed by a clerk or a separately issued elevated session, never by this account.",
      "rejected": "Clerks' desktop and shared login, which exposes everything the clerk can reach."
     },
     {
@@ -399,7 +400,9 @@
    15,
    16,
    17,
-   18
+   18,
+   4,
+   5
   ],
   "brief": {
    "situation": "A regional electric and water utility runs a contact center that handles outage reports, bill questions, payment arrangements and moving-service requests. During storms the call volume rises several times above normal, and callers wait in queue while the outage status is already public on a web page. Callers often speak from poor connections, on speakerphones or in noisy homes, and many give account numbers and addresses aloud. The utility proposes a voice agent on the main number that identifies the caller, reports outage status, takes payment arrangement requests and hands off to a person for anything it cannot do. The current text chatbot calls the same backend services, and those services can take several seconds when the billing system is busy. Management wants shorter waits but regulators and the board are sensitive to wrong payment postings and to callers being trapped by automation. For example, the center sees about 9,000 calls on a normal day and several times that in a storm. The agent must not be able to waive fees or disconnect service.",
@@ -784,7 +787,8 @@
    10,
    12,
    16,
-   18
+   18,
+   4
   ],
   "brief": {
    "situation": "A mid-sized asset manager's analysts spend days assembling market and sector briefs for investment committee discussions. They search public filings, trade publications, conference transcripts, central bank releases and the firm's internal notes, then write a memo with figures and sources. Quality varies by analyst, and busy committee weeks leave little time to verify. Management proposes a deep research agent that produces a draft brief with citations in under an hour. Compliance is sensitive to any statement that looks like unsupported investment advice and to figures that cannot be traced. Past experience with generic assistants showed fluent briefs where a figure was cited to a page that did not contain it, and where five articles were all rewrites of one press release. The agent will browse the open web and read internal notes, and those notes include confidential positions. For example, a typical request is a sector outlook with about a dozen sub-questions, and a quick lookup request should not cost as much as a landscape study. The brief is a draft for analysts, not a published recommendation.",
@@ -884,7 +888,7 @@
      {
       "label": "Every agent gets search, fetch, internal notes and the drafting tool",
       "fit": "poor",
-      "why": "One agent holding private data, untrusted pages and an outbound path forms the exfiltration conjunction (Chapter 16)."
+      "why": "One agent holding private data, untrusted pages and an outbound path forms the lethal trifecta (Chapter 16)."
      },
      {
       "label": "Searchers have read-only search and fetch on an allowlist with no internal data, the internal notes sit in a separate retrieval step under the analyst's permissions, and the writer has no web access",
@@ -964,7 +968,7 @@
      "title": "Architecture",
      "type": "flowchart",
      "diagram": "flowchart TD\nQ[\"Analyst question\"] --> K[\"Difficulty classifier\"]\nK --> L[\"Lead with budgets\"]\nL --> P[\"Plan confirmed by analyst\"]\nP --> S1[\"Searcher A\"]\nP --> S2[\"Searcher B\"]\nP --> S3[\"Searcher C\"]\nS1 --> N[\"Notes store with quotes and origins\"]\nS2 --> N\nS3 --> N\nI[\"Internal notes retrieval\"] --> N\nN --> W[\"Writer from notes only\"]\nW --> V[\"Separate claim verifier\"]\nV --> D[\"Draft with gaps and flags\"]",
-     "notes": "The classifier and budgets live in code, so effort follows difficulty rather than the model's mood. Searchers are isolated with read-only allowlisted tools and return notes, not transcripts, which keeps the lead's context clean and shrinks the injection surface. Internal notes enter through a separate retrieval step under the analyst's identity. The writer cannot browse, so it cannot invent support. Verification is a different component with a different prompt."
+     "notes": "The classifier and budgets live in code, so effort follows difficulty rather than the model's mood. Searchers are isolated with read-only allowlisted tools and return notes, not transcripts, which keeps the lead's context clean and shrinks the injection surface. Internal notes enter through a separate retrieval step under the analyst's identity. The writer cannot browse, so it cannot invent support. Verification is a different component with a different prompt. The lead sees coverage and gaps from external notes only, so internal note contents cannot flow into outbound search briefs."
     },
     {
      "id": "run",
@@ -1169,7 +1173,8 @@
    15,
    17,
    12,
-   13
+   13,
+   5
   ],
   "brief": {
    "situation": "A discrete parts manufacturer runs several machining lines that supply safety-relevant components to automotive and industrial customers. Inline gauges and camera stations flag parts that look out of tolerance, and an inspector then writes a nonconformance report in the quality system by hand, searching past reports, the control plan and the work instruction to decide containment and disposition. At shift change the backlog of flagged lots grows, and inconsistent write-ups slow the quality engineers who must approve a disposition such as rework, scrap, use-as-is or return to supplier. The plant proposes an agent that reads the inspection result, drafts the nonconformance report, retrieves similar past cases and the relevant control plan section, and proposes containment and a disposition for a quality engineer to approve. For example, a plant sees about 200 flagged lots per week, and most are routine. A wrong disposition can ship a bad part to a customer, and a wrong containment can idle a line. Some customer contracts require a specific report format and sign-off. The agent must not release product or change the control plan.",
@@ -1554,7 +1559,8 @@
    23,
    12,
    17,
-   16
+   16,
+   4
   ],
   "brief": {
    "situation": "A regional bank's compliance team tracks changes from several regulators, industry bodies and internal policy owners. Each week new notices, guidance documents and proposed rules arrive in different formats. Analysts read each item, decide whether it touches the bank, find the internal policies, procedures and controls it affects, and write an impact summary for the control owners. The work is slow, and an item that is misread or missed can leave a control out of step with an obligation for months. The team proposes an agent that monitors the sources, summarizes each change, maps it to the bank's policy library and control inventory, and drafts an impact analysis with the owners to notify. The policy library has many versions, with superseded documents still present, and the control inventory uses its own identifiers. For example, the team sees on the order of 150 items a week, most of which are not relevant. The agent supports analysts and does not decide what the bank must do. Conclusions about legal obligations are for compliance staff and counsel, and any change to a policy or control is made by its owner. Some source pages contain text that tries to instruct readers.",
@@ -1938,7 +1944,9 @@
    20,
    15,
    17,
-   16
+   16,
+   4,
+   7
   ],
   "brief": {
    "situation": "A software company's account executives spend a large share of their week researching accounts before calls and then updating the CRM by hand. When a meeting is booked or an opportunity changes stage, a rep opens several tabs, reads the account's recent news and past notes, and later types a call summary, next steps and field updates into the CRM. Data quality is uneven and many records are stale. The company proposes an ambient agent that reacts to events, such as a new meeting on the calendar, builds a short account brief from approved sources and internal notes, and proposes CRM updates for the rep to accept. The CRM sends webhook events with at-least-once delivery, so duplicates happen, and CRM updates made by integrations also generate events. For example, about 600 events arrive per day across the sales team. Reps own their accounts and do not want fields overwritten without notice. Some account notes include customer-confidential details, and web pages about prospects can contain hostile text. The agent should reduce admin time without surprising reps or customers.",
@@ -2117,8 +2125,8 @@
      "id": "arch",
      "title": "Architecture",
      "type": "flowchart",
-     "diagram": "flowchart TD\nE[\"CRM or calendar event\"] --> Q[\"Queue at least once\"]\nQ --> F[\"Author filter and rate limit\"]\nF --> K[\"Claim event key\"]\nK --> A[\"Single agent with budgets\"]\nA --> R[\"Read tools and internal notes\"]\nA --> W[\"Untrusted web fetch\"]\nA --> P[\"Propose updates tool\"]\nP --> D[\"Draft fields and tasks\"]\nD --> N[\"Rep digest and alerts\"]\nK --> L[\"Audit trail\"]\nQ --> X[\"Dead letter queue\"]",
-     "notes": "The handler is the reliability layer: the key claim, author filter and rate limit are code, not model behavior. The agent has only read tools and a tool that writes suggestions, so the worst case of a wrong or injected run is a poor draft. The web fetch tool is read-only and its output is treated as data. Poison events that fail repeatedly go to a dead-letter queue instead of blocking the consumer, and the audit trail records every event and action."
+     "diagram": "flowchart TD\nE[\"CRM or calendar event\"] --> Q[\"Queue at least once\"]\nQ --> F[\"Author filter and rate limit\"]\nF --> K[\"Claim event key\"]\nK --> A[\"Single agent with budgets\"]\nA --> R[\"Read tools and internal notes\"]\nA --> W[\"Allowlisted web fetch\"]\nA --> P[\"Propose updates tool\"]\nP --> D[\"Draft fields and tasks\"]\nD --> N[\"Rep digest and alerts\"]\nK --> L[\"Audit trail\"]\nQ --> X[\"Dead letter queue\"]",
+     "notes": "The handler is the reliability layer: the key claim, author filter and rate limit are code, not model behavior. The agent has only read tools and a tool that writes suggestions, so the worst case of a wrong or injected run is a poor draft. The web fetch tool is read-only, limited to approved domains, and its queries are built in code from non-confidential account fields, so internal notes stay out of outbound requests; its output is treated as data. Poison events that fail repeatedly go to a dead-letter queue instead of blocking the consumer, and the audit trail records every event and action."
     },
     {
      "id": "run",
@@ -2163,8 +2171,8 @@
     },
     {
      "decision": "Untrusted content",
-     "choice": "Read-only fetch with output treated as data and no outbound tools",
-     "because": "Hostile pages cannot cause a send if no send path exists.",
+     "choice": "Read-only fetch limited to approved domains with queries built in code from the account name and domain, so internal notes never appear in a fetch or search argument; output treated as data and no outbound tools",
+     "because": "Hostile pages cannot cause a send if no send path exists, and confidential notes cannot leak if queries are built from non-confidential fields.",
      "rejected": "A prompt rule to ignore embedded instructions."
     },
     {
@@ -2280,7 +2288,7 @@
     },
     {
      "change": "Reps ask the agent to send follow-up emails to prospects.",
-     "adaptation": "Add drafting only at first, with the rep approving the exact recipient and text, and keep outbound sending out of the agent's tools. A private-data tool plus an outbound path plus untrusted pages is the exfiltration conjunction, so any move beyond drafts needs a quarantined reader and an allowlist.",
+     "adaptation": "Add drafting only at first, with the rep approving the exact recipient and text, and keep outbound sending out of the agent's tools. A private-data tool plus an outbound path plus untrusted pages is the lethal trifecta, so any move beyond drafts needs a quarantined reader and an allowlist.",
      "chapter": 16
     },
     {
