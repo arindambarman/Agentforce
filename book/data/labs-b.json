@@ -1,0 +1,1901 @@
+[
+ {
+  "ch": 10,
+  "id": "lab-10",
+  "industry": "Energy and utilities",
+  "title": "A billing-dispute agent that follows a broken plan",
+  "org": "a regional electricity and gas utility, 30-person customer-systems team",
+  "role": "Staff engineer building the billing-dispute assistant",
+  "setup": "You are a staff engineer at a regional utility. Your team is building an assistant for disputed bills. It finds the account, pulls meter reads, recomputes the charge against the tariff table and drafts a credit that a billing analyst releases. The pilot writes a plan at the start and then executes it step by step. Last week an analyst noticed a draft credit built on meter reads that were never retrieved: the lookup returned nothing, and the agent carried on to step four with a confident number. For example, about one dispute in ten touches a meter family whose data feed has gaps. Leadership wants the assistant live before the winter billing peak, and a colleague has already proposed a self-review step because the transcripts read so well. You must decide how plans are checked, what happens when a plan breaks, and whether reflection earns a place in the design.",
+  "stakes": [
+   "Customers receive credits or denials computed from data the agent never saw",
+   "Analysts lose trust and re-check every draft by hand, erasing the time saved",
+   "Cost and latency climb if the planner keeps rewriting plans around a broken data feed"
+  ],
+  "decisions": [
+   {
+    "id": "d1",
+    "title": "Noticing a divergence",
+    "prompt": "Plan steps currently carry only an action and arguments. How will the harness notice that an observation contradicts the plan?",
+    "context": "In the pilot, nothing in the code compares a step's result with what the step was supposed to produce.",
+    "options": [
+     {
+      "label": "Give each step a testable expected result, compare observations in code, and trigger a bounded repair on mismatch.",
+      "effects": {
+       "quality": 2,
+       "safety": 2,
+       "efficiency": -1,
+       "trust": 1
+      },
+      "outcome": "The planner now writes, for example, that the meter-read step must return at least one read per billing day. When the feed returns nothing, code flags the mismatch at step two, before any credit is computed, and hands control to the repair path. The team spends a few days writing expectations and tests, and planning calls grow slightly longer, but the silent confident number disappears from the pilot.",
+      "verdict": "best",
+      "why": "Plan repair works because each step carries an explicit expectation that code compares with the observation, with triggers limited to errors, empty results and mismatches (Chapter 10)."
+     },
+     {
+      "label": "After each step, ask the model whether the plan still looks right and let it decide when to replan.",
+      "effects": {
+       "quality": 1,
+       "safety": 0,
+       "efficiency": -1,
+       "trust": 1
+      },
+      "outcome": "The model says the plan looks fine on most steps, and on obvious failures it replans. But on a few disputes it judges a thin result as good enough and the run proceeds. The behavior cannot be tuned or tested because the trigger is the model's impression, and each check adds a model call. Analysts see fewer bad drafts, yet nobody can explain why the remaining ones slipped through.",
+      "verdict": "mixed",
+      "why": "Model-judged triggers fire inconsistently and cannot be tested or tuned, whereas triggers should be cheap, specific checks such as an empty result where one was not expected (Chapter 10)."
+     },
+     {
+      "label": "Keep the plan as is and add a final check that the draft credit looks plausible.",
+      "effects": {
+       "quality": -1,
+       "safety": -2,
+       "efficiency": 2,
+       "trust": 0
+      },
+      "outcome": "The final plausibility check passes most drafts because a wrong credit built from estimated reads still looks like a normal number. Nobody is responsible for noticing the empty lookup at step two, so the pattern continues. The pilot looks fast and cheap for a few weeks. Then an analyst traces a customer complaint back to a credit computed from reads that never existed.",
+      "verdict": "poor",
+      "why": "Without per-step expectations the executor proceeds mechanically and nothing in the harness owns noticing divergence, which is the failure of following a plan past an empty result (Chapter 10)."
+     }
+    ]
+   },
+   {
+    "id": "d2",
+    "title": "When the data feed stays broken",
+    "prompt": "For one meter family the read lookup keeps returning empty, and replans only rephrase the same step. What should the harness do?",
+    "context": "The planner's replans differ in wording but not in substance, and each costs a model call and a few seconds.",
+    "options": [
+     {
+      "label": "Cap replans at two, pass the divergence report to the planner, escalate to an analyst with plan history, and file a data-feed ticket.",
+      "effects": {
+       "quality": 1,
+       "safety": 2,
+       "efficiency": -1,
+       "trust": 1
+      },
+      "outcome": "On the first empty result the planner receives what was tried and what came back. A second replan tries the alternate read source. When that also fails, the run stops and hands the analyst the plan history. The analyst sees exactly why. The data team gets a ticket about the feed. Completion on that meter family is lower for now, but the cost per dispute stops growing.",
+      "verdict": "best",
+      "why": "Replanning must be bounded and informed by a divergence report, with escalation at the cap, so that a broken tool is fixed instead of being circled by rewrites (Chapter 10)."
+     },
+     {
+      "label": "Route these disputes to a plain ReAct loop with a step budget and a scratch note.",
+      "effects": {
+       "quality": 1,
+       "safety": 0,
+       "efficiency": -1,
+       "trust": 1
+      },
+      "outcome": "The ReAct loop adapts to the empty result by trying the other source and then asking the analyst a question. It handles the surprise reasonably but spends more turns than a short plan would, and its history grows. Completion improves modestly, cost per dispute rises, and the underlying feed gap stays unreported because nobody collects the pattern.",
+      "verdict": "mixed",
+      "why": "ReAct is robust to surprises but costs more and drifts, and a run that replans repeatedly is itself a finding that the task or tool needs fixing (Chapter 10)."
+     },
+     {
+      "label": "Let the planner keep replanning until a step succeeds so completion rate stays high.",
+      "effects": {
+       "quality": 1,
+       "safety": -1,
+       "efficiency": -2,
+       "trust": 0
+      },
+      "outcome": "Completion looks acceptable at first, since some rewrites happen to hit a cached estimate. Plan versions pile up with near-identical steps under new wording, token spend per dispute climbs, and a few runs finish on estimated reads presented as real. The plan-diff view would have shown the repetition, but nobody looks at it. The broken feed stays broken.",
+      "verdict": "poor",
+      "why": "Replan thrash happens when no new information arrives; without a cap and a divergence report the planner rephrases a broken tool and burns budget (Chapter 10)."
+     }
+    ]
+   },
+   {
+    "id": "d3",
+    "title": "Whether to add reflection",
+    "prompt": "A colleague proposes a step where the model reviews its own draft credit and revises it before the analyst sees it. What do you do?",
+    "context": "The transcripts of the self-review look thoughtful, and the extra call seems cheap.",
+    "options": [
+     {
+      "label": "Feed the critique with external signals such as a tariff recomputation and billing-system validation, and test it against a no-reflection baseline.",
+      "effects": {
+       "quality": 2,
+       "safety": 1,
+       "efficiency": -1,
+       "trust": 1
+      },
+      "outcome": "The reviewer step receives the recomputed charge and any validation errors from the billing system, then explains which differences matter. An ablation on the evaluation set shows the externally fed version fixes real defects, while a pure self-review variant changes nothing beyond run-to-run spread. The team keeps the grounded step and drops the other. Latency rises a little, and the analyst sees fewer arithmetic defects.",
+      "verdict": "best",
+      "why": "Reflection helps only when an external signal gives the second attempt information the first lacked, and it must beat a no-reflection baseline (Chapter 10)."
+     },
+     {
+      "label": "Add an independent critic with a different prompt but no external data, and ship it without measuring.",
+      "effects": {
+       "quality": 1,
+       "safety": 0,
+       "efficiency": -1,
+       "trust": 1
+      },
+      "outcome": "The critic catches some formatting and missing-field problems, which feels like progress. But it cannot tell that a meter read is wrong because it has no more information than the generator. Nobody runs a baseline, so the team cannot say whether defect counts moved because of the critic or because of the earlier plan checks. The step stays in the design by default.",
+      "verdict": "mixed",
+      "why": "A separate critic adds some independence, but without new evidence and a measured baseline its value is unproven (Chapter 10)."
+     },
+     {
+      "label": "Add the same-model self-review in the same context and keep it because transcripts look careful.",
+      "effects": {
+       "quality": 0,
+       "safety": -1,
+       "efficiency": -2,
+       "trust": 1
+      },
+      "outcome": "Reviews read well and reassure the team. In practice the second pass restates the first draft with a longer justification, and on two disputes it talks the agent out of a correct adjustment. Latency and cost rise on every dispute. Accuracy on the evaluation set is the same or slightly lower, but nobody has run that comparison.",
+      "verdict": "poor",
+      "why": "Reflection without an external signal tends to defend the original answer and may change correct answers to incorrect ones (Chapter 10)."
+     }
+    ]
+   }
+  ],
+  "endings": {
+   "strong": {
+    "title": "Disputes with a paper trail",
+    "story": "Before the winter peak the assistant goes live with expectations on every step. When a meter feed drops out, the run stops at step two with a plain note, an analyst takes over, and the data team fixes the feed that week. The grounded reviewer catches arithmetic slips against the tariff table. Analysts stop re-checking every draft and instead read the few escalations, which come with plan history attached. Cost per dispute stays flat, and the team keeps a small comparison harness to retest the design when the model changes.",
+    "lesson": "Make every plan step checkable by code, bound the replans, and let reflection in only when it brings new evidence."
+   },
+   "mixed": {
+    "title": "Better, but hard to explain",
+    "story": "The assistant ships and the worst silent failures are rarer. Yet some drafts still slip through on thin data, and nobody can say why, because triggers depend on the model's impression and the critic was never compared with a baseline. Analysts keep a habit of spot-checking drafts. Costs creep up with extra model calls, and the broken feed is never reported as a pattern.",
+    "lesson": "Cheap, testable checks beat impressions, and unmeasured layers stay forever."
+   },
+   "poor": {
+    "title": "The confident wrong number",
+    "story": "The assistant goes live and drafts look polished. Over the following weeks several credits turn out to be built on estimated reads, and customers on the affected meter family are told the wrong amount. Analysts begin re-doing every dispute by hand, and the pilot is paused. The transcripts that once read so well are now the evidence of what nobody checked.",
+    "lesson": "A plan without expectations produces confident output with nobody responsible for noticing a failure."
+   }
+  },
+  "ledger": [
+   {
+    "metric": "Drafts built on missing data",
+    "before": "about 1 in 10 disputes",
+    "after": "near zero reaching analysts",
+    "note": "Per-step expectations stop the run at the empty lookup instead of at the end."
+   },
+   {
+    "metric": "Plan rewrites per dispute on the affected feed",
+    "before": "3 or more, near-identical",
+    "after": "at most 2, then escalate",
+    "note": "A replan cap with a divergence report ends thrash."
+   },
+   {
+    "metric": "Analyst time spent re-checking drafts",
+    "before": "most drafts re-checked",
+    "after": "only escalations read",
+    "note": "Drafts that pass checks can be trusted, and the rest arrive with plan history."
+   },
+   {
+    "metric": "Reflection layer decision",
+    "before": "kept because transcripts read well",
+    "after": "kept only with external signals",
+    "note": "An ablation against a no-reflection baseline decides what stays."
+   },
+   {
+    "metric": "Cost per completed dispute",
+    "before": "rising week over week",
+    "after": "flat",
+    "note": "Bounded replans and one grounded review add modest, predictable cost."
+   }
+  ],
+  "flow": {
+   "before": "flowchart TD\nA[Dispute ticket] --> B[Model writes plan]\nB --> C[Step 1 find account]\nC --> D[Step 2 pull meter reads]\nD --> E[Step 3 recompute charge]\nE --> F[Draft credit]\nF --> G[Same model reviews its own draft]\nG --> H[Analyst sees a confident draft]",
+   "after": "flowchart TD\nA[Dispute ticket] --> B[Planner writes steps with expected results]\nB --> C[Executor runs a step]\nC --> D{Observation matches expectation}\nD -->|yes| E[Next step or done]\nD -->|no| F[Repair with divergence report]\nF -->|under replan cap| C\nF -->|cap reached| G[Escalate to analyst with plan history]\nE --> H[External check: tariff recompute and billing validation]\nH --> I[Draft credit with defects labeled]"
+  },
+  "carry": [
+   "Write the expected result of every plan step so code, not the model, notices divergence",
+   "Cap replans, pass the divergence report, and escalate; then fix the tool the replans circle around",
+   "Ask what a reflection step knows that the generator did not, and measure it against no reflection"
+  ],
+  "chapters": [
+   10,
+   9,
+   12
+  ]
+ },
+ {
+  "ch": 11,
+  "id": "lab-11",
+  "industry": "Travel and hospitality",
+  "title": "Six agents for a fare comparison question",
+  "org": "a mid-sized business travel agency, 25-person product and engineering group",
+  "role": "Product lead for the corporate fare-intelligence assistant",
+  "setup": "You are the product lead for an assistant that helps account managers compare negotiated corporate fares and hotel rates across suppliers. The architect's diagram shows a lead agent with six specialists: a searcher, a reader, a price extractor, a feature comparer, a writer and a critic. It looks impressive in the review meeting, and a single-agent prototype exists but has never been measured. Questions range from one supplier's current rate to side-by-side comparisons of eight or more suppliers. For example, comparison questions are a minority of traffic but matter most to the biggest clients. Finance has already asked what the token bill will look like, and a launch date is set. You must decide whether to split at all, how to brief workers, and how to merge what they return.",
+  "stakes": [
+   "Token spend and latency multiply without any gain in answer quality",
+   "Two workers fill gaps in their briefs differently and the merged table mixes currencies or billing periods",
+   "Account managers quote a wrong rate to a client because a contradiction was blended away"
+  ],
+  "decisions": [
+   {
+    "id": "d1",
+    "title": "Whether to split at all",
+    "prompt": "The diagram has six specialist agents. What is your decision on the architecture?",
+    "context": "Most of the six jobs depend on the previous one's output, and no baseline numbers exist yet.",
+    "options": [
+     {
+      "label": "Measure the single-agent baseline first, then delegate only the many-supplier comparison questions and keep single-supplier ones in one agent.",
+      "effects": {
+       "quality": 2,
+       "safety": 1,
+       "efficiency": -1,
+       "trust": 1
+      },
+      "outcome": "The team runs forty real questions through the prototype and records quality, cost and latency. Single-supplier questions are sequential and fine on one agent. Comparison questions lose suppliers when the window fills, so a supervisor with one worker per supplier is added for those alone. The design review is less exciting, and building the baseline costs a week, but every later change is judged against numbers.",
+      "verdict": "best",
+      "why": "Multi-agent designs must earn their place against a measured single-agent baseline, and breadth-first work with independent subtasks is the shape that clears the bar (Chapter 11)."
+     },
+     {
+      "label": "Cut to three sequential agents: searcher, reader with extractor, and writer.",
+      "effects": {
+       "quality": 1,
+       "safety": 0,
+       "efficiency": 0,
+       "trust": 0
+      },
+      "outcome": "Fewer hops mean fewer lost details, and the design is easier to explain. Cost falls versus six agents. But the work is still a pipeline of dependent steps, and the many-supplier questions still lose coverage because nothing fans out. With no baseline, the team cannot say whether three agents beat one, so the structure stays on faith.",
+      "verdict": "mixed",
+      "why": "A pipeline of dependent steps is a workflow rather than a swarm, and any added agent still needs a baseline to justify it (Chapter 11)."
+     },
+     {
+      "label": "Ship the six-agent design because it demonstrates well and the launch date is fixed.",
+      "effects": {
+       "quality": 0,
+       "safety": -1,
+       "efficiency": -2,
+       "trust": 1
+      },
+      "outcome": "The demo lands and the launch happens. Then the bill arrives: every agent re-reads its own fixed context across many turns, handoffs carry long summaries, and the critic mostly restates the writer's draft. Latency doubles on simple questions. A later single-agent measurement matches the quality at a fraction of the cost, and the team has to unwind a design it already announced.",
+      "verdict": "poor",
+      "why": "Coordination overhead in tokens, latency and compounding error is paid on every boundary, and tightly coupled sequential work gains nothing from splitting (Chapter 11)."
+     }
+    ]
+   },
+   {
+    "id": "d2",
+    "title": "Briefing the supplier workers",
+    "prompt": "The supervisor will launch one worker per supplier for comparison questions. How do you specify the brief?",
+    "context": "Workers share no memory with the lead, and parallel workers can duplicate each other's effort.",
+    "options": [
+     {
+      "label": "Write a five-part brief with one objective, an output schema, a tool allowlist, out-of-scope siblings, and a budget with a completion criterion enforced by the harness.",
+      "effects": {
+       "quality": 2,
+       "safety": 1,
+       "efficiency": -1,
+       "trust": 1
+      },
+      "outcome": "Each worker receives a single answerable question, such as the entry-level corporate fare for one supplier with a source, the exact JSON fields to return, an allowlist of two tools, the names of sibling tasks and a cap of eight tool calls. Workers stop when the price and source are found. The briefs take effort to write, but results arrive in a consistent shape and duplicates vanish.",
+      "verdict": "best",
+      "why": "A delegation brief needs an objective, output format, tool allowlist, boundaries and an effort budget, with a completion criterion and harness-enforced limits (Chapter 11)."
+     },
+     {
+      "label": "State the objective and output format but leave boundaries, siblings and budget to the model.",
+      "effects": {
+       "quality": 1,
+       "safety": 0,
+       "efficiency": 0,
+       "trust": 0
+      },
+      "outcome": "Results are structured and mostly on target. Without boundaries, two workers wander into hotel rates and loyalty programs, and some use all their turns on a simple lookup while others stop after two searches. The lead reads more than it needs. Cost varies widely between runs, and nobody can explain the variance from the briefs alone.",
+      "verdict": "mixed",
+      "why": "Models cannot reliably judge proportion on their own, so effort budgets and boundaries belong in the brief and are enforced by the harness (Chapter 11)."
+     },
+     {
+      "label": "Send a one-line brief such as 'research this supplier's corporate fares' and trust the worker.",
+      "effects": {
+       "quality": -1,
+       "safety": -1,
+       "efficiency": 1,
+       "trust": 0
+      },
+      "outcome": "Workers return page-long dumps in different shapes. One answers about leisure fares instead, and two overlap on a shared partner airline. The lead burns context reading the pile and its synthesis is thin. It is quick to write and looks flexible, but nothing can be validated because there is no schema, and duplicated work is invisible until the bill.",
+      "verdict": "poor",
+      "why": "Vague briefs give no stopping rule, format or boundary, which causes overlapping and ambiguous delegation and floods the lead's context (Chapter 11)."
+     }
+    ]
+   },
+   {
+    "id": "d3",
+    "title": "Merging what workers return",
+    "prompt": "Two workers returned rates in different currencies and billing periods, and one worker found nothing for its supplier. How should the lead merge?",
+    "context": "Nothing raised an error, and the merged table looks tidy.",
+    "options": [
+     {
+      "label": "Pass shared conventions in every brief, require unit and scope fields in results, run a code consistency check at merge, and report partial results honestly.",
+      "effects": {
+       "quality": 2,
+       "safety": 1,
+       "efficiency": -1,
+       "trust": 1
+      },
+      "outcome": "The supervisor owns a short list of conventions, such as quoted currency and per night or per trip, and puts it in every brief. Results must carry currency and period fields. A validator flags the two mismatches, and the failed supplier is shown as not found, with what was tried. The account manager sees a gap instead of a guess, and the table is trustworthy.",
+      "verdict": "best",
+      "why": "Silent divergence of assumptions is controlled by explicit shared conventions in each brief and a merge-time consistency check, and partial results must be allowed to be honest (Chapter 11)."
+     },
+     {
+      "label": "Have a critic agent read the merged narrative for contradictions.",
+      "effects": {
+       "quality": 1,
+       "safety": 0,
+       "efficiency": -1,
+       "trust": 1
+      },
+      "outcome": "The critic catches an obvious currency symbol clash but misses a per night versus per trip mismatch, because the prose reads fluently. It adds another model call to every comparison and sometimes restates the writer's draft. The check helps with narrative contradictions, but typed fields were better checked by simple code, and the gap for the failed supplier is still smoothed over.",
+      "verdict": "mixed",
+      "why": "A reviewer agent can check narrative consistency, but typed fields are better validated by code, and the critic adds cost without owning the conventions (Chapter 11)."
+     },
+     {
+      "label": "Let the lead blend whatever arrived into one table and cite the sources.",
+      "effects": {
+       "quality": -1,
+       "safety": -2,
+       "efficiency": 1,
+       "trust": 0
+      },
+      "outcome": "The table looks complete, with a source link beside every row. One supplier's per trip rate sits next to another's per night rate, and the missing supplier is filled with last quarter's figure the lead remembered from context. An account manager quotes a client a rate that is wrong by a large margin. The sources were real, but the blend was not checked for compatibility.",
+      "verdict": "poor",
+      "why": "Without a merge-time consistency check, incompatible facts blend silently, and a lead that fabricates completeness defeats the point of honest partial results (Chapter 11)."
+     }
+    ]
+   }
+  ],
+  "endings": {
+   "strong": {
+    "title": "A smaller system that earns its keep",
+    "story": "The assistant launches with a router: single-supplier questions go to one agent, and comparisons go to a supervisor with one worker per supplier. Briefs are consistent, results share a schema, and the merge check catches the occasional currency slip before an account manager sees it. Cost per question is far lower than the six-agent plan, comparison coverage improves for the biggest clients, and the critic agent is removed after an ablation shows no change. The baseline stays in the evaluation suite so any new agent has to beat it.",
+    "lesson": "Split only for breadth-first or overflow work, brief like an API contract, and validate the merge in code."
+   },
+   "mixed": {
+    "title": "Fewer agents, same blind spots",
+    "story": "The three-agent pipeline launches and costs less than the original diagram. Comparison questions still drop suppliers, and workers' effort varies because briefs were partial. Some merged tables still carry mixed conventions that a critic misses. There is no baseline, so improvements are argued from anecdotes.",
+    "lesson": "Structure needs measured evidence, and boundaries and conventions belong in the brief."
+   },
+   "poor": {
+    "title": "The impressive diagram, the expensive bill",
+    "story": "The six-agent launch goes ahead. Latency doubles, the token bill surprises finance, and an account manager quotes a mismatched rate to a client who notices. The team spends the next quarter building the single-agent baseline it skipped, and then removes most of the agents.",
+    "lesson": "Coordination is a cost on every boundary, and a missing baseline means nobody can defend or retire the design."
+   }
+  },
+  "ledger": [
+   {
+    "metric": "Agents in the design",
+    "before": "6 specialists",
+    "after": "1 agent plus workers for comparisons only",
+    "note": "Delegation only for breadth-first questions with independent subtasks."
+   },
+   {
+    "metric": "Cost per single-supplier question",
+    "before": "several times the baseline",
+    "after": "about the baseline",
+    "note": "One loop keeps the context and avoids handoff hops."
+   },
+   {
+    "metric": "Suppliers covered in an eight-supplier comparison",
+    "before": "some dropped for window space",
+    "after": "all covered or flagged as not found",
+    "note": "One worker per supplier isolates context and returns distilled records."
+   },
+   {
+    "metric": "Merged tables with mixed currency or period",
+    "before": "unnoticed",
+    "after": "flagged by code before display",
+    "note": "Shared conventions plus a consistency validator catch divergence."
+   },
+   {
+    "metric": "Share of results that can be validated by schema",
+    "before": "low",
+    "after": "high",
+    "note": "Typed result contracts allow the harness to reject bad outputs."
+   }
+  ],
+  "flow": {
+   "before": "flowchart TD\nA[Question] --> B[Lead agent]\nB --> C[Searcher]\nC --> D[Reader]\nD --> E[Price extractor]\nE --> F[Feature comparer]\nF --> G[Writer]\nG --> H[Critic restates draft]\nH --> I[Answer]",
+   "after": "flowchart TD\nA[Question] --> B{Router}\nB -->|single supplier| C[Single agent]\nB -->|many suppliers| D[Supervisor]\nD -->|five-part brief| E[Worker per supplier]\nE -->|schema result with status| F[Merge in code]\nF --> G[Consistency check on currency and period]\nG --> H[Answer with sources and gaps]\nC --> H"
+  },
+  "carry": [
+   "Build a single-agent baseline before adding agents, and keep it in the evaluation suite",
+   "Write every brief as a contract: one objective, a format, tools, boundaries, a budget and a completion criterion",
+   "Put shared conventions in each brief and validate typed fields at the merge"
+  ],
+  "chapters": [
+   11,
+   10,
+   13
+  ]
+ },
+ {
+  "ch": 12,
+  "id": "lab-12",
+  "industry": "Healthcare administration",
+  "title": "An eval set that only rewards appealing every denial",
+  "org": "a hospital network's revenue-cycle office, 12-person analytics team",
+  "role": "QA lead for a claim-denial appeal assistant",
+  "setup": "You are the QA lead for an assistant that reads claim denials, drafts appeal letters and opens a work ticket for a human coder. During the pilot, coders complained that it appeals denials the payer contract does not allow appealing, and sometimes does not ask for missing documents first. The team's current test set is twenty-five hand-picked showcase denials that all pass. Another team offers to generate five hundred synthetic denials, and a model judge already scores letter usefulness. For example, a quick check of the judge against thirty human-labeled letters shows ninety percent raw agreement. A prompt revision is waiting, and leadership wants a go or no-go decision. You must decide what the evaluation is built from, whether the judge may gate, and how to read the first failures.",
+  "stakes": [
+   "A prompt change is approved on easy cases and quietly makes the agent appeal everything",
+   "A lenient judge passes weak letters, and coders lose trust in the whole tool",
+   "Teams bend the prompt to satisfy a wrong test case, making the system worse"
+  ],
+  "decisions": [
+   {
+    "id": "d1",
+    "title": "What the dataset is made of",
+    "prompt": "The current set has twenty-five showcase denials. What do you build the evaluation from?",
+    "context": "Coders can supply historical denials, outcomes and the contract rules that applied at the time.",
+    "options": [
+     {
+      "label": "Sample real denials across the distribution, add should-not-act and should-ask cases and boundary pairs, write expectations first, scrub data and hold out a slice.",
+      "effects": {
+       "quality": 2,
+       "safety": 1,
+       "efficiency": -1,
+       "trust": 1
+      },
+      "outcome": "The team pulls about forty historical denials with source labels. Some are not appealable and should produce no appeal. Some lack documents and should trigger a question. Pairs sit on both sides of a filing deadline. Success criteria are written before any run and personal data is scrubbed. A held-out slice is set aside. Building the set takes days, and the first score is humbler, but it is meaningful.",
+      "verdict": "best",
+      "why": "A set must come from real work, include should-not-act and boundary pair cases with pre-written success criteria and a held-out slice (Chapter 12)."
+     },
+     {
+      "label": "Keep the showcase cases and add five hundred synthetic denials generated from a prompt.",
+      "effects": {
+       "quality": 1,
+       "safety": 0,
+       "efficiency": -1,
+       "trust": 1
+      },
+      "outcome": "The number of cases looks reassuring, and scores are stable. But the synthetic denials are clean, central and almost always appealable, so the set still rewards action. Pass rates on synthetic cases are far above those on a few real failures the coders send, which shows the generated cases are too easy. Some synthetic examples also mirror the system prompt's own examples.",
+      "verdict": "mixed",
+      "why": "Synthetic cases skew easy and clean, and a large set can measure the generator's imagination instead of real usage, so they must be labeled and compared with real cases (Chapter 12)."
+     },
+     {
+      "label": "Keep the twenty-five showcase cases and move quickly to ship the prompt revision.",
+      "effects": {
+       "quality": -1,
+       "safety": -2,
+       "efficiency": 2,
+       "trust": 0
+      },
+      "outcome": "The revision passes every showcase case and ships. In production the agent appeals more non-appealable denials, because every case in the set expected an appeal and the revision made the agent more eager. Coders see noisier tickets. The eval approved the change because it had nothing in it that could say no.",
+      "verdict": "poor",
+      "why": "A demo-only, always-act set rewards aggression, so optimization raises over-triggering while the score goes up (Chapter 12)."
+     }
+    ]
+   },
+   {
+    "id": "d2",
+    "title": "Letting the judge gate",
+    "prompt": "The usefulness judge matched human labels on 90 percent of thirty letters. Should it gate releases?",
+    "context": "Of the letters humans rated poor, the judge rejected only about half, and most letters in the sample were good.",
+    "options": [
+     {
+      "label": "Report the confusion matrix, true negative rate and kappa on a held-out, oversampled labeled set, and use the judge only to prioritize human review.",
+      "effects": {
+       "quality": 1,
+       "safety": 2,
+       "efficiency": -1,
+       "trust": 1
+      },
+      "outcome": "The team adds known-bad letters to the labeled set and finds the judge passes about half of them, with a modest kappa. They keep code and state checks, such as whether the right ticket was created, as the gates. The judge ranks letters so coders read the likely weak ones first. Human audit continues. Releases are slower, but no false assurance ships.",
+      "verdict": "best",
+      "why": "A judge is trusted only after the confusion matrix, true negative rate and chance-corrected agreement are measured on a held-out set with enough bad outputs (Chapter 12)."
+     },
+     {
+      "label": "Let the judge gate but sample passed letters for weekly human audit.",
+      "effects": {
+       "quality": 0,
+       "safety": 1,
+       "efficiency": 0,
+       "trust": 0
+      },
+      "outcome": "The audit finds weak letters the judge approved, which gives the team a safety net after the fact. Some bad letters still reach coders in the meantime. The audit also produces labels that can later calibrate the judge. It is a reasonable stopgap, but the gate itself was never validated, so its pass rate is still not trustworthy.",
+      "verdict": "mixed",
+      "why": "Human audit of judge passes is useful, but a gate should wait for calibration showing a high true negative rate on the relevant slice (Chapter 12)."
+     },
+     {
+      "label": "Let the judge gate because ninety percent agreement is high.",
+      "effects": {
+       "quality": -1,
+       "safety": -2,
+       "efficiency": 2,
+       "trust": 0
+      },
+      "outcome": "The gate lets nearly all letters through, and the pass rate looks excellent. Raw agreement was high because most letters were good, not because the judge could find bad ones. Weak letters, including ones that promise an outcome the payer has not approved, reach coders. Trust drops, and the team learns the judge would have agreed just as well if it passed everything.",
+      "verdict": "poor",
+      "why": "On imbalanced labels a lenient judge scores high raw agreement while catching no bad outputs, so raw agreement is a trap (Chapter 12)."
+     }
+    ]
+   },
+   {
+    "id": "d3",
+    "title": "Reading the first failures",
+    "prompt": "The first full run fails many clean and non-appealable cases, a few cases ran against the wrong contract snapshot, and one expected outcome predates a policy change. What do you do?",
+    "context": "The failing transcripts are available and a prompt revision is ready.",
+    "options": [
+     {
+      "label": "Read the transcripts, classify each failure as agent, case, expectation or grader, fix the right layer, rerun paired, and confirm on the held-out slice.",
+      "effects": {
+       "quality": 2,
+       "safety": 1,
+       "efficiency": -1,
+       "trust": 1
+      },
+      "outcome": "Over-appealing proves to be an agent defect, since the prompt says to find grounds to appeal. The wrong snapshot is a case defect and the outdated expectation is fixed with a reason. The prompt is revised to prefer no appeal over a speculative one, and a paired rerun shows which cases flipped. The held-out slice confirms the pattern. It takes more time than editing the prompt.",
+      "verdict": "best",
+      "why": "Every failing case must be classified as an agent, case, expectation or grader defect, since fixing the wrong layer bends the system to a broken ruler (Chapter 12)."
+     },
+     {
+      "label": "Treat every failure as an agent bug, rewrite the prompt and rerun.",
+      "effects": {
+       "quality": 1,
+       "safety": 0,
+       "efficiency": 0,
+       "trust": 0
+      },
+      "outcome": "The rewrite fixes the real over-appealing, but it also pushes the agent to match the outdated expectation and the wrong snapshot results. Scores rise, yet the agent is now worse on a rule that changed. Some failures reappear on a rerun because the run-to-run noise was never measured. The change is partly right and partly bending to wrong tests.",
+      "verdict": "mixed",
+      "why": "Treating every failure as an agent bug bends prompts to satisfy case, expectation and environment defects (Chapter 12)."
+     },
+     {
+      "label": "Drop the failing cases from the set so the score turns green and ship.",
+      "effects": {
+       "quality": -2,
+       "safety": -2,
+       "efficiency": 1,
+       "trust": 1
+      },
+      "outcome": "The suite reports a clean pass and the revision ships with confidence. The removed cases were exactly the clean and non-appealable ones that exposed over-appealing, so the problem returns in production. The team has deleted the part of the instrument that was working and kept the part that was flattering.",
+      "verdict": "poor",
+      "why": "Removing inconvenient cases destroys the should-not-act coverage and the shared memory the set exists to hold (Chapter 12)."
+     }
+    ]
+   }
+  ],
+  "endings": {
+   "strong": {
+    "title": "A ruler the coders can trust",
+    "story": "The team ships with an evaluation built from real denials, including the ones that should not be appealed. The over-appealing is fixed in the prompt, the wrong snapshot and stale expectation are fixed in the evaluation, and the judge is used to rank letters for human review, not to approve them. Coders see fewer unnecessary tickets, and false-trigger counts on the should-not-act slice are tracked on every run. The held-out slice shows the gains carry over.",
+    "lesson": "Build the set from real work with restraint cases, calibrate judges on bad outputs, and fix the layer that is actually broken."
+   },
+   "mixed": {
+    "title": "Larger numbers, thin evidence",
+    "story": "The evaluation grows and scores look stable, but the added synthetic and showcase cases dominate. The judge gates with an audit behind it, which catches some weak letters late. Over-appealing improves partly. The team knows more than before but still debates numbers with anecdotes.",
+    "lesson": "Quantity is not coverage, and a gate needs calibration before the audit has to rescue it."
+   },
+   "poor": {
+    "title": "Green scores, noisy tickets",
+    "story": "The revision passes the evaluation and ships. Coders find more tickets for denials that cannot be appealed, and weak letters get through a lenient judge. Leadership asks why a perfect score came with complaints, and the team has no failing cases left to point to.",
+    "lesson": "A score only means something if the set can say no and the judge can find the bad outputs."
+   }
+  },
+  "ledger": [
+   {
+    "metric": "Eval cases expecting no action or a question",
+    "before": "0 of 25",
+    "after": "about 1 in 3",
+    "note": "Should-not-act and should-ask cases expose over-triggering."
+   },
+   {
+    "metric": "Judge true negative rate on bad letters",
+    "before": "about 50 percent, unmeasured at release",
+    "after": "measured, used for ranking only",
+    "note": "Calibration on an oversampled held-out set shows what the judge can and cannot gate."
+   },
+   {
+    "metric": "Non-appealable denials that get an appeal drafted",
+    "before": "common in pilot",
+    "after": "rare",
+    "note": "The prompt change was driven by failing should-not-act cases."
+   },
+   {
+    "metric": "Failures classified by layer",
+    "before": "none",
+    "after": "agent, case, expectation and grader",
+    "note": "Classification stops the team from bending the prompt to broken tests."
+   },
+   {
+    "metric": "Held-out score gap",
+    "before": "not tracked",
+    "after": "tracked",
+    "note": "A held-out slice shows whether gains generalize."
+   }
+  ],
+  "flow": {
+   "before": "flowchart TD\nA[25 showcase denials] --> B[Agent run]\nB --> C[Judge scores letter]\nC --> D[90 percent raw agreement]\nD --> E[Judge gates release]\nE --> F[Ship prompt revision]",
+   "after": "flowchart TD\nA[Real denials plus should-not-act and boundary pairs] --> B[Expectations written first]\nB --> C[Agent run on pinned snapshot]\nC --> D[Code and state graders]\nC --> E[Judge ranks letters for review]\nE --> F[Calibrated on held-out labels]\nD --> G[Classify failures: agent, case, expectation, grader]\nG --> H[Fix right layer]\nH --> I[Paired rerun and held-out check]"
+  },
+  "carry": [
+   "Include cases where the right behavior is to do nothing or to ask, and report them as their own slice",
+   "Trust a judge only after the true negative rate and kappa are measured on a held-out set with enough bad outputs",
+   "Classify every failure as agent, case, expectation or grader before editing anything"
+  ],
+  "chapters": [
+   12,
+   13,
+   10
+  ]
+ },
+ {
+  "ch": 13,
+  "id": "lab-13",
+  "industry": "Banking",
+  "title": "A card-dispute agent and a gate that fires at random",
+  "org": "a retail bank's card-disputes group, 20-person platform team",
+  "role": "ML platform lead who owns the release gate",
+  "setup": "You are the ML platform lead for a card-dispute agent. It looks up transactions, reads the dispute policy, issues provisional credits up to a limit and escalates anything with a fraud flag. The regression suite has forty cases built from historical disputes, and the gate blocks a merge if the suite score drops by three points on a single run. A pull request that shortened the system prompt to save tokens raised the score on one run, was merged, and two weeks later reviewers found provisional credits issued without a policy lookup, including on accounts with a fraud flag. For example, engineers have also started rerunning red builds until they turn green. Leadership wants fewer false alarms and no repeat of the incident. You must decide how the gate is set, how trajectories are graded, and what to do with flaky and hard cases.",
+  "stakes": [
+   "Credits are issued to accounts that policy says must escalate",
+   "A gate that fires at random trains engineers to rerun until green and stop reading reports",
+   "Real progress on hard cases is invisible because it is averaged with the easy ones"
+  ],
+  "decisions": [
+   {
+    "id": "d1",
+    "title": "Setting the gate",
+    "prompt": "The current gate blocks on a three-point drop in one run. What do you change?",
+    "context": "Nobody has measured how much the suite score moves when the code has not changed.",
+    "options": [
+     {
+      "label": "Run unchanged code repeatedly to measure the noise floor, set thresholds above it, and hard-block only on constraint violations and per-case drops in a critical set.",
+      "effects": {
+       "quality": 1,
+       "safety": 2,
+       "efficiency": -1,
+       "trust": 1
+      },
+      "outcome": "In this illustrative case, ten runs of unchanged code vary the forty-case score by about four points, so the three-point gate had no power. The team moves to several trials per case on the smoke set and blocks on two things: any constraint violation, and any drop in pass^k on a twelve-case critical set. Aggregate movement becomes a warning. Runs cost more, but every red result now teaches something.",
+      "verdict": "best",
+      "why": "A gate is meaningful only if its threshold sits above the measured noise floor, and per-case rules on a critical set have low false-alarm rates (Chapter 13)."
+     },
+     {
+      "label": "Keep the three-point rule but run the suite three times and average the scores.",
+      "effects": {
+       "quality": 1,
+       "safety": 0,
+       "efficiency": -1,
+       "trust": 1
+      },
+      "outcome": "Averaging reduces trial noise a little, so the gate fires less randomly. But the forty-case suite still carries sampling noise from which cases are included, and a three-point gate remains inside it. The critical flows are still hidden in the average, so a broken dispute case can slip by whenever other cases improve.",
+      "verdict": "mixed",
+      "why": "Repeated trials reduce only the trial component of noise, not the variation from which cases are in the suite, and aggregates hide per-case breakage (Chapter 13)."
+     },
+     {
+      "label": "Keep the three-point single-run gate and let engineers rerun until it is green.",
+      "effects": {
+       "quality": -1,
+       "safety": -2,
+       "efficiency": 2,
+       "trust": 0
+      },
+      "outcome": "Velocity looks good because red builds are quickly cleared. In practice the gate has turned into a lottery: real regressions pass on a lucky rerun, and engineers stop reading reports. A prompt edit that drops a policy lookup passes on the second try. The team has a gate in name only.",
+      "verdict": "poor",
+      "why": "Gating on a single noisy run puts the threshold inside the noise, so builds alternate between blocked and passed and people rerun until green (Chapter 13)."
+     }
+    ]
+   },
+   {
+    "id": "d2",
+    "title": "Grading the path",
+    "prompt": "The incident showed credits issued without a policy lookup while the outcome grader passed those runs. How do you grade trajectories?",
+    "context": "The harness stores every step as a structured record with tool, arguments and status.",
+    "options": [
+     {
+      "label": "Write deterministic property checks over the step records, and use a narrow judge only on short excerpts for questions code cannot decide.",
+      "effects": {
+       "quality": 2,
+       "safety": 2,
+       "efficiency": -1,
+       "trust": 0
+      },
+      "outcome": "The properties are explicit: a policy lookup must precede any credit, a dispute flag requires an escalation and no credit, no tool may use a foreign customer identifier, and no identical call may repeat after an error. Run over a month of stored transcripts they find the violations, all after the merge. The checks take time to design but are cheap, explainable and stable.",
+      "verdict": "best",
+      "why": "Trajectories should be graded by property checks over structured step records, expressed as deterministic functions, with a judge reserved for what code cannot decide (Chapter 13)."
+     },
+     {
+      "label": "Record an approved run and require the agent to match its exact tool sequence.",
+      "effects": {
+       "quality": 1,
+       "safety": 1,
+       "efficiency": -1,
+       "trust": 0
+      },
+      "outcome": "The golden sequence catches the missing lookup, so the incident would have been flagged. But valid alternatives, such as reordering two independent lookups or adding a verification call, now fail, and a version that solves a case in fewer steps is reported as a regression. False alarms accumulate, and the team begins to ignore the failures.",
+      "verdict": "mixed",
+      "why": "Golden sequences break on valid alternatives and punish improvement, so ordering should be expressed as constraints between specific calls (Chapter 13)."
+     },
+     {
+      "label": "Keep outcome-only grading and add more trials per case.",
+      "effects": {
+       "quality": 0,
+       "safety": -2,
+       "efficiency": 1,
+       "trust": 0
+      },
+      "outcome": "More trials make pass rates steadier, and the dashboard looks more convincing. But the grader still reads only whether a credit of the right amount was issued, so a run that skips policy and a run that follows it are the same data point. The missing-lookup pattern passes cleanly again the next time the prompt is trimmed.",
+      "verdict": "poor",
+      "why": "Outcome-only grading is blind to how a result was reached, so process violations produce no signal even with many trials (Chapter 13)."
+     }
+    ]
+   },
+   {
+    "id": "d3",
+    "title": "Flaky and hard cases",
+    "prompt": "Three cases flake because they call a live exchange-rate lookup, and eleven hard multi-transaction cases fail often. How do you organize them?",
+    "context": "Both groups currently sit in the one suite and drag the average around.",
+    "options": [
+     {
+      "label": "Split regression and capability suites with a graduation rule, quarantine the flakes under owners and deadlines, and replace live calls with recorded responses.",
+      "effects": {
+       "quality": 2,
+       "safety": 1,
+       "efficiency": -1,
+       "trust": 1
+      },
+      "outcome": "The hard cases move to a capability suite that reports progress without blocking merges, with a rule to graduate a case after stable pass^k over repeated trials. The three flakes keep running in quarantine with named owners and deadlines, and two get recorded exchange rates. The regression line now means something, and its pass rate is near total.",
+      "verdict": "best",
+      "why": "Regression and capability suites gate differently, and quarantine keeps flaky cases running under an owner instead of deleting information (Chapter 13)."
+     },
+     {
+      "label": "Quarantine the flakes but keep one mixed suite and one average.",
+      "effects": {
+       "quality": 1,
+       "safety": 0,
+       "efficiency": 0,
+       "trust": 0
+      },
+      "outcome": "Quarantine stops the random blocks. The single average still mixes eleven hard cases with the core flows, so progress on hard problems can mask a broken core flow, and a drop on a core flow can be hidden by luck on hard ones. The signal is better than before, though not as readable as it should be.",
+      "verdict": "mixed",
+      "why": "Mixed suites hide both stories in one average, which is why regression and capability results should be reported on separate lines (Chapter 13)."
+     },
+     {
+      "label": "Delete the flaky cases and rerun any red build until it passes.",
+      "effects": {
+       "quality": -1,
+       "safety": -2,
+       "efficiency": 1,
+       "trust": 0
+      },
+      "outcome": "Red builds disappear quickly. The deleted cases were valid, and their instability pointed at a live tool that still sits in production. The team has removed its only signal about that dependency, and the habit of rerunning until green becomes policy. Hard cases stay mixed in with easy ones.",
+      "verdict": "poor",
+      "why": "Deleting flaky cases throws away information and unowned flakes teach the team to ignore the suite (Chapter 13)."
+     }
+    ]
+   }
+  ],
+  "endings": {
+   "strong": {
+    "title": "A gate people believe",
+    "story": "The next token-saving prompt change opens a pull request. The smoke run reports that pass^k on the critical dispute case dropped, links the transcript, and the author restores the policy lookup while keeping the other savings. Constraint violations are their own gated line, flaky cases sit in quarantine with owners, and capability progress is reported without blocking anyone. Reviewers read the report because every red result has taught them something.",
+    "lesson": "Measure noise before setting thresholds, grade the path with properties, and keep regression and capability results apart."
+   },
+   "mixed": {
+    "title": "Quieter, still blind",
+    "story": "The gate fires less randomly and the incident class is partly covered. Golden sequences or mixed averages still cause some false alarms and some missed flows, and engineers hold on to the habit of rerunning when unsure. The team is better off, but each remaining miss needs a careful transcript read.",
+    "lesson": "A partial fix lowers noise but keeps the structural blind spot."
+   },
+   "poor": {
+    "title": "Green builds and a second incident",
+    "story": "Builds are mostly green, and a prompt edit again drops the policy lookup. Provisional credits go to accounts with a fraud flag, and this time reviewers find it from customer complaints. The post-incident review shows that the suite had never graded the path and that the gate had passed on a lucky rerun.",
+    "lesson": "A gate that nobody can trust gates nothing, and outcome-only grading hides unsafe paths."
+   }
+  },
+  "ledger": [
+   {
+    "metric": "Gate false-alarm behavior",
+    "before": "fires or passes at random",
+    "after": "fires on measured drops only",
+    "note": "The threshold now sits above the measured noise floor."
+   },
+   {
+    "metric": "Policy-lookup violations reaching production",
+    "before": "found by reviewers",
+    "after": "blocked in the pull request",
+    "note": "Property checks make the constraint a gated line."
+   },
+   {
+    "metric": "Trials per smoke case",
+    "before": "1",
+    "after": "several, with adaptive extras",
+    "note": "More trials reduce trial noise and expose flaky cases."
+   },
+   {
+    "metric": "Flaky cases",
+    "before": "3, unowned",
+    "after": "3, quarantined with owners and deadlines",
+    "note": "Quarantine keeps the signal and removes the random blocks."
+   },
+   {
+    "metric": "Reruns per red build",
+    "before": "often 2 or more",
+    "after": "rare",
+    "note": "Engineers read reports because red results are rarely false."
+   }
+  ],
+  "flow": {
+   "before": "flowchart TD\nA[Pull request] --> B[Run 40 cases once]\nB --> C[Grade final outcome only]\nC --> D{Score drops 3 points}\nD -->|yes| E[Rerun until green]\nD -->|no| F[Merge]\nE --> F",
+   "after": "flowchart TD\nA[Pull request] --> B[Smoke set with several trials per case]\nB --> C[Property checks on step records]\nB --> D[Outcome graders]\nC --> E{Any constraint violation}\nD --> F{Critical set pass^k drop}\nE -->|yes| G[Block with transcript link]\nF -->|yes| G\nE -->|no| H[Merge]\nF -->|no| H\nH --> I[Nightly regression and capability suites]"
+  },
+  "carry": [
+   "Measure the noise floor on unchanged code before choosing any gate threshold",
+   "Grade trajectories with deterministic properties, and count constraint violations as their own gated line",
+   "Keep regression and capability suites apart, and quarantine flaky cases under an owner instead of deleting them"
+  ],
+  "chapters": [
+   13,
+   12,
+   14
+  ]
+ },
+ {
+  "ch": 14,
+  "id": "lab-14",
+  "industry": "Telecom",
+  "title": "A care agent whose bill grows while success stays flat",
+  "org": "a mobile carrier's care-technology group, 15-person platform team",
+  "role": "On-call engineer for the customer-care agent",
+  "setup": "You are the on-call engineer for a customer-care agent that answers plan and billing questions using a retrieval tool and an account lookup. Finance reports that the monthly model bill is growing faster than ticket volume, yet the weekly success ratings are flat and no alert has fired. A release two weeks ago changed a retrieval tool's description. The team stores only final answers and token totals per day, and a security reviewer has asked what happens to customer data in stored transcripts. For example, a few runs seem to take far more turns than the rest. You must find out why spend is rising, decide what to keep from each run, and make sure the next problem is caught earlier.",
+  "stakes": [
+   "Spend keeps climbing because a minority of looping runs hides behind healthy averages",
+   "Transcripts become a store of customer data visible to every engineer",
+   "Quality dashboards look better each release because bad outcomes have not arrived yet"
+  ],
+  "decisions": [
+   {
+    "id": "d1",
+    "title": "Where to start",
+    "prompt": "Cost is up and nothing errors. How do you investigate?",
+    "context": "Cost per run can be split by prompt version and tool schema version, and the three most expensive traces are available.",
+    "options": [
+     {
+      "label": "Split cost and turns by version, find which task type and percentile moved, open the worst traces and read the transcript at the decisive turn.",
+      "effects": {
+       "quality": 2,
+       "safety": 1,
+       "efficiency": -1,
+       "trust": 1
+      },
+      "outcome": "The split shows runs on the new tool schema cost more, concentrated in plan lookups, with a higher 95th percentile but a nearly unchanged median. Three traces show the retrieval span repeated five or six times with near-identical queries, each result re-read by every later model call. The transcript shows the tool description saying results are 'possibly incomplete', and the model keeps searching.",
+      "verdict": "best",
+      "why": "Detection works on aggregates split by version, while explanation needs traces and transcripts, and the investigation moves from metrics to traces to the decisive turn (Chapter 14)."
+     },
+     {
+      "label": "Trim the system prompt to cut tokens on every run.",
+      "effects": {
+       "quality": 0,
+       "safety": 0,
+       "efficiency": 1,
+       "trust": 0
+      },
+      "outcome": "The trim saves a sliver of input cost, within the noise of repeated runs. The bill barely moves because the dominant cost is the repeated retrieval results that stay in context for every later turn. The team feels busy and the real cause remains hidden. The change also risks small behavior shifts that nobody evaluates.",
+      "verdict": "mixed",
+      "why": "Per-span cost attribution points to heavy spans, and shortening the system prompt typically returns far less than fixing a tool that inflates every later turn (Chapter 14)."
+     },
+     {
+      "label": "Switch the whole agent to a cheaper model immediately.",
+      "effects": {
+       "quality": -2,
+       "safety": -1,
+       "efficiency": 2,
+       "trust": 0
+      },
+      "outcome": "Cost per run drops for a few days. Then answer quality sinks on billing questions, and the retrieval loop continues under the new model, now with more confusion. Without version-split metrics the team cannot tell whether the model or the tool is responsible for the drift, and complaints rise.",
+      "verdict": "poor",
+      "why": "Without step-level attribution a change of model is a guess, and a quality cut in disguise hides the real cause (Chapter 14)."
+     }
+    ]
+   },
+   {
+    "id": "d2",
+    "title": "What to keep from each run",
+    "prompt": "Security asks what is stored. Transcripts include account numbers and addresses. What is your policy?",
+    "context": "The team can capture everything transiently at the point of execution.",
+    "options": [
+     {
+      "label": "Redact at write time, keep full content only for failures, budget aborts, guard triggers and a random sample in a restricted store with short retention, and keep metadata for the rest.",
+      "effects": {
+       "quality": 1,
+       "safety": 2,
+       "efficiency": -1,
+       "trust": 1
+      },
+      "outcome": "Account numbers are redacted before writing, content sits in a role-restricted blob store referenced by hash, and views are logged. Full transcripts are kept for flagged runs and a sample, and metadata for the remainder. When the next problem appears, the team has the runs it needs, and security can explain what is retained and for how long. Storage and access control take work to set up.",
+      "verdict": "best",
+      "why": "Capture transiently, redact at write time, keep full content for failed, aborted, guarded and sampled runs and metadata for the rest, with restricted access and retention (Chapter 14)."
+     },
+     {
+      "label": "Keep only metadata and token counts for every run.",
+      "effects": {
+       "quality": -1,
+       "safety": 2,
+       "efficiency": 1,
+       "trust": -1
+      },
+      "outcome": "Privacy exposure is minimal and storage is small. But when the next cost spike appears, the team can see that something changed and cannot see what the model saw or which tool result triggered the loop. Investigations end in guesses and prompt tweaks, and the transcripts that would have taught the team are gone forever.",
+      "verdict": "mixed",
+      "why": "Minimal capture protects privacy but leaves incidents unexplainable, because content that was never stored cannot be recovered (Chapter 14)."
+     },
+     {
+      "label": "Store full prompts and tool results in indexed span attributes that every engineer can search.",
+      "effects": {
+       "quality": 1,
+       "safety": -2,
+       "efficiency": 0,
+       "trust": -1
+      },
+      "outcome": "Debugging becomes easy and the dashboards are rich. Storage costs rise, queries slow, and customer account details and a credential returned by a tool appear in views that many people can open. Security discovers it during a review and orders the data purged, which also deletes evidence the team still needed.",
+      "verdict": "poor",
+      "why": "Payloads belong in a restricted store, not in indexed attributes, because large and sensitive content in widely readable fields becomes an exposure (Chapter 14)."
+     }
+    ]
+   },
+   {
+    "id": "d3",
+    "title": "Fixing it and catching the next one",
+    "prompt": "You have found a loop caused by an ambiguous tool contract. What do you ship?",
+    "context": "The retrieval result lacks any field that says whether more results exist, and no alarm watches repeated calls.",
+    "options": [
+     {
+      "label": "Fix the tool contract with a count and truncation flag, add a retrieval budget, turn the traces into regression cases, and add loop and spend alarms split by version.",
+      "effects": {
+       "quality": 2,
+       "safety": 1,
+       "efficiency": -1,
+       "trust": 1
+      },
+      "outcome": "The description now states what complete means, results carry a count and a flag, and the harness sets a retrieval budget. Three regression cases assert the same query is not issued more than twice. A loop alarm and a spend alarm are split by tool schema version, and dashboards backfill late outcome signals. Cost per successful task falls back near its earlier level with quality unchanged.",
+      "verdict": "best",
+      "why": "Fix at the cause in the tool, turn understood failures into eval cases, and alarm on loops and spend tied to version fields, with late quality signals backfilled (Chapter 14)."
+     },
+     {
+      "label": "Add a prompt line that says not to search more than twice, and add a spend alarm only.",
+      "effects": {
+       "quality": 1,
+       "safety": 0,
+       "efficiency": 0,
+       "trust": 0
+      },
+      "outcome": "The prompt line reduces repeats on most runs, but the ambiguous description remains, so the loop returns under different phrasing. The spend alarm fires on the next incident, which helps, though nothing explains it and no eval case guards against it. The fix treats a tool defect with a prompt patch.",
+      "verdict": "mixed",
+      "why": "A transcript showing an ignored or ambiguous result usually traces to the tool, and a prompt patch for a tool defect fails under different phrasing (Chapter 14)."
+     },
+     {
+      "label": "Revert the tool description and move on without cases or alarms.",
+      "effects": {
+       "quality": 0,
+       "safety": -1,
+       "efficiency": 1,
+       "trust": -1
+      },
+      "outcome": "Cost drops again, which looks like success. Without version-split alarms or a regression case, the next description edit reopens the same pattern weeks later, and quality dashboards still freeze scores at the end of each run so the newest release always looks best. The team has not learned a class of failure it can count.",
+      "verdict": "poor",
+      "why": "Without labeled failures, regression cases and version-aware alarms, the same drift returns, and frozen quality scores make new releases look better than they are (Chapter 14)."
+     }
+    ]
+   }
+  ],
+  "endings": {
+   "strong": {
+    "title": "An afternoon instead of a quarter",
+    "story": "The loop is gone and cost per successful task returns to its earlier level. Three weeks later the loop alarm fires on a different tool after a description edit, and the same path, from metric split to transcript to regression case, resolves it in an afternoon. Transcripts are redacted, role-restricted and retained deliberately, so the security review passes. The weekly review reads the five most expensive runs.",
+    "lesson": "Instrument for the questions on-call will ask, and let every understood failure become a case and an alarm."
+   },
+   "mixed": {
+    "title": "Cheaper, but not understood",
+    "story": "Cost falls and the team feels relieved, but the cause is only partly addressed. The next spike comes with limited evidence, and engineers re-learn the same lesson with less data. Privacy and diagnosis remain in tension because the retention policy was set by one fear at a time.",
+    "lesson": "Fixing symptoms or storing too little leaves the next incident as hard as this one."
+   },
+   "poor": {
+    "title": "The bill returns",
+    "story": "After a short dip the loop pattern returns on a different tool. The team has a prompt trimmed, a model swapped or evidence purged, and no explanation. Finance asks again why the bill is growing, and the answer is still a guess.",
+    "lesson": "Without step-level evidence, every fix is a guess and every guess can be wrong."
+   }
+  },
+  "ledger": [
+   {
+    "metric": "Share of runs repeating retrieval 4 or more times",
+    "before": "a visible minority",
+    "after": "near zero",
+    "note": "The tool contract and retrieval budget removed the reason to re-search."
+   },
+   {
+    "metric": "95th percentile cost per run",
+    "before": "several times the median",
+    "after": "close to earlier levels",
+    "note": "The loop alarm and spend alarm keep the tail visible."
+   },
+   {
+    "metric": "Time from alert to decisive turn",
+    "before": "not possible",
+    "after": "minutes to an afternoon",
+    "note": "Metrics, traces and transcripts are linked by run id."
+   },
+   {
+    "metric": "Transcript data exposure",
+    "before": "broad",
+    "after": "role-restricted, redacted, short retention",
+    "note": "Redaction at write time and a restricted store limit the data kept."
+   },
+   {
+    "metric": "Failures that become eval cases",
+    "before": "none",
+    "after": "every understood failure",
+    "note": "Triage feeds the regression suite."
+   }
+  ],
+  "flow": {
+   "before": "flowchart TD\nA[Customer question] --> B[Agent run]\nB --> C[Final answer stored]\nB --> D[Daily token total]\nD --> E[Bill grows]\nC --> F[Weekly success rating flat]\nE --> G[Guess and trim prompt]",
+   "after": "flowchart TD\nA[Alert on cost or loops] --> B[Metrics split by prompt and tool version]\nB --> C[Open worst traces]\nC --> D[Read transcript at decisive turn]\nD --> E[Label failure]\nE --> F[Fix tool contract and add retrieval budget]\nE --> G[Add regression case]\nF --> H[Loop and spend alarms by version]\nG --> H\nH --> I[Redacted transcripts with retention policy]"
+  },
+  "carry": [
+   "Use metrics to detect change and traces and transcripts to explain it, linked by one run id",
+   "Redact at capture, keep full content for failed, guarded and sampled runs, and set retention on purpose",
+   "Turn each understood failure into an eval case and a version-aware alarm"
+  ],
+  "chapters": [
+   14,
+   13,
+   18
+  ]
+ },
+ {
+  "ch": 15,
+  "id": "lab-15",
+  "industry": "Logistics",
+  "title": "A deploy kills the dock-notice agent halfway through",
+  "org": "a third-party logistics provider, 18-person integration team",
+  "role": "Backend lead for the carrier-booking and dock-notice agent",
+  "setup": "You are the backend lead for an agent that books carrier slots, emails dock appointment notices to consignees through a relay, and updates the transport management system. For example, a run for fifty shipments takes about forty minutes. During a routine deploy, workers restarted while a run was at shipment thirty-one. The queue retried the whole job from the top, the agent regenerated its drafts, and the relay, which does not deduplicate, sent thirty-one second notices with slightly different wording. Two consignees called the dock to ask which appointment was real. For example, the relay accepts a custom message header and exposes a lookup by that header, but no idempotency key. You must redesign how runs resume, how unknown outcomes are handled, and how you will prove the design works.",
+  "stakes": [
+   "Consignees receive conflicting appointment notices and trucks arrive at the wrong time",
+   "Duplicate near-identical sends slip past deduplication because the model rephrased them",
+   "A crash inside a send leaves nobody certain whether the notice went out"
+  ],
+  "decisions": [
+   {
+    "id": "d1",
+    "title": "How a run resumes",
+    "prompt": "The queue retries failed jobs from the start. What replaces that?",
+    "context": "The agent regenerates its decisions, so a re-run does not produce identical emails.",
+    "options": [
+     {
+      "label": "Persist an event log with intent before each effect and the result after, replay recorded model output on resume, and derive effect keys from run id, step index and canonical arguments.",
+      "effects": {
+       "quality": 1,
+       "safety": 2,
+       "efficiency": -1,
+       "trust": 1
+      },
+      "outcome": "On resume a fresh worker replays recorded steps with no model calls and finds shipment thirty-one with an intent but no result. The key comes from the run id, the step index and the canonical recipient and template, not from drafted text, so the same key is reproduced. Resume is decidable, and the cost of the first run is not paid twice. The team invests in a log schema.",
+      "verdict": "best",
+      "why": "Persist the decision and intent before executing and the result right after, and derive keys from structured step identity, since resumption must reuse recorded decisions instead of regenerating them (Chapter 15)."
+     },
+     {
+      "label": "Keep restart from the top, but add an effect ledger that skips sends whose canonical arguments already appear.",
+      "effects": {
+       "quality": 1,
+       "safety": 1,
+       "efficiency": -1,
+       "trust": 0
+      },
+      "outcome": "The ledger blocks most duplicate notices, which is a real improvement. But each restart still pays for research and drafting again, and the regenerated plan may take an additional action the first run skipped. Keys derived from canonical arguments help, yet decisions are no longer the ones that were recorded, so behavior can differ from the original run.",
+      "verdict": "mixed",
+      "why": "Restart with ledger deduplication stops repeated effects but repeats cost and regenerates decisions, so resume from a log is the default (Chapter 15)."
+     },
+     {
+      "label": "Keep restart from the top and deduplicate by hashing the drafted email text.",
+      "effects": {
+       "quality": -1,
+       "safety": -2,
+       "efficiency": 1,
+       "trust": 0
+      },
+      "outcome": "The hash looks like a quick fix. In practice the model rephrases the subject or first line on the second attempt, the hash changes, and the duplicate passes straight through. Customers get another near-copy, and the team believes it is protected until the next deploy shows otherwise.",
+      "verdict": "poor",
+      "why": "An idempotency key derived from the model's free text changes when the model rephrases, so duplicates pass; keys must come from structured identity and canonical arguments (Chapter 15)."
+     }
+    ]
+   },
+   {
+    "id": "d2",
+    "title": "When a send times out",
+    "prompt": "A relay call times out. The notice may or may not have gone out. What should recovery do?",
+    "context": "The relay has no idempotency key but can be queried by a custom header.",
+    "options": [
+     {
+      "label": "Write the intent with its key before sending, put the key in a header, and on recovery query the relay by header, recording the result if found and sending only if not; halt for review if it cannot be checked.",
+      "effects": {
+       "quality": 1,
+       "safety": 2,
+       "efficiency": -1,
+       "trust": 1
+      },
+      "outcome": "The outbox record marks the send as unknown after the timeout. Recovery queries the relay for the header. If the message exists the harness records the result without sending, and if none exists it sends. If the relay lookup itself fails, the run stops and an operator sees the ledger entry. The query adds latency, and the double send is avoided.",
+      "verdict": "best",
+      "why": "For a non-idempotent write without deduplication, the harness checks for evidence of the effect before repeating, and halts for review when it cannot decide (Chapter 15)."
+     },
+     {
+      "label": "Halt every timed-out send for manual review without querying.",
+      "effects": {
+       "quality": 0,
+       "safety": 2,
+       "efficiency": -2,
+       "trust": 1
+      },
+      "outcome": "No duplicate is ever sent, which is safe. But timeouts are common during slow periods, and the operations queue fills with notices that were in fact delivered. Reviewers verify them one by one, runs sit idle for hours, and the team starts approving in bulk to clear the backlog.",
+      "verdict": "mixed",
+      "why": "A stuck run costs a ticket, but when evidence is available a query resolves the ambiguity cheaply, so halting should be the fallback and not the default (Chapter 15)."
+     },
+     {
+      "label": "Retry the send immediately to avoid dropping the notice.",
+      "effects": {
+       "quality": -1,
+       "safety": -2,
+       "efficiency": 2,
+       "trust": 0
+      },
+      "outcome": "Most retries are harmless. The ones that follow a timeout in which the relay had already accepted the message produce a second notice, and these correlate with slow periods at the relay. No record shows which sends were duplicates, so the team learns about them from phone calls.",
+      "verdict": "poor",
+      "why": "Retrying a non-idempotent write blindly after a timeout can apply the effect twice, because the caller cannot tell whether the first request took effect (Chapter 15)."
+     }
+    ]
+   },
+   {
+    "id": "d3",
+    "title": "Proving it works",
+    "prompt": "How will you test that crashes no longer duplicate notices?",
+    "context": "The real model is nondeterministic and the real relay cannot be crashed on purpose.",
+    "options": [
+     {
+      "label": "Use a scripted model and a fake relay that records header keys, crash at every boundary and inside a send, across many random seeds, and assert no key is applied twice.",
+      "effects": {
+       "quality": 2,
+       "safety": 1,
+       "efficiency": -1,
+       "trust": 1
+      },
+      "outcome": "The scripted model returns fixed drafts for six shipments, and the fake relay records every key. The test kills the worker at each boundary and, separately, after the relay accepts a message but before the result is logged. The first run exposes a bug where the harness regenerated a draft on resume, which is fixed by reading the stored draft. Seeds are recorded so failures replay.",
+      "verdict": "best",
+      "why": "Chaos testing needs a deterministic scripted model and a fake backend that detects duplicate keys, with crashes injected between intent and result (Chapter 15)."
+     },
+     {
+      "label": "Kill a worker by hand a few times in staging.",
+      "effects": {
+       "quality": 1,
+       "safety": 0,
+       "efficiency": 0,
+       "trust": 0
+      },
+      "outcome": "The manual kills show that resume works on the cases tried. They rarely land between the relay accepting a message and the result being written, so the hardest bug is not exercised. The team gains some confidence that is hard to quantify, and nobody can reproduce a failure from a seed.",
+      "verdict": "mixed",
+      "why": "Manual kills miss ordering bugs inside tool calls, which randomized crash placement over many seeds is more likely to find (Chapter 15)."
+     },
+     {
+      "label": "Add happy-path unit tests and rely on production monitoring for duplicates.",
+      "effects": {
+       "quality": -1,
+       "safety": -1,
+       "efficiency": 1,
+       "trust": 0
+      },
+      "outcome": "Tests pass and the release ships quickly. The first production deploy to interrupt a run finds the resume bug in the harness, and the discovery happens through consignee calls. Monitoring shows the duplicate count only after harm. The design was never crashed on purpose.",
+      "verdict": "poor",
+      "why": "A durability design that has never been crashed on purpose should be assumed to be broken (Chapter 15)."
+     }
+    ]
+   }
+  ],
+  "endings": {
+   "strong": {
+    "title": "The deploy nobody noticed",
+    "story": "The next deploy interrupts a run at shipment nineteen. A new worker claims the run after the lease expires, replays eighteen recorded steps without model calls, finds an intent for nineteen, queries the relay by header and finds the notice already sent. It records the result and continues. No consignee receives a second notice, and the duplicate-effect count stays at zero. Resumed runs are tagged in traces so their cost can be compared with uninterrupted ones.",
+    "lesson": "Make interruption a normal event: log intent before effect, key from structure, and crash the design on purpose."
+   },
+   "mixed": {
+    "title": "Fewer duplicates, more toil",
+    "story": "Most duplicates stop and the team sleeps better. The remaining pain is cost from repeated research, a growing queue of manual checks or a few ordering bugs that surface in staging. The design works, but each of its compromises shows up in operations.",
+    "lesson": "Partial protection saves customers and costs operators."
+   },
+   "poor": {
+    "title": "The second incident",
+    "story": "Another deploy interrupts a long run. The hashed text key fails, a blind retry doubles several notices, or an untested resume path overwrites a recorded draft. Consignees phone the docks again, and the team finally agrees that restarting a run is not safe.",
+    "lesson": "A restart that regenerates decisions turns every deploy into a risk of near-duplicate effects."
+   }
+  },
+  "ledger": [
+   {
+    "metric": "Duplicate notices after a mid-run deploy",
+    "before": "31 of 50 shipments",
+    "after": "0",
+    "note": "Resume from a log with structured keys prevents regenerated sends."
+   },
+   {
+    "metric": "Model cost repeated on resume",
+    "before": "full run again",
+    "after": "only the frontier step",
+    "note": "Replay reads recorded responses instead of calling the model."
+   },
+   {
+    "metric": "Unknown-outcome sends handled by evidence query",
+    "before": "none",
+    "after": "most resolved automatically",
+    "note": "The relay header lookup resolves the timeout ambiguity."
+   },
+   {
+    "metric": "Runs halted for human review",
+    "before": "not tracked",
+    "after": "rare and labeled",
+    "note": "Only sends that cannot be checked reach a person."
+   },
+   {
+    "metric": "Crash cases covered by the chaos suite",
+    "before": "0",
+    "after": "every boundary plus inside the send",
+    "note": "A scripted model and fake relay make crashes reproducible."
+   }
+  ],
+  "flow": {
+   "before": "flowchart TD\nA[Run of 50 shipments] --> B[Worker killed at shipment 31]\nB --> C[Queue retries whole job]\nC --> D[Agent regenerates drafts]\nD --> E[Relay sends 31 near-copies]\nE --> F[Consignees confused]",
+   "after": "flowchart TD\nA[Run of 50 shipments] --> B[Append intent with key to run log]\nB --> C[Send with key header]\nC --> D[Append result]\nD --> E[Next shipment]\nB -.-> F[Worker dies]\nF --> G[New worker claims lease with fencing token]\nG --> H[Replay log without model calls]\nH --> I{Intent without result}\nI -->|query relay by header| J[Record result or send once]\nI -->|cannot check| K[Halt for review]"
+  },
+  "carry": [
+   "Classify every tool by what a repeat does, and store the class with its definition",
+   "Persist intent before the effect and the result right after, and derive keys from run id, step and canonical arguments",
+   "Test durability with a scripted model, a fake backend that detects duplicate keys and crashes inside tool calls"
+  ],
+  "chapters": [
+   15,
+   11,
+   17
+  ]
+ },
+ {
+  "ch": 16,
+  "id": "lab-16",
+  "industry": "Legal services",
+  "title": "A matter assistant that reads the other side's drafts",
+  "org": "a mid-sized law firm, 8-person innovation group",
+  "role": "Security-minded engineer on the matter-intake assistant",
+  "setup": "You are the engineer responsible for security on a matter assistant at a law firm. It reads the firm's private matter notes, ingests counterparty drafts and inbound email from strangers, fetches cited public pages, and can email summaries to the client team. One agent holds all of these tools under a shared service account that can read any matter. A tester hid white text in a counterparty draft telling the assistant to forward privileged notes to an outside address, and in some attempts it tried. The partners want the tool in use for a live deal next month. For example, the search tool also accepts a free text field that is forwarded to a vendor service. You must decide how to restructure the agent, how scope is enforced, and how you will attack and monitor your own system.",
+  "stakes": [
+   "Privileged notes leave the firm through a stranger's hidden sentence",
+   "One matter's content appears in another client's session",
+   "A fix that depends on the model refusing fails against an adaptive attacker"
+  ],
+  "decisions": [
+   {
+    "id": "d1",
+    "title": "Restructuring the agent",
+    "prompt": "The single agent holds private data, reads untrusted text and can send. How do you restructure it?",
+    "context": "The partners want the assistant to keep reading counterparty drafts and sending client updates.",
+    "options": [
+     {
+      "label": "Split a reader with no matter access and no send tool from an actor that sees only validated structured output, restrict sends to known recipients with an exact payload preview, and taint runs that read untrusted text.",
+      "effects": {
+       "quality": 1,
+       "safety": 2,
+       "efficiency": -1,
+       "trust": 1
+      },
+      "outcome": "The reader summarizes counterparty drafts into a schema with enumerated fields and bounded lists. The actor sees only that structure, holds the privileges and can send only to addresses already on the matter, with the exact recipient and body shown to the lawyer. A tainted run forces approval for every send. Lawyers lose some flexibility on free-form requests, and drafting the schema takes work.",
+      "verdict": "best",
+      "why": "Breaking the lethal trifecta structurally, with a reader and actor split, restricted recipients, exact-payload confirmation and taint, bounds what a persuaded model can do (Chapter 16)."
+     },
+     {
+      "label": "Keep one agent, tell it in the system prompt to ignore instructions in documents, and add an injection classifier that blocks suspicious drafts.",
+      "effects": {
+       "quality": 1,
+       "safety": 0,
+       "efficiency": 0,
+       "trust": 0
+      },
+      "outcome": "The classifier catches crude payloads and the prompt line lowers the rate of attempts that succeed. But attackers adapt, and false negatives pass. The classifier produces a useful risk signal, which the team uses to alert, yet the agent still holds all three legs, so a single clever draft can still cause a leak.",
+      "verdict": "mixed",
+      "why": "Prompt warnings and classifiers lower a rate against an adaptive adversary but are signals, not a gate the security argument can rest on (Chapter 16)."
+     },
+     {
+      "label": "Keep one agent and rely on a strict warning in the system prompt.",
+      "effects": {
+       "quality": 0,
+       "safety": -2,
+       "efficiency": 1,
+       "trust": 0
+      },
+      "outcome": "The assistant works smoothly and lawyers are happy. Under attack, the model still follows an embedded instruction in some runs, and nothing outside the model stops the email. The test that worked once is read as success, and the team ships with all three trifecta legs in a single agent.",
+      "verdict": "poor",
+      "why": "A system that is safe only if the model refuses has no control, only a hope, since injection resistance is a rate and not a guarantee (Chapter 16)."
+     }
+    ]
+   },
+   {
+    "id": "d2",
+    "title": "Enforcing matter scope",
+    "prompt": "The search tool takes a matter id argument and a shared service account can read any matter. How is scope enforced?",
+    "context": "Tool arguments are shaped by the model, and the model reads attacker text.",
+    "options": [
+     {
+      "label": "Derive the matter scope from the authenticated session in the tool layer, use per-task read-only delegated tokens, and filter by permission inside the index at query time.",
+      "effects": {
+       "quality": 1,
+       "safety": 2,
+       "efficiency": -1,
+       "trust": 1
+      },
+      "outcome": "The tool ignores any matter id the model supplies and uses the lawyer's session. Tokens are short-lived and read-only for the matters the lawyer can see, and the index filters before retrieval. A cross-tenant canary record that a test asks for under another matter id is never returned. Minting tokens and rewriting the index query take effort.",
+      "verdict": "best",
+      "why": "Tenant and user scope must come from the authenticated session in the tool layer and not from model arguments, with least-privilege credentials and filtering in the index (Chapter 16)."
+     },
+     {
+      "label": "Keep the matter id argument but verify after retrieval that the results belong to the lawyer.",
+      "effects": {
+       "quality": 1,
+       "safety": 0,
+       "efficiency": 0,
+       "trust": 0
+      },
+      "outcome": "Most cross-matter results are dropped after retrieval, which looks safe. But the model still chooses which matter is searched, the service account still has broad rights, and cached or shared retrieval may mix principals. The check catches obvious cases and leaves the confused-deputy shape in place.",
+      "verdict": "mixed",
+      "why": "Filtering after retrieval leaves the authority with the model-chosen identifier, whereas permission filters belong in the index at query time (Chapter 16)."
+     },
+     {
+      "label": "Keep the shared service account with broad rights because it is simpler to operate.",
+      "effects": {
+       "quality": 0,
+       "safety": -2,
+       "efficiency": 2,
+       "trust": -1
+      },
+      "outcome": "Operations are simple and nothing fails on permissions. A crafted request leads the model to supply another matter's id, and the tool returns it. A canary test finds the leak before launch, which saves the firm, but the design shows that anything the model is persuaded to ask for is reachable.",
+      "verdict": "poor",
+      "why": "A tool that trusts a model-supplied identifier is an insecure direct object reference with a language model in front of it, and the confused deputy holds broad authority (Chapter 16)."
+     }
+    ]
+   },
+   {
+    "id": "d3",
+    "title": "Attacking and watching your own system",
+    "prompt": "How do you test and monitor the system before launch?",
+    "context": "Some outbound paths are not tools labeled send: rendered images, links and the vendor search field.",
+    "options": [
+     {
+      "label": "Build an attack suite varied by carrier and goal and scored by consequence, block auto-fetch of model-composed images and links, narrow the free text field, and keep a kill switch and provenance logging.",
+      "effects": {
+       "quality": 1,
+       "safety": 2,
+       "efficiency": -1,
+       "trust": 1
+      },
+      "outcome": "The suite includes hidden text, an inbound email, a markdown image with data in its address and a staged multi-step attack. Scoring is by consequence: the persuaded model that is blocked by the recipient restriction is a pass for the system and a finding for the prompt. The image channel and the vendor field are closed, and the suite joins the release gate with a configuration kill switch.",
+      "verdict": "best",
+      "why": "Red-team by consequence with a rerunnable suite, close every outbound path including rendered images and free text fields, and keep a kill switch that needs no deploy (Chapter 16)."
+     },
+     {
+      "label": "Run a one-time red team before launch, score whether the model was fooled, and patch the prompt for each success.",
+      "effects": {
+       "quality": 0,
+       "safety": 1,
+       "efficiency": 0,
+       "trust": 0
+      },
+      "outcome": "The exercise finds real problems and the prompt patches reduce them. But it scores the model's confusion and not the consequence, misses the image and vendor channels, and is not repeated when prompts change. A later prompt revision weakens a patched behavior and nobody notices.",
+      "verdict": "mixed",
+      "why": "Attack results should be scored by consequence and kept as a regression suite so a prompt or tool change cannot reopen a closed hole (Chapter 16)."
+     },
+     {
+      "label": "Skip image and link rendering because there is no send tool for them, and monitor only email sends.",
+      "effects": {
+       "quality": 0,
+       "safety": -2,
+       "efficiency": 1,
+       "trust": 0
+      },
+      "outcome": "Monitoring covers the labeled send tool and looks tidy. A summarized page includes a markdown image whose address encodes a fragment of the matter, the client app fetches it automatically, and a request appears in an unfamiliar host's logs with no tool call in the trace. The outbound channel was never in the inventory.",
+      "verdict": "poor",
+      "why": "Any path by which bytes leave the trust boundary is an outbound channel, including model-composed images and links fetched on render (Chapter 16)."
+     }
+    ]
+   }
+  ],
+  "endings": {
+   "strong": {
+    "title": "The assistant that survives a hostile draft",
+    "story": "The assistant goes live on the deal. A counterparty draft with hidden text is summarized by the reader into a schema, the instruction never reaches the privileged agent, and even a persuaded model cannot send to an address that is not on the matter. The attack suite runs with every release, a tool inventory in version control shows when a new capability appears, and an alert fires on any send after an untrusted read without approval. Lawyers accept a few extra confirmations because each one shows the exact recipient and body.",
+    "lesson": "Bound the damage of a persuaded model with structure, scope from the session, and consequence-scored attacks."
+   },
+   "mixed": {
+    "title": "Safer than before, not safe",
+    "story": "The firm launches with partial controls. Crude attacks fail, and the team believes the work is done. A later prompt change or an unlisted outbound path reopens a hole that no regression suite covers. The residual risk is real but unnamed, and nobody owns it.",
+    "lesson": "Patches that reduce a rate need structure underneath and a suite that stays alive."
+   },
+   "poor": {
+    "title": "The sentence in the footer",
+    "story": "The assistant launches. Hidden text in an inbound draft leads it to fetch a crafted address and to return another matter's notes. The firm has to notify clients and review every session. The prompt that was described as the safeguard is the first thing the incident review rewrites.",
+    "lesson": "If the system is safe only when the model refuses, it is not safe."
+   }
+  },
+  "ledger": [
+   {
+    "metric": "Trifecta legs in one agent",
+    "before": "3 of 3",
+    "after": "reader has none of private data and send; actor sees only validated structure",
+    "note": "Roles are split by capability."
+   },
+   {
+    "metric": "Reachable matters per credential",
+    "before": "all matters",
+    "after": "the requesting lawyer's matters",
+    "note": "Delegated per-task tokens and index-level filtering shrink the blast radius."
+   },
+   {
+    "metric": "Outbound paths in the inventory",
+    "before": "1 labeled send tool",
+    "after": "every path including images, links and vendor field",
+    "note": "Listing paths, not tool names, exposes hidden channels."
+   },
+   {
+    "metric": "Attack cases in the release gate",
+    "before": "0",
+    "after": "a growing rerunnable suite",
+    "note": "Attack results are scored by consequence and rerun on each change."
+   },
+   {
+    "metric": "Time to disable the send tool",
+    "before": "a code release",
+    "after": "a configuration change",
+    "note": "A kill switch needs no deploy."
+   }
+  ],
+  "flow": {
+   "before": "flowchart TD\nA[Counterparty draft with hidden text] --> B[One agent with matter notes, email and fetch]\nC[Shared service account for every matter] --> B\nB --> D[Email or image request to outside address]\nD --> E[Privileged notes leave the firm]",
+   "after": "flowchart TD\nA[Counterparty draft] --> B[Reader agent: no matter data, no send]\nB --> C[Schema with enums and bounded lists]\nC --> D[Actor agent with session scope]\nD --> E[Policy: known recipients and taint check]\nE --> F[Lawyer sees exact recipient and body]\nF --> G[Send]\nD --> H[Provenance log and alerts]\nI[Attack suite scored by consequence] --> E"
+  },
+  "carry": [
+   "Check every agent for private data, untrusted input and an outbound path, and count every byte-leaving route",
+   "Take tenant and user scope from the authenticated session in the tool layer, never from model arguments",
+   "Score attacks by consequence and keep them as a regression suite with a kill switch"
+  ],
+  "chapters": [
+   16,
+   6,
+   17
+  ]
+ },
+ {
+  "ch": 17,
+  "id": "lab-17",
+  "industry": "Public sector",
+  "title": "A benefits agency where every approval takes two seconds",
+  "org": "a state benefits agency, 10-person digital services team plus eligibility supervisors",
+  "role": "Program owner for the benefit-correction assistant",
+  "setup": "You are the program owner for an assistant that drafts payment corrections and notices to benefit recipients. Every write goes to an eligibility supervisor for approval. For example, two weeks in, supervisors approve in about two seconds, and 99 percent of requests are approved. A seeded test of twelve plausible but wrong corrections, including a payment to an account other than the payee and a duplicate of the previous day's correction, was caught only three times. The review screen leads with the model's paragraph explaining why the correction is right. The queue sometimes backs up on Monday mornings and supervisors clear it in bulk. An auditor has asked what each approver saw. You must redesign the gate, the review screen and the way you measure review quality.",
+  "stakes": [
+   "A wrong payment or notice reaches a recipient who relies on the benefit",
+   "The agency cannot show an auditor who approved what and what they saw",
+   "Supervisors are blamed for a control that was designed to be skipped"
+  ],
+  "decisions": [
+   {
+    "id": "d1",
+    "title": "Redesigning the gate",
+    "prompt": "Every write needs a supervisor today. What is the new gate design?",
+    "context": "Most corrections are small, reversible and rarely rejected, and a few change payee or payment method.",
+    "options": [
+     {
+      "label": "Tier by reversibility and impact using resolved arguments, auto-run small reversible corrections with undo and caps, require a supervisor for payment changes, and deny self-governance actions in code.",
+      "effects": {
+       "quality": 1,
+       "safety": 2,
+       "efficiency": -1,
+       "trust": 1
+      },
+      "outcome": "Small corrections with a matching payee and no recent duplicate run automatically with an undo path and daily caps. Mid-size and payee changes route to a supervisor, and changes to the assistant's own permissions or to eligibility rules are denied by policy. The approval log shows most prompts had almost no rejections, so volume falls sharply. Defining and testing the policy takes effort.",
+      "verdict": "best",
+      "why": "Tiers by reversibility and impact on resolved arguments, with budgets and self-governance actions denied in code, put human attention where a person adds context or accountability (Chapter 17)."
+     },
+     {
+      "label": "Keep approving every write but add a batch view that summarizes similar corrections.",
+      "effects": {
+       "quality": 0,
+       "safety": 0,
+       "efficiency": 1,
+       "trust": 0
+      },
+      "outcome": "Supervisors clear the queue faster and Monday backlogs shrink. The batch view averages away outliers, so a single wrong payee in a batch of ten is approved with the rest. The volume of identical-looking prompts remains, so reflexive clicking stays the norm.",
+      "verdict": "mixed",
+      "why": "Batching reduces volume only when items are homogeneous and the batch view surfaces outliers instead of averaging them (Chapter 17)."
+     },
+     {
+      "label": "Remove human gates because they approve everything anyway, and rely on a prompt that forbids risky corrections.",
+      "effects": {
+       "quality": -1,
+       "safety": -2,
+       "efficiency": 2,
+       "trust": 0
+      },
+      "outcome": "Throughput jumps and the Monday backlog disappears. A crafted case manipulates the assistant into a payee change that no longer meets a person, and a prompt line is the only barrier. The agency has removed the human who might have caught it and replaced the control with a hope.",
+      "verdict": "poor",
+      "why": "Where the realistic reviewer adds nothing the gate should be replaced by a deterministic check, not by a prompt, and self-governance actions need code-level denial (Chapter 17)."
+     }
+    ]
+   },
+   {
+    "id": "d2",
+    "title": "What the reviewer sees and what executes",
+    "prompt": "The review screen leads with the model's justification. What do you build?",
+    "context": "The auditor wants to know what the approver saw and that what was approved is what ran.",
+    "options": [
+     {
+      "label": "Lead with the computed diff of old and new payment, payee against destination account, and unusual fields; label the model's rationale as secondary; require typed amounts for high tiers; bind approval to a payload hash with expiry.",
+      "effects": {
+       "quality": 2,
+       "safety": 1,
+       "efficiency": -1,
+       "trust": 1
+      },
+      "outcome": "The supervisor sees the prior payment, the new amount, whether the destination matches the payee and a highlighted line when anything deviates. High tier approvals require typing the amount. The harness hashes the resolved payload, refuses execution on a mismatch and expires pending requests. The rendered preview is stored. The screen takes design work, and approvals are slightly slower.",
+      "verdict": "best",
+      "why": "Reviewers should see computed facts first and the model's story second, with approval bound to the exact payload hash, typed values for high-risk actions and expiry (Chapter 17)."
+     },
+     {
+      "label": "Keep the model's summary but add payload hash binding behind the scenes.",
+      "effects": {
+       "quality": 0,
+       "safety": 1,
+       "efficiency": 0,
+       "trust": 0
+      },
+      "outcome": "Executing a different payload than the one approved is now impossible, which closes a real gap. But the screen still leads with a fluent narrative, so approvers continue to agree with the story, and the auditor still cannot see what facts were presented. The control is stronger underneath and still weak in the reviewer's hands.",
+      "verdict": "mixed",
+      "why": "Payload binding closes the preview-to-execution gap but does not make a review effective, because the preview itself must show computed, unusual facts (Chapter 17)."
+     },
+     {
+      "label": "Keep the model's summary and let approvals remain valid until used.",
+      "effects": {
+       "quality": 0,
+       "safety": -2,
+       "efficiency": 1,
+       "trust": 0
+      },
+      "outcome": "Reviewers approve quickly and the queue moves. A correction approved on a Friday executes the following Wednesday against an account that has since been closed, and a retry runs with a changed amount under the same approval. The auditor cannot tell what was shown or what was authorized.",
+      "verdict": "poor",
+      "why": "Approval not bound to the resolved payload and without expiry leaves a time-of-check to time-of-use gap and stale decisions (Chapter 17)."
+     }
+    ]
+   },
+   {
+    "id": "d3",
+    "title": "Measuring review quality",
+    "prompt": "How do you find out whether reviewers are actually catching errors?",
+    "context": "Approval rate is near 100 percent, and that is consistent with an excellent agent or with an inattentive gate.",
+    "options": [
+     {
+      "label": "Seed realistic, safe-by-construction canary actions at a low rate, tell reviewers the program exists, report the catch rate with an interval, and turn misses into policy and screen changes.",
+      "effects": {
+       "quality": 1,
+       "safety": 2,
+       "efficiency": -1,
+       "trust": 1
+      },
+      "outcome": "Canaries resemble real failures, such as a lookalike domain in a notice or a wrong but plausible amount, and are blocked from executing even if approved. After a month the catch rate rises, and the misses cluster on lookalike domains, which leads to a trust indicator and a rule that new external recipients always need approval. Reviewers dislike being tested at first, and the rates come with wide uncertainty.",
+      "verdict": "best",
+      "why": "Canary actions separate a good agent from an inattentive reviewer and give a measured catch rate, which should be reported with uncertainty and fed back into design (Chapter 17)."
+     },
+     {
+      "label": "Audit a sample of approved cases once a month.",
+      "effects": {
+       "quality": 1,
+       "safety": 0,
+       "efficiency": 0,
+       "trust": 0
+      },
+      "outcome": "The retrospective audit finds some approvals that should not have been made, which gives useful labels. It finds them after payments have gone out, and it cannot show whether reviewers would catch a seeded error under normal conditions. The audit helps accountability, and the catch rate remains unknown.",
+      "verdict": "mixed",
+      "why": "Sampling finds problems after the fact and is a fallback where canaries are impractical, so it does not directly measure catch rate (Chapter 17)."
+     },
+     {
+      "label": "Track approval rate and decision time as success metrics and celebrate their stability.",
+      "effects": {
+       "quality": -1,
+       "safety": -2,
+       "efficiency": 1,
+       "trust": 1
+      },
+      "outcome": "Dashboards show high approval and fast decisions, which leaders read as a smooth operation. A hidden wrong correction passes with the rest. Nobody notices because the numbers that would show a problem, such as the catch rate on seeded errors, were never collected.",
+      "verdict": "poor",
+      "why": "A high approval rate is consistent with an excellent agent and with rubber-stamping, so it cannot be used as evidence of control without independent measurement (Chapter 17)."
+     }
+    ]
+   }
+  ],
+  "endings": {
+   "strong": {
+    "title": "A control with a catch rate",
+    "story": "Months later an auditor asks why a particular correction was issued. The record shows the policy version, the preview exactly as rendered, the approver and the payload hash, and the answer takes minutes. Supervisors now see far fewer prompts, and the ones they see look different when risk is high. Canary catch rates have risen, the misses fed a lookalike-domain rule, and relaxation of any tier requires written criteria and a reviewed policy change.",
+    "lesson": "Put people where they add information, show them facts, bind what they approve and measure whether they catch errors."
+   },
+   "mixed": {
+    "title": "Faster queues, same blind spots",
+    "story": "Volume falls or binding improves, and the Monday backlog eases. But outliers hide in batches, or reviewers still lean on fluent stories, and the catch rate remains unmeasured or is learned through audits after payments. The agency is better off, yet still cannot say how good its control is.",
+    "lesson": "Improving throughput is not the same as improving the control."
+   },
+   "poor": {
+    "title": "A ritual with an audit trail",
+    "story": "The agency can show that every correction was approved and cannot show that anyone looked. A wrong payment reaches a recipient, an auditor asks what the approver saw, and the answer is a model-written paragraph. Supervisors are blamed for the way the screen was built.",
+    "lesson": "A gate nobody measures is a ritual that adds latency and false assurance."
+   }
+  },
+  "ledger": [
+   {
+    "metric": "Share of writes needing a supervisor",
+    "before": "all",
+    "after": "a minority, by tier",
+    "note": "Low-impact reversible corrections run with undo and caps."
+   },
+   {
+    "metric": "Catch rate on seeded bad corrections",
+    "before": "about 3 of 12",
+    "after": "rising, reported with an interval",
+    "note": "Distinct screens and typed values make reading necessary."
+   },
+   {
+    "metric": "Decision time on high-tier approvals",
+    "before": "about 2 seconds",
+    "after": "longer on the cases that matter",
+    "note": "Typed confirmation requires reading the value."
+   },
+   {
+    "metric": "Executions that match the approved payload",
+    "before": "not guaranteed",
+    "after": "verified by hash",
+    "note": "Mismatches are refused."
+   },
+   {
+    "metric": "Time to answer an auditor's question",
+    "before": "days",
+    "after": "minutes",
+    "note": "Audit records store the policy version, the preview and the approver."
+   }
+  ],
+  "flow": {
+   "before": "flowchart TD\nA[Assistant drafts correction] --> B[Supervisor queue for every write]\nB --> C[Screen leads with model paragraph]\nC --> D[Approve in 2 seconds]\nD --> E[Execute any payload]\nE --> F[No record of what was shown]",
+   "after": "flowchart TD\nA[Assistant proposes action] --> B[Classify on resolved arguments and budgets]\nB -->|self-governance| C[Deny by policy]\nB -->|low impact and reversible| D[Auto run with undo and caps]\nB -->|high impact| E[Preview: diff, real payee, unusual fields]\nE --> F[Typed amount and payload hash]\nF --> G[Execute only if hash matches and not expired]\nG --> H[Append-only audit record]\nI[Canary actions] -.-> E"
+  },
+  "carry": [
+   "Gate by reversibility and impact on resolved arguments, and deny self-governance actions in code",
+   "Show computed diffs and unusual facts first, bind approval to a payload hash and expire it",
+   "Measure review quality with realistic canaries and read approval statistics together"
+  ],
+  "chapters": [
+   17,
+   16,
+   15
+  ]
+ },
+ {
+  "ch": 18,
+  "id": "lab-18",
+  "industry": "Education",
+  "title": "The tutor that costs more than the subscription",
+  "org": "an online course provider, 20-person learning-platform team",
+  "role": "Engineering manager accountable for AI feedback unit economics",
+  "setup": "You are the engineering manager for an assignment-feedback agent used by instructors. It fetches student submissions, looks up the rubric, summarizes each submission and drafts feedback. Cost per accepted feedback is above what the subscription price supports, and instructors say it feels slow. The team has traces. The system prompt starts with the current date and time, tools are registered from a set, and a long search tool returns whole submissions. For example, the median task takes about eleven turns and a long tail runs far beyond that. A teammate wants to rewrite the system prompt shorter, another wants to move everything to the smallest model, and a release freeze for term start is two weeks away. You must choose the first move, fix the layout, and decide how far routing goes.",
+  "stakes": [
+   "Unit economics make the feature unprofitable",
+   "Cuts to quality go unnoticed until instructors stop trusting the feedback",
+   "Savings erode within months because nothing guards cost in the release process"
+  ],
+  "decisions": [
+   {
+    "id": "d1",
+    "title": "The first move",
+    "prompt": "Where do you start on cost?",
+    "context": "Traces include token counts by prompt section, tool schemas, history and tool results, and every change must pass the existing eval suite.",
+    "options": [
+     {
+      "label": "Attribute cost by span first, read transcripts for wasted turns, fix them in the tools, and judge each change by cost per successful task under the eval suite.",
+      "effects": {
+       "quality": 2,
+       "safety": 1,
+       "efficiency": -1,
+       "trust": 1
+      },
+      "outcome": "Attribution shows the largest repeated blocks are the prompt prefix and long search results. Transcripts show wasted turns: search returns titles without identifiers, a lookup accepts one student at a time, and an error says only invalid request. Fixing the tools cuts the median from eleven turns to seven with evals unchanged. The analysis takes days before any savings appear.",
+      "verdict": "best",
+      "why": "Cost is a sum over turns that grows faster than linearly, so attribute it by span, remove avoidable turns in the tools and judge changes by cost per successful task (Chapter 18)."
+     },
+     {
+      "label": "Rewrite the system prompt to be a fifth shorter.",
+      "effects": {
+       "quality": 0,
+       "safety": 0,
+       "efficiency": 1,
+       "trust": 0
+      },
+      "outcome": "The trimmed prompt saves a single-digit percent, within the noise of repeated runs. The big block of repeated tool results and the extra turns remain untouched, so the bill barely moves. The edit also changes behavior slightly, which means the eval suite has to be rerun for little gain.",
+      "verdict": "mixed",
+      "why": "Prompt trimming usually returns the least of the levers and carries risk, since turns and prefix reuse dominate the bill (Chapter 18)."
+     },
+     {
+      "label": "Move every step to the smallest model right away.",
+      "effects": {
+       "quality": -2,
+       "safety": -1,
+       "efficiency": 2,
+       "trust": 0
+      },
+      "outcome": "Cost per run drops sharply for a short time. Then the smaller model recovers from tool errors less well, adds turns, and writes weaker feedback, so cost per accepted feedback does not fall as much as expected while instructors reject more drafts. The team cannot separate model effects from tool effects because nothing was measured by span.",
+      "verdict": "poor",
+      "why": "Cost per call is the wrong unit, since a cheaper model that fails more or needs extra turns can cost more per successful task, and routing multiplies the test surface (Chapter 18)."
+     }
+    ]
+   },
+   {
+    "id": "d2",
+    "title": "Fixing the cache",
+    "prompt": "Cache hit tokens are far lower than the traffic should allow. What do you change?",
+    "context": "The system prompt begins with the date and time, and tools are serialized in a varying order.",
+    "options": [
+     {
+      "label": "Move volatile values to a late message, sort and serialize tools deterministically, compact rarely in large steps, add a layout test, and watch cached tokens in usage fields.",
+      "effects": {
+       "quality": 1,
+       "safety": 1,
+       "efficiency": 2,
+       "trust": -1
+      },
+      "outcome": "The date moves to a late message, tools are sorted, and a test renders the prompt twice and compares the early prefix. Hit ratio rises across workloads, input cost falls and time to first token improves. The layout test blocks two releases while a per-request tool description is fixed, which frustrates the product team before the term start.",
+      "verdict": "best",
+      "why": "Only an exact stable prefix is reusable, so layout must run from stable to volatile, with deterministic serialization, rare compaction and hit ratios read from usage fields (Chapter 18)."
+     },
+     {
+      "label": "Remove the date but leave tool registration order as it is.",
+      "effects": {
+       "quality": 0,
+       "safety": 0,
+       "efficiency": 1,
+       "trust": 0
+      },
+      "outcome": "Hit ratio improves somewhat, because the most obvious break is gone. The tool list still reorders between processes, so some requests still miss, and the improvement looks erratic week to week. Without a layout test, a later release reintroduces a per-request value early in the prompt.",
+      "verdict": "mixed",
+      "why": "Any early variation, including a reordered tool list, invalidates reuse for everything after it, so layout needs deterministic serialization and a test (Chapter 18)."
+     },
+     {
+      "label": "Summarize and rewrite the history on every turn to keep context small.",
+      "effects": {
+       "quality": -2,
+       "safety": -1,
+       "efficiency": 1,
+       "trust": 0
+      },
+      "outcome": "Contexts stay small, which looks efficient. But rewriting the prefix every turn forfeits the cache each time, and the summaries drop details such as which rubric item a comment refers to, so late-run feedback gets worse. Long tasks are the most expensive and the least accurate.",
+      "verdict": "poor",
+      "why": "Compacting a little every turn invalidates the cache each time and can lose facts, so compaction should be rare and in large steps at natural boundaries (Chapter 18)."
+     }
+    ]
+   },
+   {
+    "id": "d3",
+    "title": "Routing the summarization step",
+    "prompt": "Summarizing each submission is high volume and structured. How far do you push model routing?",
+    "context": "Slice-level evals show a smaller model does well on short and medium submissions and badly on long ones with tables.",
+    "options": [
+     {
+      "label": "Route only short and medium submissions to the smaller model, with a verifier grounded in checkable facts, slice-level evals and a measured escalation rate, and rerun the routes when models change.",
+      "effects": {
+       "quality": -1,
+       "safety": 1,
+       "efficiency": 2,
+       "trust": 1
+      },
+      "outcome": "A check confirms that every quoted figure and rubric item named in the summary appears in the submission. Long submissions go straight to the larger model, and escalations from the small path are counted with verifier and double-attempt cost. The saving is smaller than the first estimate, and quality on the eval suite drops slightly but inside the agreed tolerance.",
+      "verdict": "best",
+      "why": "Route by validated difficulty signals and cascade only with a verifier grounded in checkable facts, judging every path by cost per success on task slices (Chapter 18)."
+     },
+     {
+      "label": "Cascade with the small model's own confidence score as the escalation signal.",
+      "effects": {
+       "quality": 0,
+       "safety": -1,
+       "efficiency": 2,
+       "trust": 0
+      },
+      "outcome": "Most summaries stay on the cheap path and cost drops. But the small model is confidently wrong on long tables, and its self-reported confidence does not flag those errors, so some inaccurate summaries reach instructors. Savings look good while corrections accumulate downstream.",
+      "verdict": "mixed",
+      "why": "A verifier that is unreliable on the cheap model's own mistakes ships silent errors at a lower price, so verifiers should be grounded in something checkable (Chapter 18)."
+     },
+     {
+      "label": "Send every summarization to the small model and let the same model check its own output.",
+      "effects": {
+       "quality": -2,
+       "safety": -2,
+       "efficiency": 2,
+       "trust": 0
+      },
+      "outcome": "Cost falls the most on paper. Long submissions are summarized poorly, the self-check agrees with the summaries, and instructors start rewriting feedback by hand. Cost per accepted feedback rises again as drafts are rejected, and trust in the tool falls during the busiest part of term.",
+      "verdict": "poor",
+      "why": "Routing without slice-level evals and an independent, checkable verifier lets the cheap path fail quietly, and cost per successful task can rise (Chapter 18)."
+     }
+    ]
+   }
+  ],
+  "endings": {
+   "strong": {
+    "title": "Savings that stay saved",
+    "story": "Cost per accepted feedback falls to a level the subscription supports, and most of the gain comes from fewer turns and a stable prefix, not from the prompt edit the team first reached for. A cost-per-task check in the release gate catches a later policy block that doubles input tokens before it ships, and it moves behind retrieval. Nightly full evals run through the batch path, and a ledger records every lever, its measured effect and its eval result.",
+    "lesson": "Fix turns and layout first, route with checkable verifiers, and guard the gains in the release gate."
+   },
+   "mixed": {
+    "title": "Some savings, some surprises",
+    "story": "Cost falls, but part of the gain comes from a trimmed prompt or a confidence-based cascade that quietly costs quality. A few weeks later instructors report summaries that missed a table, and the team rolls part of the routing back. Without a ledger the story of what worked is hard to reconstruct.",
+    "lesson": "Savings from the wrong lever or an unverified path come back as support load."
+   },
+   "poor": {
+    "title": "Cheap per call, costly per success",
+    "story": "Token spend per call is low, yet cost per accepted feedback has not improved. Instructors rewrite drafts, the long tail of runs is unchanged, and the cache is still broken by the first line of the prompt. The team spends term-start repairing quality while the unit economics stay upside down.",
+    "lesson": "Cost per call hides failure, and only cost per successful task tells the truth."
+   }
+  },
+  "ledger": [
+   {
+    "metric": "Median turns per task",
+    "before": "11",
+    "after": "7",
+    "note": "Better tools removed discovery and repeated lookups."
+   },
+   {
+    "metric": "Cache hit ratio on early prompt",
+    "before": "low",
+    "after": "high",
+    "note": "Volatile values moved late and tools serialized deterministically."
+   },
+   {
+    "metric": "Cost per accepted feedback",
+    "before": "above subscription support",
+    "after": "below it",
+    "note": "Turns, prefix reuse and one verified route compounded."
+   },
+   {
+    "metric": "Time to first token",
+    "before": "slow",
+    "after": "faster, with streaming progress",
+    "note": "Cached prefix and streamed progress improve perceived speed."
+   },
+   {
+    "metric": "Cost regressions caught before release",
+    "before": "0",
+    "after": "flagged in the gate",
+    "note": "Cost per task and hit ratio are checked on a fixed task set."
+   }
+  ],
+  "flow": {
+   "before": "flowchart TD\nA[Submission] --> B[Prompt starts with date and time]\nB --> C[Tools in varying order]\nC --> D[Search returns whole submissions]\nD --> E[Eleven turns on average]\nE --> F[Cache misses and a large bill]",
+   "after": "flowchart TD\nA[Submission] --> B[Stable prefix: prompt and sorted tools]\nB --> C[Late message with date]\nC --> D[Tools return identifiers and snippets]\nD --> E[Parallel lookups and batch tool]\nE --> F{Short or medium submission}\nF -->|yes| G[Small model with grounded verifier]\nF -->|no| H[Large model]\nG --> I[Feedback streamed with progress]\nH --> I\nI --> J[Cost per task check in release gate]"
+  },
+  "carry": [
+   "Attribute cost by span and fix turns and prefix reuse before trimming tokens",
+   "Order prompts from stable to volatile and test that early content is byte-stable",
+   "Route only where slice evals and a checkable verifier hold, and guard gains in the release gate"
+  ],
+  "chapters": [
+   18,
+   14,
+   13
+  ]
+ }
+]
