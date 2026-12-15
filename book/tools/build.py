@@ -26,6 +26,11 @@ def load_cards():
     d={}
     for f in sorted(glob.glob(B+'/data/cards-*.json')): d.update(json.load(open(f)))
     return d
+def load_labs():
+    d={}
+    for f in sorted(glob.glob(B+'/data/labs-*.json')):
+        for l in json.load(open(f)): d[str(l['ch'])]=l
+    return d
 chapters=[];gloss={};checks=[];fails=[];echos=[]
 files=sorted(glob.glob(B+'/chapters/*.md'))
 for fn in files:
@@ -66,7 +71,7 @@ for n in top:
     if n['type']=='concept' and n['label'].lower() not in gloss and n.get('defs'):
         gloss[n['label'].lower()]={'term':n['label'],'def':n['defs'][0]['def'],'ch':[]}
 G=sorted(gloss.values(),key=lambda x:x['term'].lower())
-out={'chapters':chapters,'glossary':G,'checklists':sorted(checks,key=lambda c:c['n']),'failures':fails,'echo':echos,'cards':load_cards(),'wizard':load_json('wizard.json'),'assessment':load_json('assessment.json'),'parts':[{'id':p[0],'name':p[1],'from':p[2],'to':p[3]} for p in PARTS]}
+out={'chapters':chapters,'glossary':G,'checklists':sorted(checks,key=lambda c:c['n']),'failures':fails,'labs':load_labs(),'echo':echos,'cards':load_cards(),'wizard':load_json('wizard.json'),'assessment':load_json('assessment.json'),'parts':[{'id':p[0],'name':p[1],'from':p[2],'to':p[3]} for p in PARTS]}
 os.makedirs(B+'/reader/data',exist_ok=True)
 json.dump(out,open(B+'/reader/data/book.json','w'),separators=(',',':'))
-print(len(fails),'failures',len(echos),'echo',len(out['cards']),'cards');print(len(chapters),'chapters',sum(c['words'] for c in chapters),'words',len(G),'glossary',len(checks),'checklists')
+print(len(out['labs']),'labs');print(len(fails),'failures',len(echos),'echo',len(out['cards']),'cards');print(len(chapters),'chapters',sum(c['words'] for c in chapters),'words',len(G),'glossary',len(checks),'checklists')
