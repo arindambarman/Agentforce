@@ -238,7 +238,7 @@
        "efficiency": -1,
        "trust": 1
       },
-      "outcome": "The team runs forty real questions through the prototype and records quality, cost and latency. Single-supplier questions are sequential and fine on one agent. Comparison questions lose suppliers when the window fills, so a supervisor with one worker per supplier is added for those alone. The design review is less exciting, and building the baseline costs a week, but every later change is judged against numbers.",
+      "outcome": "The team runs, for example, forty real questions through the prototype and records quality, cost and latency. Single-supplier questions are sequential and fine on one agent. Comparison questions lose suppliers when the window fills, so a supervisor with one worker per supplier is added for those alone. The design review is less exciting, and building the baseline costs a week, but every later change is judged against numbers.",
       "verdict": "best",
       "why": "Multi-agent designs must earn their place against a measured single-agent baseline, and breadth-first work with independent subtasks is the shape that clears the bar (Chapter 11)."
      },
@@ -262,7 +262,7 @@
        "efficiency": -2,
        "trust": 1
       },
-      "outcome": "The demo lands and the launch happens. Then the bill arrives: every agent re-reads its own fixed context across many turns, handoffs carry long summaries, and the critic mostly restates the writer's draft. Latency doubles on simple questions. A later single-agent measurement matches the quality at a fraction of the cost, and the team has to unwind a design it already announced.",
+      "outcome": "The demo lands and the launch happens. Then the bill arrives: every agent re-reads its own fixed context across many turns, handoffs carry long summaries, and the critic mostly restates the writer's draft. Latency climbs on simple questions. A later single-agent measurement matches the quality at a fraction of the cost, and the team has to unwind a design it already announced.",
       "verdict": "poor",
       "why": "Coordination overhead in tokens, latency and compounding error is paid on every boundary, and tightly coupled sequential work gains nothing from splitting (Chapter 11)."
      }
@@ -282,7 +282,7 @@
        "efficiency": -1,
        "trust": 1
       },
-      "outcome": "Each worker receives a single answerable question, such as the entry-level corporate fare for one supplier with a source, the exact JSON fields to return, an allowlist of two tools, the names of sibling tasks and a cap of eight tool calls. Workers stop when the price and source are found. The briefs take effort to write, but results arrive in a consistent shape and duplicates vanish.",
+      "outcome": "Each worker receives a single answerable question, such as the entry-level corporate fare for one supplier with a source, the exact JSON fields to return, an allowlist of two tools, the names of sibling tasks and a cap of, for example, eight tool calls. Workers stop when the price and source are found. The briefs take effort to write, but results arrive in a consistent shape and duplicates vanish.",
       "verdict": "best",
       "why": "A delegation brief needs an objective, output format, tool allowlist, boundaries and an effort budget, with a completion criterion and harness-enforced limits (Chapter 11)."
      },
@@ -370,7 +370,7 @@
    },
    "poor": {
     "title": "The impressive diagram, the expensive bill",
-    "story": "The six-agent launch goes ahead. Latency doubles, the token bill surprises finance, and an account manager quotes a mismatched rate to a client who notices. The team spends the next quarter building the single-agent baseline it skipped, and then removes most of the agents.",
+    "story": "The six-agent launch goes ahead. Latency climbs, the token bill surprises finance, and an account manager quotes a mismatched rate to a client who notices. The team spends the next quarter building the single-agent baseline it skipped, and then removes most of the agents.",
     "lesson": "Coordination is a cost on every boundary, and a missing baseline means nobody can defend or retire the design."
    }
   },
@@ -449,7 +449,7 @@
        "efficiency": -1,
        "trust": 1
       },
-      "outcome": "The team pulls about forty historical denials with source labels. Some are not appealable and should produce no appeal. Some lack documents and should trigger a question. Pairs sit on both sides of a filing deadline. Success criteria are written before any run and personal data is scrubbed. A held-out slice is set aside. Building the set takes days, and the first score is humbler, but it is meaningful.",
+      "outcome": "The team pulls, for example, about forty historical denials with source labels. Some are not appealable and should produce no appeal. Some lack documents and should trigger a question. Pairs sit on both sides of a filing deadline. Success criteria are written before any run and personal data is scrubbed. A held-out slice is set aside. Building the set takes days, and the first score is humbler, but it is meaningful.",
       "verdict": "best",
       "why": "A set must come from real work, include should-not-act and boundary pair cases with pre-written success criteria and a held-out slice (Chapter 12)."
      },
@@ -871,7 +871,7 @@
        "efficiency": -1,
        "trust": 1
       },
-      "outcome": "The split shows runs on the new tool schema cost more, concentrated in plan lookups, with a higher 95th percentile but a nearly unchanged median. Three traces show the retrieval span repeated five or six times with near-identical queries, each result re-read by every later model call. The transcript shows the tool description saying results are 'possibly incomplete', and the model keeps searching.",
+      "outcome": "The split shows runs on the new tool schema cost more, concentrated in plan lookups, with a higher 95th percentile but a nearly unchanged median. Three traces show the retrieval span repeated several times with near-identical queries, each result re-read by every later model call. The transcript shows the tool description saying results are 'possibly incomplete', and the model keeps searching.",
       "verdict": "best",
       "why": "Detection works on aggregates split by version, while explanation needs traces and transcripts, and the investigation moves from metrics to traces to the decisive turn (Chapter 14)."
      },
@@ -1009,7 +1009,7 @@
   },
   "ledger": [
    {
-    "metric": "Share of runs repeating retrieval 4 or more times",
+    "metric": "Share of runs repeating retrieval several times",
     "before": "a visible minority",
     "after": "near zero",
     "note": "The tool contract and retrieval budget removed the reason to re-search."
@@ -1261,7 +1261,7 @@
   ],
   "chapters": [
    15,
-   11,
+   14,
    17
   ]
  },
@@ -1472,7 +1472,7 @@
   ],
   "chapters": [
    16,
-   6,
+   14,
    17
   ]
  },
@@ -1506,7 +1506,7 @@
       },
       "outcome": "Small corrections with a matching payee and no recent duplicate run automatically with an undo path and daily caps. Mid-size and payee changes route to a supervisor, and changes to the assistant's own permissions or to eligibility rules are denied by policy. The approval log shows most prompts had almost no rejections, so volume falls sharply. Defining and testing the policy takes effort.",
       "verdict": "best",
-      "why": "Tiers by reversibility and impact on resolved arguments, with budgets and self-governance actions denied in code, put human attention where a person adds context or accountability (Chapter 17)."
+      "why": "Tiers by reversibility and impact on resolved arguments, with budgets and self-governance actions denied in code, and later relaxation made a reviewed policy change, put human attention where a person adds context or accountability (Chapter 17)."
      },
      {
       "label": "Keep approving every write but add a batch view that summarizes similar corrections.",
@@ -1727,7 +1727,7 @@
        "efficiency": 1,
        "trust": 0
       },
-      "outcome": "The trimmed prompt saves a single-digit percent, within the noise of repeated runs. The big block of repeated tool results and the extra turns remain untouched, so the bill barely moves. The edit also changes behavior slightly, which means the eval suite has to be rerun for little gain.",
+      "outcome": "The trimmed prompt saves only a sliver, within the noise of repeated runs. The big block of repeated tool results and the extra turns remain untouched, so the bill barely moves. The edit also changes behavior slightly, which means the eval suite has to be rerun for little gain.",
       "verdict": "mixed",
       "why": "Prompt trimming usually returns the least of the levers and carries risk, since turns and prefix reuse dominate the bill (Chapter 18)."
      },
@@ -1837,7 +1837,7 @@
   "endings": {
    "strong": {
     "title": "Savings that stay saved",
-    "story": "Cost per accepted feedback falls to a level the subscription supports, and most of the gain comes from fewer turns and a stable prefix, not from the prompt edit the team first reached for. A cost-per-task check in the release gate catches a later policy block that doubles input tokens before it ships, and it moves behind retrieval. Nightly full evals run through the batch path, and a ledger records every lever, its measured effect and its eval result.",
+    "story": "Cost per accepted feedback falls to a level the subscription supports, and most of the gain comes from fewer turns and a stable prefix, not from the prompt edit the team first reached for. A cost-per-task check in the release gate catches a later policy block that inflates input tokens before it ships, and it moves behind retrieval. Nightly full evals run through the batch path, and a ledger records every lever, its measured effect and its eval result.",
     "lesson": "Fix turns and layout first, route with checkable verifiers, and guard the gains in the release gate."
    },
    "mixed": {
@@ -1895,6 +1895,7 @@
   "chapters": [
    18,
    14,
+   5,
    13
   ]
  }
