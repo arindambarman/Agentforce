@@ -27,6 +27,7 @@
     document.getElementById("fc").onclick = () => document.body.classList.toggle("focus");
     rail.classList.remove("open");
   }
+  { const x = document.createElement("button"); x.className = "exitfocus"; x.type = "button"; x.textContent = "Exit focus mode (f)"; x.onclick = () => document.body.classList.remove("focus"); document.body.appendChild(x); }
   document.getElementById("burger").onclick = () => rail.classList.toggle("open");
   document.documentElement.style.setProperty("--fs", ls.get("book-fs", 19) + "px");
 
