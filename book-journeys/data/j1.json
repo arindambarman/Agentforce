@@ -1,0 +1,363 @@
+{
+ "id": "j1",
+ "title": "The big picture",
+ "tagline": "What an agent is, what it is made of, and why its attention is the budget that runs out first.",
+ "audience": "Engineers, architects and reviewers who need a precise mental model before they build or approve an agentic system.",
+ "color": 1,
+ "duration": "14 min",
+ "intro": "Most expensive mistakes in agentic applications happen before any code exists, when someone decides a task needs an agent. This journey builds the vocabulary to make that call well: where control flow lives, which component owns which guarantee, how the loop actually runs, and why the context window is the resource that quietly decides how long a run stays sane.",
+ "scenes": [
+  {
+   "id": "s1",
+   "title": "Who owns the next step",
+   "type": "flowchart",
+   "caption": "Compare the two shapes and find the single arrow where the model, not the code, decides what happens next.",
+   "diagram": "flowchart LR\n    subgraph W[\"Workflow\"]\n        A1[\"Request\"] --> A2[\"Code looks up order\"]\n        A2 --> A3[\"Code checks window\"]\n        A3 --> A4[\"Model drafts message\"]\n    end\n    subgraph G[\"Agent\"]\n        B1[\"Request\"] --> B2[\"Model picks next step\"]\n        B2 -->|\"tool call\"| B3[\"Harness runs tool\"]\n        B3 --> B2\n        B2 -->|\"done\"| B4[\"Reply\"]\n    end",
+   "analysis": {
+    "headline": "An agent is defined by who decides the next step, not by whether a model or a tool is present.",
+    "points": [
+     {
+      "t": "Decisions, not features",
+      "d": "The useful audit is an inventory of decisions the model makes. In the workflow only the wording of the message is the model's; every action with side effects is chosen by code. Debugging cost scales with the number of delegated decisions, not with the amount of code."
+     },
+     {
+      "t": "Two kinds of confidence",
+      "d": "A workflow can be tested branch by branch because branches are enumerable, so confidence is structural. An agent has a trajectory space that grows combinatorially with tools and turns, so testing samples it and confidence is statistical. That difference, more than any capability gap, is what you pay for."
+     },
+     {
+      "t": "Harness is suspect one",
+      "d": "Two systems with the same model differ enormously in reliability because of tools, context assembly and limits. A harness bug such as results appended in the wrong order looks identical to a weak model from outside, and the usual response of rewriting the prompt burns days without touching the cause."
+     },
+     {
+      "t": "Hybrids are the norm",
+      "d": "The effective shape is a workflow whose variable step is a bounded agent with a narrow tool set, a step budget and an output contract, followed by a gate. The agent's blast radius is then bounded by the structure around it, and irreversible actions stay in code."
+     }
+    ],
+    "sowhat": "Before building, list the decisions the model will make and the decisions code will make, then ask for each proposed agent whether it can shrink to a bounded step inside a workflow.",
+    "misread": "That anything with a chat interface, retrieval or a scheduler is an agent. A chatbot with a knowledge base is a retrieval pipeline and a nightly summarizer is a workflow with a scheduler; the label follows control flow, and the wrong label sends review effort to the wrong place.",
+    "chapters": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "s2",
+   "title": "Does this task earn autonomy",
+   "type": "quadrant",
+   "caption": "Read the two axes that matter most, then see where four example tasks land (placements are illustrative).",
+   "diagram": "quadrantChart\n    title Placing tasks by path and verification\n    x-axis Path unknown --> Path knowable\n    y-axis Hard to verify --> Easy to verify\n    quadrant-1 \"Workflow or router\"\n    quadrant-2 \"Agent sweet spot\"\n    quadrant-3 \"Buy verification first\"\n    quadrant-4 \"Script plus human review\"\n    Ticket triage: [0.88, 0.8]\n    Build diagnosis: [0.15, 0.88]\n    Open research: [0.2, 0.2]\n    Claim valuation: [0.62, 0.3]",
+   "analysis": {
+    "headline": "Full autonomy is justified only where the path cannot be drawn in advance and success can be checked by something other than the model's opinion.",
+    "points": [
+     {
+      "t": "Draw the flowchart",
+      "d": "Scene one said agents own control flow. The first test of whether that is warranted is blunt: if a person can draw the flowchart, build the flowchart. Agents earn their cost where the steps depend on what is discovered along the way."
+     },
+     {
+      "t": "Verification steers",
+      "d": "Tests passing or a record matching gives the agent something to correct itself against. The upper left is dangerous when you slide down it: an unknowable path with no verification means the agent wanders and nothing tells it or its operators that it failed."
+     },
+     {
+      "t": "Two axes are hidden",
+      "d": "Blast radius and value per task are not on the chart, yet they veto positions on it. A knowable path with a large blast radius should almost never be an agent, and a task worth a few cents cannot absorb the variance of an agent run."
+     },
+     {
+      "t": "Difficulty misleads",
+      "d": "Ticket triage and build diagnosis differ on three of the four questions, not on how hard they feel. Some difficult tasks are well served by a fixed pipeline with a strong model at one step, and some easy-looking ones vary so much that no pipeline survives."
+     },
+     {
+      "t": "The contested corner",
+      "d": "Tasks with an unknowable path and only partial verification, such as damage valuation, are where demos look best and evidence is thinnest. The book resolves toward the cheaper-to-correct design and revisits after measurement."
+     }
+    ],
+    "sowhat": "Write the four answers (path, verifiability, blast radius, value) into a decision record with the chosen rung and the condition that would trigger a revisit. Where verification is missing, build it before buying autonomy.",
+    "misread": "That hard tasks need agents. Difficulty is a poor guide; it is the shape of the path and the presence of a check that decide, and the claim that coding assistance meets all four conditions is plausible but anecdotal.",
+    "chapters": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "s3",
+   "title": "Seven components, seven owners",
+   "type": "mindmap",
+   "caption": "Treat each branch as a duty, then ask which branch owns the property you care about.",
+   "diagram": "mindmap\n  root((Agent system))\n    Model\n      Chooses among options\n      Stateless and nondeterministic\n    Loop controller\n      Sequencing\n      Termination\n    Tool layer\n      Validation\n      Scoped credentials\n    Context builder\n      What the model may know\n    Memory and state\n      Durability\n    Control plane\n      Guardrails\n      Approvals\n      Budgets\n    Observability\n      Traces and replay",
+   "analysis": {
+    "headline": "Naming an owner for every property turns 'why did the agent do that' into 'which component owned this'.",
+    "points": [
+     {
+      "t": "The model owns choice only",
+      "d": "Having asked who owns control flow, the map shows how little the model owns: it cannot execute anything, remember anything or enforce anything. It sees the world only through tool results and cannot verify that a call ran, so its ceiling is the interface designed for it."
+     },
+     {
+      "t": "Refusal belongs to code",
+      "d": "The control plane is the one component trusted to say no, precisely because it is code that does not read untrusted text as instructions. Anything that must hold regardless of what the model says goes in a code component; flexible judgment such as choosing a query goes to the model."
+     },
+     {
+      "t": "The tool layer holds power",
+      "d": "Validation, normalization, idempotency keys and permission checks all live here, and so do credentials. The scope of those credentials is the scope of the worst thing the agent can do, so a shared administrator credential turns every injection into an administrator incident."
+     },
+     {
+      "t": "Observability is a component",
+      "d": "Without traces of full messages, timings, costs and stop reasons the other six cannot be operated. The ability to print the exact context of any step of any run is cheap if designed in at the start and expensive to retrofit."
+     },
+     {
+      "t": "Boundaries multiply review",
+      "d": "A queue or a subagent is not a free addition. Each subagent is the same seven components again, plus a lossy hand-off in which it sees only what it is given and the orchestrator sees only what comes back."
+     }
+    ],
+    "sowhat": "Draw this map for your system and put a named owner and a failure mode on every branch. A property whose only enforcer is the prompt has no owner.",
+    "misread": "That the model is the system. It is usually the smallest part of the engineering; in the chapter's logistics case every fix, from ledger to approval to replay tests, was a change in components the first design had not distinguished, and none touched the prompt.",
+    "chapters": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "s4",
+   "title": "Where a guarantee must live",
+   "type": "table",
+   "caption": "Scan each row for the weak home that teams default to and the strong home that actually holds.",
+   "table": {
+    "cols": [
+     "Requirement",
+     "Weak home",
+     "Strong home",
+     "What breaks otherwise"
+    ],
+    "rows": [
+     [
+      "Never refund above the order total",
+      "A rule in the system prompt",
+      "Refund tool checks the amount against the order record",
+      "Holds in testing, fails on unusual phrasing or late in a long conversation"
+     ],
+     [
+      "Stay within a step and spend budget",
+      "A budget stated to the model",
+      "Harness limit checked before each model call",
+      "The model miscounts and tail runs overshoot"
+     ],
+     [
+      "Never send outside an allowed domain",
+      "An instruction to be careful",
+      "Tool-call guardrail in the control plane",
+      "Injected text redirects the message"
+     ],
+     [
+      "Act only within the user's authority",
+      "A user identifier the model supplies",
+      "Credential scoped to the task and end user",
+      "Any injection inherits administrator reach"
+     ],
+     [
+      "Resume after a crash without repeating a payment",
+      "The model's recollection of the transcript",
+      "Persisted messages plus a side-effect ledger with idempotency keys",
+      "A retry pays twice"
+     ],
+     [
+      "Know what happened on a run",
+      "Reconstruction from memory and logs",
+      "Trace with full messages, timings and stop reasons",
+      "Debugging is speculation"
+     ]
+    ]
+   },
+   "analysis": {
+    "headline": "Anything that must hold regardless of what the model says belongs in a component made of code.",
+    "points": [
+     {
+      "t": "Hope versus fact",
+      "d": "A permission rule in a prompt is a hope; the same rule in the tool layer is a fact. The prompt version is followed probabilistically, so it fails exactly when inputs are unusual or adversarial, which is when you needed it."
+     },
+     {
+      "t": "The ledger is state",
+      "d": "The only copy of 'did the payment already happen' must not live in a local variable or in the model's reading of history. Name the component that holds each piece of run state and the failure that would lose it."
+     },
+     {
+      "t": "Defense in depth",
+      "d": "No single guardrail is complete: classifiers miss novel attacks and rules miss what nobody anticipated. The deterministic check at the tool layer is the backstop because it depends on no model reading anything."
+     },
+     {
+      "t": "Approvals are scarce",
+      "d": "A flood of low-context approval prompts trains reviewers to click through and converts a control into a ritual. Near-zero rejection with very short decision times is the measurable signature; keep approvals for a few high-stakes moments that show before and after values."
+     },
+     {
+      "t": "Where this goes next",
+      "d": "The previous map assigned duties; this table assigns requirements to duties. The next three scenes follow the one component that runs all of them, the loop."
+     }
+    ],
+    "sowhat": "Keep an invariant table in the repository: each rule, the component that enforces it and the adversarial test that tries to break it. An empty strong-home cell is a finding, not a gap to fill with more prompt text.",
+    "misread": "That a stricter or longer prompt closes the gap. A budget in the prompt is advice, and a long conversation dilutes it; only a limit enforced by code produces a clear termination and a clear log entry.",
+    "chapters": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "s5",
+   "title": "One turn of the loop",
+   "type": "sequence",
+   "caption": "Follow a single iteration and notice every point where the harness, not the model, holds the pen.",
+   "diagram": "sequenceDiagram\n    participant H as Harness\n    participant M as Model\n    participant P as Policy check\n    participant T as Tool\n    H->>H: check turns, tokens, time and spend\n    H->>M: messages and tool definitions\n    M-->>H: assistant message and stop reason\n    H->>H: append reply exactly as returned\n    H->>P: validate arguments and permissions\n    alt denied\n        P-->>H: denied with reason\n    else allowed\n        H->>T: execute with idempotency key\n        T-->>H: result or error\n    end\n    H->>M: one result per call id",
+   "analysis": {
+    "headline": "The model only proposes; every safeguard lives in the interval between a request and its effect.",
+    "points": [
+     {
+      "t": "Same duties, in motion",
+      "d": "The invariant table described where guarantees live; this is when they run. Limits are checked at the top of the iteration, policy sits between request and execution, and the result goes back keyed by call id."
+     },
+     {
+      "t": "Stop reason is the signal",
+      "d": "Branch on the provider's stop reason, never on whether the text looks final. The nasty case is the output limit hit mid tool call: truncated arguments can parse into something valid but wrong. Unknown values should raise an alert rather than default to done."
+     },
+     {
+      "t": "Failure is data",
+      "d": "Every call id gets exactly one result. A denial is information the model can use to change path, an exception that escapes the loop is a protocol violation, and an orphaned call can lead the model to repeat a side effect."
+     },
+     {
+      "t": "Check before you spend",
+      "d": "A guard that runs after the response has already paid for one more expensive request. Because every turn re-sends the history, spend grows faster than linearly, so the pre-check should include a conservative estimate of the coming call."
+     },
+     {
+      "t": "Log intent first",
+      "d": "Record that a call was requested and approved before the tool runs. A crash during execution then leaves evidence of what may have happened, which is what makes idempotent resume possible."
+     }
+    ],
+    "sowhat": "Write the loop once by hand and test it with a scripted fake model: truncated call, unknown tool, raising tool, denial, a parallel batch with one failure, and each guard firing. Add golden transcripts so a framework upgrade shows up as a diff.",
+    "misread": "That wrong behavior means a weak model. In the chapter's example, results rendered in completion order after an upgrade made the agent cite the wrong order with no prompt or model change; call ids and ordering were the defect.",
+    "chapters": [
+     3,
+     2
+    ]
+   }
+  },
+  {
+   "id": "s6",
+   "title": "A run is a record with states",
+   "type": "state",
+   "caption": "Trace every path out of Running and count how many of them are not simply finishing.",
+   "diagram": "stateDiagram-v2\n    [*] --> Running\n    Running --> WaitingApproval: gated call\n    WaitingApproval --> Running: approved\n    WaitingApproval --> Cancelled: denied or timed out\n    Running --> Completed: end of turn\n    Running --> LimitReached: guard fired\n    Running --> Failed: unrecoverable error\n    LimitReached --> Completed: partial result returned\n    Completed --> [*]\n    Failed --> [*]\n    Cancelled --> [*]",
+   "analysis": {
+    "headline": "How a run ends is part of the product, and most of the ways out of Running are not success.",
+    "points": [
+     {
+      "t": "Guards become transitions",
+      "d": "The limits from the last scene are not just exceptions; each one is an edge in this diagram. The turn cap catches cycles, the token cap oversized context, the wall clock stuck workers and the spend ceiling runaway cost."
+     },
+     {
+      "t": "Waiting is a record",
+      "d": "A run waiting for approval may wait for hours, so it is no longer a process but a stored record. That is the moment the loop stops being a function and becomes a durable workflow, with state that must survive restarts."
+     },
+     {
+      "t": "Limit is not terminal",
+      "d": "LimitReached only leads onward once a partial result has been delivered. Discarding the run wastes the work; a final turn with tools disabled can summarize what was done and what remains, though whether that grace turn pays for itself is contested."
+     },
+     {
+      "t": "Reasons are telemetry",
+      "d": "The distribution of termination reasons is one of the most informative operational signals. A rising share of turn-cap endings after a prompt change, or spend endings after a tool change, points at the cause directly, so never merge limit endings with completions."
+     },
+     {
+      "t": "Stuck is not one pattern",
+      "d": "A repeat detector catches identical calls, but oscillation between two states produces no repeats and progress without convergence needs a task-specific measure. A turn cap with a useful ending is the pragmatic defense, and limits are a tuned parameter, not a constant."
+     }
+    ],
+    "sowhat": "Emit a reason code for every ending and chart its mix per task type. Set conservative limits at launch, sample transcripts of limit endings to see whether the run was on a good path, and widen only on that evidence.",
+    "misread": "That hitting a limit is an error to hide or raise. A structured outcome with the reason, what was completed, what remains and the transcript id is the honest ending, and it is the input to improving the limits.",
+    "chapters": [
+     3,
+     15
+    ]
+   }
+  },
+  {
+   "id": "s7",
+   "title": "The window fills with exhaust",
+   "type": "timeline",
+   "caption": "Watch input size and the standing of the user's goal as a run lengthens (figures are arithmetic for example, not measurements).",
+   "diagram": "timeline\n    title Input per turn when each turn adds 2000 tokens, for example\n    section Start\n        Turn 1 : 2000 tokens in : goal and constraints sit up front\n    section Middle\n        Turn 5 : 10000 tokens in : first large tool results dilute early instructions\n        Turn 10 : 20000 tokens in : 110000 cumulative, about five times ten fresh calls\n    section Late\n        Turn 30 : 60000 tokens in : mostly the agent's own output : no error is raised",
+   "analysis": {
+    "headline": "The scarce resource is the model's ability to use what is in the window, and agents fill it with their own output.",
+    "points": [
+     {
+      "t": "Cost has a shape",
+      "d": "This is the spend growth from the loop, seen from the context side: each turn re-reads the history, so cumulative input grows roughly with the square of turns when nothing is pruned. Prompt caching lowers the price of the repeated prefix but not the attention load."
+     },
+     {
+      "t": "Failure is silent",
+      "d": "No error fires and the window is not full; the agent just stops using a fact that was in front of it. Quality can fall well before the hard limit, and how strongly depends on model and task, so it must be measured on your own system rather than assumed."
+     },
+     {
+      "t": "Results dominate growth",
+      "d": "Teams are usually surprised by proportions: the system prompt that took a week to tune is a small constant, the tool block is larger than expected and tool results account for most growth. That points effort at tool output design and clearing before prompt trimming."
+     },
+     {
+      "t": "Plausible beats random",
+      "d": "Material that resembles the answer but is wrong, such as an outdated policy beside the current one, is more harmful than filler, and near-duplicate instructions create ambiguity about which applies."
+     },
+     {
+      "t": "Bigger is not better",
+      "d": "A larger window raises the ceiling on what can be held, does nothing for how well it is used and raises the price of every turn."
+     }
+    ],
+    "sowhat": "Log tokens by component on every turn and plot them for a long run. Set a ceiling below the hard limit from your own measurements and order the prompt stable first, volatile last so caching survives.",
+    "misread": "That a large context window removes the need to manage context. It raises cost and attention load, and the agent's own exhaust is exactly the material that makes a large window least useful.",
+    "chapters": [
+     4,
+     3
+    ]
+   }
+  },
+  {
+   "id": "s8",
+   "title": "Managing growth in order of risk",
+   "type": "flowchart",
+   "caption": "Follow a turn through the threshold checks and see why the riskiest tool is used last.",
+   "diagram": "flowchart TD\n    A[\"New turn begins\"] --> B[\"Measure tokens by component\"]\n    B --> C{\"Over trigger threshold\"}\n    C -->|\"no\"| G[\"Call model\"]\n    C -->|\"yes\"| D[\"Clear stale tool results\"]\n    D --> E{\"Still over threshold\"}\n    E -->|\"no\"| G\n    E -->|\"yes\"| F[\"Compact with keep verbatim template\"]\n    F --> H[\"Write notes and mark summary\"]\n    H --> G",
+   "analysis": {
+    "headline": "Clear what is stale, write down what matters, and summarize last, because each step trades more risk for more savings.",
+    "points": [
+     {
+      "t": "The answer to the exhaust",
+      "d": "The last scene showed results dominating growth, so the cheapest move targets them. Clearing swaps old output for a placeholder and a reference, needs no model judgment, and works only for sources that can be re-fetched."
+     },
+     {
+      "t": "Clearing can backfire",
+      "d": "If the agent does not know it can re-fetch, it invents the missing content or gives up. Placeholders must say what was removed and how to get it again, and the convention belongs in the system prompt; watch the rate of repeated identical calls."
+     },
+     {
+      "t": "Compaction is lossy and silent",
+      "d": "A blanket 'summarize this' cannot know which detail matters. Keep constraints, decisions with reasons, identifiers, open questions and the plan verbatim. The correction case is subtle: a summary holding both the original statement and its correction may leave the model unsure which is current."
+     },
+     {
+      "t": "Batch the rewrites",
+      "d": "Changing early messages invalidates the cached prefix. Compacting once at a threshold, rather than a little every turn, pays the cache penalty rarely, though the exact trade depends on current provider pricing and should be measured."
+     },
+     {
+      "t": "Probes prove it",
+      "d": "Compaction is tested by a late question that needs an early fact, run with and without the policy. Where the cost of a lost fact is high, store it in schema-bound notes outside the history instead of trusting any summary."
+     }
+    ],
+    "sowhat": "Write the context policy as seven versioned parts: budget, always-loaded set, clearing rule, compaction rule, notes schema, retrieval rule and tests. Prefer simple inspectable mechanisms and keep the ability to remove one when evaluation says it no longer helps.",
+    "misread": "That summarizing everything is the cheap, safe way to keep runs short. The loss is silent and compounds, and a policy that halves context but loses ten percent of task success is not a win unless cost was the binding constraint.",
+    "chapters": [
+     4
+    ]
+   }
+  }
+ ],
+ "outro": {
+  "summary": [
+   "An agent is a model deciding its own control flow; the question to ask of any design is which decisions the model makes and which code makes.",
+   "Guarantees belong in components made of code, so every invariant needs a named enforcer other than the prompt.",
+   "The loop is small but carries the incidents: branch on stop reasons, pair every call with one result, check limits before spending and record why runs end.",
+   "Context is an attention budget that agents fill themselves, so measure it by component and clear, note and compact in that order."
+  ],
+  "next": "j2"
+ }
+}

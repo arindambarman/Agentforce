@@ -1,0 +1,360 @@
+{
+ "id": "j3",
+ "title": "Choosing an architecture",
+ "tagline": "Climb the autonomy ladder only as far as a measured failure forces you.",
+ "audience": "Engineers and tech leads deciding how much autonomy a model-based system actually needs",
+ "color": 3,
+ "duration": "14 min",
+ "intro": "Most tasks do not need an agent, and the ones that do rarely need several. This journey walks the ladder from plain code to multi-agent systems, showing the evidence that justifies each climb and the failure each rung brings with it. Along the way you meet workflow patterns, planning, reflection and delegation as answers to different questions.",
+ "scenes": [
+  {
+   "id": "s1",
+   "title": "The simplicity ladder",
+   "type": "flowchart",
+   "caption": "Read the rungs from top to bottom, then find the question that decides whether to climb and the dotted path that goes back down.",
+   "diagram": "flowchart TD\nR0[\"0 Code only\"] --> R1[\"1 Single call\"]\nR1 --> R2[\"2 Chain with gates\"]\nR2 --> R3[\"3 Router or parallel\"]\nR3 --> R4[\"4 Single agent loop\"]\nR4 --> R5[\"5 Planner or evaluator\"]\nR5 --> R6[\"6 Multi agent\"]\nB[\"Baseline one rung lower\"] --> Q{\"Named failure cluster?\"}\nQ -->|yes| C[\"Climb one rung\"]\nQ -->|no| S[\"Stay put\"]\nR4 -.->|\"stable path in traces\"| R2",
+   "analysis": {
+    "headline": "Autonomy is a cost you pay only for a failure you can name, and the ladder runs downward as well as upward.",
+    "points": [
+     {
+      "t": "Evidence, not feeling",
+      "d": "A climb needs a failure cluster, for example eleven of thirty failing cases that each need a second lookup chosen from the first result. The shape of the cluster also picks the rung: format errors point to gates, input confusion to a router, latency to parallel branches, genuinely unpredictable paths to autonomy."
+     },
+     {
+      "t": "One rung at a time",
+      "d": "Jumping from a single call to a multi-agent design means nobody can say which added part earned its cost. It also discards the lower-rung number that every proposal for a higher rung must be compared against."
+     },
+     {
+      "t": "Cost moves too",
+      "d": "A rung that lifts the pass rate slightly while tripling spend can fail the business case, so report cost per successful task and latency next to pass rate. Each rung hands the model more decisions, and variance and review burden rise with them."
+     },
+     {
+      "t": "The dotted arrow",
+      "d": "Agents in production often reveal that most traffic follows a few repeated trajectories. Freezing those into a chain is described as one of the cheapest reliability wins, and it leaves the open loop for the long tail."
+     }
+    ],
+    "sowhat": "Before proposing any design above rung 2, record the pass rate, cost and latency of the next lower rung on the same eval set, and write down the failure cluster the climb is meant to fix.",
+    "misread": "That the ladder ranks quality, with agents as the mature end. It counts how many decisions the model makes, and many mature systems are hybrids that allow one agentic step inside a fixed skeleton.",
+    "chapters": [
+     1,
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "s2",
+   "title": "A composed workflow pipeline",
+   "type": "flowchart",
+   "caption": "Trace an email through routing, a gated chain and a parallel review, and notice every edge that leads to a person.",
+   "diagram": "flowchart TD\nI[\"Inbound email\"] --> P{\"Metadata rules\"}\nP -->|\"known sender\"| X[\"Fixed handling\"]\nP -->|\"undecided\"| M{\"Model router\"}\nM -->|\"other or low margin\"| H[\"Human queue\"]\nM -->|\"fee dispute\"| E[\"Extract facts\"]\nE --> G{\"Code gate\"}\nG -->|\"fails after one retry\"| H\nG -->|\"pass\"| D[\"Decide in code\"]\nD --> W[\"Draft reply\"]\nW --> V1[\"Policy check\"]\nW --> V2[\"Tone check\"]\nV1 --> J[\"Merge by code\"]\nV2 --> J\nJ -->|\"required check missing\"| H\nJ --> R[\"Release reply\"]",
+   "analysis": {
+    "headline": "Real pipelines nest simple patterns, add each one in response to a measured failure, and confine the model to steps where the input is fuzzy.",
+    "points": [
+     {
+      "t": "Move the decision",
+      "d": "In the lender example the fee reversal decision became ordinary code over a policy table, which removed the problem of reversals offered against policy outright. The biggest gain came from relocating a decision, not from a better prompt."
+     },
+     {
+      "t": "Gate where data is born",
+      "d": "The gate follows extraction because later steps elaborate an early error fluently. A retry gets the failure reason appended, and the cap matters: an uncapped retry is an unbounded loop that one impossible input can use to burn the whole budget."
+     },
+     {
+      "t": "Router errors are silent",
+      "d": "A misrouted email receives a competent answer to the wrong question, so nothing errors. That is why the router needs an explicit other path, its own confusion matrix, and a watch on the share of traffic landing on other, which in the example rose from two to nine percent and signalled a missing label, not a failing model."
+     },
+     {
+      "t": "Parallel needs a merge policy",
+      "d": "The two reviewers are safe to run together only because neither finding changes the other. The merge must decide what a missing required branch means, and here it sends the case to a person instead of releasing a reply with a gap."
+     }
+    ],
+    "sowhat": "Keep a pipeline diagram next to the code, use its step names in the logs, and for every box record whether code or the model decides and which measured failure justified the box.",
+    "misread": "That more branches mean a more robust pipeline. Each branch adds a label set that can be wrong, a prompt to maintain and an evaluation to run, and sprawl eventually makes the set of paths impossible to state.",
+    "chapters": [
+     9,
+     8,
+     12
+    ]
+   }
+  },
+  {
+   "id": "s3",
+   "title": "Locating a task on the grid",
+   "type": "quadrant",
+   "caption": "Each dot is a step, not a product; the placements are illustrative judgement, not measurements.",
+   "diagram": "quadrantChart\n    title Where structure can be drawn\n    x-axis Path unknown --> Path known\n    y-axis Output hard to check --> Output easy to check\n    quadrant-1 Chain with gates\n    quadrant-2 Agent with a verifier\n    quadrant-3 Agent plus human review\n    quadrant-4 Workflow plus judge\n    Fee decision: [0.9, 0.92]\n    Field extraction: [0.8, 0.75]\n    Contract review: [0.7, 0.35]\n    Reply tone: [0.82, 0.2]\n    Bug fix with tests: [0.25, 0.85]\n    Unfamiliar UI: [0.2, 0.4]\n    Open research: [0.12, 0.2]",
+   "analysis": {
+    "headline": "Two separate questions, whether the path is knowable and whether the output is checkable, point toward different architectures.",
+    "points": [
+     {
+      "t": "Knowable path",
+      "d": "The pipeline in the last scene works because someone could write its skeleton down. When the flowchart you try to draw keeps growing exceptions that have their own exceptions, the task is telling you its structure is dynamic."
+     },
+     {
+      "t": "Checkability is independent",
+      "d": "A task with an unknown path but a checkable output, such as a fix judged by a test suite, tolerates an agent because an external signal can say when it is wrong. That same signal is what later makes evaluator loops and reflection worth their cost."
+     },
+     {
+      "t": "The lower left is costly",
+      "d": "Unknown path and hard-to-verify output leave only human review as the check. The book's advice for any widening of autonomy applies here most: add budgets and a human escalation path first."
+     },
+     {
+      "t": "Move the dot",
+      "d": "Supplying an account tier from upstream, or collecting a required field in a form, shifts a step toward a known path by removing ambiguity at the source. Returning structured output shifts it toward checkable. Both are cheaper than climbing a rung."
+     }
+    ],
+    "sowhat": "Place each step of your task on the grid separately, and spend effort moving steps right and up before reaching for more autonomy.",
+    "misread": "That the grid sorts whole products into workflows or agents. Mixed systems are normal, such as a fixed pipeline whose research step is allowed a bounded tool loop, and the labels apply to steps.",
+    "chapters": [
+     9,
+     10,
+     1
+    ]
+   }
+  },
+  {
+   "id": "s4",
+   "title": "Orchestrator and workers",
+   "type": "sequence",
+   "caption": "Watch the plan get rejected before any worker runs, and note that the final verdict comes from somewhere other than the workers.",
+   "diagram": "sequenceDiagram\n    participant O as Orchestrator\n    participant V as Plan validator\n    participant W as Workers\n    participant M as Merge code\n    participant T as Test suite\n    O->>V: Plan with subtasks and write sets\n    V-->>O: Reject, two workers write one file\n    O->>V: Revised plan\n    V->>W: Dispatch self contained briefs\n    W-->>M: Structured results with status\n    M->>T: Apply diffs and run tests\n    T-->>O: Independent verdict",
+   "analysis": {
+    "headline": "Dynamic decomposition is safe only when code treats the plan as untrusted and verifies the merged result independently of the workers' own claims.",
+    "points": [
+     {
+      "t": "Plan as untrusted data",
+      "d": "Cheap checks block silent corruption: a cap on subtask count, existing resources, no dependency cycles, and disjoint write sets. Disjointness is the one most often skipped, and without it two workers edit the same file, both report success, and the last result to arrive wins with no error raised."
+     },
+     {
+      "t": "Plan from summaries",
+      "d": "The orchestrator should plan from a file listing or index and delegate the reading. Loading everything into its own window pays the cost the split was meant to avoid, and it plans worse as the window fills."
+     },
+     {
+      "t": "Briefs carry everything",
+      "d": "Workers do not share the orchestrator's context, so a brief that says as discussed above refers to nothing. A closed status vocabulary such as ok, blocked and bad output lets code branch on results without a model interpreting prose."
+     },
+     {
+      "t": "Localize the defect",
+      "d": "If a worker fails alone, no orchestration change will fix it; if workers pass alone and fail together, suspect the plan, the briefs or the merge. Report plan validity rate, replan rate and end-to-end success separately, and escalate when a plan fails validation twice instead of loosening the validator."
+     }
+    ],
+    "sowhat": "Write the plan validator and the independent final check before the orchestrator prompt, and cap replans so that a twice-rejected plan goes to a person.",
+    "misread": "That a stronger orchestrator model makes validation unnecessary. The failure is structural: nothing in the harness checked independence, so a reasonable-looking plan quietly lost an edit.",
+    "chapters": [
+     10,
+     11,
+     9
+    ]
+   }
+  },
+  {
+   "id": "s5",
+   "title": "Plan, check, repair",
+   "type": "state",
+   "caption": "Follow one run through the cycle and ask, at each arrow, which part of the harness owns the transition.",
+   "diagram": "stateDiagram-v2\n    [*] --> Planning\n    Planning --> Validating: plan drafted\n    Validating --> Planning: checks fail\n    Validating --> Executing: plan accepted\n    Executing --> Checking: step done\n    Checking --> Executing: matches expectation\n    Checking --> Repairing: diverged\n    Repairing --> Executing: repaired plan\n    Repairing --> Escalated: replan cap reached\n    Checking --> Done: all steps complete\n    Done --> [*]\n    Escalated --> [*]",
+   "analysis": {
+    "headline": "A plan is only as good as the harness's ability to notice that reality diverged from it, so every step needs a testable expectation.",
+    "points": [
+     {
+      "t": "Expectation is the sensor",
+      "d": "Validation in the last scene guards the plan before it runs; the Checking state guards it while it runs. A step that names its expected result, such as at least one record with a status field, gives code something to compare the observation against, and without it an executor happily continues past an empty result into confident nonsense."
+     },
+     {
+      "t": "Testable triggers only",
+      "d": "Good repair triggers are a tool error or unexpected empty result, a contradiction with the expectation, and a budget breach. A model's vague sense that something is off cannot be tested or tuned, so it fires inconsistently."
+     },
+     {
+      "t": "Replan thrash",
+      "d": "If the plan-diff shows the same failing step reworded each time, the real defect is a broken tool or missing data that rephrasing cannot fix. The book notes that a run replanning three times per task probably costs more than ReAct would have, which is itself a finding about the task."
+     },
+     {
+      "t": "ReAct is the other pole",
+      "d": "ReAct plans only the next step, adapts instantly and suits short uncertain tasks, but it drifts and re-reads a growing history. Pair it with a step budget, a repeated-call detector and a scratch note, and count the planner's own cost when comparing the two."
+     }
+    ],
+    "sowhat": "Give every plan step an expected result, wire the three testable triggers, cap replans, and compare against a ReAct baseline on cases with injected empty results and tool errors.",
+    "misread": "That visible planning text proves the agent plans well. A plan that nothing checks is a confident prediction: clean cases make it look excellent and surprises expose it.",
+    "chapters": [
+     10,
+     3,
+     14
+    ]
+   }
+  },
+  {
+   "id": "s6",
+   "title": "What a second attempt needs",
+   "type": "mindmap",
+   "caption": "Compare the branches that give a second attempt new information with the one that gives it none, then note the exits every loop needs.",
+   "diagram": "mindmap\n  root((Second attempt))\n    New information\n      Test failure\n      Validation error\n      Retrieved source\n      Human comment\n    No new information\n      Same model rereads\n      Defends first answer\n      Can break a right answer\n    Evaluator loop exits\n      Pass\n      Iteration cap\n      Stall detector\n      Budget\n    Carried lessons\n      Short and scoped\n      Provenance recorded\n      Expiry date",
+   "analysis": {
+    "headline": "A second pass helps only when it carries information the first attempt lacked, and a loop needs four exits so that it cannot spin.",
+    "points": [
+     {
+      "t": "Same evidence, same habits",
+      "d": "A model reviewing its own answer sees the same context and applies the same tendencies, so it often reproduces a flawed inference with a longer justification. The 2023 study by Huang and colleagues found no gain from intrinsic self-correction on reasoning tasks, a specific result that should not be overgeneralized but is reason enough to measure."
+     },
+     {
+      "t": "Independence ladder",
+      "d": "External signals such as tests or a lookup in a system of record are strongest because they hold facts the generator did not. A different prompt or model adds some independence, and an evaluator sharing the generator's context tends to approve what the generator would produce."
+     },
+     {
+      "t": "Stall and regression",
+      "d": "A generator that cannot fix a defect rewrites the output differently each round, so the loop watches for the same defects twice in a row. Fixing one defect often introduces another, so keep the best-scoring version, and on exhaustion return it with its defects labeled, never an unresolved draft marked as passed."
+     },
+     {
+      "t": "Polish without truth",
+      "d": "A critic with no more information than the generator cannot tell that a factual claim is false, so the loop can polish the prose around a wrong fact and produce a more convincing wrong answer. Loops are strongest on defects visible in the output and checkable against a rubric."
+     },
+     {
+      "t": "Lessons are memory",
+      "d": "Reflexion carries a short verbal lesson from a failed trial into the next one. It inherits memory risks: a wrong lesson persists, one derived from untrusted text could carry an injected instruction, and its value is shown only by runs with lessons beating runs without."
+     }
+    ],
+    "sowhat": "For every reflection or evaluator layer, name the external signal it uses; if the answer is that the model looks again, run an ablation against no layer and keep it only if the gain exceeds noise.",
+    "misread": "That critique steps are quality control because the transcripts read as rigorous. Many systems keep reflection stages that add cost without measured gain simply because the output looks thoughtful.",
+    "chapters": [
+     10,
+     12,
+     7
+    ]
+   }
+  },
+  {
+   "id": "s7",
+   "title": "When more than one agent is justified",
+   "type": "table",
+   "caption": "Read across a row to see what justifies the topology, what it costs, how it typically fails and the guard that answers that failure.",
+   "table": {
+    "cols": [
+     "Option",
+     "Justified when",
+     "What it costs",
+     "Typical failure",
+     "Guard to add"
+    ],
+    "rows": [
+     [
+      "Single agent with notes",
+      "Work is tightly coupled and shared context matters",
+      "Context grows and one tool set serves every subtask",
+      "Loses the thread on long tasks",
+      "Scratch note, step budget, measured baseline"
+     ],
+     [
+      "Supervisor with workers",
+      "Breadth first or context overflow, subtasks mostly independent",
+      "Token multiplication, merge effort, a bottleneck",
+      "Overlapping briefs and merge errors",
+      "Five part briefs, result schema, size cap"
+     ],
+     [
+      "Hierarchy",
+      "Fan out per node exceeds what one lead can manage",
+      "Latency and lost detail at each level",
+      "A fact dropped three levels down",
+      "Evidence that a flatter design cannot cope"
+     ],
+     [
+      "Handoff between specialists",
+      "Clean specialties and a conversation that moves between them",
+      "Context lost at each transfer, no single owner",
+      "Cases bounced back and forth",
+      "Transfer cap, reason on every handoff, structured record"
+     ],
+     [
+      "Blackboard",
+      "Asynchronous long running work on one shared artifact",
+      "Concurrency problems on shared state",
+      "Stale reads and silent overwrites",
+      "Schemas, compare and set, field ownership"
+     ],
+     [
+      "Separate agents for isolation",
+      "A reader of untrusted text versus an actor with privileges",
+      "Extra latency and schema design",
+      "Messages treated as instructions",
+      "Treat the typed channel as untrusted data"
+     ]
+    ]
+   },
+   "analysis": {
+    "headline": "Multi-agent designs are justified by isolation, breadth or privilege separation, never by a wish to mirror an org chart, and each topology brings its own failure.",
+    "points": [
+     {
+      "t": "The coordination tax",
+      "d": "Every agent re-reads its own fixed context on every turn, so for example five copies of 6,000 tokens over ten turns each is about 300,000 tokens before any task content. Errors compound as well: six stages each right nine times in ten leave the chain right about half the time. Both figures are illustrations."
+     },
+     {
+      "t": "Isolation is the feature",
+      "d": "The real benefit is that a worker can chase dead ends without that debris entering the lead's window; parallelism is a bonus. A direct test is to compare the lead's final context size with what an inline run would have produced, and if the difference is small the split protects nothing."
+     },
+     {
+      "t": "The screening question",
+      "d": "Ask how often one worker would need to read another's partial output. If constantly, as with most feature-level coding changes, keep one loop or run a pipeline, because locally reasonable choices become globally inconsistent."
+     },
+     {
+      "t": "Arrows need payloads",
+      "d": "An arrow carrying a full transcript duplicates context at every hop, and an arrow with no clear payload suggests an agent boundary with no reason to exist. Draw each arrow with what it carries before building."
+     },
+     {
+      "t": "Baseline per task type",
+      "d": "Multi-agent versions often win on the breadth-first slice and tie or lose elsewhere, which argues for routing between designs. Ablations that remove one component at a time reveal what is load-bearing."
+     }
+    ],
+    "sowhat": "Require a single-agent baseline number and a per-agent cost estimate before building, and ship the multi-agent variant only where it wins on quality or on a business metric such as time to answer.",
+    "misread": "That specialists naturally produce better results. Splitting a tightly coupled task adds cost and divergence, and a measured single-agent baseline frequently matches the quality at lower spend.",
+    "chapters": [
+     11,
+     9,
+     16
+    ]
+   }
+  },
+  {
+   "id": "s8",
+   "title": "An architecture decision over time",
+   "type": "timeline",
+   "caption": "Read the sections as the moments when the decision is reopened, not as a project schedule.",
+   "diagram": "timeline\n    title One architecture decision across its life\n    section Before building\n        Draw the flowchart : Mark which steps need a model : Ask if code could do each step\n    section First release\n        Simplest workflow : Record pass rate cost and latency : Add budgets and an escalation path\n    section First failure analysis\n        Failure cluster named : Gates for format errors : Router for input confusion : Parallel branches for latency\n    section After a model change\n        Rerun the lower rung baseline : Some structure becomes optional\n    section After trace analysis\n        Repeated trajectories : Freeze them into a chain : Keep the agent for the long tail",
+   "analysis": {
+    "headline": "An architecture is a hypothesis with a review date: each rung is justified by evidence at one moment and must be re-justified as models and traffic change.",
+    "points": [
+     {
+      "t": "The baseline is the denominator",
+      "d": "The simplest workflow that could work, even one expected to be replaced, is the comparison point every more autonomous design must beat. Without it, the claim that an agent is better cannot be tested and complexity enters on the strength of an impression."
+     },
+     {
+      "t": "Failure type picks the fix",
+      "d": "If failures are format and consistency errors add gates, if input-type confusion add a router, if latency add parallelism, and only if paths are genuinely unpredictable consider autonomy. This is the same mapping as the ladder in the first scene, applied to evidence."
+     },
+     {
+      "t": "Boundaries move",
+      "d": "A failure that forced structure last year may not occur with the next model, and a chain that was necessary may now be optional. Recording the decision and its evidence tells the team which boundary to retest, and the book flags the rung boundaries as version-sensitive."
+     },
+     {
+      "t": "Down is also progress",
+      "d": "Beyond cost, reduce autonomy when outcome variance on identical inputs is unacceptable to users or auditors, or when a security review cannot enumerate the reachable actions. The remedy in each case is to fix the path where it is known."
+     }
+    ],
+    "sowhat": "Store the decision, its evidence and a retest trigger such as a model change or a traffic shift in the design document, and schedule the downward review alongside the upward one.",
+    "misread": "That an agent in production is a finished architecture. Traces often show most runs following a handful of repeated paths, and those are workflow candidates.",
+    "chapters": [
+     9,
+     1,
+     11
+    ]
+   }
+  }
+ ],
+ "outro": {
+  "summary": [
+   "Sit on the lowest rung whose measured failure rate is acceptable, and climb one rung at a time for a named failure cluster.",
+   "Keep control flow in code, gate early, cap retries, and measure routers and parallel merges as separate components.",
+   "Planning, reflection and evaluator loops help only when an external signal or a testable expectation gives the second step new information.",
+   "Add agents for isolation, breadth or privilege separation after a single-agent baseline, and revisit every boundary when models change."
+  ],
+  "next": "j4"
+ }
+}

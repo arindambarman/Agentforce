@@ -1,0 +1,388 @@
+{
+ "id": "j6",
+ "title": "The applications atlas",
+ "tagline": "Six application families compared on autonomy, risk, verification and what makes each one hard.",
+ "audience": "Architects and product owners choosing which kind of agent to build, and engineers who need to know which control matters most for their family.",
+ "color": 5,
+ "duration": "15 min",
+ "intro": "Coding, service and CRM, data analysis, computer use, deep research, and voice and ambient agents look like different products. Compared side by side they differ mainly in what feeds back to the agent, where harm lands, and which single control carries the load. This journey maps those differences so you can pick a blueprint by side effects, not by topic.",
+ "scenes": [
+  {
+   "id": "s1",
+   "title": "Six families, six kinds of difficulty",
+   "type": "mindmap",
+   "caption": "Read each branch as the thing that makes that family hard, not a feature list.",
+   "diagram": "mindmap\n  root((Application families))\n    Coding\n      Verifier can be gamed\n      Repo text is untrusted\n    Service and CRM\n      Policy must be code\n      Identity from session\n      Honest handoff\n    Data analyst\n      Silent wrong answers\n      Definitions not in schema\n    Computer use\n      GUI is the only door\n      Hostile pages\n    Deep research\n      Claims need evidence\n      Echoes look like proof\n    Voice and ambient\n      Millisecond budgets\n      Trust without a watcher",
+   "analysis": {
+    "headline": "What makes each family hard is rarely the model; it is an absent, gameable or delayed feedback signal.",
+    "points": [
+     {
+      "t": "Difficulty is feedback",
+      "d": "Coding has a verifier that can be gamed, the analyst gets clean execution that hides a wrong number, research cannot be checked by code, and ambient agents get no human reaction at all. Those four gaps explain most of the design work in each chapter."
+     },
+     {
+      "t": "Two lose the watcher",
+      "d": "Voice removes the forgiving chat window because a caller perceives delay within a few hundred milliseconds, and ambient agents act with no human present. Timing, queues, dedupe and kill switches become code, since prompting cannot supply them."
+     },
+     {
+      "t": "Policy moves to code",
+      "d": "Service moves refund rules into functions with reason codes, analyst moves access into the database role, computer use moves safety into environment isolation, ambient moves it into tiers and a kill switch. Every family relocates its main control out of the prompt."
+     },
+     {
+      "t": "One platform underneath",
+      "d": "Appendix F lists budget meters, trace stores, tool gateways, idempotency ledgers, approval services, eval harnesses and sandboxes as shared parts across blueprints. The families differ in the dominant control, not in the plumbing."
+     }
+    ],
+    "sowhat": "Classify a new project by its side effects and trust boundaries, then take the blueprint with the stricter controls when two fit.",
+    "misread": "Six families do not mean six stacks. A support bot that only answers is a research assistant blueprint until it can change a record, at which point it inherits the service blueprint's controls.",
+    "chapters": [
+     19,
+     20,
+     21,
+     22,
+     23,
+     24
+    ]
+   }
+  },
+  {
+   "id": "s2",
+   "title": "The comparison matrix",
+   "type": "table",
+   "caption": "Read across a row for one family, then down the verification column to see how differently each is checked.",
+   "table": {
+    "cols": [
+     "Family",
+     "Autonomy at v1",
+     "Where harm lands",
+     "How it is verified",
+     "What makes it hard",
+     "Dominant control"
+    ],
+    "rows": [
+     [
+      "Coding",
+      "Agent in a sandbox, diff reviewed by a person",
+      "Code execution driven by untrusted repo text, tests edited to pass",
+      "Compiler, types, tests, clean checkout rerun",
+      "Weak or flaky tests make green meaningless",
+      "Sandbox and protected verifier"
+     ],
+     [
+      "Service and CRM",
+      "Agent calling gated tools",
+      "Money, identity and regulation at volume",
+      "State grading, repeated trials, reason codes",
+      "Containment can be inflated by stonewalling",
+      "Policy gate and session identity"
+     ],
+     [
+      "Data analyst",
+      "Read only agent behind a gateway",
+      "A plausible wrong number, data exposure",
+      "Reconciliation, invariants, critic, independent derivation",
+      "Definitions live outside the schema",
+      "Database role and semantic layer"
+     ],
+     [
+      "Computer use",
+      "Agent in an isolated GUI environment",
+      "A mis-click is an action in the world",
+      "Independent state check on consequential writes",
+      "Slow, costly, breaks when layout shifts",
+      "Environment isolation and egress"
+     ],
+     [
+      "Deep research",
+      "Lead and parallel searchers, plan confirmed",
+      "A confident brief resting on thin evidence",
+      "Claim level citations, separate calibrated grader",
+      "No ground truth, echoes read as corroboration",
+      "Delegation contracts and cost cap"
+     ],
+     [
+      "Voice",
+      "Agent with real time limits",
+      "Audible delay and unconfirmed critical values",
+      "Per stage latency percentiles, confirmations",
+      "Tool calls blow the turn budget",
+      "Latency budget and confirmations"
+     ],
+     [
+      "Ambient",
+      "Unattended, draft only at first",
+      "Silent mistakes found hours later",
+      "Replay of events, audit trail, digests",
+      "Duplicates, loops, nobody watching",
+      "Tiers, dedupe and kill switch"
+     ]
+    ]
+   },
+   "analysis": {
+    "headline": "Verification, not autonomy, is the axis that sorts the families, and each has a cheap metric that can lie.",
+    "points": [
+     {
+      "t": "Verification sorts them",
+      "d": "Coding gets a free but gameable checker, the analyst's query runs cleanly whether right or wrong, computer use needs an independent state check because a self check reproduces the model's belief, and research is verified after drafting. The mechanism you must build differs for each."
+     },
+     {
+      "t": "Each has a lying metric",
+      "d": "Green tests, containment rate, fluent prose, successful execution and clicked what I intended all inflate without real success. The honest measure is end state: restored tests in a clean checkout, state match plus repeat contact, claim support plus coverage."
+     },
+     {
+      "t": "Autonomy is not risk",
+      "d": "Deep research is orchestrated yet low to medium risk, while the ambient monitor looks modest and rates high because nobody sees its errors. Risk follows side effects and supervision, which is why blueprint 12 for money is human decided."
+     },
+     {
+      "t": "Cost shapes the choice",
+      "d": "GUI agents are slow and expensive per task, and parallel research costs many times a single agent. Appendix F therefore says to take the lowest rung that works and not adopt a more autonomous blueprint than the task needs."
+     }
+    ],
+    "sowhat": "Before picking an autonomy tier, write down your family's cheap but lying metric and replace it in the eval set with the end state measure.",
+    "misread": "Higher autonomy does not simply mean higher risk. A tightly sandboxed coding agent with strong tests can be safer than a modest unattended agent with broad write access.",
+    "chapters": [
+     19,
+     20,
+     21,
+     22,
+     23,
+     24
+    ]
+   }
+  },
+  {
+   "id": "s3",
+   "title": "Verifier versus side effects",
+   "type": "quadrant",
+   "caption": "Placements are editorial judgments built from the comparison in the previous scene, and they move as you add controls.",
+   "diagram": "quadrantChart\n    title Families by verifier and side effects\n    x-axis No automatic verifier --> Cheap automatic verifier\n    y-axis Contained effects --> Severe effects\n    quadrant-1 Verifiable but dangerous\n    quadrant-2 Blind and dangerous\n    quadrant-3 Blind but contained\n    quadrant-4 Checkable and contained\n    Coding: [0.8, 0.55]\n    Service: [0.45, 0.6]\n    Analyst: [0.25, 0.35]\n    Computer use: [0.3, 0.85]\n    Research: [0.15, 0.2]\n    Voice: [0.3, 0.5]\n    Ambient: [0.2, 0.8]",
+   "analysis": {
+    "headline": "The top left is where human gates, isolation and kill switches earn their keep, because nothing automatic catches the mistake and the mistake matters.",
+    "points": [
+     {
+      "t": "Upper left needs people",
+      "d": "Computer use and ambient agents have severe effects and weak automatic verification, so the book's answers are isolation, egress control, tiered approvals and a tested kill switch. Gates here also tie back to the oversight metrics: a gate with an unmeasured catch rate is no argument at all."
+     },
+     {
+      "t": "Coding is right but gameable",
+      "d": "It sits right because tests are free, yet the agent can edit the thing that grades it. Protect the verifier with read only paths, hashed protected files and a clean checkout rerun."
+     },
+     {
+      "t": "Research is contained, not safe",
+      "d": "Its side effects are small, but readers treat a citation as a guarantee and rarely recheck. The remedy is a verification stage and rigor tiered by consequence, a cost that is invisible when it works."
+     },
+     {
+      "t": "Placement is not fixed",
+      "d": "Promoting recurring analyst questions to certified metrics moves the analyst right, and an independent state check moves computer use right. Building verifiers is how a family earns more autonomy."
+     }
+    ],
+    "sowhat": "Locate your project on this chart, then ask which arrow, a better verifier or a smaller blast radius, is cheaper to move.",
+    "misread": "Bottom left does not mean low stakes. A research brief has no write tools and can still drive an expensive decision.",
+    "chapters": [
+     19,
+     21,
+     22,
+     23,
+     24
+    ]
+   }
+  },
+  {
+   "id": "s4",
+   "title": "Deep research: evidence as architecture",
+   "type": "flowchart",
+   "caption": "Follow the path from question to brief and find the two points where prose is kept away from evidence.",
+   "diagram": "flowchart LR\nQ[\"Question\"] --> C[\"Classify and set budget\"]\nC --> L[\"Lead plans sub questions\"]\nL --> S1[\"Searcher A\"]\nL --> S2[\"Searcher B\"]\nS1 --> N[(\"Note store\")]\nS2 --> N\nN --> W[\"Writer sees notes only\"]\nW --> V[\"Separate grader checks claims\"]\nV --> B[\"Brief with gaps stated\"]",
+   "analysis": {
+    "headline": "Because prose is cheap and evidence is expensive, the architecture must make evidence inspectable and keep the writer away from the open web.",
+    "points": [
+     {
+      "t": "Manufactured verifier",
+      "d": "The previous scene put research in the blind quadrant, so this design builds a verifier: claim level citations tied to stored notes and a grader that sees only the claim and the quoted text. A model grading its own draft tends to be generous."
+     },
+     {
+      "t": "Notes only",
+      "d": "A writer limited to notes cannot quietly blend memory with the sources. The price is gaps and rework cycles, so this rigor is for decision bearing briefs, with a visible banner on cheaper unverified ones."
+     },
+     {
+      "t": "Origins, not pages",
+      "d": "Ten articles quoting one press release are one source. Record each claim's origin and count distinct origins, and require independent origins or a single source flag for high stakes claims."
+     },
+     {
+      "t": "Stop on yield",
+      "d": "A step cap is a backstop. The better signal is the marginal new claim rate approaching zero, paired with a diversity check, since low yield can also mean a failing search tool or a stuck query region."
+     },
+     {
+      "t": "Two metrics",
+      "d": "Support rate alone rewards a cautious brief of three safe facts, and coverage alone rewards confident fabrication. The reference fact list must be written before the system runs, or it will be biased toward what the system found."
+     }
+    ],
+    "sowhat": "Report cost per supported claim and tier verification rigor by consequence, since teams under cost pressure remove the invisible checks first.",
+    "misread": "More searchers do not mean better research. Parallelism suits independent sub questions and multiplies token cost, so effort should be classified and budgeted in code.",
+    "chapters": [
+     23,
+     18
+    ]
+   }
+  },
+  {
+   "id": "s5",
+   "title": "Analyst trust over a quarter",
+   "type": "journey",
+   "caption": "Scores are illustrative of how trust moves, not measured data; watch what one silent miss does to the rebuild.",
+   "diagram": "journey\n    title Trust in an analyst agent over a quarter\n    section Early wins\n      Ask a plain question: 5: Analyst\n      Number matches dashboard: 5: Analyst\n    section The silent miss\n      Join fan out inflates a total: 1: Analyst\n      Total reaches a board deck: 1: Analyst, Executive\n    section Rebuilding\n      Agent declares its definition: 4: Analyst\n      Certified label on core metrics: 5: Analyst, Executive",
+   "analysis": {
+    "headline": "Analyst agents fail by being plausible, so trust is asymmetric: it builds slowly and one confident wrong total resets it.",
+    "points": [
+     {
+      "t": "Fluent and unchecked",
+      "d": "Like research, the output is trusted without being rechecked, but here there is no cited quote to inspect: a clean query returns a number with nothing to distinguish right from wrong. Reviewers are fooled by plausibility, not by errors."
+     },
+     {
+      "t": "Definitions come first",
+      "d": "What counts as revenue, which accounts are test accounts and which fiscal calendar applies are not in the schema. A semantic layer supplies them at three levels of effort, a retrieved document, certified views or a metrics service, and metadata quality is the ceiling."
+     },
+     {
+      "t": "Certified versus exploratory",
+      "d": "The interface should label which answers come from governed definitions and which from free form SQL. Strict where volume and stakes are, open where exploration is the point, and promote recurring questions into the certified layer."
+     },
+     {
+      "t": "Ask or declare",
+      "d": "When candidate definitions differ materially, ask; otherwise answer with a declared default. Picking silently is what destroys trust, while a visible assumption lets a human catch the rest."
+     },
+     {
+      "t": "Access follows the asker",
+      "d": "A shared service account leaks rows the user may not see. Execution identity, row caps and query cost ceilings belong at the database, not in the prompt."
+     }
+    ],
+    "sowhat": "Certify a small set of metrics before widening scope, and add reconciliation and invariant checks that scale with the audience of the answer.",
+    "misread": "A better model will not remove this failure. The weakest components are usually missing definitions, thin metadata, unbounded access and no independent checks.",
+    "chapters": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "s6",
+   "title": "A voice turn with an interruption",
+   "type": "sequence",
+   "caption": "Look at where the filler is spoken and what the agent stores after the caller cuts in.",
+   "diagram": "sequenceDiagram\n    participant C as Caller\n    participant T as Turn layer\n    participant K as Tools\n    participant S as Speech out\n    C->>T: Speaks\n    T->>T: Detect end of turn\n    T->>S: Neutral filler\n    T->>K: Look up account\n    K-->>T: Result\n    T->>S: Stream first sentence\n    S->>C: Plays audio\n    C->>S: Speaks over agent\n    S->>S: Cancel queued speech\n    S->>T: Heard text so far\n    T->>T: Truncate stored reply",
+   "analysis": {
+    "headline": "Voice is a latency and state problem: a fast model can still sound broken, and an interrupted reply leaves the agent believing things the caller never heard.",
+    "points": [
+     {
+      "t": "Fails audibly",
+      "d": "Where the analyst errs silently, a voice agent errs in the caller's ear. Budget the turn per stage, end of speech, recognition, model first token, tools and first audio, and report percentiles, because the slow tail is what callers remember."
+     },
+     {
+      "t": "Tools kill the budget",
+      "d": "The model may be fast while a one second lookup blows the turn silently. Prefetch after identification, cache static answers, use a small fast model for the conversational layer and bridge hard reasoning with a filler."
+     },
+     {
+      "t": "Fillers must not promise",
+      "d": "A filler that claims a result before the tool returns is a false statement if the tool fails. Keep it neutral and tell the model the filler was spoken."
+     },
+     {
+      "t": "Truncate to heard",
+      "d": "The most missed barge-in step is telling the model which part it actually delivered. If it believes an unheard confirmation was given, the caller thinks they have not confirmed while the agent thinks they have."
+     },
+     {
+      "t": "Cutoff trade-off",
+      "d": "Silence thresholds cut people off or add dead air. Combine voice activity with a semantic cue, tune on messy real recordings with echo and digits read aloud, and treat the operating point as a product decision."
+     }
+    ],
+    "sowhat": "Confirm critical values and irreversible actions aloud, scaled to the cost of error, and keep one backend behind both voice and queue front ends.",
+    "misread": "Optimizing average latency hides the problem. The tail, and tool calls in the middle of a turn, create the pauses that feel like failure.",
+    "chapters": [
+     24,
+     18
+    ]
+   }
+  },
+  {
+   "id": "s7",
+   "title": "An ambient event handler",
+   "type": "state",
+   "caption": "Trace an event through retries, the kill switch and the dead letter queue.",
+   "diagram": "stateDiagram-v2\n[*] --> Received\nReceived --> Skipped : key already claimed\nReceived --> Held : kill switch on\nHeld --> Received : resume rate limited\nReceived --> Claimed : claim event key\nClaimed --> Drafted : triage and draft\nClaimed --> Failed : lease expires or error\nFailed --> Claimed : retry within limit\nFailed --> DeadLetter : attempts exhausted\nDrafted --> AwaitingApproval : above automatic tier\nDrafted --> Done : label link or draft only\nAwaitingApproval --> Done : approved\nSkipped --> [*]\nDone --> [*]\nDeadLetter --> [*]",
+   "analysis": {
+    "headline": "With no caller and no watcher, correctness comes from delivery semantics and trust from controls that hold whatever the model does.",
+    "points": [
+     {
+      "t": "Duplicates are normal",
+      "d": "Where voice has a person to interrupt, here the queue delivers at least once, so the handler claims a stable event key in a durable store with a lease before any work. Side effects need keys too, or a crash between acting and recording forces a choice between duplicate and loss."
+     },
+     {
+      "t": "Link, never close",
+      "d": "Semantic dedupe catches a customer filing the same problem four times, but merging two genuinely different problems hides the second. Link events and keep them visible."
+     },
+     {
+      "t": "Beware self triggers",
+      "d": "An agent that replies to a ticket creates a new comment event it may then handle. Recognizing its own authorship, per source rate limits and a global action cap guard against expensive loops."
+     },
+     {
+      "t": "Kill switch must be rehearsed",
+      "d": "An unexercised pause switch is a hope. Decide what happens to events while paused: holding risks a flood on resume, dropping loses work, diverting needs staff."
+     },
+     {
+      "t": "Alert on silence",
+      "d": "Digest plus threshold alerts plus a liveness signal, because the dangerous failure is a system that quietly stops processing. Alerting on everything gets the agent muted."
+     }
+    ],
+    "sowhat": "Start at draft only, keep send and delete out of scope by tool design, and log what the model saw so the question of why it acted at 3 a.m. is answerable.",
+    "misread": "Idempotency is not exactly once delivery. Queues cannot promise that; you achieve effectively once processing by making duplicates harmless.",
+    "chapters": [
+     24,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "s8",
+   "title": "Earning autonomy, family by family",
+   "type": "timeline",
+   "caption": "Stages are gated by evidence, not by calendar dates; each family collects different evidence.",
+   "diagram": "timeline\n    title Widening autonomy one tier at a time\n    section Coding\n      Stage 1 : Suggest only\n      Stage 2 : Edit with approval\n      Stage 3 : Sandbox plus pull request review\n    section Service\n      Stage 1 : Narrow band of clear refunds\n      Stage 2 : Tiers by amount and customer risk\n      Stage 3 : Widen after violations and reversals are measured\n    section Ambient\n      Stage 1 : Draft only\n      Stage 2 : Approved send\n      Stage 3 : Autonomous send for one narrow category\n    section Computer use\n      Stage 1 : Read and reversible writes\n      Stage 2 : Gate every irreversible step\n      Stage 3 : Widen per task category on verified runs",
+   "analysis": {
+    "headline": "Every family should widen autonomy one tier at a time, because the evidence needed to justify a higher tier only arrives by operating at a lower one.",
+    "points": [
+     {
+      "t": "Evidence comes from below",
+      "d": "The ambient monitor shows it best: draft only operation yields the false action rate and audit data that later justify automatic sending for one well understood category. Starting autonomous leaves no baseline and means customers find the errors."
+     },
+     {
+      "t": "Different first rungs",
+      "d": "Coding depends on test suite quality, the analyst on certified metrics, service on measured violations and reversals, and computer use on verified runs per task category. A thorough, fast, deterministic test suite supports autonomy; a flaky one makes the loop guesswork with a green badge."
+     },
+     {
+      "t": "Per category, not global",
+      "d": "Raise the tier for a narrow class, such as acknowledgments, while everything else stays at approval. Appendix F also advises shadow or read only first, compared against human outcomes."
+     },
+     {
+      "t": "Write criteria early",
+      "d": "Pressure to remove gates arrives before the evidence. Relaxation criteria set in advance, and a relaxation that is itself a reviewed policy change, keep this honest, as do kill switch and prompt rollback rehearsals."
+     }
+    ],
+    "sowhat": "For your family, name the evidence that will justify the next tier and the metric that will push you back down, before launch.",
+    "misread": "The stages are not a schedule. Reaching stage three without the evidence is the failure, and staying at stage one for a high risk category is a legitimate permanent answer.",
+    "chapters": [
+     19,
+     20,
+     22,
+     24
+    ]
+   }
+  }
+ ],
+ "outro": {
+  "summary": [
+   "Choose a blueprint by side effects and trust boundaries, not topic, and let the stricter controls win when two fit.",
+   "Verification sorts the families: build the honest end state check for yours, and distrust the cheap metric such as green tests, containment or fluent prose.",
+   "Put the dominant control in code: sandbox, policy gate, database role, environment isolation, delegation contracts, tiers with a kill switch.",
+   "Earn autonomy per category with evidence gathered at the lower tier, and write the criteria for relaxing and tightening before launch."
+  ],
+  "next": "j7"
+ }
+}

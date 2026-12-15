@@ -1,0 +1,360 @@
+{
+ "id": "j5",
+ "title": "Keeping it safe, governed and affordable",
+ "tagline": "Assume the model can be fooled, put people only where they add information, and spend tokens where they buy outcomes.",
+ "audience": "Engineers, tech leads and risk owners who are taking an agent from a demo toward production and must defend its security, oversight and bill.",
+ "color": 4,
+ "duration": "14 min",
+ "intro": "Three chapters, one stance: the model is a useful layer and a poor foundation. Security removes capability so a persuaded model can do little harm. Governance spends scarce human attention where it changes outcomes and measures whether it does. Cost engineering treats turns, prefixes and routing as architecture, not wording.",
+ "scenes": [
+  {
+   "id": "s1",
+   "title": "The lethal trifecta",
+   "type": "flowchart",
+   "caption": "Find the three inputs that meet in the agent context, then count how many different exits lead to the attacker.",
+   "diagram": "flowchart LR\nU[\"Untrusted content\"] --> A[\"Agent context\"]\nP[\"Private data\"] --> A\nA --> C1[\"Send email\"]\nA --> C2[\"Fetch a URL\"]\nA --> C3[\"Render an image\"]\nA --> C4[\"Write a shared doc\"]\nC1 --> X[\"Attacker receives data\"]\nC2 --> X\nC3 --> X\nC4 --> X",
+   "analysis": {
+    "headline": "An agent is dangerous when private data, untrusted input and any outbound path meet, and the damage is bounded by capability, not by the attacker's cleverness.",
+    "points": [
+     {
+      "t": "Injection is a rate",
+      "d": "Instructions and data share one token stream, so resistance can be lowered but never shown to be zero, and automated attack search means a fixed test set understates exposure. This is why the design question shifts from stopping the attack to bounding what a successful one can reach."
+     },
+     {
+      "t": "Exits are paths",
+      "d": "The third leg is any route by which bytes leave: query strings, an auto-fetched markdown image, a shared ticket, a DNS lookup. The rendered-image case is the nasty one because the trace shows no tool call to the attacker's host at all."
+     },
+     {
+      "t": "Useful means exposed",
+      "d": "An email assistant has all three legs by design, so the commercially valuable products are exactly the ones you cannot fix by deleting a leg. The honest choice is between a read-only assistant and keeping the legs with hard limits on the risky actions."
+     },
+     {
+      "t": "Make legs diffable",
+      "d": "Keep a tool inventory in the repository listing data classes read, untrusted ingestion, outbound reach and write ability. A pull request that adds a tool then shows a trifecta leg appearing, which catches regressions long before a red team does."
+     }
+    ],
+    "sowhat": "Write the exposure inventory this week, list paths rather than tool names, and decide which leg the task needs least so you can cut it first.",
+    "misread": "Adding a system prompt line that says to ignore injected instructions is not a control. The test is whether the system stays safe if the model follows the attacker exactly; if the answer depends on a refusal, you have a hope, not a defense.",
+    "chapters": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "s2",
+   "title": "Which defenses survive a fooled model",
+   "type": "quadrant",
+   "caption": "Read the horizontal axis as how much the defense depends on the model behaving; the placements are an editorial judgment from the chapter's argument.",
+   "diagram": "quadrantChart\n    title Defenses by dependence on the model and build effort\n    x-axis Holds without the model --> Relies on the model\n    y-axis Low build effort --> High build effort\n    quadrant-1 Costly and fragile\n    quadrant-2 Costly and sturdy\n    quadrant-3 Cheap and sturdy\n    quadrant-4 Cheap and fragile\n    Prompt warning: [0.9, 0.1]\n    Injection classifier: [0.7, 0.4]\n    Egress allowlist: [0.1, 0.3]\n    Tenant from session: [0.08, 0.2]\n    Scoped short lived tokens: [0.12, 0.55]\n    Reader actor split: [0.15, 0.85]\n    Payload confirmation: [0.4, 0.65]\n    Tested kill switch: [0.1, 0.45]",
+   "analysis": {
+    "headline": "The cheapest sturdy controls are the ones that live in harness code and never ask the model's opinion.",
+    "points": [
+     {
+      "t": "Start bottom left",
+      "d": "Taking the tenant from the authenticated session instead of a model argument, and putting an egress allowlist at the network layer, cost little and hold regardless of persuasion. A tool that trusts a model-supplied customer id is an insecure direct object reference with a language model in front of it."
+     },
+     {
+      "t": "Splitting is expensive",
+      "d": "The reader and actor split costs latency, schema design and flexibility. It only works for tightly typed fields, because a bounded free text string can still carry a short instruction, so prefer enums, numbers and identifiers checked against known sets."
+     },
+     {
+      "t": "Classifiers raise taint",
+      "d": "An injection classifier has false negatives and attackers adapt to it, so its right job is to raise risk and trigger stricter policy, such as forced approval for sends after untrusted text entered the context. Taint is deliberately conservative because it is easier to defend than a judgment about influence."
+     },
+     {
+      "t": "The human sits mid chart",
+      "d": "Confirmation does not rely on the model, but a person can be fooled by a crafted payload or worn down by volume. That is why the next scenes treat the reviewer as a component with a measurable catch rate."
+     }
+    ],
+    "sowhat": "Spend the first week on the bottom left, then buy the expensive splits only where untrusted text is processed and privileged actions follow.",
+    "misread": "Defenses on the right are not useless. They lower the base rate of attempts that reach the structural controls; they simply must never be the control the security argument rests on.",
+    "chapters": [
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "s3",
+   "title": "Tiering actions by reversibility and impact",
+   "type": "flowchart",
+   "caption": "Follow one proposed action down the tree and note which branches never reach a person.",
+   "diagram": "flowchart TD\nA[\"Proposed action with resolved arguments\"] --> B{\"Touches own permissions or logs\"}\nB -- yes --> X[\"Deny in code\"]\nB -- no --> C{\"Reversible\"}\nC -- no --> G[\"Require bound approval\"]\nC -- yes --> D{\"Impact or budget exceeded\"}\nD -- yes --> G\nD -- no --> E[\"Run with log and undo\"]\nG --> H{\"Approver role ok and not requester\"}\nH -- yes --> I[\"Execute\"]\nH -- no --> J[\"Escalate or reject\"]",
+   "analysis": {
+    "headline": "Approval is scarce attention, so tiering spends it only on actions that are irreversible, high impact or over budget.",
+    "points": [
+     {
+      "t": "Confirmation has a price",
+      "d": "The previous scene put a human in the loop; this one rations that human. A gate earns its place only if it supplies context the system lacks, accountability the business requires, or a second opinion on a known weakness. Otherwise it is theater and should become a deterministic check."
+     },
+     {
+      "t": "Arguments set the tier",
+      "d": "A refund under a small threshold may run automatically while a larger one needs a lead, and an email to a never-contacted external domain differs from a reply in a thread. The classifier must run on resolved values, after aliases, short links and relative paths are expanded, or it gates something other than what will execute."
+     },
+     {
+      "t": "Small actions add up",
+      "d": "Ten small refunds in a minute can equal one large one, and read plus send tools form an exfiltration path although each is low risk. Counters per run, user and day, and tier review per tool set, catch what per action tiers miss."
+     },
+     {
+      "t": "Default to asking",
+      "d": "Unclassified cases fall through to approval, the safe direction, and actions that change the agent's own permissions or logging are denied by policy. A prompt line asking the model not to do these is not a control."
+     }
+    ],
+    "sowhat": "Put tier rules in a versioned policy file with a table of example actions and expected tiers, so widening an auto threshold shows up as a failing test.",
+    "misread": "Gating every action is not the safe choice. Identical prompts train reflexive clicking, and a gate that never rejects anything is a cost to retire with the same discipline used to add it.",
+    "chapters": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "s4",
+   "title": "Binding approval to the exact payload",
+   "type": "sequence",
+   "caption": "Track the hash from the moment the action is proposed to the moment the tool runs.",
+   "diagram": "sequenceDiagram\n    participant A as Agent harness\n    participant S as Approval service\n    participant R as Reviewer\n    participant T as Tool\n    A->>S: Propose resolved payload\n    S->>S: Classify and hash payload\n    S->>R: Show diff and unusual fields\n    R->>S: Approve reject or edit\n    S->>A: Decision with payload hash\n    A->>A: Recompute hash of payload to run\n    A->>T: Execute only if hash matches\n    T->>A: Result recorded with approver id",
+   "analysis": {
+    "headline": "What the reviewer approved must be provably what runs, and what they saw must be facts the harness computed, not the model's story.",
+    "points": [
+     {
+      "t": "Close the gap",
+      "d": "A tier tells you when to ask; binding tells you the answer applies to one payload. Without the hash, a retry, regeneration or injected step can run a different amount to a different account under the same approval, a time of check to time of use gap."
+     },
+     {
+      "t": "Facts over narrative",
+      "d": "The model's rationale is a story it generated and under injection can be a fluent justification for the attacker's goal. Lead with the real diff, real recipient and the policy rule that fired, flag content from untrusted sources, and label the rationale as the agent's explanation."
+     },
+     {
+      "t": "Lead with the unusual",
+      "d": "Reviewer attention should land on what differs from the thousand routine requests: an amount far above history, a lookalike domain, a target outside the usual environment."
+     },
+     {
+      "t": "Edit is an outcome",
+      "d": "Approve, reject with a structured reason, and edit are all first class, and an edit makes a new payload and a new hash. Rejection reasons that cluster are defects in the agent or tools, and the decision should be returned to the model as a tool result so it can adapt."
+     }
+    ],
+    "sowhat": "Make hash binding mandatory for any gate guarding money, data or external communication, and store what the approver actually saw in the audit record.",
+    "misread": "A preview is not safe merely because it exists. If the realistic reviewer cannot read the action, for example a migration they cannot evaluate, the gate produces approval without understanding.",
+    "chapters": [
+     17,
+     16
+    ]
+   }
+  },
+  {
+   "id": "s5",
+   "title": "Life of an approval request",
+   "type": "state",
+   "caption": "Look for the states a request can leave through other than approval.",
+   "diagram": "stateDiagram-v2\n[*] --> Proposed\nProposed --> Pending : classified and hashed\nPending --> Approved : reviewer approves\nPending --> Edited : reviewer edits\nPending --> Rejected : reviewer rejects\nPending --> Expired : no decision in time\nEdited --> Pending : new payload new hash\nExpired --> Proposed : re propose with fresh data\nApproved --> Executed : hash matches\nApproved --> Refused : hash differs\nRejected --> [*]\nExecuted --> [*]\nRefused --> [*]",
+   "analysis": {
+    "headline": "A gated run is a long-lived process, so oversight inherits the problems of durable execution and has to be measured, not assumed.",
+    "points": [
+     {
+      "t": "Waiting is a process",
+      "d": "The hash from the last scene now sits in a store while the run is suspended without holding a worker. Decisions must apply exactly once, keyed by request id, so a double click or redelivery cannot approve twice."
+     },
+     {
+      "t": "Expiry guards staleness",
+      "d": "A decision made next week about a proposal built from stale balances or ticket state is a hazard. On expiry either cancel or re-propose with fresh data and a fresh hash, and keep the policy version on the request so it is judged under the rules that applied."
+     },
+     {
+      "t": "Backlog erodes control",
+      "d": "The human response to a long queue is bulk approval, which degrades the control exactly when volume is highest. If the agent generates more gated actions than reviewers can read carefully, the fix is fewer or better gated actions, and the overnight behavior should be decided in advance."
+     },
+     {
+      "t": "Canaries measure catch rate",
+      "d": "A high approval rate fits an excellent agent and an inattentive reviewer equally. Seeded, realistic, blocked-by-construction bad proposals give a rough catch rate, reported with intervals; a canary that executes is an incident."
+     }
+    ],
+    "sowhat": "Do not count a gate toward a risk argument until its catch rate has been estimated, and set service levels and expiry for the queue as for any product.",
+    "misread": "Very fast approvals look like efficiency but on high tier actions suggest reflexive clicking. Read approval time, rate, edit rate and reject rate together, with canaries to disambiguate.",
+    "chapters": [
+     17,
+     15
+    ]
+   }
+  },
+  {
+   "id": "s6",
+   "title": "Where cost and latency really come from",
+   "type": "mindmap",
+   "caption": "Branches are ordered roughly by leverage, from the biggest lever to the smallest.",
+   "diagram": "mindmap\n  root((Cost and latency))\n    Fewer turns\n      Richer tool results\n      Batch ids and filters\n      Workflow for fixed steps\n      Step ceilings\n    Reuse the prefix\n      Stable first layout\n      No timestamps on top\n      Rare large compaction\n    Right model per step\n      Routing by slice\n      Cascade with verifier\n    Off the critical path\n      Parallel calls\n      Stream and show progress\n      Batch and async",
+   "analysis": {
+    "headline": "Agent cost is dominated by structure, namely how many turns a task takes and how much of each turn is repeated, not by how long one prompt is.",
+    "points": [
+     {
+      "t": "Turns compound",
+      "d": "Each turn re-sends the whole history, so input grows roughly with the square of the turn count when turns add similar amounts. Twice the turns can cost noticeably more than twice the input, which is why governance steps that add turns and review time belong in cost per successful task."
+     },
+     {
+      "t": "Prefix is the second lever",
+      "d": "Only an exact contiguous prefix is reusable, so a timestamp in the first line, reordered tools or nondeterministic schema serialization silently breaks reuse and shows up only in the bill. Order stable first, volatile last."
+     },
+     {
+      "t": "Compaction fights caching",
+      "d": "Rewriting history to save context invalidates the cache from the rewrite onward. Compacting a little every turn is the worst pattern; compact rarely and in large steps, and watch the hit ratio in usage fields."
+     },
+     {
+      "t": "Trimming comes last",
+      "d": "Cutting prompt words is cheap to try, small in effect and risky for behavior. Teams trim the system prompt, see the bill barely move, and miss that the cost was a long prefix re-read plus avoidable turns."
+     },
+     {
+      "t": "Cost is also security",
+      "d": "Long loops or oversized outputs can run up spend, a denial of wallet. Step ceilings, quotas and budgets enforced in the harness, carried across resumption, double as a containment control."
+     }
+    ],
+    "sowhat": "Attribute cost by span from traces first, so you know whether the bill is a prefix, history or tool result problem before touching anything.",
+    "misread": "Cost per call or per token is the wrong unit. A cheaper model that fails more or needs extra turns can cost more per successful task than the model it replaced.",
+    "chapters": [
+     18,
+     16
+    ]
+   }
+  },
+  {
+   "id": "s7",
+   "title": "The cascade and its verifier",
+   "type": "flowchart",
+   "caption": "Note that the verifier runs on every task, including the ones the small model got right.",
+   "diagram": "flowchart TD\nA[\"Task\"] --> B[\"Small model attempt\"]\nB --> C{\"Checkable verifier passes\"}\nC -- yes --> D[\"Return answer\"]\nC -- no --> E[\"Large model attempt\"]\nE --> F{\"Verifier passes\"}\nF -- yes --> D\nF -- no --> G[\"Human or fail safe\"]",
+   "analysis": {
+    "headline": "A cascade saves money only when the cheap model succeeds often and the verifier is cheap and reliable on the cheap model's own mistakes.",
+    "points": [
+     {
+      "t": "The arithmetic",
+      "d": "Expected cost is the small model cost plus the verifier on every task plus the escalation share times the large model cost. This is the routing lever from the last scene made concrete, and the saving disappears if escalation is frequent or the verifier is expensive."
+     },
+     {
+      "t": "Verifier is the weak point",
+      "d": "A check reliable on a strong model's errors may miss a cheap model's different errors, so silent mistakes ship at a lower price. Prefer checkable signals: schema validity, a test run, a retrieval match, a numeric reconciliation."
+     },
+     {
+      "t": "Escalation pays twice",
+      "d": "Escalated tasks wait for both attempts, and a router that mislabels hard tasks as easy pays for the failure and the retry. Prompts tuned for one model may behave differently on another, so every route needs its own eval results."
+     },
+     {
+      "t": "Judge by slice",
+      "d": "An average can hide a collapse on one hard category, often the one that matters. Compare routes on cost per successful task on the same eval set, with scaffolding and extra turns included."
+     }
+    ],
+    "sowhat": "Do not build a cascade until you can name a verifier grounded in something checkable and have measured its false accept rate on the small model's outputs.",
+    "misread": "Cheaper per token is not cheaper per success. Savings are real only where the smaller model is competitive on the step without needing extra turns or scaffolding.",
+    "chapters": [
+     18,
+     12
+    ]
+   }
+  },
+  {
+   "id": "s8",
+   "title": "The optimization ledger",
+   "type": "table",
+   "caption": "Scan the last column: every lever has a quiet way to hurt you.",
+   "table": {
+    "cols": [
+     "Lever",
+     "Typical effect",
+     "Quality risk",
+     "Check before accepting",
+     "What it can quietly break"
+    ],
+    "rows": [
+     [
+      "Remove avoidable turns",
+      "Fewer round trips and re-read tokens",
+      "Low",
+      "Pass rate unchanged, turn counts down",
+      "Tools that return too little cause follow-up calls, too much inflates later turns"
+     ],
+     [
+      "Cache friendly layout",
+      "Lower input cost and first token time",
+      "Low",
+      "Cache hit tokens up in usage fields",
+      "Shared prefixes must hold nothing tenant private"
+     ],
+     [
+      "Parallel tool calls",
+      "Lower wall clock time",
+      "Low",
+      "Result ordering and error handling correct",
+      "Late sources need a decided partial answer policy"
+     ],
+     [
+      "Routing and cascades",
+      "Cheaper easy tasks",
+      "Medium",
+      "Slice level evals, verifier reliability",
+      "Silent errors under a weak verifier"
+     ],
+     [
+      "Compaction",
+      "Smaller context in long runs",
+      "Medium to high",
+      "Long task evals and hit ratio",
+      "Cache invalidation and lost detail"
+     ],
+     [
+      "Batch and async",
+      "Lower price for deferred work",
+      "Low, but changes contract",
+      "Product agreement on turnaround",
+      "Users expecting completion get acknowledgment"
+     ],
+     [
+      "Budgets and ceilings",
+      "Bounded tail and spend",
+      "Low",
+      "Ceilings from observed successful runs",
+      "Resumed runs that reset the allowance"
+     ],
+     [
+      "Prompt trimming",
+      "Small token saving",
+      "Medium",
+      "Full eval suite",
+      "Behavior drift for little gain"
+     ]
+    ]
+   },
+   "analysis": {
+    "headline": "Optimize like an experiment: one lever at a time, ordered by return and risk, with cost and latency guarded in CI like error rate.",
+    "points": [
+     {
+      "t": "Order by risk",
+      "d": "Turn reduction and cache layout rarely hurt quality and often pay most, so they go first. Routing and compaction change behavior and are gated by evals and rolled out gradually, which echoes how oversight tiers are relaxed only on evidence."
+     },
+     {
+      "t": "Noise is real",
+      "d": "Model nondeterminism and provider load can swamp small effects, so a few percent drop on one run is noise until it repeats on a fixed task set. Record hypothesis, measured effect, eval before and after, and decision in a ledger."
+     },
+     {
+      "t": "Gains erode",
+      "d": "A new tool schema or a longer prompt can silently double cost, so track cost per task, turn counts, cache hit ratio and tail latency as release gates and production alerts."
+     },
+     {
+      "t": "Tails dominate",
+      "d": "The ninety fifth and ninety ninth percentile runs often hold a disproportionate share of spend. Review the most expensive runs of the week as routinely as outages, and set per tenant and per feature accounting so a feature whose cost exceeds its revenue is seen as a product problem."
+     }
+    ],
+    "sowhat": "Set a concrete target such as halving cost per successful task within a stated eval drop, and stop when gains no longer justify the risk.",
+    "misread": "A cost win is not a win if it only held on the smoke set. Quality, safety checks and approvals must survive the change, so every lever carries an eval gate.",
+    "chapters": [
+     18,
+     13
+    ]
+   }
+  }
+ ],
+ "outro": {
+  "summary": [
+   "Assume the model will sometimes follow the attacker and make that survivable: remove capability, split reader from actor, scope credentials, allowlist egress, derive identity from the session.",
+   "Human review is a control with a catch rate: tier by reversibility and impact, bind approval to the payload, expire stale requests and measure with canaries.",
+   "Cost is structural: turns and prefix reuse beat wording tweaks, cascades need a reliable verifier, and every saving needs an eval gate and a regression guard.",
+   "The three share one instrument, the trace with provenance, which feeds detection, audit and cost attribution alike."
+  ],
+  "next": "j6"
+ }
+}

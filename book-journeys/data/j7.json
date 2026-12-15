@@ -1,0 +1,386 @@
+{
+ "id": "j7",
+ "title": "How agents fail",
+ "tagline": "A failure atlas across the book: families, chains, detectors and the layer where each defense belongs.",
+ "audience": "Engineers, reviewers and risk owners who want to read incidents and design reviews against the whole book's catalog of failure.",
+ "color": 4,
+ "duration": "16 min",
+ "intro": "Chapters 4 to 24 each end with a Failure modes section, and appendix I turns fourteen composite incidents into case files. Read together they say something none of them says alone: the same few guarantees keep breaking, usually in chains, usually silently. This journey builds the atlas, then asks where detection and defense should live.",
+ "scenes": [
+  {
+   "id": "s1",
+   "title": "Eight families, one atlas",
+   "type": "mindmap",
+   "caption": "Find the family each failure belongs to, then notice that every family is a broken guarantee rather than a broken component.",
+   "diagram": "mindmap\n  root((Failure atlas))\n    Unbounded\n      Runaway loops\n      Retry storms\n    Lost state\n      Lossy compaction\n      Stale index\n    Bad interfaces\n      Overlapping tools\n      Schema valid but wrong\n    Borrowed authority\n      Injected instructions\n      Model supplied tenant id\n    Duplicated effects\n      Replayed writes\n      Zombie runs\n    Broken measurement\n      Demo only dataset\n      Single run gates\n    Hollow oversight\n      Rubber stamp\n      Stale approval\n    Organizational\n      Demo driven launch\n      No owner",
+   "analysis": {
+    "headline": "Each chapter's Failure modes section looks new, but the same eight broken guarantees keep reappearing in different clothes.",
+    "points": [
+     {
+      "t": "Names repeat",
+      "d": "Approval fatigue is a failure mode in chapters 2, 6 and 16 and returns as the rubber-stamp gate in 17. Tool definition bloat appears in 4, 5 and 6, pipeline sprawl in 1 and 9. When a name recurs, the mechanism is general and the fix belongs in shared infrastructure, not in one chapter's code."
+     },
+     {
+      "t": "Guarantees, not parts",
+      "d": "Read the families as invariants: bounded, remembered, unambiguous, authorized, once only, measured, reviewed, owned. A failure is the moment one invariant is assumed instead of enforced, which is why a prompt sentence cannot satisfy any of them."
+     },
+     {
+      "t": "Applications repeat them",
+      "d": "The application chapters 19 to 24 mostly restage the families in domain dress: tests edited to pass is broken measurement, duplicate writes on retry appears in 20, 22 and 24, and injection through repo files, pages and tickets appears in 19, 22, 23 and 24."
+     },
+     {
+      "t": "Boundaries are soft",
+      "d": "Approval fatigue is both a security failure (chapter 16) and an oversight failure (chapter 17). The taxonomy is a navigation aid, and arguing about which family an incident belongs to is less useful than naming every guarantee it broke."
+     }
+    ],
+    "sowhat": "Tag every incident, eval case and review finding with a family, then count per family. Empty families in your eval suite are your untested guarantees.",
+    "misread": "Treating the atlas as eight independent checklists. Real incidents cross families, as the next scenes show, so a team strong in one family can still be hit through the seam between two.",
+    "chapters": [
+     1,
+     2,
+     6,
+     16,
+     17,
+     19,
+     22,
+     24
+    ]
+   }
+  },
+  {
+   "id": "s2",
+   "title": "Loud failures versus silent ones",
+   "type": "quadrant",
+   "caption": "Look at the top left: failures that raise no alarm and do the most damage.",
+   "diagram": "quadrantChart\n    title Detectability against damage when undetected\n    x-axis Silent by default --> Loud by default\n    y-axis Minor damage --> Severe damage\n    quadrant-1 Alarms exist\n    quadrant-2 Build detectors here\n    quadrant-3 Sample occasionally\n    quadrant-4 Cheap and noisy\n    Cross tenant read: [0.15, 0.95]\n    Rubber stamp: [0.1, 0.85]\n    Lossy compaction: [0.15, 0.75]\n    Layout shift click: [0.3, 0.8]\n    Join fan out: [0.1, 0.65]\n    Runaway loop: [0.5, 0.7]\n    Stale index: [0.25, 0.5]\n    Stdout corruption: [0.9, 0.2]\n    Orphaned tool result: [0.85, 0.3]",
+   "analysis": {
+    "headline": "The failures that do the most harm are the ones that return a fluent, well-formed result, so error rates and latency never move.",
+    "points": [
+     {
+      "t": "Fluent means silent",
+      "d": "A wrong total from a join fan-out executes cleanly, and a lossy summary reads smoothly. The case file on the tidy prompt edit states the consequence: latency, cost and error rate are blind to wrong-but-fluent outputs, so dashboards stayed stable while urgent recall fell."
+     },
+     {
+      "t": "Loudness is instrumentation",
+      "d": "Placement is an editorial judgment, not a measurement. The runaway loop sits mid-chart because it is loud only if you alert on spend per run; the overnight loop case ran for days because the dashboard showed daily averages. Instrumentation moves a dot to the right."
+     },
+     {
+      "t": "Loud failures are a trap",
+      "d": "Stdout corruption and orphaned results break the connection or the API call, so they get fixed fast. Teams then generalize that errors announce themselves, and under-invest in the semantic checks the left side needs."
+     },
+     {
+      "t": "Detectors differ by side",
+      "d": "The left side is caught by checks on meaning: row-count invariants after joins, reconciliation with a certified dashboard, probe questions after compaction, canary actions for reviewers. None of these comes free from logging."
+     }
+    ],
+    "sowhat": "List your agent's top failures, place each by how it would surface today, and write a semantic detector for every one in the top left before adding features.",
+    "misread": "Concluding the bottom right is safe to ignore. Cheap and loud failures are cheap only while the harness handles them as results rather than exceptions that escape the loop.",
+    "chapters": [
+     3,
+     4,
+     14,
+     17,
+     21,
+     22,
+     13
+    ]
+   }
+  },
+  {
+   "id": "s3",
+   "title": "How separate causes chain into one incident",
+   "type": "flowchart",
+   "caption": "Follow three unrelated triggers into the same missing gate, then see where each case file put the fix.",
+   "diagram": "flowchart LR\n    A[\"Angry message\"] --> D[\"Plausible wrong action\"]\n    B[\"Ambiguous delete flag\"] --> D\n    C[\"Layout shifted\"] --> D\n    D --> E[\"No reversibility gate\"]\n    E --> F[\"Irreversible effect\"]\n    F --> G[\"Outsider notices\"]\n    H[\"Re-observe before click\"] -.-> D\n    I[\"Propose then commit\"] -.-> E\n    J[\"Two tools and a token\"] -.-> E",
+   "analysis": {
+    "headline": "Incidents are chains: a cheap upstream ambiguity becomes expensive only because a downstream control was missing.",
+    "points": [
+     {
+      "t": "Convergence",
+      "d": "The eager closer, the two ways to say delete and the button that moved start in three different families but converge on the same missing control. Fix the shared downstream gate once and all three chains are cut, whatever the next trigger turns out to be."
+     },
+     {
+      "t": "Reversibility was never designed",
+      "d": "The case file pattern table groups these cases under one cause: reversibility was not part of the design. Autonomy was set by the action name, such as cancel, instead of by consequence and undo cost."
+     },
+     {
+      "t": "Chains need two or more failures",
+      "d": "The helpful web page needed untrusted content, a private-data tool, an outbound tool and an auto-send rule at once. The disappearing exclusion needed lossy compaction plus an unrestricted staging credential. Each link is a place a defense can break the chain."
+     },
+     {
+      "t": "Luck is a link",
+      "d": "In the compaction case a reviewer happened to see the diff before production. A chain that ends in luck is a near miss, and it deserves the same retrospective as an incident."
+     }
+    ],
+    "sowhat": "Classify every write action by reversibility and blast radius, and make irreversible actions a two-step propose then commit bound to the exact payload.",
+    "misread": "Fixing the trigger. Rewording the prompt about angry customers, or adding one more example for the delete flag, treats a symptom and leaves the chain open for the next ambiguity.",
+    "chapters": [
+     5,
+     8,
+     17,
+     20,
+     22,
+     4
+    ]
+   }
+  },
+  {
+   "id": "s4",
+   "title": "The timeout that was not a failure",
+   "type": "sequence",
+   "caption": "Count the orders the ordering API ends up holding after a single request.",
+   "diagram": "sequenceDiagram\n    participant A as Agent\n    participant W as Tool wrapper\n    participant O as Ordering API\n    A->>W: Submit order A\n    W->>O: Create order A\n    O->>O: Order 1 created\n    O--xW: Reply lost at client timeout\n    W->>O: Retry 1 create order A\n    O->>O: Order 2 created\n    W->>O: Retry 2 create order A\n    O->>O: Order 3 created\n    O-->>W: Normal reply\n    W-->>A: Success",
+   "analysis": {
+    "headline": "A timeout is an ambiguous outcome, and a design that maps it to failure turns resilience into duplication.",
+    "points": [
+     {
+      "t": "Three outcomes, not two",
+      "d": "Success, failure and unknown are different states. The wrapper had only the first two, so unknown was treated as failure and retried. The fix is a status check before any retry, plus a key generated per intended action that stays stable across retries and resumes."
+     },
+     {
+      "t": "The same bug in every domain",
+      "d": "Replayed writes appear in chapters 8 and 15, double refunds in 20, duplicate form submission in 22, and non-idempotent event handlers in 24. Case 9 shows the root: at-least-once delivery meeting a non-idempotent effect."
+     },
+     {
+      "t": "No metric, no detection",
+      "d": "Earlier duplicates on slow-API days had been attributed to user error because no duplicate-order metric existed. A ledger query for two effects of the same tool and target is a cheap detector that would have exposed them."
+     },
+     {
+      "t": "Recovery has its own gap",
+      "d": "Writing intent before the effect and the result after helps, but the book notes the storage write can itself fail between the two. That still needs a reconciliation path against the target system."
+     }
+    ],
+    "sowhat": "Test every mutating tool by calling it twice with the same arguments and by killing the process between effect and record, then count the effects.",
+    "misread": "Believing retries add reliability. Retries belong in exactly one layer, with a deadline, and only for errors classed as retryable. Stacked layers multiply the load and the duplicates.",
+    "chapters": [
+     8,
+     15,
+     20,
+     22,
+     24,
+     3
+    ]
+   }
+  },
+  {
+   "id": "s5",
+   "title": "Who noticed first",
+   "type": "timeline",
+   "caption": "Check how many cases were found by a person outside engineering, and how few by an alert built for the failure.",
+   "diagram": "timeline\n    title Who noticed first in the case files\n    section Customer or user\n        Case 4 wrong invoice : User reported it to support\n        Case 7 hard delete : Support ticket\n        Case 12 barge in : Caller complaint\n    section Downstream business\n        Case 1 overnight loop : Finance analyst saw a stuck backlog\n        Case 9 triple order : Supplier confirmed three shipments\n        Case 14 moved button : Vendor confirmation email\n    section Internal control\n        Case 2 helpful page : Routine mail log review\n        Case 10 stale note : Finance outbound data control\n        Case 6 compaction : Diff reviewer\n    section Later audit\n        Case 3 prompt edit : Account manager remark then manual replay\n        Case 8 suite leakage : Reviewers sampled real documents\n        Case 11 echo chamber : Reviewer followed the citations",
+   "analysis": {
+    "headline": "Across these case files the first signal was almost always a human or a general business control, not a detector written for the failure.",
+    "points": [
+     {
+      "t": "Latency is the cost",
+      "d": "The overnight loop ran from Friday evening to Monday morning because no alert existed. Time from first bad effect to first human awareness is the number that separates a contained incident from an expensive one, and the case files rarely report it as a measured metric."
+     },
+     {
+      "t": "Signals existed and were wasted",
+      "d": "Traces in cases 2, 4 and 6 made reconstruction fast once someone looked. In case 3 a scheduled quality score existed but was frozen to a sample drawn before the change, so it reported health while quality fell."
+     },
+     {
+      "t": "Luck-dependent catches",
+      "d": "The mail log review in case 2 and the diff reviewer in case 6 worked, but neither was designed to catch that failure, and the case file calls the second placement lucky. A catch you did not design cannot be counted on again."
+     },
+     {
+      "t": "Outsiders are late and costly",
+      "d": "Customers and vendors are detectors with the longest delay and the highest price, since reputation and sometimes money have already moved. Moving detection inward is the purpose of the atlas."
+     }
+    ],
+    "sowhat": "For each of your three costliest failure types, write down who would notice first today and how many hours that takes, then build the detector that moves that to your team.",
+    "misread": "Adding more human reviewers as the fix. Reviewers see only what is shown to them, and the book's oversight chapters document how volume turns review into rubber-stamping.",
+    "chapters": [
+     14,
+     15,
+     16,
+     17,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "s6",
+   "title": "Seven detection layers",
+   "type": "table",
+   "caption": "Read across a row to see what a layer can see, and down the last column to see what it cannot.",
+   "table": {
+    "cols": [
+     "Layer",
+     "Catches",
+     "Example from the book",
+     "Blind spot"
+    ],
+    "rows": [
+     [
+      "Harness counters",
+      "Loops, spend spikes, repeated identical calls",
+      "Limits checked before each model call; count of consecutive identical calls",
+      "Wrong but fluent output"
+     ],
+     [
+      "Contract and fault tests",
+      "Duplicate effects, tenant leaks, unsafe write defaults",
+      "Calling each write tool twice; cross-tenant canary accounts; killing a run between intent and result",
+      "Only the faults someone thought to inject"
+     ],
+     [
+      "Eval gate with repeated trials",
+      "Quality regressions, per-class recall drops",
+      "Regression suite with a held-out slice and trial counts above the noise floor",
+      "Demo-only or leaked datasets, drifted judges"
+     ],
+     [
+      "Traces and telemetry",
+      "Tail cost, loops, the decisive step of a failure",
+      "Percentiles, share of spend from top runs, one root per trace",
+      "Frozen scores and unopened dashboards"
+     ],
+     [
+      "Reconciliation with the system of record",
+      "Duplicates, policy violations, wrong totals, stale knowledge",
+      "Comparing CRM writes with policy evaluation; checking against a certified dashboard",
+      "Domains with no ground truth system"
+     ],
+     [
+      "Canaries and drills",
+      "Rubber stamps, dead kill switches",
+      "Planted canary actions with a measured catch rate; scheduled kill switch drills",
+      "Cost, and decay into ritual"
+     ],
+     [
+      "Human sampling and audit",
+      "Citations that do not support claims, invented causal stories",
+      "Weekly hand audit of sampled claims; review of narratives for unsupported cause",
+      "Volume and reviewer fatigue"
+     ]
+    ]
+   },
+   "analysis": {
+    "headline": "Cheap layers see patterns, expensive layers see meaning, and every failure family needs at least one layer that can see its meaning.",
+    "points": [
+     {
+      "t": "Moving detection inward",
+      "d": "Scene 5 showed customers and vendors as the usual detectors. Every row here is a way to find the same failures earlier, but only the bottom rows can tell a plausible wrong answer from a right one."
+     },
+     {
+      "t": "Meaning needs ground truth",
+      "d": "Reconciliation and audits work because something independent knows the answer: a ledger, a certified total, a source quote. Where no such reference exists, build one, such as a seeded case with a known cause."
+     },
+     {
+      "t": "Detectors need testing",
+      "d": "A detector that never fires is indistinguishable from one that is broken. Canary actions and drills measure the detector itself, which is why they appear for oversight and the kill switch."
+     },
+     {
+      "t": "Grouping is a synthesis",
+      "d": "The book gives a separate detect-it line for each failure. This seven-way grouping is a reading across them, not a taxonomy the chapters state, so adjust the layers to your own stack."
+     }
+    ],
+    "sowhat": "Map your current monitoring onto the seven rows. A row you cannot demonstrate in a few minutes counts as missing.",
+    "misread": "Believing more dashboards means more detection. The blind-spot column shows two layers that fail precisely because the signal exists but nobody checks it against reality.",
+    "chapters": [
+     3,
+     5,
+     6,
+     12,
+     13,
+     14,
+     15,
+     17,
+     20,
+     21,
+     23,
+     24
+    ]
+   }
+  },
+  {
+   "id": "s7",
+   "title": "Where defenses belong",
+   "type": "flowchart",
+   "caption": "Trace one request downward and see which layer enforces each guarantee, with the prompt shown as a preference only.",
+   "diagram": "flowchart TD\n    U[\"Untrusted text and user input\"] --> M[\"Model proposes\"]\n    P[\"Prompt wording\"] -.->|\"preference only\"| M\n    M --> H[\"Harness limits and validators\"]\n    H --> G[\"Human gate bound to payload\"]\n    G --> T[\"Tool layer injects identity and keys\"]\n    H --> T\n    T --> D[\"Data layer row scope\"]\n    D --> V[\"Independent verifier\"]\n    V --> L[\"Trace and new eval case\"]",
+   "analysis": {
+    "headline": "Place each defense at the lowest layer that the model cannot argue with, and use the prompt only for explanation and tone.",
+    "points": [
+     {
+      "t": "The prompt is one-way",
+      "d": "Guarantee in the prompt, policy only in the prompt and persuaded model with a privileged tool recur across chapters 2, 16 and 20. The pattern table in the case files lists three cases where a rule lived in the prompt. Anything the model can be talked into supplying cannot be a boundary."
+     },
+     {
+      "t": "Identity from state",
+      "d": "Case 4 and the matching entries in chapters 6, 7, 16, 20 and 21 all trace to a tenant or user identifier that the model supplied. The tool layer should inject it from authenticated state, and the data layer should scope rows regardless."
+     },
+     {
+      "t": "Code has failure modes too",
+      "d": "A sanitizer chosen for the wrong sink, or a legacy tool that cannot be changed, breaks the guarantee. The rules of thumb say to wrap such tools so scope is injected and checked first."
+     },
+     {
+      "t": "The verifier is independent",
+      "d": "Success is confirmed by state, not by the actor's claim: a clean rerun, a read-back or a claims check. This is the same separation as keeping the grader away from the writer."
+     }
+    ],
+    "sowhat": "For each must-hold rule, name the layer that enforces it in code. If the answer is the prompt, the rule is a wish.",
+    "misread": "Concluding that guards make prompts irrelevant. The prompt still carries the task definition, tone and explanations of denials, and a denial returned as a result lets the model recover.",
+    "chapters": [
+     2,
+     3,
+     6,
+     16,
+     17,
+     20,
+     21,
+     8
+    ]
+   }
+  },
+  {
+   "id": "s8",
+   "title": "From incident to permanent test",
+   "type": "state",
+   "caption": "Follow one incident from failure to a regression case that runs in CI, and note which state most teams never reach.",
+   "diagram": "stateDiagram-v2\n    [*] --> Running\n    Running --> Failing: failure begins\n    Failing --> Failing: undetected harm\n    Failing --> Detected: alert or person\n    Detected --> Contained: revert or kill first\n    Contained --> Reconstructed: trajectory preserved\n    Reconstructed --> Fixed: code level control\n    Fixed --> Guarded: regression case added\n    Guarded --> Running: ships through the gate",
+   "analysis": {
+    "headline": "An incident is finished only when it exists as a control and as a test, which is how the atlas grows from your own history.",
+    "points": [
+     {
+      "t": "Revert, then diagnose",
+      "d": "Chapter 25 says to revert first where a kill criterion has tripped. Preserve the full trajectory of the affected runs before cleanup, because the explanation usually sits in an intermediate step, which is why logging only the final answer is itself a failure."
+     },
+     {
+      "t": "Two artifacts per fix",
+      "d": "The case files pair an immediate fix with a structural one, and the structural one almost always includes an evaluation case. Without the case, the same family returns, since the gate cannot see what was never tested."
+     },
+     {
+      "t": "Blame hides the loop",
+      "d": "Chapter 26 lists blame-driven reviews as a failure mode: a retrospective that punishes the author teaches concealment, which lengthens the Failing self-loop in the next incident."
+     },
+     {
+      "t": "Guarded is not forever",
+      "d": "The case files end each case with what to measure afterward. A regression case that never fails and is never re-sampled against production can decay, so review the suite as traffic changes."
+     }
+    ],
+    "sowhat": "Make a regression case and a named control the exit criteria of every postmortem, and track the share of incidents that reach the Guarded state.",
+    "misread": "Stopping at root cause. Naming the cause is the midpoint, and a retrospective whose output is only a document leaves the next release free to reintroduce the failure.",
+    "chapters": [
+     25,
+     14,
+     13,
+     26,
+     15,
+     12
+    ]
+   }
+  }
+ ],
+ "outro": {
+  "summary": [
+   "Failures group into a handful of broken guarantees, so fix families with shared infrastructure rather than patching chapter by chapter.",
+   "The costliest failures are fluent and silent; give each one a semantic detector with ground truth.",
+   "Incidents are chains, so cut the shared downstream gate, especially reversibility, instead of each trigger.",
+   "Enforce rules below the model, verify independently, and convert every incident into a control plus a regression case."
+  ],
+  "next": "j8"
+ }
+}
