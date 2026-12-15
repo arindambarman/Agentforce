@@ -19,15 +19,21 @@ def echo_fix(h):
     tail=re.sub(r'<li><strong>(.*?)</strong>\s*(.*?)</li>',r'<li><details><summary>\1</summary><p>\2</p></details></li>',tail,flags=re.S)
     return head+tail
 def slug(s): return re.sub(r'[^a-z0-9]+','-',s.lower()).strip('-')
-chapters=[];gloss={};checks=[]
+def load_json(n):
+    p=B+'/data/'+n
+    return json.load(open(p)) if os.path.exists(p) else None
+def load_cards():
+    d={}
+    for f in sorted(glob.glob(B+'/data/cards-*.json')): d.update(json.load(open(f)))
+    return d
+chapters=[];gloss={};checks=[];fails=[];echos=[]
 files=sorted(glob.glob(B+'/chapters/*.md'))
 for fn in files:
     b=os.path.basename(fn);src=open(fn).read()
     m=re.match(r'ch(\d\d)-',b);title=re.match(r'# (.+)',src).group(1).strip()
     if m: n=int(m.group(1));cid='ch-%02d'%n;pt=part_of(n);part=pt[0]+' '+pt[1];num=n
     elif b.startswith('00-'): cid='preface';part='Front matter';num=0
-    elif b.startswith('c-'): cid='app-c';part='Appendices';num=101
-    elif b.startswith('d-'): cid='app-d';part='Appendices';num=102
+    elif re.match(r'[c-k]-',b): L=b[0];cid='app-'+L;part='Appendices';num=101+ord(L)-ord('c')
     else: continue
     # chapter outline
     heads=[(slug(x),x) for x in re.findall(r'^## (.+)$',src,flags=re.M)]
@@ -44,6 +50,13 @@ for fn in files:
                 if n not in e['ch']: e['ch'].append(n)
         pf=re.search(r'## Pre-flight checklist\n(.*?)(?=\n## )',src,flags=re.S)
         if pf: checks.append({'n':n,'title':title.split(': ',1)[-1],'items':re.findall(r'^- \[ \] (.+)$',pf.group(1),flags=re.M)})
+    if m:
+        for blk in re.split(r'(?m)^### Failure: ',src)[1:]:
+            nm=blk.split('\n',1)[0].strip();g=lambda k:(re.search(r'\*\*'+k+r'\.?\*\*\.?\s*(.*?)(?=\n\s*\n\*\*|\n## |\n### |\Z)',blk,flags=re.S) or [None,''])[1].strip()
+            fails.append({'ch':n,'name':nm,'symptom':g('Symptom'),'cause':g('Cause'),'fix':g('Fix'),'detect':g('Detect it with')})
+        ec=re.search(r'## Echo questions\n(.*?)(?=\n## |\Z)',src,flags=re.S)
+        if ec:
+            for q,a in re.findall(r'^\d+\. \*\*(.+?)\*\*\s*(.+)$',ec.group(1),flags=re.M): echos.append({'ch':n,'q':q.strip(),'a':a.strip()})
     plain=re.sub(r'\s+',' ',re.sub(r'[#*`|>_\-\[\]]',' ',text))
     chapters.append({'id':cid,'num':num,'part':part,'title':title,'html':h,'words':words,'heads':heads,'text':plain})
 chapters.sort(key=lambda c:c['num'])
@@ -53,7 +66,7 @@ for n in top:
     if n['type']=='concept' and n['label'].lower() not in gloss and n.get('defs'):
         gloss[n['label'].lower()]={'term':n['label'],'def':n['defs'][0]['def'],'ch':[]}
 G=sorted(gloss.values(),key=lambda x:x['term'].lower())
-out={'chapters':chapters,'glossary':G,'checklists':sorted(checks,key=lambda c:c['n']),'parts':[{'id':p[0],'name':p[1],'from':p[2],'to':p[3]} for p in PARTS]}
+out={'chapters':chapters,'glossary':G,'checklists':sorted(checks,key=lambda c:c['n']),'failures':fails,'echo':echos,'cards':load_cards(),'wizard':load_json('wizard.json'),'assessment':load_json('assessment.json'),'parts':[{'id':p[0],'name':p[1],'from':p[2],'to':p[3]} for p in PARTS]}
 os.makedirs(B+'/reader/data',exist_ok=True)
 json.dump(out,open(B+'/reader/data/book.json','w'),separators=(',',':'))
-print(len(chapters),'chapters',sum(c['words'] for c in chapters),'words',len(G),'glossary',len(checks),'checklists')
+print(len(fails),'failures',len(echos),'echo',len(out['cards']),'cards');print(len(chapters),'chapters',sum(c['words'] for c in chapters),'words',len(G),'glossary',len(checks),'checklists')

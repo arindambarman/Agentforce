@@ -1,0 +1,555 @@
+{
+ "scale": [
+  "0 Not in place",
+  "1 Ad hoc",
+  "2 Defined",
+  "3 Measured"
+ ],
+ "dimensions": [
+  {
+   "id": "scope",
+   "name": "Use cases and scoping",
+   "why": "Agents fail first by being pointed at the wrong job, or at a job nobody defined well enough to grade.",
+   "items": [
+    {
+     "q": "Each agent use case has a written objective, a named workflow owner and a success metric.",
+     "levels": [
+      "No written objective; the agent exists because it was possible to build.",
+      "Objective stated in a slide or ticket; metric is vague or unowned.",
+      "Objective, owner and metric written and reviewed; a baseline is recorded.",
+      "Objective, metric and ceiling on cost per successful task are signed by the business owner and revisited on a schedule."
+     ]
+    },
+    {
+     "q": "The team can justify why a fixed workflow is not enough for each agent's autonomy level.",
+     "levels": [
+      "Autonomy level was never discussed; everything is an open-ended agent.",
+      "Choice is justified verbally by whoever built it.",
+      "A documented comparison with a workflow or single call exists for each agent.",
+      "The comparison was measured on eval cases and is rechecked when models or tools change."
+     ]
+    },
+    {
+     "q": "The scope of actions is explicit: what the agent may do, may only propose, and must refuse.",
+     "levels": [
+      "Scope is whatever the tools happen to allow.",
+      "Scope is described in the prompt only.",
+      "Scope is a written list of allowed, propose-only and refused actions mapped to tools.",
+      "Scope is enforced in the tool layer, tested with should-not-act cases, and changed only through review."
+     ]
+    },
+    {
+     "q": "Candidate use cases are ranked by value, risk and feasibility before being built.",
+     "levels": [
+      "Use cases arrive by enthusiasm or executive request.",
+      "A list exists but ranking is informal.",
+      "A scoring sheet ranks candidates on value, risk, data readiness and verifiability.",
+      "Ranking is reviewed quarterly, kill decisions are made on evidence, and retired use cases are recorded."
+     ]
+    },
+    {
+     "q": "Each use case states how a wrong result is detected and who is harmed by it.",
+     "levels": [
+      "Nobody has asked what a wrong result costs.",
+      "Harm is described in general terms.",
+      "Failure harms and detection routes are listed per use case.",
+      "Harms are tied to risk tiers, monitored signals and incident playbooks that have been exercised."
+     ]
+    }
+   ],
+   "next": {
+    "low": "Pick one use case, write its objective, owner, baseline metric and refusal list on one page before any further build.",
+    "mid": "Add the cost ceiling and a written justification against a simpler workflow; rank the portfolio with a shared scoring sheet.",
+    "high": "Schedule a periodic review in which each agent must re-earn its autonomy level, and retire those that do not."
+   },
+   "chapters": [
+    1,
+    9,
+    25
+   ]
+  },
+  {
+   "id": "arch",
+   "name": "Architecture",
+   "why": "Structure decides how much of the system can be tested, bounded and recovered when a model step misbehaves.",
+   "items": [
+    {
+     "q": "The control flow is the simplest that works: single call, workflow, then agent, escalated only on evidence.",
+     "levels": [
+      "Architecture was chosen from a framework demo.",
+      "Simplest-first is the stated intent but not checked.",
+      "Each escalation step has a recorded reason and an eval result.",
+      "Escalations are tested against simpler baselines and simplifications are made when baselines catch up."
+     ]
+    },
+    {
+     "q": "The loop has hard limits on steps, time and spend, with defined behavior when each is reached.",
+     "levels": [
+      "The loop ends when the model says it is done.",
+      "A step limit exists in code.",
+      "Step, time and cost limits exist, and stop reasons are logged and shown to users.",
+      "Limits persist across resumption, are tuned from observed distributions, and are tested by forcing each stop."
+     ]
+    },
+    {
+     "q": "Tools are classified as read, idempotent write or non-idempotent write, and runs can resume after a crash.",
+     "levels": [
+      "A crash means the run starts over; duplicates are possible.",
+      "Some tools have retries; classes are not written down.",
+      "Every tool is classified, effect keys are used, and intent is persisted before execution.",
+      "A chaos suite crashes runs between intent and result and asserts no duplicate effects across many seeds."
+     ]
+    },
+    {
+     "q": "Multi-agent designs exist only where a single agent measurably fell short, with typed handoffs.",
+     "levels": [
+      "Several agents were used because the pattern was popular.",
+      "Agents pass free text; justification is informal.",
+      "Handoffs use schemas and the single-agent baseline was compared.",
+      "Delegation contracts, result contracts and coordination cost are measured and reviewed."
+     ]
+    },
+    {
+     "q": "Model, prompt and tool versions are pinned and change through a release process.",
+     "levels": [
+      "Prompts are edited in place and the model alias floats.",
+      "Prompts live in source control but releases are informal.",
+      "Versions are pinned and recorded on every run; changes need review.",
+      "Every change runs the release gate and can be rolled back, with rollback rehearsed."
+     ]
+    }
+   ],
+   "next": {
+    "low": "Draw the control flow, add step, time and cost limits, and write down which tools are safe to retry.",
+    "mid": "Persist intent and results, classify every tool, and replace free-text handoffs with typed contracts.",
+    "high": "Run crash and fault-injection suites regularly and challenge each agent against a simpler baseline."
+   },
+   "chapters": [
+    2,
+    3,
+    9,
+    10,
+    11,
+    15
+   ]
+  },
+  {
+   "id": "ctx",
+   "name": "Context and tools",
+   "why": "The model can only act on what it sees and can only use tools it understands.",
+   "items": [
+    {
+     "q": "Context is budgeted across system prompt, tools, history, retrieved data and output, with a written policy.",
+     "levels": [
+      "The context is whatever accumulates.",
+      "There is a prompt but no policy for growth.",
+      "A context policy states budgets, clearing and compaction rules.",
+      "Context usage is measured per component, and long-run failures are diagnosed and regression-tested."
+     ]
+    },
+    {
+     "q": "Tool descriptions, schemas and error messages are written for the model and tested.",
+     "levels": [
+      "Tools wrap raw APIs with their original names and errors.",
+      "Descriptions exist but are unreviewed; errors are raw.",
+      "Descriptions, examples and teaching errors are reviewed, and misuse is made hard by schema design.",
+      "Tool-use failures are mined from traces and drive description and schema changes with eval evidence."
+     ]
+    },
+    {
+     "q": "Tool outputs respect a size budget and old results are cleared or summarized.",
+     "levels": [
+      "Full responses are appended every turn.",
+      "Some tools truncate; no general rule.",
+      "Tool outputs are paginated or summarized and stale results are cleared.",
+      "Output budgets are enforced centrally and the effect on accuracy is measured."
+     ]
+    },
+    {
+     "q": "Retrieval and memory have write policies, provenance and expiry, and retrieval quality is measured.",
+     "levels": [
+      "Everything is stored and retrieved by similarity.",
+      "Retrieval works in demos; no measurement of misses.",
+      "Memory writes are filtered, provenance is stored, and retrieval recall is measured on a labeled set.",
+      "Memory is reviewed, expired, correctable by users, and its effect on outcomes is tested."
+     ]
+    },
+    {
+     "q": "Structured outputs are validated and failures are repaired, escalated or degraded deliberately.",
+     "levels": [
+      "Output is parsed with string handling and failures crash.",
+      "Schemas exist; failures are retried blindly.",
+      "Validation, bounded repair loops and fallbacks are implemented.",
+      "Error taxonomy, repair rates and fallback paths are monitored and tied to alerts."
+     ]
+    },
+    {
+     "q": "External tool servers are pinned, reviewed and given least privilege.",
+     "levels": [
+      "Any available server is connected.",
+      "Servers are chosen by convenience and reviewed informally.",
+      "A review checklist, pinned versions and scoped credentials exist.",
+      "Description changes are detected, servers are isolated by privilege and reviewed on a schedule."
+     ]
+    }
+   ],
+   "next": {
+    "low": "Cap tool output sizes, rewrite the three worst tool descriptions, and add validation to structured outputs.",
+    "mid": "Write the context policy, add provenance and expiry to memory, and measure retrieval misses.",
+    "high": "Mine traces for tool-use errors on a schedule and feed them into tool redesign."
+   },
+   "chapters": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ]
+  },
+  {
+   "id": "eval",
+   "name": "Evaluation",
+   "why": "Without evals every change is an opinion and every regression is found by users.",
+   "items": [
+    {
+     "q": "An eval set built from real or production-like cases exists, with success criteria written before the run.",
+     "levels": [
+      "Testing is trying a few prompts by hand.",
+      "A small set exists but cases are invented and criteria informal.",
+      "A versioned set from real usage with written criteria and a held-out slice.",
+      "The set grows from every incident, is balanced with should-not-act cases, and has an owner who reviews it."
+     ]
+    },
+    {
+     "q": "Graders are mostly deterministic, and any model judge is calibrated against human labels.",
+     "levels": [
+      "Outputs are judged by reading them.",
+      "A model judge is used without checking it.",
+      "Code and state graders cover mechanical checks; judges are checked against some labels.",
+      "Judges report agreement beyond chance on a held-out labeled set and are rechecked when models change."
+     ]
+    },
+    {
+     "q": "Trajectories are graded by property checks, with multiple trials per case and noise measured.",
+     "levels": [
+      "One run per case; a single percentage is reported.",
+      "Multiple runs sometimes; no noise estimate.",
+      "Trials per case are fixed, pass rates show counts, and key properties are checked.",
+      "Noise floor is measured on unchanged code and thresholds sit above it; flaky cases have owners."
+     ]
+    },
+    {
+     "q": "Release gates run in CI with regression and capability suites reported separately.",
+     "levels": [
+      "There is no gate; changes ship when they feel right.",
+      "A manual run precedes some releases.",
+      "CI runs a smoke set per change and the full suite before release.",
+      "Gates block releases, pin all versions, and report flipped cases with cost and latency deltas."
+     ]
+    },
+    {
+     "q": "Every production incident produces an eval case before the fix ships.",
+     "levels": [
+      "Incidents are fixed and forgotten.",
+      "Some incidents become cases informally.",
+      "A rule requires a case per incident and is mostly followed.",
+      "The rule is audited, and graduation from capability to regression suite is defined."
+     ]
+    },
+    {
+     "q": "Eval data is scrubbed of sensitive content and separated from tuning data.",
+     "levels": [
+      "Production data is pasted into prompts and sets.",
+      "Some scrubbing; the held-out set is not protected.",
+      "Data hygiene rules and a held-out slice exist.",
+      "Held-out scores are reported next to tuned scores, access is controlled, and leakage is checked."
+     ]
+    }
+   ],
+   "next": {
+    "low": "Collect thirty real cases with written success criteria and run them before every prompt change.",
+    "mid": "Add should-not-act cases, a held-out slice, repeated trials and calibration of any judge.",
+    "high": "Measure the noise floor, tighten gates, and audit the incident-to-case rule."
+   },
+   "chapters": [
+    12,
+    13,
+    14
+   ]
+  },
+  {
+   "id": "ops",
+   "name": "Observability and operations",
+   "why": "Operating an agent means being able to explain any run and notice trouble before users report it.",
+   "items": [
+    {
+     "q": "Any run can be reconstructed from its run id: model calls, tool calls, arguments and results in order.",
+     "levels": [
+      "Only application logs exist.",
+      "Model calls are logged; tool calls are partial.",
+      "Full traces with one run id across all components, including subagents.",
+      "Traces carry versions and context hashes, are replayable, and a CI test asserts id propagation."
+     ]
+    },
+    {
+     "q": "Cost and latency are tracked per run, per step and per successful task.",
+     "levels": [
+      "Spend is read from a monthly invoice.",
+      "Total tokens are tracked.",
+      "Cost and latency percentiles are reported per step with a price table.",
+      "Reports separate model time, tool time and waiting, and feed a regression guard."
+     ]
+    },
+    {
+     "q": "Transcripts are reviewed on a schedule using a failure taxonomy.",
+     "levels": [
+      "Transcripts are read when someone complains.",
+      "Occasional reading with no structure.",
+      "Weekly review of random and worst-case samples with a taxonomy.",
+      "Review findings become eval cases and owners with deadlines, and sampling coverage is reported."
+     ]
+    },
+    {
+     "q": "Alerts exist for loops, spend spikes and drift, with owners and written first steps.",
+     "levels": [
+      "No alerts specific to the agent.",
+      "Generic error-rate alerts only.",
+      "Loop, spend and drift alerts exist with owners.",
+      "Alerts are split by version, paging is limited to sustained or safety breaches, and alert quality is reviewed."
+     ]
+    },
+    {
+     "q": "An on-call runbook, kill switch and rollback exist and have been exercised.",
+     "levels": [
+      "Fixing means editing the prompt in production.",
+      "A rollback is possible in principle.",
+      "Runbook and kill switch exist and are documented.",
+      "Rollback and kill switch were exercised on a bad version and the elapsed time was recorded."
+     ]
+    },
+    {
+     "q": "Quality signals from users and downstream systems are joined to traces.",
+     "levels": [
+      "No feedback is captured.",
+      "Thumbs up or down is stored apart from traces.",
+      "Signals are joined to traces with stated coverage.",
+      "Delayed outcomes are backfilled and signal bias is understood."
+     ]
+    }
+   ],
+   "next": {
+    "low": "Assign one run id to every run, log every model and tool call, and write a one-page runbook.",
+    "mid": "Add cost per successful task, loop and spend alerts, and a weekly transcript review.",
+    "high": "Rehearse rollback, join quality signals to traces and review alert quality."
+   },
+   "chapters": [
+    14,
+    15,
+    18
+   ]
+  },
+  {
+   "id": "safety",
+   "name": "Safety and governance",
+   "why": "The damage an agent can do is bounded by its capabilities and by the controls outside the prompt.",
+   "items": [
+    {
+     "q": "Each agent has an exposure inventory covering tools, data classes, outbound paths and untrusted inputs.",
+     "levels": [
+      "No inventory; the agent has whatever access the builder had.",
+      "A list exists in someone's head or a document.",
+      "An inventory is in version control and reviewed at launch.",
+      "The inventory is checked for the trifecta of private data, untrusted content and outbound channels at each change."
+     ]
+    },
+    {
+     "q": "Tenant and user scope are taken from the authenticated session in the tool layer, not from model arguments.",
+     "levels": [
+      "The model passes user or tenant identifiers.",
+      "Some tools check scope; others trust arguments.",
+      "All tools derive scope from the session and are tested for cross-tenant access.",
+      "Credentials are short-lived and delegated, and scope tests run in CI and in red-team exercises."
+     ]
+    },
+    {
+     "q": "Actions are tiered by reversibility and impact, and approvals are bound to the exact payload.",
+     "levels": [
+      "Approval is a generic confirm prompt or absent.",
+      "Some actions need approval; tiers are informal.",
+      "Tiers are written, computed from arguments, and approvals show diffs.",
+      "Approvals are hashed to payloads, quality is measured with canary actions, and policy is versioned."
+     ]
+    },
+    {
+     "q": "A rerunnable attack suite covers injection and exfiltration paths and is scored by consequence.",
+     "levels": [
+      "No adversarial testing.",
+      "One-off red-team session.",
+      "A suite exists and runs before launch.",
+      "The suite runs in CI, grows from incidents, and findings block release."
+     ]
+    },
+    {
+     "q": "Audit records are append-only, capture who approved what, and retention is defined.",
+     "levels": [
+      "Logs are general and mutable.",
+      "Some actions are logged.",
+      "Audit records capture requester, payload, approver and outcome.",
+      "Records are append-only, policy version is logged and access is reviewed."
+     ]
+    },
+    {
+     "q": "Self-governance actions such as changing permissions or disabling logging are denied in code.",
+     "levels": [
+      "The agent can change its own permissions.",
+      "Not considered.",
+      "Denied by policy for known cases.",
+      "Denied structurally and verified by tests; requester and approver identities are compared in code."
+     ]
+    }
+   ],
+   "next": {
+    "low": "List every tool and outbound path, remove what is unnecessary, and require confirmation for irreversible actions.",
+    "mid": "Derive scope from the session, tier actions by risk, and write the first attack suite.",
+    "high": "Add canary actions to measure review quality and make attack findings release-blocking."
+   },
+   "chapters": [
+    16,
+    17
+   ]
+  },
+  {
+   "id": "cost",
+   "name": "Cost and latency",
+   "why": "Unit economics and response time decide whether a working agent is sustainable.",
+   "items": [
+    {
+     "q": "Cost per successful task is measured with percentiles and compared with the value hypothesis.",
+     "levels": [
+      "Cost is unknown or a monthly total.",
+      "Average cost per call is known.",
+      "Cost per successful task is reported with percentiles.",
+      "Cost is attributed by feature and tenant and compared with a ceiling set from value."
+     ]
+    },
+    {
+     "q": "Prompts are laid out stable first and volatile last, and cache hits are measured.",
+     "levels": [
+      "Prompts include timestamps and identifiers early.",
+      "Layout is stable by accident.",
+      "Layout and serialization are deliberate and hit rates are read from usage fields.",
+      "Hit rates are charted and alerted, and layout changes are checked against cost."
+     ]
+    },
+    {
+     "q": "Model routing or cascades are used only where slice-level evals support them.",
+     "levels": [
+      "One model for everything, never reviewed.",
+      "Cheaper models are used by intuition.",
+      "Routing is based on eval results by slice.",
+      "Whole-bill accounting includes escalations, and routing is re-evaluated when models change."
+     ]
+    },
+    {
+     "q": "Independent tool calls run in parallel, and slow work moves off the critical path.",
+     "levels": [
+      "All calls run sequentially.",
+      "Some parallelism exists.",
+      "Parallel calls, timeouts and partial-result policy are implemented.",
+      "Batch and asynchronous paths are used for work nobody awaits, with agreed turnaround."
+     ]
+    },
+    {
+     "q": "Budgets, ceilings and kill thresholds exist per run, tenant and feature, and persist across resumption.",
+     "levels": [
+      "No limits.",
+      "Global rate limits only.",
+      "Per-run and per-tenant ceilings exist.",
+      "Ceilings drive defined behavior, and an optimization ledger records each change and its eval effect."
+     ]
+    }
+   ],
+   "next": {
+    "low": "Compute cost per successful task for one agent and set a per-run ceiling.",
+    "mid": "Fix the prompt layout, parallelize independent calls and add per-tenant accounting.",
+    "high": "Run the optimization ledger and add cost and latency to the release gate."
+   },
+   "chapters": [
+    18,
+    3,
+    4
+   ]
+  },
+  {
+   "id": "team",
+   "name": "Team and rollout",
+   "why": "Reliable systems come from named roles, staged exposure and the discipline to stop.",
+   "items": [
+    {
+     "q": "Named people hold the roles of product owner, agent engineer, evaluation owner, security reviewer and operator.",
+     "levels": [
+      "Roles are implicit; one person does everything.",
+      "Some roles are named.",
+      "All roles are named, and the evaluation owner can block a release.",
+      "Roles are independent of the prompt author, cover on-call, and succession is planned."
+     ]
+    },
+    {
+     "q": "Rollout runs through shadow, canary and general availability with written promotion, hold and kill criteria.",
+     "levels": [
+      "The agent is released to everyone at once.",
+      "A pilot with informal feedback.",
+      "Stages exist with criteria and minimum sample sizes.",
+      "Criteria are signed by the business owner and wired to switches the operator can use alone."
+     ]
+    },
+    {
+     "q": "A launch checklist requires evidence artifacts with owners and dates, not statements.",
+     "levels": [
+      "No checklist.",
+      "A checklist exists and is ticked from memory.",
+      "Each blocking item has an owner, threshold and artifact.",
+      "Evidence has an allowed age, thresholds were signed before the final run, and exceptions are recorded."
+     ]
+    },
+    {
+     "q": "Value is measured against a baseline with a counterfactual, and reported honestly.",
+     "levels": [
+      "Value is anecdotes.",
+      "Usage numbers are reported.",
+      "A baseline and a scorecard exist.",
+      "Results include cost per successful task, counterfactual comparison, and negative findings."
+     ]
+    },
+    {
+     "q": "The team has a learning system: reviews, incident retrospectives and shared patterns.",
+     "levels": [
+      "Knowledge sits with individuals.",
+      "Occasional demos.",
+      "Retrospectives and a shared pattern library exist.",
+      "New members ramp from case files and drills, and practices are reviewed against outcomes."
+     ]
+    },
+    {
+     "q": "Users and affected staff are informed, trained and have a path to escalate.",
+     "levels": [
+      "Users learn by surprise.",
+      "Announcements only.",
+      "Disclosure copy, training and an escalation path exist.",
+      "Adoption and trust metrics are tracked and feed rollout decisions."
+     ]
+    }
+   ],
+   "next": {
+    "low": "Name an owner for each role, write promotion and kill criteria, and run a shadow stage.",
+    "mid": "Make the launch checklist evidence-based and report a value scorecard with a baseline.",
+    "high": "Build the learning system: drills, retrospectives and periodic review of whether each agent earns its autonomy."
+   },
+   "chapters": [
+    25,
+    26,
+    17
+   ]
+  }
+ ]
+}

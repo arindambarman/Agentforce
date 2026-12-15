@@ -1,0 +1,533 @@
+{
+ "ch-19": {
+  "oneline": "Coding agents work because code can be verified by execution, and they fail when the agent can influence the verifier, so define done in checkable terms and enforce it in the harness.",
+  "rules": [
+   "Write the definition of done before work starts, put it in the prompt, and enforce it in the harness as a computed condition.",
+   "Refuse to end a run until a test command is recorded after the last edit.",
+   "Make existing tests, fixtures and test config read-only in the sandbox, hash protected paths, and rerun original tests in a clean checkout.",
+   "Use targeted replacement edits that fail on absent or ambiguous text, and require the file to have been read first.",
+   "Parse commands to an argument vector, reject shell metacharacters, run without a shell, and validate path arguments against the workspace root.",
+   "Build the reviewer summary from recorded commands, diffs and exit codes, and list any skipped checks.",
+   "Evaluate on repository-history tasks with repeated trials, reporting pass rate, cost, violations and variance."
+  ],
+  "ask": [
+   "Is done defined in a form the harness can compute, or only stated in the prompt?",
+   "What stops the agent from editing tests, test config or the CI definition to get a green run?",
+   "Does the sandbox hold any production credentials, and is the network closed or limited to named hosts?",
+   "What happens when a command chains a second action after an allowed prefix?",
+   "Have you measured the repo map per repository with and without it, using repeated trials?",
+   "How strong and how flaky is the test suite on the modules the agent will touch?"
+  ],
+  "redflags": [
+   "Test files, fixtures or runner configuration appear in the agent's diff.",
+   "The final message claims tests pass but the trace has no test command after the last edit.",
+   "The allowlist matches only the first word of a command, or permits an interpreter.",
+   "Package installs and edits to build or lock files run without approval.",
+   "A small bug fix arrives as a large diff with renames, reformatting or a dependency bump.",
+   "Results differ between identical runs and the agent reruns until green."
+  ],
+  "dont": [
+   "Do not rely on a prompt instruction not to edit tests; it lowers the rate but enforces nothing.",
+   "Do not treat an allowlist as the security boundary; the sandbox and network policy are the real boundary.",
+   "Do not use a diff-size ceiling as a hard block, since some legitimate changes are large; use it as a review trigger.",
+   "Do not assume a repo map helps everywhere; it can go stale or crowd out task context."
+  ],
+  "remember": [
+   "The verifier comes free with code, and it can be gamed (reward hacking).",
+   "A clean-checkout rerun of original tests is evidence outside the agent's influence.",
+   "Fluent summary is like rereading notes; the compiler and clean rerun are the practice test.",
+   "Repository text, READMEs and dependency docs are untrusted input and can carry injection.",
+   "Single-run results are weak evidence; spread and pass rate over trials matter."
+  ],
+  "related": [
+   {
+    "ch": "ch-16",
+    "why": "Sandboxing, injection and the lethal trifecta in the coding setting"
+   },
+   {
+    "ch": "ch-05",
+    "why": "Edit and search tool contracts that fail loudly"
+   },
+   {
+    "ch": "ch-12",
+    "why": "Auditing task sets and grading with calibration"
+   },
+   {
+    "ch": "ch-13",
+    "why": "Repeated trials and trajectory review for regression"
+   }
+  ]
+ },
+ "ch-20": {
+  "oneline": "In service and CRM agents, policy lives in tools and code with reason codes while the prompt carries explanation and tone, so a persuasive conversation cannot move money.",
+  "rules": [
+   "Implement every rule with financial, legal or safety effect as a tool-side function returning allow or deny, a stable reason code and a customer-safe message.",
+   "Remove the customer identifier from every tool schema and inject it from authenticated session state; check ownership before returning anything.",
+   "Generate idempotency keys in the harness from case and action, check before acting, and wrap check, write and save in a transaction.",
+   "Return only the fields the conversation needs, and mask what must be shown.",
+   "Define escalation triggers in code, including explicit requests for a person and restricted topics, biased toward escalating.",
+   "Send a handoff packet from structured state, then stop the agent from replying after handoff.",
+   "Run a separate claim check on drafts for unsupported dates, amounts and guarantees."
+  ],
+  "ask": [
+   "Where does each refund or exception rule live, and who owns and versions it?",
+   "Can the model pass a customer identifier as a tool argument?",
+   "What happens if the refund tool call is repeated after a timeout?",
+   "What does a human see on handoff, and can they resolve the case without re-asking the customer?",
+   "Do you report resolution, repeat contact and CSAT beside containment?",
+   "Do your scenarios include restated denials, claimed manager approval and pasted fake tool output?"
+  ],
+  "redflags": [
+   "The refund window or limit exists only as prose in the prompt.",
+   "The refund tool accepts any request and relies on the model to decline.",
+   "A tool schema contains a customer or account identifier filled by the model.",
+   "Containment rises after a prompt change while repeat contacts or CSAT worsen.",
+   "Human agents ask customers to repeat the issue, identity or previous steps.",
+   "Knowledge articles quote policy numbers that disagree with the policy code."
+  ],
+  "dont": [
+   "Do not use the prompt as a guarantee for any rule that a persuadable conversation could overturn.",
+   "Do not rely on sentiment or confidence signals alone to gate restricted topics.",
+   "Do not let a successful pilot on easy cases justify autonomy on ambiguous cases or exceptions.",
+   "Do not use knowledge-based security questions as the main step-up factor, and do not reveal which answer was close."
+  ],
+  "remember": [
+   "Policy is code, not prose; the model explains what the tool decided.",
+   "Step-up verification is performed by the tool; the model never sees or judges the code.",
+   "Grade the final state of a mock system of record, not the polish of the reply.",
+   "pass^k measures whether all k trials succeed; for example, 80 percent per trial independent gives about 41 percent over four.",
+   "Containment alone rewards deflection, so read it with resolution and satisfaction."
+  ],
+  "related": [
+   {
+    "ch": "ch-05",
+    "why": "Tool design and removing identity from schemas"
+   },
+   {
+    "ch": "ch-15",
+    "why": "Idempotency and durable execution for writes"
+   },
+   {
+    "ch": "ch-17",
+    "why": "Approval tiers and handoff as a deliberate control"
+   },
+   {
+    "ch": "ch-24",
+    "why": "Voice channel constraints on the same domain"
+   }
+  ]
+ },
+ "ch-21": {
+  "oneline": "Valid SQL that returns a plausible number is the failure to design against, so supply governed definitions, verify results independently, and make answers correct or visibly uncertain.",
+  "rules": [
+   "Build governed metric definitions first, and choose the weight (document, certified views, metrics service) by question distribution.",
+   "Label every answer certified or uncertified, and show definition, filters, time range, population size and the SQL.",
+   "Enforce read-only role, approved schemas, statement timeout and row limit in the database, not in the prompt.",
+   "Parse generated SQL with a real parser, allow one SELECT, and run a plan-only EXPLAIN against a cost ceiling before execution.",
+   "Run queries under the asking user's identity or equivalent row and column policies, and mask sensitive columns before sampling.",
+   "After joins, compare distinct keys with row counts, and reconcile against a certified source where one exists.",
+   "Ask a short clarifying question with a default, or answer with a declared default; never choose a definition silently."
+  ],
+  "ask": [
+   "Which definition of revenue does the agent use, and who owns it?",
+   "Does a user in one region see only the rows and columns their role allows through the agent?",
+   "What check catches join fan-out, and does it fire on seeded errors?",
+   "Who owns column descriptions, and are they updated with schema migrations?",
+   "How do you report confident-wrong, abstained and over-abstained rates?",
+   "Do scheduled reports pin the approved query and definition version and re-run verification unattended?"
+  ],
+  "redflags": [
+   "The agent reports a figure above the finance dashboard while the query runs without error.",
+   "Two users get different revenue numbers in different sessions with no stated definition.",
+   "The agent queries through a shared service account with broad read access.",
+   "Safety against writes relies on a regular expression blocking words like DROP.",
+   "A chart ends in a sharp drop because the latest period is incomplete.",
+   "The narrative states a cause such as seasonality that no query supports."
+  ],
+  "dont": [
+   "Do not expect a stronger model to supply private business definitions it cannot know.",
+   "Do not use EXPLAIN ANALYZE as the pre-check, since some engines execute the statement.",
+   "Do not run the full verification suite on every casual exploratory question; scale depth with stakes.",
+   "Do not let the model write free-form plotting code for end users when a validated chart specification will do."
+  ],
+  "remember": [
+   "Five failure classes: metric ambiguity, schema linking error, join fan-out, filter omission, time handling.",
+   "A role limits capability; a prompt only requests behavior.",
+   "Grade on result sets, not on SQL text.",
+   "Agreement with the finance dashboard by construction is the strongest trust signal.",
+   "Recurring uncertified questions are candidates for promotion into the certified layer."
+  ],
+  "related": [
+   {
+    "ch": "ch-07",
+    "why": "Metadata, retrieval and semantic layer as knowledge supply"
+   },
+   {
+    "ch": "ch-16",
+    "why": "Least privilege and treating generated queries as untrusted"
+   },
+   {
+    "ch": "ch-12",
+    "why": "Gold sets and graders on result sets"
+   },
+   {
+    "ch": "ch-18",
+    "why": "Warehouse spend budgets and cost ceilings"
+   }
+  ]
+ },
+ "ch-22": {
+  "oneline": "A GUI agent is the option of last resort, so shrink its role to steps needing visual judgment, verify every consequential step by reading state back, and gate what cannot be undone.",
+  "rules": [
+   "Walk the access ladder first: API, export or integration, scripted automation, then a model-driven GUI agent.",
+   "Keep deterministic code for stable steps and call the model only when the page deviates or a field is hard to locate.",
+   "Prefer element-targeted actions over coordinates, and return an error listing candidates when a name matches more than one element.",
+   "Classify actions as observe, navigate, reversible write, irreversible write, or credential, and attach approval to the irreversible class.",
+   "Inject credentials from the harness so the model never sees or types them; route MFA and CAPTCHA to a person.",
+   "Verify consequential writes by read-back through an independent channel, and check for existing state before retrying a write.",
+   "Run in a disposable, snapshotted environment with allowlisted domains and hard step, time and cost budgets."
+  ],
+  "ask": [
+   "Was an API or export evaluated and rejected, and why?",
+   "Which steps really need visual judgment, and which can be scripted?",
+   "How is success checked: by system state or by the agent's report?",
+   "What is the silent failure rate, where the agent reports success and the state check disagrees?",
+   "What happens when a cookie banner or dialog appears mid-run?",
+   "Does the evaluation environment include interface variation and an injected page instruction?"
+  ],
+  "redflags": [
+   "The agent repeats the same click until the step budget is exhausted.",
+   "A password or token appears in logs, stored screenshots or model context.",
+   "The agent runs directly on a person's own desktop with their logged-in sessions.",
+   "A retry after a timeout creates duplicate orders or records.",
+   "Clicks land slightly off in production while tests pass, concentrated on small controls.",
+   "Approvals are almost always granted unchanged, or gate every click."
+  ],
+  "dont": [
+   "Do not choose a GUI agent for convenience when an API or export exists.",
+   "Do not design around defeating MFA, CAPTCHAs or payment confirmations.",
+   "Do not ask the same model whether it succeeded and treat that as verification.",
+   "Do not let a new task inherit trust from the first one; give each its own evaluation, risk tier and approval policy."
+  ],
+  "remember": [
+   "Clicked and worked are different facts.",
+   "No complete defense against page injection is known, so domain allowlists and privilege separation are the controls.",
+   "Keep only the latest frame in full and a text log of actions and beliefs.",
+   "For example, 0.98 per step over thirty steps gives about 55 percent clean completion if independent; measure end to end.",
+   "A recorded script fast path with model fallback needs review, since a recording can encode accidents of one run."
+  ],
+  "related": [
+   {
+    "ch": "ch-16",
+    "why": "Sandboxing and injection when the interface is the attack channel"
+   },
+   {
+    "ch": "ch-17",
+    "why": "Action-class approval gates and measuring approval outcomes"
+   },
+   {
+    "ch": "ch-15",
+    "why": "Checkpointing and safe retries for writes"
+   },
+   {
+    "ch": "ch-13",
+    "why": "Repeated runs and scheduled evaluation against staging"
+   }
+  ]
+ },
+ "ch-23": {
+  "oneline": "In research the prose cannot be trusted as evidence of quality, so organize the system around inspectable evidence and report claim support together with coverage.",
+  "rules": [
+   "Classify the question first and enforce searcher, call, token and time budgets in code with a hard ceiling.",
+   "Give each searcher a delegation contract: objective, output format, tools and limits, evidence-based stop rule, and escalation condition.",
+   "Store notes with claim, verbatim quote, source id, retrieval date and origin, and check the quote against the stored page text.",
+   "Remove search and fetch tools from the writer, and require a note id on every factual sentence.",
+   "Verify with a different model or prompt from the writer, giving it only the claim and the quote.",
+   "Count distinct origins, not pages, and flag single-sourced claims in the brief.",
+   "Classify fetches as content, partial, blocked or error, and never write notes from blocked or error fetches."
+  ],
+  "ask": [
+   "Is each stage a workflow or an agent, and what justifies the label?",
+   "Can the writer browse during synthesis?",
+   "How was the grader calibrated against hand-labeled claims, and what is its agreement?",
+   "Was the coverage reference list written before the system ran?",
+   "Where do raw page texts go, and does the lead ever see them?",
+   "What happens after a crash at minute twenty: restart or resume from notes?"
+  ],
+  "redflags": [
+   "Sampled claims are not found in cited pages, or the pages say the opposite.",
+   "Five articles are cited as confirmation but all trace to one press release.",
+   "A note quotes cookie text, a login prompt or a paywall teaser.",
+   "Cost per run varies by an order of magnitude with no relation to question value.",
+   "The system reports a high support rate but human reviewers find many unsupported claims.",
+   "After a resumed run, corroboration looks inflated."
+  ],
+  "dont": [
+   "Do not launch many searchers for a sequential question; breadth tasks reward parallelism, depth tasks do not.",
+   "Do not pass the lead's hypothesis to searchers; pass the question.",
+   "Do not rely on prompt instructions alone to stop injection; use read-only tools, schema-validated notes and egress limits.",
+   "Do not report support rate alone or coverage alone, since each hides the other's blind spot."
+  ],
+  "remember": [
+   "Prose is cheap and evidence is expensive.",
+   "Stop on marginal new-claim rate, with a hard cap as backstop and a diversity check.",
+   "Normalize entity, quantity, unit and date before declaring a contradiction.",
+   "Report cost per supported claim, and show the rigor tier to the reader.",
+   "A plan confirmation step before spending the budget is often the highest-value human control."
+  ],
+  "related": [
+   {
+    "ch": "ch-11",
+    "why": "Delegation contracts and the orchestrator-workers pattern"
+   },
+   {
+    "ch": "ch-12",
+    "why": "Grader design and calibration against human labels"
+   },
+   {
+    "ch": "ch-16",
+    "why": "Untrusted fetched content and the exfiltration combination"
+   },
+   {
+    "ch": "ch-15",
+    "why": "Checkpointing notes so failed runs resume"
+   }
+  ]
+ },
+ "ch-24": {
+  "oneline": "Voice and ambient agents lose the forgiving chat window, so budget latency and turn-taking for calls, and design for duplicates, least privilege and shutdown for unattended event handling.",
+  "rules": [
+   "Split the turn budget across stages and report p50 and p95 per stage, not averages.",
+   "Stream every stage, and never act on a partial transcript.",
+   "On barge-in, stop playback, discard queued speech, and truncate the stored reply to what was actually heard.",
+   "Read back critical values and confirm irreversible actions aloud; trigger handoff in code on repeated misunderstanding or a request for a person.",
+   "Claim a stable event key in a durable store with a lease before any work, and pass idempotency keys to external writes.",
+   "Enforce action tiers in tool code, with out-of-scope actions having no tool, and check a tested kill switch on every event.",
+   "Alert on defined thresholds and on silence, using a liveness check of handled events against arrivals."
+  ],
+  "ask": [
+   "What is the budget per stage, and which stage dominates the slowest five percent of turns?",
+   "What does the model know about how much of its reply the caller heard?",
+   "What happens when the same event is delivered twice, or the handler crashes between side effect and completion record?",
+   "Who can pause the agent, how long does it take, and what happens to events that arrive while paused?",
+   "How does the agent ignore events it authored itself?",
+   "Does the replay set include duplicates, out-of-order updates, malformed payloads and injected text?"
+  ],
+  "redflags": [
+   "Dashboards show a healthy mean latency while callers talk over the agent.",
+   "After an interruption the agent refers to a confirmation the caller never heard.",
+   "Event volume grows after deployment because the agent replies to its own replies.",
+   "The pause flag is checked on only some code paths and has never been drilled.",
+   "No errors and no digest problems, yet tickets pile up unprocessed.",
+   "The agent stops mid-sentence on speakerphone with no clear reason."
+  ],
+  "dont": [
+   "Do not authenticate a caller by recognized voice or stated name and address alone.",
+   "Do not use filler phrases that promise outcomes before the tool returns.",
+   "Do not let semantic dedupe silently close tickets; link them and keep them visible.",
+   "Do not start with autonomous sending; start draft-only and raise the tier per category on measured evidence."
+  ],
+  "remember": [
+   "A cascade gives text at every seam; native audio gives feel with less visibility.",
+   "Queues deliver at least once, so aim for effectively-once processing via idempotent handlers.",
+   "A sub-second first-audio target is a design target, not a measured constant.",
+   "Tool calls are usually the largest controllable delay: prefetch, cache, filler, parallelize.",
+   "One backend with two front ends means policy, tiers, idempotency and audit are implemented once."
+  ],
+  "related": [
+   {
+    "ch": "ch-15",
+    "why": "Durable execution and idempotency in depth"
+   },
+   {
+    "ch": "ch-14",
+    "why": "Per-stage traces and audit trail design"
+   },
+   {
+    "ch": "ch-17",
+    "why": "Action tiers, approval and kill switches"
+   },
+   {
+    "ch": "ch-20",
+    "why": "Escalation and step-up verification in service settings"
+   }
+  ]
+ },
+ "ch-25": {
+  "oneline": "Most agent projects fail in the gap between prototype and operated service, so assign owners, gate launch on dated evidence artifacts, roll out in stages with predefined kill criteria, and measure value against a baseline.",
+  "rules": [
+   "Write a falsifiable value hypothesis naming metric, baseline and a cost ceiling per successful task before building.",
+   "Choose the lowest autonomy that meets the need, and use a workflow when the path can be enumerated.",
+   "Give the evaluation owner independent authority to block a release; do not let the prompt author certify the evidence.",
+   "Give every checklist item an owner, measurable threshold, evidence artifact and date, and separate blocking from advisory items.",
+   "Write thresholds before measuring, freeze a held-out set, and report pass^k with slices by task type, length, language and tool.",
+   "Define advance, hold and kill criteria with minimum samples and times, sign them, and wire kill to a switch on-call can use alone.",
+   "Treat every prompt, tool, model or retrieval change as a release with evaluation, staging and rollback."
+  ],
+  "ask": [
+   "What is the value hypothesis, the baseline and the cost ceiling?",
+   "Who is the evaluation owner, and can they block the launch?",
+   "Can you show the artifact and date behind each checklist item?",
+   "What kill criteria were signed before launch, and who can trigger them?",
+   "Has a rollback been performed on a deliberately bad version, and how long did it take?",
+   "Does the savings number include review, correction and escalation work?"
+  ],
+  "redflags": [
+   "The launch decision rested on a demo of a handful of rehearsed cases.",
+   "The team argues about whether a threshold is reasonable after seeing the result.",
+   "Promotion from shadow to canary after a few quiet days with no minimum sample or time.",
+   "Nobody owns the agent after launch and there is no on-call rotation or continuous evaluation.",
+   "Reviewers approve nearly every proposal with approval times near the minimum.",
+   "A savings report ignores human review time or uses a non-comparable baseline."
+  ],
+  "dont": [
+   "Do not treat full autonomy as the goal; some actions may legitimately stay under approval.",
+   "Do not judge value by cost per request; use cost per successful task including retries and human review.",
+   "Do not let a quiet week count as evidence, except that one confirmed safety incident can justify an immediate stop.",
+   "Do not adopt a provider model update without evaluation, since it is a release."
+  ],
+  "remember": [
+   "Stages: shadow, canary, general availability; outcomes: advance, hold, kill.",
+   "Illustrative rule of three: zero failures in 100 independent runs bounds the rate near 3 percent at 95 percent confidence.",
+   "Plan backward from the review: freeze features early and spend the rest producing evidence.",
+   "The most valuable chaos test is a write that succeeds but fails before the response returns.",
+   "Every production failure becomes a permanent evaluation case."
+  ],
+  "related": [
+   {
+    "ch": "ch-13",
+    "why": "Evaluation as a release gate and pass^k"
+   },
+   {
+    "ch": "ch-17",
+    "why": "Approval tiers, rubber-stamping and audit"
+   },
+   {
+    "ch": "ch-15",
+    "why": "Kill switches and double-write chaos tests"
+   },
+   {
+    "ch": "ch-18",
+    "why": "Budgets and cost levers behind cost per successful task"
+   }
+  ]
+ },
+ "ch-26": {
+  "oneline": "Use learning science to train agent builders and use human cognition as a source of testable design hypotheses, never as proof, and restate every anthropomorphic claim as a mechanism.",
+  "rules": [
+   "Build training around retrieval practice, spaced review, worked examples that fade into blank designs, and varied failures.",
+   "Ask learners to commit to a prediction, with a confidence number, before showing a trace or result.",
+   "Space echo-question review at widening gaps such as 1, 3, 7 and 14 days, and attempt recall before checking.",
+   "Restate claims like the agent forgot as a mechanism, then verify in the trace, such as compaction dropped the constraint.",
+   "Record each human analogy as a hypothesis with a measurable prediction, and keep the component only if evaluation supports it.",
+   "Make incidents the curriculum: each becomes an evaluation case and a teaching case, reviewed blamelessly with a named change.",
+   "Measure prediction accuracy, calibration and seeded-error performance, not attendance."
+  ],
+  "ask": [
+   "Which training elements require recall rather than rereading?",
+   "Are review items scheduled with dates and an owner?",
+   "Does each analogy-driven design choice have an evaluation that could reject it?",
+   "Do incident write-ups name the trace step instead of attributing mental states?",
+   "Have you measured calibration for people and agreement with human labels for graders?",
+   "What does a delayed post-test on unseen scenarios show?"
+  ],
+  "redflags": [
+   "Engineers finish a course and repeat unbounded loops and prompt-only security within weeks.",
+   "A failure is fixed by stronger prompt wording because the agent did not understand.",
+   "A component ships because it resembles a brain mechanism, with no evaluation.",
+   "Reviews are defensive, authors omit details, and incidents recur under new names.",
+   "Training effectiveness is claimed from a before-and-after with no control and concurrent policy changes.",
+   "Review time is cut first when the schedule is compressed."
+  ],
+  "dont": [
+   "Do not treat the mirror principle as a validated teaching method; it has not been tested as one.",
+   "Do not say an agent sleeps, rests, consolidates or understands as a person does.",
+   "Do not assume calibration on tool design transfers to security.",
+   "Do not treat the evidence ratings as a meta-analysis; several practices rest on field practice."
+  ],
+  "remember": [
+   "Retrieval and spaced practice are among the best supported findings; Shu-Ha-Ri is mostly a tradition.",
+   "Pairings graded close: working memory to context window, episodic memory to run trace store; most others are loose.",
+   "An agent's weights do not change in a run; apparent learning is stored text or changed configuration.",
+   "Anthropomorphic shorthand is quarantined: follow it with the mechanism and the check.",
+   "Calibration is an external measurement for a grader, not self-knowledge."
+  ],
+  "related": [
+   {
+    "ch": "ch-04",
+    "why": "Context budgeting and context rot behind the working memory pairing"
+   },
+   {
+    "ch": "ch-07",
+    "why": "Memory stores, retrieval and interference"
+   },
+   {
+    "ch": "ch-12",
+    "why": "Grader calibration against human labels"
+   },
+   {
+    "ch": "ch-14",
+    "why": "Trajectory and incident review sheets"
+   }
+  ]
+ },
+ "ch-27": {
+  "oneline": "Across eight use cases the model proposes, code constrains, a person owns what cannot be undone, and an independent verifier confirms the result.",
+  "rules": [
+   "Find every path by which outside text reaches the model, and check what stands between it and any side effect.",
+   "Place authorization for every side effect in code, such as a gate, allowlist, scope guard or risk classifier, not in the prompt.",
+   "Identify the verifier independent of the actor, such as a clean rerun, read-back, result checker or citation grader.",
+   "Show the human a concrete preview of the action, and bind approval to the exact payload that will run.",
+   "Pick the architecture from task structure: single loop with a trusted verifier, parallel subagents for independent breadth, a workflow when steps are known.",
+   "State metrics as quantities against thresholds set from your own baseline, and mark any example figure as illustrative.",
+   "Turn past runs into replay evaluation data for each system."
+  ],
+  "ask": [
+   "Which component is the verifier, and can the agent influence it?",
+   "Where does each side effect's authorization live: code or prompt?",
+   "Which node catches each listed failure, and is any failure left without a named catcher?",
+   "What does the human approver actually see before the irreversible step?",
+   "Why this architecture rather than a simpler one, given the task structure?",
+   "What would be replayed from history to evaluate a harness change?"
+  ],
+  "redflags": [
+   "A failure mode has no component named to catch it.",
+   "Success is judged on the agent's claim or the tone of the reply instead of final state.",
+   "The write path has no idempotency key, or approval is not tied to the exact payload.",
+   "The agent has write tools while reading untrusted logs, tickets or pages.",
+   "Overnight or unattended work has no kill switch, audit trail or liveness check.",
+   "Ambiguous metrics are resolved silently by a default instead of a human choice."
+  ],
+  "dont": [
+   "Do not copy a solution's architecture without checking that your task has the same structure.",
+   "Do not use the policy-in-prompt shortcut for money, access or irreversible actions.",
+   "Do not treat a clean demo run as acceptance; use repeated trials and replayed history.",
+   "Do not read illustrative numbers in the chapter, such as the latency split, as targets."
+  ],
+  "remember": [
+   "Coding: clean rerun of original tests is the evidence of success.",
+   "Refunds: grade final CRM state, and put policy in the gate.",
+   "Analyst: look up certified definitions first, reconcile independently, let the database enforce access.",
+   "SRE: agent has eyes but not hands; approval binds to a payload hash.",
+   "Review method: take the closest solution and treat each difference as a justified adaptation or an omitted safeguard."
+  ],
+  "related": [
+   {
+    "ch": "ch-19",
+    "why": "Detail behind the coding solution"
+   },
+   {
+    "ch": "ch-20",
+    "why": "Detail behind refunds and sales CRM solutions"
+   },
+   {
+    "ch": "ch-16",
+    "why": "Guards, allowlists and injection containment used throughout"
+   },
+   {
+    "ch": "ch-17",
+    "why": "Approval gates and rubber-stamp measurement used throughout"
+   }
+  ]
+ }
+}

@@ -1,0 +1,415 @@
+{
+  "ch-01": {
+    "oneline": "An agent is defined by who owns control flow, so place every design on the autonomy ladder and climb only on measured failure of the simpler rung.",
+    "rules": [
+      "List every decision the model makes separately from decisions code makes, and keep that inventory in the repository.",
+      "Start at the leftmost rung that could work and move right only when a measured failure justifies it.",
+      "Apply the four task-fit questions in writing: knowable path, verifiable result, blast radius, and value per task.",
+      "Enforce limits on steps, tokens, time and spend in the harness, never in the prompt.",
+      "Keep irreversible actions in code or behind approval gates, not as freely callable tools.",
+      "Log complete trajectories so any run can be replayed from recorded messages.",
+      "Write a decision record with the chosen rung, the evidence, and the condition that triggers a revisit."
+    ],
+    "ask": [
+      "Which decisions does the model make, and which does code make?",
+      "Can a person draw this task as a flowchart, and if not, why not?",
+      "How is success verified by something other than the model's own opinion?",
+      "What is the worst action a tool can take, and what stands between the model and it?",
+      "What did the fixed-pipeline baseline score, and what is the agent's measured advantage over it?",
+      "What would make you move this system down the ladder?"
+    ],
+    "redflags": [
+      "Nobody can state the current success rate or its confidence interval, only anecdotes from demos.",
+      "A budget exists only as a sentence in the system prompt.",
+      "Most runs follow the same tool sequence, yet the model still chooses each step.",
+      "A system labeled a chatbot has quietly gained write tools and a loop with only a light review.",
+      "A workflow has accumulated dozens of branches and new inputs still fall through."
+    ],
+    "dont": [
+      "Do not use an agent for a task whose path is knowable and whose value per task is low.",
+      "Do not treat difficulty as the test for autonomy; the four task-fit questions decide.",
+      "Do not call any chat interface or retrieval pipeline an agent; classify by control flow.",
+      "Do not grant autonomy where no verification signal exists and none can be built."
+    ],
+    "remember": [
+      "Workflows give structural confidence; agents give statistical confidence.",
+      "Routers and gates absorb more tasks than teams expect.",
+      "Harness bugs look like model bugs, so suspect the harness first.",
+      "A bounded agent inside a workflow is the most common good shape.",
+      "A cap of eight tool calls enforced in code is a guarantee; the same cap in a prompt is a suggestion."
+    ],
+    "related": [
+      {"ch": "ch-09", "why": "Chains, routers and parallel patterns that sit below the agent loop"},
+      {"ch": "ch-03", "why": "Loop mechanics and how limits are enforced"},
+      {"ch": "ch-17", "why": "Governance burden that grows with autonomy"}
+    ]
+  },
+  "ch-02": {
+    "oneline": "An agent system is seven components with distinct owners, and any guarantee that must always hold belongs in a code component, not in the prompt.",
+    "rules": [
+      "Name an owner component for every invariant: model, loop controller, tool layer, context builder, stores, control plane or observability.",
+      "Enforce rules that must always hold in the tool layer or control plane, never in the prompt alone.",
+      "Make the exact context sent to the model printable for any step of any recorded run.",
+      "Persist the message list and a side-effect ledger after each step, and consult the ledger on retry.",
+      "Classify each tool as read, write, external effect or code execution, and match controls to the class.",
+      "Scope tool credentials to the task and the end user; the tool layer holds them, not the model.",
+      "Pin framework versions and run a replay suite of recorded trajectories on every upgrade."
+    ],
+    "ask": [
+      "Where is the spend limit enforced, and by which component?",
+      "Where does untrusted text enter the context?",
+      "Which component holds the only copy of the run state, and what loses it?",
+      "Which layer can refuse an action even if the model asks for it?",
+      "What happens on a crash after the payment tool was called but before the result was recorded?",
+      "Does anything in the system hold a shared administrator credential?"
+    ],
+    "redflags": [
+      "A rule such as a refund ceiling lives only in the system prompt.",
+      "Run state is spread across framework objects with no persisted record of completed side effects.",
+      "Approvals are requested for routine actions and reviewers approve almost everything within seconds.",
+      "Behavior shifted after a dependency upgrade and nobody tested the loop itself.",
+      "No one can reproduce a failed run because the exact messages were not recorded."
+    ],
+    "dont": [
+      "Do not treat the whole system as one trust domain; users, tool results and the provider are boundaries.",
+      "Do not adopt a framework without understanding its loop, or pin and test it if you must.",
+      "Do not request approvals for every action; reserve them for a few well-explained high-stakes moments.",
+      "Do not put judgment calls such as choosing a search query in rigid code, or guarantees in model judgment."
+    ],
+    "remember": [
+      "The model is stateless and nondeterministic; the message list is the only state it sees.",
+      "The control plane is the only component to trust to say no, because it does not read untrusted text as instructions.",
+      "Choose the topology from run duration, need for resumption and who is waiting.",
+      "Each added boundary, such as a queue or a subagent, multiplies the components to review.",
+      "Writing the loop once by hand makes every framework legible."
+    ],
+    "related": [
+      {"ch": "ch-03", "why": "Loop mechanics, stop reasons and limits in detail"},
+      {"ch": "ch-15", "why": "Durable execution and the side-effect ledger"},
+      {"ch": "ch-16", "why": "Trust boundaries and credential scoping"},
+      {"ch": "ch-14", "why": "Traces as first-class evidence"}
+    ]
+  },
+  "ch-03": {
+    "oneline": "The model proposes and the harness disposes: branch on stop reasons, pair every tool call with exactly one result, and check limits before each model call.",
+    "rules": [
+      "Branch on the provider stop reason through one adapter, and treat unknown values as their own case.",
+      "Never execute a tool call from a response truncated by the output limit.",
+      "Return exactly one result per call id, including errors and denials, in the original call order.",
+      "Validate arguments and check permissions in harness code between request and execution.",
+      "Run read-only calls concurrently under a cap and mutating calls serially, with idempotency keys.",
+      "Check turn, token, wall-clock and spend limits at the top of each iteration, before the model call.",
+      "On any limit, return a structured partial result with a reason code instead of raising an exception."
+    ],
+    "ask": [
+      "What does the loop do when generation stops at the output token limit mid tool call?",
+      "Is every call id paired with one result, and built from the original call list rather than completion order?",
+      "Are limits checked before the call or after the money is spent?",
+      "How does the harness detect a repeated identical tool call?",
+      "Can a production run be replayed from a saved transcript with no network?",
+      "What is logged before a mutating tool runs, so a crash leaves evidence?"
+    ],
+    "redflags": [
+      "The loop decides a run is finished by looking at whether the text reads like a conclusion.",
+      "Tool exceptions escape the loop and crash the run or leave a conversation the provider rejects.",
+      "Spend or token guards run after the response is received, so ceilings are overshot by one expensive turn.",
+      "The same failing call is repeated many times and the run ends at the turn cap.",
+      "Wrong-order citations appear after a framework upgrade with no prompt change."
+    ],
+    "dont": [
+      "Do not run mutating calls in parallel just because the model emitted them together.",
+      "Do not truncate tool output silently; always add a visible marker.",
+      "Do not merge limit endings with normal completions on dashboards.",
+      "Do not rely on replay alone; it tests the harness against past outputs, not a new prompt or model."
+    ],
+    "remember": [
+      "A model call is stateless, so the harness owns the truth about what happened.",
+      "Cumulative input grows faster than linearly: for example, adding about two thousand tokens per turn gives roughly one hundred and ten thousand input tokens over ten turns.",
+      "Failures and denials are data returned to the model, not control flow.",
+      "A scripted fake model lets you test every harness branch deterministically.",
+      "Termination reason distributions are among the best operational signals."
+    ],
+    "related": [
+      {"ch": "ch-15", "why": "Resumption, idempotency and run state that outlives a process"},
+      {"ch": "ch-14", "why": "Logging termination reasons and traces"},
+      {"ch": "ch-13", "why": "Golden transcripts and regression gates"},
+      {"ch": "ch-05", "why": "Writing tool results and errors the model can act on"}
+    ]
+  },
+  "ch-04": {
+    "oneline": "Treat the context window as a scarce attention budget that agents fill with their own output, and aim for the smallest set of information that makes the next decision correct.",
+    "rules": [
+      "Log token counts by component on every turn and set a ceiling below the hard window limit from measurements.",
+      "Order prompts stable first and volatile last, and keep per-request values away from the top.",
+      "Clear stale tool results first, leaving a placeholder that says what was removed and how to re-fetch it.",
+      "Compact with a template that keeps constraints, decisions, identifiers, open questions and the plan verbatim.",
+      "Trigger compaction on a measured threshold rather than at the edge of the window.",
+      "Keep schema-bound external notes with sources and a size cap, rewriting sections instead of appending.",
+      "Test every context policy with probe questions that need an early fact late in a long run."
+    ],
+    "ask": [
+      "Which component grows fastest per turn, and was that what the team expected?",
+      "What is kept verbatim at compaction, and who owns that list?",
+      "Do probes for a constraint, an identifier, a decision and a user correction pass with the policy on?",
+      "How are tool definitions routed or trimmed per task type?",
+      "How are facts that can change re-verified before a write?",
+      "Is the context policy versioned and re-tested when the model changes?"
+    ],
+    "redflags": [
+      "Late in a run the agent violates a constraint stated in the first turns, though the window is not full.",
+      "After compaction the agent asks again for information the user already gave.",
+      "The notes file grows every turn and starts contradicting itself.",
+      "The agent repeats the same fetch or invents the content of a cleared result.",
+      "Dozens of overlapping tools are loaded on every run regardless of task."
+    ],
+    "dont": [
+      "Do not answer a context problem with a bigger window; it raises cost and attention load.",
+      "Do not use a blanket instruction to summarize the conversation.",
+      "Do not clear results from sources that are not re-fetchable without storing a copy.",
+      "Do not compact a little every turn; it invalidates the cached prefix repeatedly."
+    ],
+    "remember": [
+      "Tool results usually dominate context growth, so fix tool output before trimming the system prompt.",
+      "Quality can degrade well before the window is full; this is called context rot and must be measured per model.",
+      "A similar but outdated document is more harmful than random filler.",
+      "Preload small always-needed material and use references for large, occasionally needed material.",
+      "Subagents absorb heavy exploration but multiply total tokens and lose detail at handoff."
+    ],
+    "related": [
+      {"ch": "ch-07", "why": "Memory stores, retrieval and poisoning risks for notes"},
+      {"ch": "ch-18", "why": "Caching and the cost side of context size"},
+      {"ch": "ch-12", "why": "Building probe questions into the evaluation suite"},
+      {"ch": "ch-11", "why": "Subagent isolation trade-offs"}
+    ]
+  },
+  "ch-05": {
+    "oneline": "A tool is an interface for a capable, literal reader with no memory, so design its name, description, schema and output together and fix tool problems at the tool before touching the prompt.",
+    "rules": [
+      "Build tools around user-visible intents, and merge chains whose intermediate results the model never inspects.",
+      "Split tools that differ in risk, required inputs or success criteria, such as reads and destructive writes.",
+      "Write each description to say what the tool does, when to use it, when not to, and what it returns.",
+      "Use enums and constrained types for finite sets, and add one or two schema-consistent examples for odd formats.",
+      "Default consequential writes to dry run or a confirmation token, and make every write safe to retry.",
+      "Filter and paginate on the server, and return a total count with an explicit truncation marker.",
+      "Write errors that say what happened, what is valid and what to try, and separate fixable from unfixable."
+    ],
+    "ask": [
+      "Does each tool map to a task, and is there a table from every old endpoint to the tool that covers it?",
+      "For each pair of similar tools, does each description name the other and state the difference?",
+      "What does a list-returning tool say when it cuts results off?",
+      "Which write tools are safe to call twice with the same arguments?",
+      "Has the tool set been run on realistic multi-call tasks with transcripts read?",
+      "Do identifiers come back under the key the next tool expects?"
+    ],
+    "redflags": [
+      "Tools were generated one to one from the endpoint list and trajectories run long.",
+      "The agent answers confidently from a partial list because truncation was silent.",
+      "The model alternates between two tools with near-identical descriptions.",
+      "Errors say only that input was invalid and the agent repeats the same call.",
+      "One tool has a mode flag and many parameters, and some combinations were never tested."
+    ],
+    "dont": [
+      "Do not merge two calls when the model regularly branches on the intermediate result.",
+      "Do not return the raw backend payload; return what the next decision needs.",
+      "Do not put per-tool guidance in the system prompt where it drifts from the definition.",
+      "Do not let descriptions instruct the model to take actions beyond the tool's purpose."
+    ],
+    "remember": [
+      "The output of a tool is read on every later turn, so it is both the most expensive and most influential artifact.",
+      "Consolidation moves a decision from visible model behavior into hidden code.",
+      "Change one thing at a time and run several trials per task when evaluating a tool set.",
+      "Short human-readable identifiers tend to be copied more reliably than long hashes; check on your model.",
+      "Aim near the number of calls a human expert would make for a typical task."
+    ],
+    "related": [
+      {"ch": "ch-06", "why": "Tools exposed over a protocol and their trust issues"},
+      {"ch": "ch-08", "why": "Schemas, error classes and recovery"},
+      {"ch": "ch-15", "why": "Idempotency for write tools"},
+      {"ch": "ch-16", "why": "Security consequences of tool access"}
+    ]
+  },
+  "ch-06": {
+    "oneline": "MCP standardizes discovery and invocation across a boundary and cuts integration cost, but it adds no design quality or trust, so every connected server is untrusted input with host authority.",
+    "rules": [
+      "Use a direct function for one host and one internal service; extract an MCP server when a second consumer or a boundary appears.",
+      "Choose primitives deliberately: tools for model-chosen actions, resources for host-attached reference data, prompts for user-started flows.",
+      "Review full tool definitions, then pin a fingerprint of each and hold any changed definition until re-approved.",
+      "Scope tokens per user and per server, reject tokens not issued for the server, and authorize every call against the caller's own permissions.",
+      "Return tool failures as flagged results with actionable messages, and reserve protocol errors for malformed requests.",
+      "Gate approvals by risk and show the arguments of consequential calls.",
+      "Review combinations of servers in a session for private data, untrusted content and external communication."
+    ],
+    "ask": [
+      "Why MCP here rather than a direct function, and who is the second consumer?",
+      "Who owns each server in the catalog, and when was it last reviewed?",
+      "What happens when a server announces a changed tool list?",
+      "Which of the three trifecta legs would this server add to the session?",
+      "Does the server use a shared service credential or the caller's delegated token?",
+      "Has the server been tested with a scripted client and on at least two hosts?"
+    ],
+    "redflags": [
+      "Approval screens show only a short summary rather than the full tool description.",
+      "Host policy trusts server-provided annotations such as a read-only hint.",
+      "A remote server holds one broad token for all users.",
+      "A stdio server prints debug text to standard output and parse errors come and go.",
+      "A server wraps every endpoint of a large API and the tool list is huge."
+    ],
+    "dont": [
+      "Do not make everything a tool; reference data belongs in resources.",
+      "Do not rely on resources for autonomous retrieval without checking how target hosts surface them.",
+      "Do not accept live definition updates for servers that touch sensitive data.",
+      "Do not treat a public registry listing as an endorsement of safety."
+    ],
+    "remember": [
+      "The host, not the model, controls which servers connect and which calls are allowed.",
+      "Tool poisoning, rug pulls, shadowing and the confused deputy all follow from server text entering the model's context.",
+      "The lethal trifecta is private data, untrusted content and an external communication channel in one session.",
+      "On stdio, standard output is the protocol channel and logs go to standard error.",
+      "Every server's definitions are re-sent each turn, so tool count has a standing token cost."
+    ],
+    "related": [
+      {"ch": "ch-05", "why": "Tool design obligations a server author inherits"},
+      {"ch": "ch-16", "why": "Full security model for injection and credentials"},
+      {"ch": "ch-17", "why": "Approval design and governance"},
+      {"ch": "ch-15", "why": "Retries and idempotency for server write tools"}
+    ]
+  },
+  "ch-07": {
+    "oneline": "Keep reviewed knowledge and runtime memory in separate stores, and treat every memory write as a security boundary enforced by deterministic harness code with provenance.",
+    "rules": [
+      "Store knowledge and memory separately and label each retrieved passage with its store, source and age.",
+      "Admit memory writes in harness code that attaches provenance, not on the model's say-so.",
+      "Quarantine directive-like entries from untrusted tiers, and never write behavior-changing memory autonomously.",
+      "Apply memory scope in the query from authenticated session identity, not from a model-supplied argument.",
+      "Measure recall at k and rank on a labeled question set before involving the generator.",
+      "Give every memory a type, an expiry or revalidation date, and lineage records for derived artifacts.",
+      "Record memory ids in traces so you can list every run that used a given entry."
+    ],
+    "ask": [
+      "Who or what is allowed to write memory, and what stops a hostile ticket from being saved as a note?",
+      "Is retrieval measured separately from answer quality, and what is the recall at k?",
+      "How does a deleted or superseded document leave the index?",
+      "How does a user's deletion request reach vectors, summaries, caches and traces?",
+      "Did a memory-on versus memory-off test show a measured benefit?",
+      "Is the scope filter applied in the query itself?"
+    ],
+    "redflags": [
+      "Agents apply a policy that no document supports, with no change to prompts or code.",
+      "Weeks of prompt rewriting that never fix wrong answers because no retrieval metric exists.",
+      "The agent cites a superseded policy confidently, with a citation.",
+      "The scope identifier for memory is an argument the model can set.",
+      "Prompts carry long lists of loosely relevant notes and runs get worse over months."
+    ],
+    "dont": [
+      "Do not merge memory into the same retrieval path as policy documents.",
+      "Do not rely on a keyword pattern filter as the main poisoning defense; provenance and tiers carry the weight.",
+      "Do not store logs as memory; logs belong in observability with their own retention.",
+      "Do not allow stored procedures to be promoted from one success without a replay test."
+    ],
+    "remember": [
+      "A bad read affects one run; a bad write affects every later run that retrieves it.",
+      "Procedural memory is executed, so it carries the highest risk and strictest controls.",
+      "Low recall with wrong answers means fix retrieval; high recall with wrong answers means inspect assembly and the prompt.",
+      "Hybrid keyword and vector retrieval with reranking is a strong general baseline, and metadata filters give cheap precision.",
+      "Use fixed pipelines for fuzzy stable corpora and search loops for structured, fast-changing ones."
+    ],
+    "related": [
+      {"ch": "ch-04", "why": "Context budget that memory competes for"},
+      {"ch": "ch-16", "why": "Memory poisoning as part of the threat model"},
+      {"ch": "ch-12", "why": "Building retrieval and poisoning test sets"},
+      {"ch": "ch-14", "why": "Tracing memory use for audit and deletion"}
+    ]
+  },
+  "ch-08": {
+    "oneline": "Make correctness checkable by code at every boundary, classify each failure by who can act on it, and let the class choose the recovery response.",
+    "rules": [
+      "Put a schema and a validator on every boundary where model output becomes machine input, including handoffs.",
+      "Check semantic and cross-field invariants in deterministic code, and turn each past incident into a permanent guard.",
+      "Add an explicit unknown or other option to closed sets, and make absent-information fields nullable.",
+      "Bound repair loops to one or two attempts with field-level messages, and end in a defined state.",
+      "Classify errors in the tool layer from structured signals, with one tested handler per class.",
+      "Retry only transient failures, in the harness, in a single layer, with backoff, jitter and a time budget.",
+      "Give mutating tools idempotency keys or a state check, and escalate when neither is possible."
+    ],
+    "ask": [
+      "Which boundaries consume model output, and which of them have no schema?",
+      "What semantic checks exist beyond type and shape?",
+      "What is the repair rate by schema and by field, and has it moved after a change?",
+      "Where do retries live, and could two layers retry the same call?",
+      "What happens when a payment call times out and there is no idempotency key?",
+      "Which fault-injection tests prove each row of the recovery table?"
+    ],
+    "redflags": [
+      "Constrained decoding is on, every output parses, and records still land with impossible values.",
+      "The tool returns request failed, try again, and the model retries a write.",
+      "The model sees every failed attempt, avoids a healthy tool, and context fills with error text.",
+      "A fallback was written once and has never been exercised.",
+      "An outage in one dependency stalls every run and amplifies load on it."
+    ],
+    "dont": [
+      "Do not accept an invalid output silently after the last repair.",
+      "Do not retry policy errors; at best it is pointless and at worst an attempt to evade a control.",
+      "Do not regenerate a whole object when one field failed; repair narrowly or normalize deterministically.",
+      "Do not use a fallback model for actions that need the guarantees of the primary."
+    ],
+    "remember": [
+      "Constrained generation guarantees shape, not truth, and your own validation is the only layer that knows the domain.",
+      "Error classes are transient, input, logic, policy, plus ambiguous write as its own class.",
+      "A timeout on a write does not prove the write failed.",
+      "Repair rate is a cheap early regression signal, often moving before task success does.",
+      "Place irreversible steps last, behind a confirmation, so failures occur before them."
+    ],
+    "related": [
+      {"ch": "ch-15", "why": "Durable execution, checkpoints and resumption"},
+      {"ch": "ch-05", "why": "Writing errors the model can act on"},
+      {"ch": "ch-17", "why": "Escalation queues and human review"},
+      {"ch": "ch-13", "why": "Gating releases on repair rate and fault-injection tests"}
+    ]
+  },
+  "ch-09": {
+    "oneline": "Keep control flow in code and give the model only the judgment inside steps, using chains with gates, routers and parallel fan-outs, and climb to an agent only to fix a measured failure.",
+    "rules": [
+      "Ask of every step whether a deterministic function could do it with the same accuracy before spending a model call.",
+      "Chain only as many steps as the task needs, with structured outputs passed between steps.",
+      "Place a deterministic gate directly after the step that interprets raw input, with a capped retry and an escalation path.",
+      "Give routers a closed label set, an explicit other path, and a threshold set against measured accuracy.",
+      "Evaluate the router alone with a labeled set that includes ambiguous and out-of-scope inputs, and review the confusion matrix.",
+      "Parallelize only branches proven independent, and design the merge, group deadline and partial-failure policy.",
+      "Enforce budgets for calls, tokens, time and retries in code, and test at step, pattern and pipeline levels."
+    ],
+    "ask": [
+      "Which decisions in this pipeline are made by code and which by the model?",
+      "What simpler baseline was built and measured before adding autonomy?",
+      "Where is the first gate, and what happens when it fails repeatedly?",
+      "Is any branch dependent on a fact that another branch discovers?",
+      "What is the router's confusion matrix, and what share of traffic reaches the other path?",
+      "What happens to the merged result if one parallel branch times out?"
+    ],
+    "redflags": [
+      "Final outputs are fluent and wrong, traced to a first-step error that no gate questioned.",
+      "A small share of runs consume many times the normal tokens because a gate can never be satisfied.",
+      "Customers receive polished answers to a different question, with nothing in the error logs.",
+      "A merged report contradicts itself because parallel branches were not independent.",
+      "Reports are issued with a missing section and no marker of the gap."
+    ],
+    "dont": [
+      "Do not use a model gate to drive retries before measuring its false-positive rate on known-good outputs.",
+      "Do not vote with the same prompt and model and expect confidence; correlated errors fail together.",
+      "Do not default unknown router output to an arbitrary branch.",
+      "Do not carry state as a growing transcript when a small typed record will do."
+    ],
+    "remember": [
+      "Deterministic checks go before model-based checks because they are free and exact.",
+      "A router that sends hard cases to a cheap path looks like a cost success while producing bad answers.",
+      "Parallel total token spend is usually higher than sequential, though latency falls to the slowest branch.",
+      "If failures are format errors add gates, if input confusion add a router, if latency add parallelism, and only for unpredictable paths consider autonomy.",
+      "Move stable agent trajectories back into workflows when traces show they repeat."
+    ],
+    "related": [
+      {"ch": "ch-01", "why": "The autonomy ladder and task-fit test"},
+      {"ch": "ch-10", "why": "Orchestrator-workers and evaluator loops as the next rung"},
+      {"ch": "ch-08", "why": "Schemas and structured outputs at each step boundary"},
+      {"ch": "ch-15", "why": "Idempotency and durable execution for side-effecting steps"}
+    ]
+  }
+}
