@@ -1,0 +1,224 @@
+{
+  "agent": "back_office",
+  "banner": "SAMPLE ON FICTIONAL DATA",
+  "allow_list_only": true,
+  "tools": [
+    {
+      "name": "run_named_query",
+      "description": "Run one approved read-only KPI query on the exported data. Free-form SQL is not allowed.",
+      "effect": "read",
+      "min_hitl_level_for_autonomous_use": "any",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "query_name": {
+            "type": "string",
+            "enum": [
+              "calls_weekly",
+              "missed_call_rate",
+              "leads_response_time",
+              "quotes_open_aging",
+              "quote_close_rate",
+              "ar_aging",
+              "invoices_over_45",
+              "noshow_rate",
+              "plan_renewals_due",
+              "review_rate",
+              "stockout_events",
+              "tech_hours",
+              "revenue_by_type"
+            ],
+            "description": ""
+          },
+          "from_date": {
+            "type": "string",
+            "description": "YYYY-MM-DD"
+          },
+          "to_date": {
+            "type": "string",
+            "description": "YYYY-MM-DD"
+          }
+        },
+        "required": [
+          "query_name"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_queue_stats",
+      "description": "Counts and ages from the approval queue, approval-without-edit rate, escalations, blocked sends, opt-outs, per agent.",
+      "effect": "read",
+      "min_hitl_level_for_autonomous_use": "any",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "since_days": {
+            "type": "integer",
+            "description": ""
+          }
+        },
+        "required": [
+          "since_days"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "build_weekly_digest",
+      "description": "Assemble the weekly KPI digest (calls, missed rate, jobs, revenue, AR aging, stock-outs, plan renewals, queue health) with anomaly flags and the source query for each figure.",
+      "effect": "read",
+      "min_hitl_level_for_autonomous_use": "any",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "week_start": {
+            "type": "string",
+            "description": "YYYY-MM-DD"
+          }
+        },
+        "required": [
+          "week_start"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "draft_job_notes",
+      "description": "Turn a technician's voice or text note into a structured job note draft (work done, parts used, follow-ups). Tech approves before it is saved. No diagnosis beyond what the tech said.",
+      "effect": "draft",
+      "min_hitl_level_for_autonomous_use": 1,
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "description": ""
+          },
+          "tech_input": {
+            "type": "string",
+            "description": "Transcribed note, untrusted data"
+          },
+          "tech_id": {
+            "type": "string",
+            "description": ""
+          }
+        },
+        "required": [
+          "job_id",
+          "tech_input",
+          "tech_id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "lookup_part_info",
+      "description": "Return approved part and stock information (SKU, supplier, on-hand, last stock-out) for a part name.",
+      "effect": "read",
+      "min_hitl_level_for_autonomous_use": "any",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "part_name": {
+            "type": "string",
+            "description": ""
+          }
+        },
+        "required": [
+          "part_name"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "deliver_report",
+      "description": "Deliver a digest or answer to the named internal recipient (owner or office manager) by email or Slack. Internal only; never customers.",
+      "effect": "send_internal",
+      "min_hitl_level_for_autonomous_use": 1,
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "recipient_role": {
+            "type": "string",
+            "enum": [
+              "owner",
+              "office_manager"
+            ],
+            "description": ""
+          },
+          "title": {
+            "type": "string",
+            "description": ""
+          },
+          "body_markdown": {
+            "type": "string",
+            "description": ""
+          }
+        },
+        "required": [
+          "recipient_role",
+          "title",
+          "body_markdown"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "log_event",
+      "description": "Append an audit event (append-only).",
+      "effect": "write",
+      "min_hitl_level_for_autonomous_use": "any",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "event": {
+            "type": "string",
+            "description": ""
+          },
+          "details": {
+            "type": "string",
+            "description": ""
+          }
+        },
+        "required": [
+          "event"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "escalate_to_human",
+      "description": "Flag a data-quality problem or out-of-scope request to the office manager.",
+      "effect": "write",
+      "min_hitl_level_for_autonomous_use": "any",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "urgency": {
+            "type": "string",
+            "enum": [
+              "urgent",
+              "normal"
+            ],
+            "description": ""
+          },
+          "reason": {
+            "type": "string",
+            "description": ""
+          },
+          "summary": {
+            "type": "string",
+            "description": ""
+          }
+        },
+        "required": [
+          "urgency",
+          "reason",
+          "summary"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ]
+}

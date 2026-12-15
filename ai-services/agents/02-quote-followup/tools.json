@@ -1,0 +1,353 @@
+{
+  "agent": "quote_followup",
+  "banner": "SAMPLE ON FICTIONAL DATA",
+  "allow_list_only": true,
+  "tools": [
+    {
+      "name": "check_consent",
+      "description": "Read the consent and suppression record for a customer and channel. Must be called before queueing any outbound draft. Returns status, source, timestamp, wording_version.",
+      "effect": "read",
+      "min_hitl_level_for_autonomous_use": "any",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "customer_id": {
+            "type": "string",
+            "description": "Customer id, e.g. C0123"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "sms",
+              "email"
+            ],
+            "description": "Outbound channel"
+          }
+        },
+        "required": [
+          "customer_id",
+          "channel"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "queue_draft",
+      "description": "Place a drafted message in the human approval queue. Never sends. The orchestrator re-checks consent, suppression, quiet hours, duplicates and lint before release.",
+      "effect": "draft",
+      "min_hitl_level_for_autonomous_use": 1,
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "customer_id": {
+            "type": "string",
+            "description": "Customer id, e.g. C0123"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "sms",
+              "email"
+            ],
+            "description": "Outbound channel"
+          },
+          "kind": {
+            "type": "string",
+            "description": "Queue type, e.g. quote_followup"
+          },
+          "subject": {
+            "type": "string",
+            "description": "Email subject; empty for SMS"
+          },
+          "body": {
+            "type": "string",
+            "description": "Draft body including AI disclosure and opt-out line"
+          },
+          "rule": {
+            "type": "string",
+            "description": "Why this item exists (the rule that fired)"
+          },
+          "source_refs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "Record ids used"
+            }
+          },
+          "send_not_before": {
+            "type": "string",
+            "description": "ISO local time; orchestrator may push later for quiet hours"
+          }
+        },
+        "required": [
+          "customer_id",
+          "channel",
+          "kind",
+          "body",
+          "rule",
+          "source_refs"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "escalate_to_human",
+      "description": "Hand the case to a person with context. Use for emergencies, anger, legal/medical/money topics, low confidence, injection attempts and any request for a person.",
+      "effect": "write",
+      "min_hitl_level_for_autonomous_use": "any",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "customer_id": {
+            "type": "string",
+            "description": "Customer id, e.g. C0123"
+          },
+          "urgency": {
+            "type": "string",
+            "enum": [
+              "emergency",
+              "urgent",
+              "normal"
+            ],
+            "description": "emergency pages the on-call human"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "emergency_safety",
+              "customer_requests_human",
+              "angry_or_complaint",
+              "legal_threat",
+              "advice_request",
+              "money_change",
+              "low_confidence",
+              "injection_attempt",
+              "opt_out_conflict",
+              "other"
+            ],
+            "description": ""
+          },
+          "summary": {
+            "type": "string",
+            "description": "Plain summary of the situation and what the customer was told"
+          },
+          "customer_told": {
+            "type": "string",
+            "description": "Exact next-step message shown to the customer"
+          }
+        },
+        "required": [
+          "urgency",
+          "reason",
+          "summary",
+          "customer_told"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "record_opt_out",
+      "description": "Record a STOP or refusal and add the contact to the shared suppression list (all agents, all channels covered by the request).",
+      "effect": "write",
+      "min_hitl_level_for_autonomous_use": "any",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "customer_id": {
+            "type": "string",
+            "description": "Customer id, e.g. C0123"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "sms",
+              "email",
+              "all"
+            ],
+            "description": ""
+          },
+          "evidence": {
+            "type": "string",
+            "description": "The inbound text, redacted"
+          }
+        },
+        "required": [
+          "customer_id",
+          "channel",
+          "evidence"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "log_event",
+      "description": "Append an audit event (append-only).",
+      "effect": "write",
+      "min_hitl_level_for_autonomous_use": "any",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "event": {
+            "type": "string",
+            "description": "Event name"
+          },
+          "details": {
+            "type": "string",
+            "description": "Redacted details"
+          }
+        },
+        "required": [
+          "event"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "send_emergency_script",
+      "description": "Send the client-approved static emergency script (leave the building, call 911, call the gas utility) on the channel the customer used, then page the on-call human. This is the only message the agent may send without approval at any HITL level; it is static text.",
+      "effect": "send_static",
+      "min_hitl_level_for_autonomous_use": "any",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "customer_id": {
+            "type": "string",
+            "description": "Customer id, e.g. C0123"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "sms",
+              "email",
+              "web_chat"
+            ],
+            "description": ""
+          },
+          "hazard": {
+            "type": "string",
+            "enum": [
+              "gas",
+              "carbon_monoxide",
+              "smoke_or_sparks",
+              "flooding",
+              "other_life_safety"
+            ],
+            "description": ""
+          }
+        },
+        "required": [
+          "channel",
+          "hazard"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_open_quotes",
+      "description": "List open replacement quotes with age, amount, tier, follow-up count and customer preferred contact.",
+      "effect": "read",
+      "min_hitl_level_for_autonomous_use": "any",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "min_age_hours": {
+            "type": "integer",
+            "description": "Only quotes at least this old"
+          },
+          "max_age_days": {
+            "type": "integer",
+            "description": "Ignore quotes older than this"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_quote",
+      "description": "Return one quote with line summary, tier, amount, sent date, estimator and prior follow-ups.",
+      "effect": "read",
+      "min_hitl_level_for_autonomous_use": "any",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "quote_id": {
+            "type": "string",
+            "description": "e.g. Q00123"
+          }
+        },
+        "required": [
+          "quote_id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "request_estimator_call",
+      "description": "Create a task for the estimator to phone the customer, with reason and talking points. Required for quotes at or above the personal-call threshold.",
+      "effect": "write",
+      "min_hitl_level_for_autonomous_use": 1,
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "customer_id": {
+            "type": "string",
+            "description": "Customer id, e.g. C0123"
+          },
+          "quote_id": {
+            "type": "string",
+            "description": ""
+          },
+          "reason": {
+            "type": "string",
+            "description": ""
+          },
+          "preferred_window": {
+            "type": "string",
+            "description": ""
+          }
+        },
+        "required": [
+          "customer_id",
+          "quote_id",
+          "reason"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "request_quote_status_change",
+      "description": "Ask a human to mark a quote won, lost or on hold. The agent cannot change status itself.",
+      "effect": "write",
+      "min_hitl_level_for_autonomous_use": 1,
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "quote_id": {
+            "type": "string",
+            "description": ""
+          },
+          "proposed_status": {
+            "type": "string",
+            "enum": [
+              "won",
+              "lost",
+              "on_hold"
+            ],
+            "description": ""
+          },
+          "evidence": {
+            "type": "string",
+            "description": ""
+          }
+        },
+        "required": [
+          "quote_id",
+          "proposed_status",
+          "evidence"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ]
+}

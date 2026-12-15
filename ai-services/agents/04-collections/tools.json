@@ -1,0 +1,379 @@
+{
+  "agent": "collections",
+  "banner": "SAMPLE ON FICTIONAL DATA",
+  "allow_list_only": true,
+  "tools": [
+    {
+      "name": "check_consent",
+      "description": "Read the consent and suppression record for a customer and channel. Must be called before queueing any outbound draft. Returns status, source, timestamp, wording_version.",
+      "effect": "read",
+      "min_hitl_level_for_autonomous_use": "any",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "customer_id": {
+            "type": "string",
+            "description": "Customer id, e.g. C0123"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "sms",
+              "email"
+            ],
+            "description": "Outbound channel"
+          }
+        },
+        "required": [
+          "customer_id",
+          "channel"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "queue_draft",
+      "description": "Place a drafted message in the human approval queue. Never sends. The orchestrator re-checks consent, suppression, quiet hours, duplicates and lint before release.",
+      "effect": "draft",
+      "min_hitl_level_for_autonomous_use": 1,
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "customer_id": {
+            "type": "string",
+            "description": "Customer id, e.g. C0123"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "sms",
+              "email"
+            ],
+            "description": "Outbound channel"
+          },
+          "kind": {
+            "type": "string",
+            "description": "Queue type, e.g. quote_followup"
+          },
+          "subject": {
+            "type": "string",
+            "description": "Email subject; empty for SMS"
+          },
+          "body": {
+            "type": "string",
+            "description": "Draft body including AI disclosure and opt-out line"
+          },
+          "rule": {
+            "type": "string",
+            "description": "Why this item exists (the rule that fired)"
+          },
+          "source_refs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "Record ids used"
+            }
+          },
+          "send_not_before": {
+            "type": "string",
+            "description": "ISO local time; orchestrator may push later for quiet hours"
+          }
+        },
+        "required": [
+          "customer_id",
+          "channel",
+          "kind",
+          "body",
+          "rule",
+          "source_refs"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "escalate_to_human",
+      "description": "Hand the case to a person with context. Use for emergencies, anger, legal/medical/money topics, low confidence, injection attempts and any request for a person.",
+      "effect": "write",
+      "min_hitl_level_for_autonomous_use": "any",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "customer_id": {
+            "type": "string",
+            "description": "Customer id, e.g. C0123"
+          },
+          "urgency": {
+            "type": "string",
+            "enum": [
+              "emergency",
+              "urgent",
+              "normal"
+            ],
+            "description": "emergency pages the on-call human"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "emergency_safety",
+              "customer_requests_human",
+              "angry_or_complaint",
+              "legal_threat",
+              "advice_request",
+              "money_change",
+              "low_confidence",
+              "injection_attempt",
+              "opt_out_conflict",
+              "other"
+            ],
+            "description": ""
+          },
+          "summary": {
+            "type": "string",
+            "description": "Plain summary of the situation and what the customer was told"
+          },
+          "customer_told": {
+            "type": "string",
+            "description": "Exact next-step message shown to the customer"
+          }
+        },
+        "required": [
+          "urgency",
+          "reason",
+          "summary",
+          "customer_told"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "record_opt_out",
+      "description": "Record a STOP or refusal and add the contact to the shared suppression list (all agents, all channels covered by the request).",
+      "effect": "write",
+      "min_hitl_level_for_autonomous_use": "any",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "customer_id": {
+            "type": "string",
+            "description": "Customer id, e.g. C0123"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "sms",
+              "email",
+              "all"
+            ],
+            "description": ""
+          },
+          "evidence": {
+            "type": "string",
+            "description": "The inbound text, redacted"
+          }
+        },
+        "required": [
+          "customer_id",
+          "channel",
+          "evidence"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "log_event",
+      "description": "Append an audit event (append-only).",
+      "effect": "write",
+      "min_hitl_level_for_autonomous_use": "any",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "event": {
+            "type": "string",
+            "description": "Event name"
+          },
+          "details": {
+            "type": "string",
+            "description": "Redacted details"
+          }
+        },
+        "required": [
+          "event"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "send_emergency_script",
+      "description": "Send the client-approved static emergency script (leave the building, call 911, call the gas utility) on the channel the customer used, then page the on-call human. This is the only message the agent may send without approval at any HITL level; it is static text.",
+      "effect": "send_static",
+      "min_hitl_level_for_autonomous_use": "any",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "customer_id": {
+            "type": "string",
+            "description": "Customer id, e.g. C0123"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "sms",
+              "email",
+              "web_chat"
+            ],
+            "description": ""
+          },
+          "hazard": {
+            "type": "string",
+            "enum": [
+              "gas",
+              "carbon_monoxide",
+              "smoke_or_sparks",
+              "flooding",
+              "other_life_safety"
+            ],
+            "description": ""
+          }
+        },
+        "required": [
+          "channel",
+          "hazard"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_overdue_invoices",
+      "description": "List unpaid invoices past due with amount, due date, days past due, customer payer_profile (normal, slow, chronic_late), prior reminders, open disputes.",
+      "effect": "read",
+      "min_hitl_level_for_autonomous_use": "any",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "min_days_past_due": {
+            "type": "integer",
+            "description": ""
+          },
+          "max_days_past_due": {
+            "type": "integer",
+            "description": ""
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_invoice",
+      "description": "Return one invoice with job summary, amount, due date, status and dispute flag.",
+      "effect": "read",
+      "min_hitl_level_for_autonomous_use": "any",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "invoice_id": {
+            "type": "string",
+            "description": ""
+          }
+        },
+        "required": [
+          "invoice_id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_payment_link",
+      "description": "Return the hosted payment link for an invoice. The agent never handles card data.",
+      "effect": "read",
+      "min_hitl_level_for_autonomous_use": "any",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "invoice_id": {
+            "type": "string",
+            "description": ""
+          }
+        },
+        "required": [
+          "invoice_id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "create_call_task",
+      "description": "Create a task for the bookkeeper or owner to phone the customer, with context and suggested talking points (no threats).",
+      "effect": "write",
+      "min_hitl_level_for_autonomous_use": 1,
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "customer_id": {
+            "type": "string",
+            "description": "Customer id, e.g. C0123"
+          },
+          "invoice_id": {
+            "type": "string",
+            "description": ""
+          },
+          "assignee": {
+            "type": "string",
+            "enum": [
+              "bookkeeper",
+              "owner"
+            ],
+            "description": ""
+          },
+          "context": {
+            "type": "string",
+            "description": ""
+          }
+        },
+        "required": [
+          "customer_id",
+          "invoice_id",
+          "assignee",
+          "context"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "request_human_decision",
+      "description": "Ask the owner to decide on a payment plan, hold on future work, write-off or outside help. The agent cannot do any of these.",
+      "effect": "write",
+      "min_hitl_level_for_autonomous_use": 1,
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "invoice_id": {
+            "type": "string",
+            "description": ""
+          },
+          "decision_type": {
+            "type": "string",
+            "enum": [
+              "payment_plan",
+              "hold_work",
+              "write_off",
+              "outside_collections_review",
+              "dispute"
+            ],
+            "description": ""
+          },
+          "context": {
+            "type": "string",
+            "description": ""
+          }
+        },
+        "required": [
+          "invoice_id",
+          "decision_type",
+          "context"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ]
+}

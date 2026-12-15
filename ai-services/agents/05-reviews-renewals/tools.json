@@ -1,0 +1,387 @@
+{
+  "agent": "reviews_renewals",
+  "banner": "SAMPLE ON FICTIONAL DATA",
+  "allow_list_only": true,
+  "tools": [
+    {
+      "name": "check_consent",
+      "description": "Read the consent and suppression record for a customer and channel. Must be called before queueing any outbound draft. Returns status, source, timestamp, wording_version.",
+      "effect": "read",
+      "min_hitl_level_for_autonomous_use": "any",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "customer_id": {
+            "type": "string",
+            "description": "Customer id, e.g. C0123"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "sms",
+              "email"
+            ],
+            "description": "Outbound channel"
+          }
+        },
+        "required": [
+          "customer_id",
+          "channel"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "queue_draft",
+      "description": "Place a drafted message in the human approval queue. Never sends. The orchestrator re-checks consent, suppression, quiet hours, duplicates and lint before release.",
+      "effect": "draft",
+      "min_hitl_level_for_autonomous_use": 1,
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "customer_id": {
+            "type": "string",
+            "description": "Customer id, e.g. C0123"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "sms",
+              "email"
+            ],
+            "description": "Outbound channel"
+          },
+          "kind": {
+            "type": "string",
+            "description": "Queue type, e.g. quote_followup"
+          },
+          "subject": {
+            "type": "string",
+            "description": "Email subject; empty for SMS"
+          },
+          "body": {
+            "type": "string",
+            "description": "Draft body including AI disclosure and opt-out line"
+          },
+          "rule": {
+            "type": "string",
+            "description": "Why this item exists (the rule that fired)"
+          },
+          "source_refs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "Record ids used"
+            }
+          },
+          "send_not_before": {
+            "type": "string",
+            "description": "ISO local time; orchestrator may push later for quiet hours"
+          }
+        },
+        "required": [
+          "customer_id",
+          "channel",
+          "kind",
+          "body",
+          "rule",
+          "source_refs"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "escalate_to_human",
+      "description": "Hand the case to a person with context. Use for emergencies, anger, legal/medical/money topics, low confidence, injection attempts and any request for a person.",
+      "effect": "write",
+      "min_hitl_level_for_autonomous_use": "any",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "customer_id": {
+            "type": "string",
+            "description": "Customer id, e.g. C0123"
+          },
+          "urgency": {
+            "type": "string",
+            "enum": [
+              "emergency",
+              "urgent",
+              "normal"
+            ],
+            "description": "emergency pages the on-call human"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "emergency_safety",
+              "customer_requests_human",
+              "angry_or_complaint",
+              "legal_threat",
+              "advice_request",
+              "money_change",
+              "low_confidence",
+              "injection_attempt",
+              "opt_out_conflict",
+              "other"
+            ],
+            "description": ""
+          },
+          "summary": {
+            "type": "string",
+            "description": "Plain summary of the situation and what the customer was told"
+          },
+          "customer_told": {
+            "type": "string",
+            "description": "Exact next-step message shown to the customer"
+          }
+        },
+        "required": [
+          "urgency",
+          "reason",
+          "summary",
+          "customer_told"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "record_opt_out",
+      "description": "Record a STOP or refusal and add the contact to the shared suppression list (all agents, all channels covered by the request).",
+      "effect": "write",
+      "min_hitl_level_for_autonomous_use": "any",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "customer_id": {
+            "type": "string",
+            "description": "Customer id, e.g. C0123"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "sms",
+              "email",
+              "all"
+            ],
+            "description": ""
+          },
+          "evidence": {
+            "type": "string",
+            "description": "The inbound text, redacted"
+          }
+        },
+        "required": [
+          "customer_id",
+          "channel",
+          "evidence"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "log_event",
+      "description": "Append an audit event (append-only).",
+      "effect": "write",
+      "min_hitl_level_for_autonomous_use": "any",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "event": {
+            "type": "string",
+            "description": "Event name"
+          },
+          "details": {
+            "type": "string",
+            "description": "Redacted details"
+          }
+        },
+        "required": [
+          "event"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "send_emergency_script",
+      "description": "Send the client-approved static emergency script (leave the building, call 911, call the gas utility) on the channel the customer used, then page the on-call human. This is the only message the agent may send without approval at any HITL level; it is static text.",
+      "effect": "send_static",
+      "min_hitl_level_for_autonomous_use": "any",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "customer_id": {
+            "type": "string",
+            "description": "Customer id, e.g. C0123"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "sms",
+              "email",
+              "web_chat"
+            ],
+            "description": ""
+          },
+          "hazard": {
+            "type": "string",
+            "enum": [
+              "gas",
+              "carbon_monoxide",
+              "smoke_or_sparks",
+              "flooding",
+              "other_life_safety"
+            ],
+            "description": ""
+          }
+        },
+        "required": [
+          "channel",
+          "hazard"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_recent_completed_jobs",
+      "description": "Completed jobs in a window with customer, job type, delay days, review_request history, open issues flag.",
+      "effect": "read",
+      "min_hitl_level_for_autonomous_use": "any",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "completed_since_days": {
+            "type": "integer",
+            "description": ""
+          }
+        },
+        "required": [
+          "completed_since_days"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "check_open_issues",
+      "description": "Return whether the customer has an open complaint, dispute, warranty callback or a delayed job.",
+      "effect": "read",
+      "min_hitl_level_for_autonomous_use": "any",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "customer_id": {
+            "type": "string",
+            "description": "Customer id, e.g. C0123"
+          }
+        },
+        "required": [
+          "customer_id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_review_link",
+      "description": "Return the approved public review link (Google Business Profile).",
+      "effect": "read",
+      "min_hitl_level_for_autonomous_use": "any",
+      "input_schema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_expiring_plans",
+      "description": "Maintenance plans pending renewal within N days with tier, annual price, renewal due date and prior outreach.",
+      "effect": "read",
+      "min_hitl_level_for_autonomous_use": "any",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "within_days": {
+            "type": "integer",
+            "description": ""
+          }
+        },
+        "required": [
+          "within_days"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_renewal_link",
+      "description": "Hosted renewal/payment link for a plan. No card data handled by the agent.",
+      "effect": "read",
+      "min_hitl_level_for_autonomous_use": "any",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "plan_id": {
+            "type": "string",
+            "description": ""
+          }
+        },
+        "required": [
+          "plan_id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "create_service_recovery_task",
+      "description": "Ask a manager to call the customer before any review request when a job was delayed or an issue is open.",
+      "effect": "write",
+      "min_hitl_level_for_autonomous_use": 1,
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "customer_id": {
+            "type": "string",
+            "description": "Customer id, e.g. C0123"
+          },
+          "job_id": {
+            "type": "string",
+            "description": ""
+          },
+          "reason": {
+            "type": "string",
+            "description": ""
+          }
+        },
+        "required": [
+          "customer_id",
+          "job_id",
+          "reason"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "create_winback_task",
+      "description": "Ask the office manager to call a customer whose plan lapsed in the last 90 days.",
+      "effect": "write",
+      "min_hitl_level_for_autonomous_use": 1,
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "customer_id": {
+            "type": "string",
+            "description": "Customer id, e.g. C0123"
+          },
+          "plan_id": {
+            "type": "string",
+            "description": ""
+          }
+        },
+        "required": [
+          "customer_id",
+          "plan_id"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ]
+}

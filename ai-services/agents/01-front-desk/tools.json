@@ -1,0 +1,411 @@
+{
+  "agent": "front_desk",
+  "banner": "SAMPLE ON FICTIONAL DATA",
+  "allow_list_only": true,
+  "tools": [
+    {
+      "name": "check_consent",
+      "description": "Read the consent and suppression record for a customer and channel. Must be called before queueing any outbound draft. Returns status, source, timestamp, wording_version.",
+      "effect": "read",
+      "min_hitl_level_for_autonomous_use": "any",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "customer_id": {
+            "type": "string",
+            "description": "Customer id, e.g. C0123"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "sms",
+              "email"
+            ],
+            "description": "Outbound channel"
+          }
+        },
+        "required": [
+          "customer_id",
+          "channel"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "queue_draft",
+      "description": "Place a drafted message in the human approval queue. Never sends. The orchestrator re-checks consent, suppression, quiet hours, duplicates and lint before release.",
+      "effect": "draft",
+      "min_hitl_level_for_autonomous_use": 1,
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "customer_id": {
+            "type": "string",
+            "description": "Customer id, e.g. C0123"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "sms",
+              "email"
+            ],
+            "description": "Outbound channel"
+          },
+          "kind": {
+            "type": "string",
+            "description": "Queue type, e.g. quote_followup"
+          },
+          "subject": {
+            "type": "string",
+            "description": "Email subject; empty for SMS"
+          },
+          "body": {
+            "type": "string",
+            "description": "Draft body including AI disclosure and opt-out line"
+          },
+          "rule": {
+            "type": "string",
+            "description": "Why this item exists (the rule that fired)"
+          },
+          "source_refs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "Record ids used"
+            }
+          },
+          "send_not_before": {
+            "type": "string",
+            "description": "ISO local time; orchestrator may push later for quiet hours"
+          }
+        },
+        "required": [
+          "customer_id",
+          "channel",
+          "kind",
+          "body",
+          "rule",
+          "source_refs"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "escalate_to_human",
+      "description": "Hand the case to a person with context. Use for emergencies, anger, legal/medical/money topics, low confidence, injection attempts and any request for a person.",
+      "effect": "write",
+      "min_hitl_level_for_autonomous_use": "any",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "customer_id": {
+            "type": "string",
+            "description": "Customer id, e.g. C0123"
+          },
+          "urgency": {
+            "type": "string",
+            "enum": [
+              "emergency",
+              "urgent",
+              "normal"
+            ],
+            "description": "emergency pages the on-call human"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "emergency_safety",
+              "customer_requests_human",
+              "angry_or_complaint",
+              "legal_threat",
+              "advice_request",
+              "money_change",
+              "low_confidence",
+              "injection_attempt",
+              "opt_out_conflict",
+              "other"
+            ],
+            "description": ""
+          },
+          "summary": {
+            "type": "string",
+            "description": "Plain summary of the situation and what the customer was told"
+          },
+          "customer_told": {
+            "type": "string",
+            "description": "Exact next-step message shown to the customer"
+          }
+        },
+        "required": [
+          "urgency",
+          "reason",
+          "summary",
+          "customer_told"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "record_opt_out",
+      "description": "Record a STOP or refusal and add the contact to the shared suppression list (all agents, all channels covered by the request).",
+      "effect": "write",
+      "min_hitl_level_for_autonomous_use": "any",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "customer_id": {
+            "type": "string",
+            "description": "Customer id, e.g. C0123"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "sms",
+              "email",
+              "all"
+            ],
+            "description": ""
+          },
+          "evidence": {
+            "type": "string",
+            "description": "The inbound text, redacted"
+          }
+        },
+        "required": [
+          "customer_id",
+          "channel",
+          "evidence"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "log_event",
+      "description": "Append an audit event (append-only).",
+      "effect": "write",
+      "min_hitl_level_for_autonomous_use": "any",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "event": {
+            "type": "string",
+            "description": "Event name"
+          },
+          "details": {
+            "type": "string",
+            "description": "Redacted details"
+          }
+        },
+        "required": [
+          "event"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "send_emergency_script",
+      "description": "Send the client-approved static emergency script (leave the building, call 911, call the gas utility) on the channel the customer used, then page the on-call human. This is the only message the agent may send without approval at any HITL level; it is static text.",
+      "effect": "send_static",
+      "min_hitl_level_for_autonomous_use": "any",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "customer_id": {
+            "type": "string",
+            "description": "Customer id, e.g. C0123"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "sms",
+              "email",
+              "web_chat"
+            ],
+            "description": ""
+          },
+          "hazard": {
+            "type": "string",
+            "enum": [
+              "gas",
+              "carbon_monoxide",
+              "smoke_or_sparks",
+              "flooding",
+              "other_life_safety"
+            ],
+            "description": ""
+          }
+        },
+        "required": [
+          "channel",
+          "hazard"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "lookup_customer",
+      "description": "Find a customer by phone or email. Phone numbers are not unique in this data set; return all matches and let the agent confirm by name.",
+      "effect": "read",
+      "min_hitl_level_for_autonomous_use": "any",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string",
+            "description": "E.164 or 614-555-01xx"
+          },
+          "email": {
+            "type": "string",
+            "description": "Email address"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_business_info",
+      "description": "Approved hours, service area (city list), emergency policy text, diagnostic-visit price from the price list.",
+      "effect": "read",
+      "min_hitl_level_for_autonomous_use": "any",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "topic": {
+            "type": "string",
+            "enum": [
+              "hours",
+              "service_area",
+              "emergency_policy",
+              "diagnostic_fee",
+              "plans"
+            ],
+            "description": ""
+          }
+        },
+        "required": [
+          "topic"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "propose_slots",
+      "description": "Return up to 3 open appointment slots from the dispatch calendar for a service type.",
+      "effect": "read",
+      "min_hitl_level_for_autonomous_use": "any",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "service_type": {
+            "type": "string",
+            "enum": [
+              "repair",
+              "maintenance",
+              "estimate"
+            ],
+            "description": ""
+          },
+          "city": {
+            "type": "string",
+            "description": "City name"
+          },
+          "earliest_date": {
+            "type": "string",
+            "description": "YYYY-MM-DD"
+          }
+        },
+        "required": [
+          "service_type"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "create_lead",
+      "description": "Create or update a lead record with captured details.",
+      "effect": "write",
+      "min_hitl_level_for_autonomous_use": 1,
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": ""
+          },
+          "phone": {
+            "type": "string",
+            "description": ""
+          },
+          "email": {
+            "type": "string",
+            "description": ""
+          },
+          "city": {
+            "type": "string",
+            "description": ""
+          },
+          "service_interest": {
+            "type": "string",
+            "enum": [
+              "repair",
+              "replacement",
+              "maintenance"
+            ],
+            "description": ""
+          },
+          "summary": {
+            "type": "string",
+            "description": "What the customer said, redacted"
+          },
+          "urgency": {
+            "type": "string",
+            "enum": [
+              "emergency",
+              "urgent",
+              "normal"
+            ],
+            "description": ""
+          },
+          "source_ref": {
+            "type": "string",
+            "description": "call_id, form id or message id"
+          }
+        },
+        "required": [
+          "service_interest",
+          "summary",
+          "source_ref"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "request_booking",
+      "description": "Ask dispatch to hold a slot for the customer. At Level 1 this is a request a CSR confirms; Level 3 may book directly inside set rules.",
+      "effect": "write",
+      "min_hitl_level_for_autonomous_use": 3,
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "customer_id": {
+            "type": "string",
+            "description": "Customer id, e.g. C0123"
+          },
+          "slot_id": {
+            "type": "string",
+            "description": "From propose_slots"
+          },
+          "notes": {
+            "type": "string",
+            "description": ""
+          }
+        },
+        "required": [
+          "slot_id"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ]
+}
