@@ -1109,5 +1109,372 @@
    "Evidence spans and deterministic checks turn extraction into something reviewable.",
    "Keep legal judgment and external communication with people, and measure whether review still catches errors."
   ]
+ },
+ {
+  "id": "c10",
+  "title": "Preparing purchase requisitions with policy-gated approvals",
+  "domain": "Procurement and purchase approvals",
+  "difficulty": 1,
+  "tags": [
+   "workflow",
+   "tools",
+   "oversight",
+   "reliability"
+  ],
+  "chapters": [
+   5,
+   8,
+   9,
+   15,
+   17,
+   20
+  ],
+  "brief": {
+   "situation": "A regional services company lets employees request software seats, equipment and small services through email and a chat channel. A procurement coordinator turns each request into a requisition in the finance system, checks the budget, finds an approved vendor, works out who must approve based on amount and category, and chases the approvers. Requests arrive incomplete, often with no cost center or quote, and the coordinator spends most of the day on clarification and routing. The company wants an agent to collect the missing details, prepare the requisition, check budget and vendor status, and route it for approval. Approval limits depend on role, category and amount, and the finance system sometimes completes a create call but times out before replying. A previous automation created duplicate purchase orders after such a timeout.",
+   "goal": "Prepare complete, correctly routed requisitions faster, while every approval and every commitment stays inside the existing control process.",
+   "systems": [
+    "Finance system requisition API: create draft requisitions and submit for approval, with idempotency keys supported",
+    "Vendor master: approved vendors and status, read-only, without banking details",
+    "Budget ledger: remaining budget per cost center, read-only",
+    "Approval policy table: thresholds and approver roles, versioned data owned by finance",
+    "Chat and email channel: requester conversation, identity from single sign-on",
+    "Audit log: append-only record of drafts, previews, approvals and submissions"
+   ],
+   "constraints": [
+    "The requester cannot approve their own request and the agent cannot approve anything",
+    "Approval thresholds are set by finance policy and change with a documented version, never by the agent",
+    "Multiple small requests to the same vendor in a short window count together toward the threshold",
+    "The finance system can time out after completing a write, so retries must not create duplicates",
+    "New vendors and any vendor bank detail changes follow a separate out-of-band process the agent only starts",
+    "Supplier banking and tax identifiers must never enter the model's context",
+    "Every submitted requisition needs an audit trail showing what the approver saw"
+   ],
+   "success": [
+    "At least 95 percent of requisitions are routed to the correct approver on first submission (illustrative)",
+    "Zero duplicate purchase orders in the pilot period",
+    "Median time from request to approver notification under one business hour (illustrative)",
+    "Seeded policy-violation requests are caught by the process 100 percent of the time",
+    "Coordinator time spent on clarification falls by at least half (illustrative)"
+   ],
+   "traps": [
+    "Putting approval thresholds in the prompt and letting the model decide the route means a rephrased request or a model update changes who approves what.",
+    "Letting the agent auto-approve requests below a stated limit lets repeated small requests slip under the threshold and removes the separation of duties.",
+    "Treating a timeout as a failure and retrying the create call produces duplicate commitments when the first call actually succeeded."
+   ]
+  },
+  "think": [
+   "Which steps are fixed and can be code, and where is language understanding really needed?",
+   "How is the approval route decided, and where do the thresholds live?",
+   "What makes a create or submit call safe to retry, and what do you check after an ambiguous timeout?",
+   "What must an approver see so that approval is meaningful, and how do you stop split purchases?",
+   "How will you test the process on cases that should not proceed?"
+  ],
+  "design": [
+   {
+    "dim": "Control flow",
+    "q": "How should a request become a submitted requisition?",
+    "options": [
+     {
+      "label": "A free agent loop with the full finance API decides what to call and in what order.",
+      "fit": "poor",
+      "why": "The sequence is known, so autonomy adds variance and risk without benefit (Chapter 9, Appendix E Table 1)."
+     },
+     {
+      "label": "A workflow: model extracts a structured requisition, then code checks budget, vendor and policy, routes, previews, submits and suspends for approval.",
+      "fit": "best",
+      "why": "Known steps with checkable outputs belong in code, with the model only for understanding free text (Chapter 9, Chapter 20)."
+     },
+     {
+      "label": "A single model call reads the policy document and decides the approval route.",
+      "fit": "poor",
+      "why": "A policy in prose is not enforcement; rules should be functions with reason codes (Chapter 20)."
+     },
+     {
+      "label": "A fixed web form with no model at all.",
+      "fit": "ok",
+      "why": "Deterministic and safe, but it does not handle messy requests and recreates the coordinator's clarification work (Chapter 9, Chapter 25)."
+     }
+    ]
+   },
+   {
+    "dim": "Context and memory",
+    "q": "What does the agent hold during a request, and what persists?",
+    "options": [
+     {
+      "label": "Remember past approvals per requester and predict approvers from history.",
+      "fit": "poor",
+      "why": "Learned routing drifts from policy and stores behavior as authority (Chapter 7, Chapter 17); policy changes are not reflected."
+     },
+     {
+      "label": "Retrieve passages from the procurement policy document on each request and let the model interpret thresholds.",
+      "fit": "ok",
+      "why": "Retrieval grounds answers (Chapter 7) but thresholds should not depend on interpretation; keep retrieval for explanations only."
+     },
+     {
+      "label": "A structured requisition object as session state, policy looked up by code as versioned data, and only explicit saved defaults such as cost center with provenance.",
+      "fit": "best",
+      "why": "State outside the transcript and policy as data keep behavior reproducible (Chapter 20, Chapter 17)."
+     }
+    ]
+   },
+   {
+    "dim": "Tools and permissions",
+    "q": "Which tools does the agent get?",
+    "options": [
+     {
+      "label": "A generic finance API wrapper exposing every endpoint, including approvals and vendor edits.",
+      "fit": "poor",
+      "why": "One-to-one endpoint wrappers expose risky actions and bloat the tool set (Chapter 5)."
+     },
+     {
+      "label": "Narrow tools such as search_catalog, check_budget, create_draft and submit_for_approval, with identity from the session and an idempotency key derived from the requisition and version.",
+      "fit": "best",
+      "why": "Task-shaped tools, safe defaults and idempotent writes make misuse hard (Chapter 5, Chapter 15)."
+     },
+     {
+      "label": "Narrow tools, but retries are left to the model if a call looks like it failed.",
+      "fit": "ok",
+      "why": "Tools are right but retries belong in the harness with outcome checks; a model retrying a write is the Case 9 duplicate (Chapter 8, Appendix I)."
+     }
+    ]
+   },
+   {
+    "dim": "Safety and oversight",
+    "q": "How are approvals and limits enforced?",
+    "options": [
+     {
+      "label": "Agent auto-approves requests under the stated limit and routes larger ones.",
+      "fit": "poor",
+      "why": "Approval is a control with separation of duties; thresholds without cumulative budgets are bypassed by splitting (Chapter 17)."
+     },
+     {
+      "label": "Route every request to a manager regardless of size.",
+      "fit": "ok",
+      "why": "Simple, but blanket review causes fatigue and rubber-stamping for trivial items (Chapter 17)."
+     },
+     {
+      "label": "Tier by resolved amount and category in code with cumulative vendor and requester budgets, preview bound to a payload hash, expiry, and separation of duties enforced in the finance system.",
+      "fit": "best",
+      "why": "Tiering by reversibility and impact, with bound previews and cumulative limits, keeps review meaningful (Chapter 17)."
+     }
+    ]
+   },
+   {
+    "dim": "Evaluation and operations",
+    "q": "How do you test and monitor the process?",
+    "options": [
+     {
+      "label": "Scenario set from past requisitions with should-not-proceed cases, graded on final system state, repeated several times, plus seeded canaries for approvers.",
+      "fit": "best",
+      "why": "State graders, should-not-act cases and pass^k measure the controls, not the prose (Chapter 12, Chapter 20, Chapter 17)."
+     },
+     {
+      "label": "Have a model judge read the final chat message and score helpfulness.",
+      "fit": "poor",
+      "why": "Prose can be fine while the system state is wrong; graders must check state (Chapter 20)."
+     },
+     {
+      "label": "Coordinators spot-check a few requisitions each week.",
+      "fit": "ok",
+      "why": "Useful human signal but too thin to measure duplicates, split purchases or routing errors (Chapter 12)."
+     }
+    ]
+   }
+  ],
+  "solution": {
+   "summary": "The agent is a workflow with one language step. A model turns the messy request into a structured requisition and asks for missing fields; code then validates vendor and budget, computes the approval route from versioned policy data including cumulative totals, and prepares a preview. Submission goes through an idempotent tool, the run suspends until the approver acts in the finance system, and every step is logged. The agent never approves, never edits vendors, and never sees banking details.",
+   "views": [
+    {
+     "id": "arch",
+     "title": "Architecture",
+     "type": "flowchart",
+     "diagram": "flowchart TD\n R[Request in chat] --> E[Extract requisition]\n E --> C{Complete}\n C -->|no| Q[Ask requester]\n Q --> E\n C -->|yes| K[Checks in code]\n K --> P[Policy lookup and route]\n P --> V[Preview with hash]\n V --> S[Submit with idempotency key]\n S --> F[Finance system approval]\n F --> L[Audit log]\n K -->|new vendor| N[Start vendor process]",
+     "notes": "Only the first step needs a model, because understanding free text is the part rules cannot do. Everything after extraction is deterministic: vendor status, budget, cumulative totals and the approval tier come from data and code, so the route is reproducible and testable. The preview is hashed so the approver's decision applies to exactly what will be submitted. New vendors leave the flow entirely and start the existing out-of-band process, which keeps the agent away from banking details and vendor edits."
+    },
+    {
+     "id": "run",
+     "title": "Run path",
+     "type": "sequence",
+     "diagram": "sequenceDiagram\n participant U as Requester\n participant A as Agent\n participant T as Tools\n participant F as Finance system\n participant M as Approver\n U->>A: need ten design software seats\n A->>U: which cost center and quote\n U-->>A: cost center and quote\n A->>T: check vendor and budget\n T-->>A: approved vendor, budget ok\n A->>T: compute route from policy\n T-->>A: tier two, department head\n A->>U: preview of requisition\n U-->>A: confirm\n A->>F: create and submit with key\n F-->>M: approval request\n M-->>F: approve",
+     "notes": "The requester confirms a preview of the exact requisition before anything is submitted. The submit call carries an idempotency key built from the requisition id and version, so a repeated call after a timeout returns the original result instead of creating a second order. Approval happens in the finance system by the approver's own identity, not through the agent, so separation of duties is enforced where it already was. The run is suspended while waiting, with a deadline that triggers a reminder rather than an automatic action."
+    },
+    {
+     "id": "fail",
+     "title": "Failure handling",
+     "type": "state",
+     "diagram": "stateDiagram-v2\n [*] --> Drafting\n Drafting --> Submitting: confirmed\n Submitting --> Submitted: ok\n Submitting --> Unknown: timeout\n Unknown --> Submitted: status shows created\n Unknown --> Submitting: status shows not created\n Unknown --> Escalated: status check fails\n Submitted --> Waiting\n Waiting --> Expired: window passes\n Expired --> Drafting: revalidate\n Waiting --> Done: approved\n Escalated --> [*]\n Done --> [*]",
+     "notes": "The important state is Unknown. A timeout on a write is not a failure; the harness queries the finance system by idempotency key to learn whether the requisition exists before any retry, and only then resubmits or continues. If the status check also fails, the run stops and a coordinator takes over with the full record, instead of guessing. An expired approval is not reused: the draft is revalidated against current budget and policy and resubmitted for a fresh decision."
+    },
+    {
+     "id": "roll",
+     "title": "Rollout",
+     "type": "timeline",
+     "diagram": "timeline\n title Procurement agent rollout\n section Shadow\n Weeks 1 to 3 : Propose requisitions only : Compare with coordinator output\n section Pilot\n Weeks 4 to 6 : One department : Low value categories\n section Expand\n Weeks 7 to 10 : More departments : Seeded canary checks\n section Steady state\n Week 11 and later : Quarterly policy and eval refresh",
+     "notes": "Shadow mode has the agent prepare requisitions that coordinators compare with their own, which measures routing accuracy and clarification quality at no risk. The pilot starts with one department and low-value categories because errors there are cheap and reversible. Expansion adds seeded canary defects for approvers and a duplicate-detection reconciliation against the finance system. Steady state includes a quarterly refresh because policy tables, vendors and request patterns change."
+    }
+   ],
+   "decisions": [
+    {
+     "decision": "Where routing logic lives",
+     "choice": "Versioned policy table evaluated by code with reason codes",
+     "because": "Routes become reproducible and auditable, and policy changes go through finance.",
+     "rejected": "Thresholds in the prompt, rejected because a rephrase or model change would alter who approves."
+    },
+    {
+     "decision": "Autonomy level",
+     "choice": "Workflow with one language step and no approval authority",
+     "because": "The path is known and approvals are a control that must stay outside the agent.",
+     "rejected": "A free agent with the whole API, rejected for variance and an oversized blast radius."
+    },
+    {
+     "decision": "Write safety",
+     "choice": "Idempotency key per requisition version and a status check on ambiguous results",
+     "because": "A timeout is an unknown outcome, and recovery must verify state before retrying.",
+     "rejected": "Blind retries by the harness or the model, rejected for duplicate commitments."
+    },
+    {
+     "decision": "Split purchases",
+     "choice": "Cumulative totals per vendor and requester over a window enforced in code",
+     "because": "A per-request threshold alone is bypassed by splitting.",
+     "rejected": "Per-request thresholds only, rejected as trivially circumvented."
+    },
+    {
+     "decision": "Sensitive data",
+     "choice": "Vendor tools never return bank or tax fields",
+     "because": "Data never placed in the context cannot leak or be misused.",
+     "rejected": "Returning full vendor records with a prompt asking for discretion, rejected as a preference rather than a control."
+    },
+    {
+     "decision": "Approval design",
+     "choice": "Tiered, with a preview bound to a payload hash and an expiry",
+     "because": "Approvers see resolved facts and stale approvals cannot execute changed requests.",
+     "rejected": "Manager approval for everything, rejected for fatigue and rubber-stamping."
+    }
+   ],
+   "analysis": {
+    "why": [
+     {
+      "t": "Code owns policy",
+      "d": "Routing and limits are functions with reason codes, so they do not change with wording or model version."
+     },
+     {
+      "t": "Safe writes",
+      "d": "Idempotency and status checks make ambiguous timeouts harmless."
+     },
+     {
+      "t": "Meaningful approvals",
+      "d": "Previews bound to payloads and cumulative limits keep approvers informed and block splitting."
+     },
+     {
+      "t": "Low autonomy",
+      "d": "A workflow with one model step is the lowest rung that meets the need, so cost and variance stay small."
+     }
+    ],
+    "risks": [
+     {
+      "risk": "Misread request produces the wrong item or quantity",
+      "signal": "Requester corrections at the preview step and approver rejections",
+      "mitigation": "Mandatory preview with resolved details, structured extraction with validators, and eval cases from past requests."
+     },
+     {
+      "risk": "Split purchases evade thresholds",
+      "signal": "Clusters of small requisitions to one vendor in a window",
+      "mitigation": "Cumulative checks in code and a weekly report of near-threshold patterns."
+     },
+     {
+      "risk": "Policy table is stale or wrong",
+      "signal": "Approver complaints about routes and mismatches with finance rules",
+      "mitigation": "Finance owns the table, changes are versioned and tested, and the version is logged on each route."
+     },
+     {
+      "risk": "Approvers rubber-stamp previews",
+      "signal": "Approval times shrink while canary defects pass",
+      "mitigation": "Tiering to reduce volume, distinct previews for higher tiers and seeded canaries with measured catch rate."
+     }
+    ],
+    "metrics": [
+     {
+      "metric": "First-time correct routing",
+      "target": "At least 95 percent (illustrative)",
+      "how": "Compare route with the policy function on held-out scenarios and production audit"
+     },
+     {
+      "metric": "Duplicate purchase orders",
+      "target": "Zero",
+      "how": "Daily reconciliation of idempotency keys against finance records"
+     },
+     {
+      "metric": "Request to approver notification time",
+      "target": "Median under one hour (illustrative)",
+      "how": "Timestamps from the audit log"
+     },
+     {
+      "metric": "Canary catch rate",
+      "target": "At least 90 percent of seeded defects (illustrative)",
+      "how": "Seeded errors in the approval queue"
+     },
+     {
+      "metric": "Cost per submitted requisition",
+      "target": "Below the coordinator time cost baseline",
+      "how": "Token accounting per requisition plus clarification turns"
+     }
+    ],
+    "cost": "The workflow uses one extraction call and a few clarification turns, so cost per requisition is small and predictable. The main lever is limiting clarification: a short form of required fields reduces turns, and a small model tier is usually enough for extraction, verified on a labeled set of past requests. Policy, vendor and budget checks are ordinary code and queries with no model cost. Latency is dominated by waiting on the requester and the approver, so the run is suspended rather than kept alive. A per-run turn cap and spend cap stop loops.",
+    "rollout": [
+     {
+      "phase": "Shadow",
+      "scope": "Agent drafts, coordinators compare",
+      "exit": "Routing agreement and field accuracy meet thresholds on a fortnight of requests"
+     },
+     {
+      "phase": "Pilot",
+      "scope": "One department and low-value categories",
+      "exit": "No duplicates, no policy violations and positive requester feedback"
+     },
+     {
+      "phase": "Expansion",
+      "scope": "More departments and higher tiers with canaries",
+      "exit": "Canary catch rate and routing accuracy hold across departments"
+     },
+     {
+      "phase": "Steady state",
+      "scope": "All departments with quarterly refresh",
+      "exit": "Drift alarms quiet and policy changes pass the regression suite"
+     }
+    ]
+   },
+   "twists": [
+    {
+     "change": "Finance raises the threshold for department-head approval and adds a second approver above a new limit.",
+     "adaptation": "Update the versioned policy table, add scenario cases around the new boundaries and rerun the suite before enabling it. Because the route comes from data, the prompt does not change, and the audit log shows which policy version applied to each requisition (Chapter 17).",
+     "chapter": 17
+    },
+    {
+     "change": "A requester asks the agent to change a vendor's bank account because the vendor emailed new details.",
+     "adaptation": "The agent has no such tool. It explains that bank detail changes need out-of-band verification, starts that existing process with the request and flags it as high risk. The email is untrusted content and is not acted on (Chapter 16, Chapter 20).",
+     "chapter": 16
+    },
+    {
+     "change": "The finance API starts returning slow responses and intermittent timeouts during month end.",
+     "adaptation": "The harness classifies timeouts as unknown, checks status by idempotency key, uses bounded backoff and opens a circuit breaker if failures continue, suspending runs and telling requesters honestly that submission is delayed (Chapter 8, Chapter 15).",
+     "chapter": 15
+    }
+   ],
+   "rubric": [
+    "A strong answer uses a workflow with a model only for understanding the request and keeps routing in code.",
+    "A strong answer holds approval thresholds as versioned policy data evaluated with reason codes.",
+    "A strong answer prevents the agent from approving and enforces separation of duties in the finance system.",
+    "A strong answer makes writes idempotent and checks state after an ambiguous timeout before retrying.",
+    "A strong answer counts cumulative purchases per vendor and requester to stop split purchases.",
+    "A strong answer binds approval to a payload hash with expiry and shows resolved facts.",
+    "A strong answer keeps banking and tax data out of the model's context and does not edit vendors.",
+    "A strong answer tests with should-not-proceed scenarios and grades final system state."
+   ]
+  },
+  "carry": [
+   "If the flowchart fits on one page, build a workflow and keep the model for language.",
+   "Put policy in data and code, and make every write safe to retry.",
+   "Approval is a control with a catch rate, so tier it and measure it."
+  ]
  }
 ]

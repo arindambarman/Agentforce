@@ -1917,5 +1917,389 @@
    "Identity and confirmation are harness state, not conversation claims.",
    "Start with narrow tools and widen only on measured reversal rates."
   ]
+ },
+ {
+  "id": "c06",
+  "title": "Triage and remediate production incidents with a tiered SRE agent",
+  "domain": "SRE incident response with production access",
+  "difficulty": 3,
+  "tags": [
+   "reliability",
+   "security",
+   "oversight",
+   "observability"
+  ],
+  "chapters": [
+   10,
+   14,
+   15,
+   16,
+   17
+  ],
+  "brief": {
+   "situation": "A mid-sized software company runs a few hundred services on shared infrastructure, and a small on-call rotation receives pages at all hours. During an incident the engineer correlates alerts, reads dashboards and logs, checks recent deploys, finds the likely cause, and applies a mitigation such as a rollback, a restart, a feature flag change or a scale-up, then writes the timeline. Much of this is repetitive, and slow diagnosis at night extends customer impact. Leadership proposes an agent that investigates every page, proposes a cause with evidence, and takes mitigation actions. The risks are plain: production credentials are powerful, log lines and ticket text may contain attacker-controlled strings, the agent's own actions create new alerts that it may then respond to, and a confident wrong rollback during an incident can deepen it. A previous automation restarted a database primary during a failover because it treated a timeout as a failure and retried. The company wants real help at three in the morning without handing the keys to a model.",
+   "goal": "Cut time to diagnosis and safe mitigation for production pages while keeping high-impact changes under human approval and giving operators a reliable kill switch.",
+   "systems": [
+    "Alert and paging platform delivering events at least once (read, and acknowledge or annotate alerts)",
+    "Metrics, logs and traces backends (read-only, query through a gateway with row and time limits)",
+    "Deployment and feature flag systems (read, plus write through an actions service with tiered operations)",
+    "Runbook and postmortem library (read-only, reviewed content)",
+    "Incident channel and ticketing system (post messages and create tickets from templates, no mass notifications)"
+   ],
+   "constraints": [
+    "Actions are tiered by reversibility and blast radius, with only the lowest tier executable without a person, and tier is decided from resolved arguments by code",
+    "The agent's own actions must not trigger it again, and it must ignore alerts that it caused",
+    "A working kill switch must stop all agent actions within seconds and be drilled on a schedule",
+    "Log, ticket and alert text is untrusted and may contain instructions, and credentials must never be placed in model context",
+    "Every action must be idempotent or guarded by a state check, because timeouts and redeliveries are common during incidents",
+    "Changes to customer-facing configuration during an incident require named approval, and the audit must show what the approver saw",
+    "Cost per incident should be bounded, and the agent should fail toward handing the incident to a human"
+   ],
+   "success": [
+    "Median time from page to a cited probable cause falls by at least 40% (illustrative)",
+    "No tier-two or tier-three action executes without an approval recorded for the exact payload",
+    "Zero feedback loops where the agent acts on alerts it caused, verified in game days",
+    "Agent-proposed mitigations are accepted by the on-call engineer at least 70% of the time (illustrative)"
+   ],
+   "traps": [
+    "Giving the agent a broad production role and a prompt that says be careful fails because a persuaded or mistaken model has full authority.",
+    "Letting the agent respond to every alert in the stream fails because its own restarts and flag changes create alerts that trigger more actions.",
+    "Retrying a failed or timed-out mutation fails because the first attempt may have succeeded, as the database failover incident showed."
+   ]
+  },
+  "think": [
+   "Which actions can safely be automatic, and what evidence from resolved arguments sets the tier?",
+   "How do you stop self-triggered loops and duplicate event handling?",
+   "How does untrusted log text reach the model, and what could it do there?",
+   "What is the state of a run when a worker crashes or an approval is pending?",
+   "How would you rehearse the kill switch and the failure of the agent itself?"
+  ],
+  "design": [
+   {
+    "dim": "Control flow",
+    "q": "What is the right run structure for a page?",
+    "options": [
+     {
+      "label": "An event-driven workflow: dedupe, triage, a bounded investigation agent, action proposal, tiered execution, notify, each as a durable step",
+      "fit": "best",
+      "why": "Chapter 15 durable runs and Chapter 9 gated workflows, with agent autonomy confined to investigation (Chapter 1)."
+     },
+     {
+      "label": "A persistent agent that watches the alert stream and decides what to do next on its own",
+      "fit": "poor",
+      "why": "Chapter 24 blueprint 10 warns against unattended wrong actions without dedupe, tiers and guards, and unbounded loops invite self-triggering."
+     },
+     {
+      "label": "A fixed runbook executor that runs scripted steps matched by alert name",
+      "fit": "ok",
+      "why": "Chapter 9 workflows are predictable, but novel incidents and combined symptoms fall outside scripts, which leaves diagnosis to humans."
+     },
+     {
+      "label": "A swarm of specialist agents for database, network and application that debate the cause",
+      "fit": "ok",
+      "why": "Chapter 11 requires evidence that multiple agents beat one, and incident time makes coordination overhead costly."
+     }
+    ]
+   },
+   {
+    "dim": "Context and memory",
+    "q": "How is incident context built and bounded?",
+    "options": [
+     {
+      "label": "Stream all logs for the affected services into the context for completeness",
+      "fit": "poor",
+      "why": "Chapter 4 shows tool results dominate context growth, and raw logs also carry attacker-controlled strings."
+     },
+     {
+      "label": "Long-term memory of every past incident with automatic lessons applied to new ones",
+      "fit": "ok",
+      "why": "Chapter 7 permits memory with provenance and expiry, but unreviewed lessons that change behavior need confirmation before entry."
+     },
+     {
+      "label": "Reload the full alert history and chat of the incident channel on each step",
+      "fit": "poor",
+      "why": "Chapter 4 warns that a growing transcript dilutes attention and mixes untrusted chat text with instructions."
+     },
+     {
+      "label": "A run record with typed evidence, bounded query results with truncation markers, just-in-time runbook retrieval and a scratch note updated each step",
+      "fit": "best",
+      "why": "Chapter 4 manages growth with notes and bounded results, and Chapter 7 labels reviewed runbooks as separate from live data."
+     }
+    ]
+   },
+   {
+    "dim": "Tools and permissions",
+    "q": "How should production access be exposed?",
+    "options": [
+     {
+      "label": "A shell tool on a bastion host with the on-call role so the agent can do what engineers do",
+      "fit": "poor",
+      "why": "Chapter 16 says to remove capability, and a shell gives unbounded actions plus ambient credentials."
+     },
+     {
+      "label": "Direct cloud API tools with the agent's own token and prompt rules about which calls to avoid",
+      "fit": "poor",
+      "why": "Chapter 16 notes prompt rules fail against a persuaded model, and broad tokens enlarge blast radius."
+     },
+     {
+      "label": "Read-only tools plus a tool that posts suggested commands to the incident channel for humans to run",
+      "fit": "ok",
+      "why": "Chapter 17 is safe and useful, but the lowest-risk reversible actions could be automated at no meaningful risk."
+     },
+     {
+      "label": "An actions service with tiered operations, resolved-argument policy, per-action credentials held by the service, and dry-run default",
+      "fit": "best",
+      "why": "Chapter 17 tiers by resolved arguments and Chapter 16 keeps credentials out of the model's reach, with Chapter 5 dry-run defaults."
+     }
+    ]
+   },
+   {
+    "dim": "Safety and oversight",
+    "q": "How are actions approved and stopped?",
+    "options": [
+     {
+      "label": "Require approval for every tool call including reads",
+      "fit": "poor",
+      "why": "Chapter 17 shows fatigue destroys review quality, and reads add no meaningful risk."
+     },
+     {
+      "label": "Allow all actions automatically during declared severe incidents because speed matters",
+      "fit": "poor",
+      "why": "Chapter 17 notes stressful moments raise error cost, and exceptions in policy become the default path."
+     },
+     {
+      "label": "A second model reviews each proposed action and approves or rejects it",
+      "fit": "ok",
+      "why": "Chapter 10 warns pure model critique is unproven without external signals, and it does not supply named accountability."
+     },
+     {
+      "label": "Tier 0 read and annotate, tier 1 reversible actions with undo window run automatically, tier 2 and 3 need approval of the exact payload with expiry, and a kill switch plus circuit breaker on action rate",
+      "fit": "best",
+      "why": "Chapter 17 and Appendix F blueprint 10: tiers, bound approvals, kill switch, and action-rate breakers."
+     }
+    ]
+   },
+   {
+    "dim": "Evaluation and operations",
+    "q": "How do you test and operate the agent?",
+    "options": [
+     {
+      "label": "Evaluate on a handful of curated demo incidents before launch",
+      "fit": "poor",
+      "why": "Chapter 12 shows demo sets hide messy inputs, and rare high-impact failures are the point."
+     },
+     {
+      "label": "Track mean time to resolve as the only success metric",
+      "fit": "ok",
+      "why": "Chapter 14 requires quality and safety signals alongside outcomes, since a fast wrong fix still shortens MTTR sometimes."
+     },
+     {
+      "label": "Test the kill switch once at launch",
+      "fit": "poor",
+      "why": "Chapter 17 calls for scheduled drills, since configuration drift silently disables switches."
+     },
+     {
+      "label": "Replay recorded incident streams with duplicates and hostile log lines, game-day kill switch drills, shadow mode, heartbeat and stall alarms, and reversal tracking",
+      "fit": "best",
+      "why": "Chapter 13 trajectory replay, Chapter 14 alerting on loops and spend, and Chapter 15 fault injection."
+     }
+    ]
+   }
+  ],
+  "solution": {
+   "summary": "Treat each page as a durable, event-driven run: dedupe, tag self-caused events, let a bounded investigation agent gather cited evidence from read-only gateways, then propose actions to an actions service that tiers them from resolved arguments. Only reversible tier-one actions run automatically, higher tiers suspend for approval bound to the exact payload, and every mutation is idempotent or state-checked. A drilled kill switch and action-rate breaker bound the damage of any mistake.",
+   "views": [
+    {
+     "id": "arch",
+     "title": "Architecture",
+     "type": "flowchart",
+     "diagram": "flowchart TD\nAL[\"Alert event\"] --> DD{\"Seen or self-caused?\"}\nDD -->|\"yes\"| DR[\"Drop and log\"]\nDD -->|\"no\"| TR[\"Triage and severity rules\"]\nTR --> IV[\"Investigation agent, read-only\"]\nIV --> EV[(\"Run record and evidence\")]\nIV --> PR[\"Propose action\"]\nPR --> AS{\"Actions service tiering\"}\nAS -->|\"tier 1\"| EX[\"Execute with undo window\"]\nAS -->|\"tier 2 or 3\"| AP[\"Approval of exact payload\"]\nAP --> EX\nEX --> NT[\"Notify incident channel\"]\nKS[\"Kill switch and breaker\"] -.-> AS",
+     "notes": "Authority is split by structure. The investigation agent has only read tools and cannot reach credentials; the actions service owns credentials and decides the tier from resolved arguments such as environment, service criticality and change size. Dedupe and the self-caused filter sit before any model call, which breaks feedback loops cheaply. The kill switch acts at the actions service, so it works even if the agent is looping. The run record is the source of truth for audit and for resuming after a crash."
+    },
+    {
+     "id": "run",
+     "title": "Run path",
+     "type": "sequence",
+     "diagram": "sequenceDiagram\nparticipant P as Pager\nparticipant W as Run workflow\nparticipant A as Agent\nparticipant G as Query gateway\nparticipant S as Actions service\nparticipant E as On-call engineer\nP->>W: Page with event id\nW->>W: Dedupe and set budget\nW->>A: Brief with alert and runbooks\nA->>G: Query metrics and recent deploys\nG-->>A: Bounded results\nA->>W: Probable cause and proposed rollback\nW->>S: Propose action with run id\nS->>S: Resolve arguments and tier\nS->>E: Preview with payload hash\nE-->>S: Approve\nS->>S: Execute with idempotency key\nS-->>W: Result recorded",
+     "notes": "The agent never calls the mutating service directly; it proposes through the workflow, which attaches run id, budget and payload. The preview shows resolved facts an engineer needs at three in the morning, such as the exact version being rolled back to, the services affected and the last time that version was healthy. The approval is bound to a hash and expires, so a stale approval cannot execute after conditions change. Results flow back into the run record so the final timeline is generated from facts, not from the model's recollection."
+    },
+    {
+     "id": "fail",
+     "title": "Failure handling",
+     "type": "state",
+     "diagram": "stateDiagram-v2\n[*] --> Running\nRunning --> Proposed: \"action proposed\"\nProposed --> AwaitApproval: \"tier 2 or 3\"\nProposed --> Executing: \"tier 1\"\nAwaitApproval --> Executing: \"approved\"\nAwaitApproval --> HandedOff: \"expired or rejected\"\nExecuting --> Done: \"ok\"\nExecuting --> Unknown: \"timeout\"\nUnknown --> Done: \"state shows applied\"\nUnknown --> HandedOff: \"cannot verify\"\nRunning --> HandedOff: \"budget or loop limit\"\nRunning --> Halted: \"kill switch\"\nHalted --> [*]\nDone --> [*]\nHandedOff --> [*]",
+     "notes": "Every path ends in Done, HandedOff or Halted, and HandedOff carries the run record so the engineer starts with the evidence gathered so far. Unknown is the state the failover incident lacked: a mutation timeout triggers a state check, never a blind retry. Leases with fencing tokens let another worker take over a crashed run without two workers acting on the same incident. Budget and loop limits are enforced in code, so a confused agent stops and hands off. Halted is reached by an operator and leaves in-flight state consistent."
+    },
+    {
+     "id": "roll",
+     "title": "Rollout",
+     "type": "quadrant",
+     "diagram": "quadrantChart\ntitle Actions by impact and reversibility\nx-axis Hard to undo --> Easy to undo\ny-axis Low impact --> High impact\nquadrant-1 Approve with preview\nquadrant-2 Human executes\nquadrant-3 Automate last\nquadrant-4 Automate first\nAnnotate alert: [0.9, 0.1]\nRestart stateless pod: [0.8, 0.3]\nScale replicas up: [0.7, 0.4]\nFlag change: [0.5, 0.6]\nService rollback: [0.4, 0.7]\nDatabase failover: [0.1, 0.9]",
+     "notes": "Rollout follows the quadrant: annotate and read first, then easy, low-impact actions, while rollback and flag changes stay behind approval with a preview. Database failover and anything customer-data-affecting stay human-executed, with the agent supplying evidence only. Each move toward automation needs evidence from shadow mode, where the agent proposes and the engineer's actual action is compared. Phases also include game days that inject duplicated alerts, hostile log lines and a killed worker, since the failure behavior must be rehearsed before the agent holds any real authority."
+    }
+   ],
+   "decisions": [
+    {
+     "decision": "Run model",
+     "choice": "Durable event-driven runs with leases and a run record",
+     "because": "Runs must survive crashes and redelivery (Chapter 15).",
+     "rejected": "A persistent in-memory agent loop, rejected because restarts lose state and duplicate effects."
+    },
+    {
+     "decision": "Credentials",
+     "choice": "Held by the actions service, never in model context",
+     "because": "Remove capability, do not warn (Chapter 16).",
+     "rejected": "Agent-held broad token, rejected for blast radius."
+    },
+    {
+     "decision": "Tiering",
+     "choice": "Policy as versioned data over resolved arguments",
+     "because": "Same tool, different risk depending on arguments (Chapter 17).",
+     "rejected": "Tier by tool name alone."
+    },
+    {
+     "decision": "Loop prevention",
+     "choice": "Self-caused tag, dedupe store and action-rate breaker",
+     "because": "Ambient agents must ignore their own effects (Chapter 24 blueprint 10).",
+     "rejected": "Trust the agent to notice it caused an alert."
+    },
+    {
+     "decision": "Mutation retries",
+     "choice": "Idempotency keys plus a state check on timeout",
+     "because": "Ambiguous timeouts need verification (Chapter 15).",
+     "rejected": "Blind retries, rejected after the failover incident."
+    },
+    {
+     "decision": "Untrusted text",
+     "choice": "Log and ticket text enters as tagged data and taints the run",
+     "because": "Indirect injection uses the victim's authority (Chapter 16).",
+     "rejected": "Treat logs as trusted operational data."
+    }
+   ],
+   "analysis": {
+    "why": [
+     {
+      "t": "Authority is structural",
+      "d": "Credentials and tier decisions live in code, so even a fully persuaded agent can only propose."
+     },
+     {
+      "t": "Loop-proof",
+      "d": "Dedupe and self-caused tags remove the feedback path before any model call."
+     },
+     {
+      "t": "Resumable runs",
+      "d": "A durable record means crashes, redelivery and handoffs lose nothing."
+     },
+     {
+      "t": "Rehearsed stops",
+      "d": "Kill switch and breakers are drilled, not assumed."
+     }
+    ],
+    "risks": [
+     {
+      "risk": "Injected instruction in a log line",
+      "signal": "Taint flags and proposals that reference unexpected resources",
+      "mitigation": "Read-only investigation, tagged data, and approvals showing resolved facts."
+     },
+     {
+      "risk": "Rubber-stamped approvals under stress",
+      "signal": "Median approval time collapses and canary errors pass",
+      "mitigation": "Seeded canary proposals, distinctive previews and escalation to a second approver for tier three."
+     },
+     {
+      "risk": "Self-triggered action loop",
+      "signal": "Action rate spike and repeated alerts with agent run ids",
+      "mitigation": "Self-caused tags, circuit breaker and kill switch drills."
+     },
+     {
+      "risk": "Duplicate or conflicting mutation",
+      "signal": "Ledger shows two effects for one intent",
+      "mitigation": "Idempotency keys, fencing tokens and a state check on timeout."
+     }
+    ],
+    "metrics": [
+     {
+      "metric": "Time to cited probable cause",
+      "target": "Down 40% (illustrative)",
+      "how": "Page time to first evidence-backed proposal"
+     },
+     {
+      "metric": "Proposal acceptance rate",
+      "target": "At least 70% (illustrative)",
+      "how": "Engineer accept versus edit or reject"
+     },
+     {
+      "metric": "Unapproved higher-tier actions",
+      "target": "Zero",
+      "how": "Actions ledger joined to approvals"
+     },
+     {
+      "metric": "Kill switch time to halt",
+      "target": "Within seconds (illustrative)",
+      "how": "Scheduled game-day drills"
+     },
+     {
+      "metric": "Action reversal rate",
+      "target": "Falling over time",
+      "how": "Undo and rollback events tied to agent actions"
+     }
+    ],
+    "cost": "Cost per incident scales with queries and turns, so budgets cap steps, tokens and wall time per run, and the gateway limits result sizes with visible truncation markers. Dedupe and the self-caused filter remove whole runs before any model call, which is the biggest lever during alert storms. Caching the stable runbook and instruction prefix helps every step, and a smaller model can handle triage classification once graders confirm parity. Latency matters most for time to first evidence, so independent queries run in parallel while mutating actions stay serial and approval waits are bounded with expiry.",
+    "rollout": [
+     {
+      "phase": "Read only",
+      "scope": "Investigate and post cited findings in shadow",
+      "exit": "Probable cause matches engineer findings at target"
+     },
+     {
+      "phase": "Tier one",
+      "scope": "Annotate and restart stateless components with undo",
+      "exit": "No loops in game days and low reversal rate"
+     },
+     {
+      "phase": "Approved actions",
+      "scope": "Rollback and flag proposals with preview",
+      "exit": "Canary catch rate and acceptance at target"
+     },
+     {
+      "phase": "Steady",
+      "scope": "Quarterly tier review and drills",
+      "exit": "Policy and kill switch retested each quarter"
+     }
+    ]
+   },
+   "twists": [
+    {
+     "change": "The company wants the agent to run during a regional outage when many alerts fire at once.",
+     "adaptation": "Add storm handling: group alerts by correlation before runs, cap concurrent runs and total actions per interval with the breaker, and raise approval distinctiveness for bulk-like changes. Keep tier policy unchanged rather than loosening it under stress.",
+     "chapter": 17
+    },
+    {
+     "change": "A new vendor provides an MCP server with observability tools.",
+     "adaptation": "Review it as untrusted: pin the reviewed tool definitions, scope its credentials, allowlist its egress, place it on the read-only investigation side, and add it to the exposure inventory with injection tests for its tool descriptions and outputs.",
+     "chapter": 6
+    },
+    {
+     "change": "Leadership asks to let the agent open postmortem drafts automatically.",
+     "adaptation": "Generate the timeline from the run record and actions ledger, not from model memory, label hypotheses separately, and let humans own causes and corrective actions. New failure patterns become evaluation cases and replay tests.",
+     "chapter": 14
+    }
+   ],
+   "rubric": [
+    "A strong answer tiers actions by resolved arguments, reversibility and blast radius, in versioned code.",
+    "A strong answer keeps production credentials out of model context and behind an actions service.",
+    "A strong answer prevents self-triggering with dedupe, self-caused tags and an action-rate breaker.",
+    "A strong answer binds approvals to the exact payload with expiry and shows resolved facts.",
+    "A strong answer treats log, ticket and alert text as untrusted and keeps investigation read-only.",
+    "A strong answer makes runs durable and handles timeouts with a state check, not blind retry.",
+    "A strong answer includes a kill switch tested on a schedule and a heartbeat for stalls.",
+    "A strong answer rolls out through shadow mode and game days before granting any automatic action."
+   ]
+  },
+  "carry": [
+   "Authority belongs to the actions service, not the model.",
+   "Ambient agents need dedupe, self-caused tags, breakers and a drilled kill switch.",
+   "Rehearse failure on recorded and hostile streams before granting autonomy."
+  ]
  }
 ]
