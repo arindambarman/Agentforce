@@ -34,6 +34,8 @@ The book can be read front to back, and the Parts are ordered so that later chap
 
 The chapters teach; the back of the book is for doing. Appendix C is an evaluation starter kit. Appendix E is an architecture decision guide with a simplicity ladder and ten decision tables. Appendix F gives twelve reference architectures with diagrams and control points. Appendix G holds copy-ready templates and worksheets. Appendix H is a code cookbook of twenty provider-neutral recipes, each tested against a fake model. Appendix I collects fourteen composite case files in incident form. Appendix J lists myths, rules of thumb with their failure conditions, and eighty review questions. Appendix K is a maturity model with a self-assessment and 90-day roadmaps.
 
+Every chapter also has a scenario lab in the reader: a realistic composite situation, three decisions, four meters (quality, safety, efficiency, trust) and a before-and-after flow of the consequences. The scenarios are composites, not reports of real events, and their numbers are illustrative.
+
 Each chapter opens with a field card that compresses it to rules, questions, red flags and misuses. In the reader, the architecture chooser, failure library, review queue, readiness assessment and cost model turn the same material into tools. When something is already going wrong, start with the failure library; when starting a project, start with the chooser and Appendix E.
 
 ## How to review a system with this book
