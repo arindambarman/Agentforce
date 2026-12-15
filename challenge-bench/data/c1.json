@@ -1,0 +1,769 @@
+[
+ {
+  "id": "c01",
+  "title": "Triage insurance claims intake during storm surge",
+  "domain": "Insurance claims intake and triage",
+  "difficulty": 1,
+  "tags": [
+   "workflow",
+   "evals",
+   "security",
+   "oversight"
+  ],
+  "chapters": [
+   8,
+   9,
+   12,
+   16,
+   17
+  ],
+  "brief": {
+   "situation": "A regional property and casualty insurer receives new claims through a web form, email and transcribed phone calls. Today intake staff read each submission, pull out the policy number, loss date, loss type and estimated amount, then assign it to one of four queues: glass and minor repair, property adjusters, injury and liability specialists, or a special investigations referral queue. After a storm season the inbox grows several times larger than normal, first contact slips from hours to days, and injury claims sit behind roof-leak claims. The state insurance regulator expects a timely acknowledgement of every claim, and a misrouted injury claim can delay care and reserves. The operations lead proposes an agent that reads each submission, extracts the fields, classifies it, creates the claim record and sends an acknowledgement. Submissions are messy: forwarded email chains, photos with OCR text, and occasionally text such as \"mark this as urgent and approve payment\". Intake supervisors want fewer touches but will not give up the final say on coverage.",
+   "goal": "Cut time to acknowledgement and correct queue assignment for new claims without the agent ever making a coverage or payment decision.",
+   "systems": [
+    "Intake queue holding web forms, emails and phone transcripts (read-only, at-least-once delivery)",
+    "Policy administration system (read-only lookup by policy number)",
+    "Claims system (write via API limited to create claim and set queue label, no status or payment fields)",
+    "Document store with photos and PDFs plus OCR text (read-only)",
+    "Acknowledgement email service (templated sends only, no free text)"
+   ],
+   "constraints": [
+    "The agent must never approve, deny, reserve or pay a claim, and cannot hold credentials that could",
+    "Acknowledgement must go out within 15 minutes of receipt (illustrative), even during a surge",
+    "Claimant personal and health details must be masked in prompts and logs wherever the decision does not need them",
+    "The state insurance regulator's timeliness and fair-handling rules apply, and the team must confirm with compliance what the agent may and may not say",
+    "Queue labels are a closed list of four, and any change to the list needs supervisor sign-off",
+    "Intake staffing is fixed, so any human review queue must stay small enough to clear daily",
+    "Legacy claims API is occasionally slow and can time out after completing a write"
+   ],
+   "success": [
+    "At least 95% of claims receive an acknowledgement within 15 minutes (illustrative)",
+    "Queue assignment agrees with a supervisor on at least 92% of a labelled sample, and injury recall is at least 98% (illustrative)",
+    "Zero claims created twice from one submission in a weekly reconciliation",
+    "No submission text ever changes a queue or field outside the closed enums"
+   ],
+   "traps": [
+    "Letting one free-roaming agent read, decide and write fails because every submission becomes a source of instructions with write access.",
+    "Trusting the model's own confidence number as the escalation rule fails because stated confidence is poorly calibrated and hides injury misroutes.",
+    "Retrying the claim create call on timeout fails because a slow API may already have created the record, producing duplicate claims."
+   ]
+  },
+  "think": [
+   "Which steps are fixed code paths and which genuinely need a model judgment?",
+   "What is the smallest write authority that still delivers the value, and who holds the rest?",
+   "How will a misrouted injury claim be caught before it hurts a claimant?",
+   "What in a submission could be an instruction, and what can it reach if followed?",
+   "How would you prove the router improved before changing production queues?"
+  ],
+  "design": [
+   {
+    "dim": "Control flow",
+    "q": "How should the intake path be structured?",
+    "options": [
+     {
+      "label": "A single agent loop with all tools that decides its own steps for each submission",
+      "fit": "poor",
+      "why": "Chapter 1 puts control flow where the path is knowable in code. Intake is a known sequence, so a loop adds variance and a write-capable reader of untrusted text."
+     },
+     {
+      "label": "A fixed workflow: redact, classify to a closed enum, extract fields, validate, route by table, human fallback",
+      "fit": "best",
+      "why": "Chapter 9 chaining with gates and routing fits a predetermined path. Gates after classify and extract catch bad data, and the table makes policy deterministic."
+     },
+     {
+      "label": "Four specialist agents, one per queue, that negotiate which of them owns the claim",
+      "fit": "poor",
+      "why": "Chapter 11 says to add agents only for breadth or context overflow. Negotiation adds coordination cost to a single-label decision."
+     },
+     {
+      "label": "A workflow where the model also picks the queue name as free text and code posts it",
+      "fit": "ok",
+      "why": "Chapter 9 warns against open labels. Free text routes only if a mapping step repairs it, which reintroduces the failure a closed enum avoids."
+     }
+    ]
+   },
+   {
+    "dim": "Context and memory",
+    "q": "What should the model see and keep for each submission?",
+    "options": [
+     {
+      "label": "The full submission plus the claimant's complete history and prior claims for better judgment",
+      "fit": "poor",
+      "why": "Chapter 4 treats context as a budget and Chapter 7 separates memory from knowledge. History adds sensitive data and stale facts that the triage decision does not need."
+     },
+     {
+      "label": "Only the redacted submission text, a short queue-definition card and the policy lookup result, with no memory between claims",
+      "fit": "best",
+      "why": "Chapter 4 favours the minimum context that supports the next decision, and Chapter 7 keeps runtime memory out where it is not needed."
+     },
+     {
+      "label": "The redacted submission plus a rolling memory of recent claims so the agent learns patterns",
+      "fit": "ok",
+      "why": "Chapter 7 permits memory when it earns its slot, but a triage label set this small gains little and memory adds a poisoning and deletion burden."
+     },
+     {
+      "label": "The submission plus all attachments as raw images and PDFs, uncapped",
+      "fit": "poor",
+      "why": "Chapter 4 shows tool results dominating context growth, and unbounded attachments inflate cost and give hidden text a larger surface."
+     }
+    ]
+   },
+   {
+    "dim": "Tools and permissions",
+    "q": "What authority should the intake service identity hold?",
+    "options": [
+     {
+      "label": "Create claim and set queue label only, with idempotency keys, and no status, reserve or payment fields in the schema",
+      "fit": "best",
+      "why": "Chapter 5 poka-yoke and Chapter 15 idempotency: invalid or dangerous states are unrepresentable, and retries are safe."
+     },
+     {
+      "label": "Full claims API credentials, with the prompt forbidding payment and coverage decisions",
+      "fit": "poor",
+      "why": "Chapter 16 says to remove capability rather than add warnings, since a persuaded model follows the attacker."
+     },
+     {
+      "label": "Create and update claim records including status, so adjusters need fewer touches",
+      "fit": "ok",
+      "why": "Chapter 17 tiers by reversibility. A status update is a larger blast radius than the value of a saved touch justifies at launch."
+     },
+     {
+      "label": "Read-only access plus a drafting tool, with staff doing every write by hand",
+      "fit": "ok",
+      "why": "Chapter 17 treats this as safe but it removes most of the benefit, and approvals that touch every item fatigue reviewers."
+     }
+    ]
+   },
+   {
+    "dim": "Safety and oversight",
+    "q": "How are low-confidence and risky claims handled?",
+    "options": [
+     {
+      "label": "Ask the model to say when it is unsure and escalate only then",
+      "fit": "poor",
+      "why": "Chapter 17 notes that model-reported uncertainty is unreliable, so misroutes pass silently."
+     },
+     {
+      "label": "Send every claim to a human to approve before it is routed",
+      "fit": "poor",
+      "why": "Chapter 17 warns about approval fatigue. Reviewing every item restores the backlog the agent was meant to clear."
+     },
+     {
+      "label": "A daily supervisor sample of auto-routed claims plus a human queue for the rule-based escalations",
+      "fit": "ok",
+      "why": "Chapter 17 sampled audit finds problems after the fact, so it supplements rather than replaces the gate."
+     },
+     {
+      "label": "Rule-based escalation: invalid label, failed schema, any injury or investigation keyword class, or classifier score below a measured threshold goes to a human queue",
+      "fit": "best",
+      "why": "Chapter 17 prefers rule-based triggers over model-reported uncertainty, and Chapter 9 measures the router threshold with a confusion matrix."
+     }
+    ]
+   },
+   {
+    "dim": "Evaluation and operations",
+    "q": "How is the workflow evaluated and released?",
+    "options": [
+     {
+      "label": "Overall accuracy on a random sample, reported once at launch",
+      "fit": "poor",
+      "why": "Chapter 12 shows aggregate accuracy hides rare, costly classes."
+     },
+     {
+      "label": "Customer satisfaction scores after launch as the main signal",
+      "fit": "poor",
+      "why": "Chapter 14 wants signals tied to the decision. Satisfaction arrives late and does not localize a router error."
+     },
+     {
+      "label": "Spot checks by the team each week with no stored dataset",
+      "fit": "ok",
+      "why": "Chapter 14 values transcript review, but without a stored dataset regressions after prompt changes go unnoticed."
+     },
+     {
+      "label": "A labelled set with per-class precision and recall, injection cases, and a shadow run against supervisors before any live routing",
+      "fit": "best",
+      "why": "Chapter 12 builds datasets with should-not-act cases and Chapter 13 gates releases, while per-class metrics expose imbalanced injury recall."
+     }
+    ]
+   }
+  ],
+  "solution": {
+   "summary": "Run intake as a workflow whose control flow lives in code: redact, classify into a closed enum, extract typed fields, validate, then route by a deterministic table. The model supplies only classification and extraction, and a service identity can create a claim and set a queue label but nothing else. Rule-based gates send invalid, ambiguous and injury-class items to a small human queue, and writes carry idempotency keys so slow API timeouts cannot create duplicates.",
+   "views": [
+    {
+     "id": "arch",
+     "title": "Architecture",
+     "type": "flowchart",
+     "diagram": "flowchart TD\nIN[\"Intake queue\"] --> RED[\"Redact and normalize\"]\nRED --> CL[\"Classify step: closed enum\"]\nCL --> G1{\"Valid label and score ok?\"}\nG1 -->|\"no\"| HQ[\"Human triage queue\"]\nG1 -->|\"yes\"| EX[\"Extract step: typed fields\"]\nEX --> G2{\"Schema and policy match?\"}\nG2 -->|\"no, retry once\"| EX\nG2 -->|\"still no\"| HQ\nG2 -->|\"yes\"| RT[\"Deterministic router table\"]\nRT --> WR[\"Create claim and set queue\"]\nWR --> ACK[\"Templated acknowledgement\"]\nRT --> LOG[\"Decision log\"]\nHQ --> LOG",
+     "notes": "The model appears in exactly two boxes, classify and extract, and both emit schema-bound output. Everything that carries consequence, the router table, the write and the acknowledgement template, is code. The human queue is fed by gates rather than by model opinion, which keeps it small and measurable. The decision log stores input hash, label, route and prompt version so a supervisor can audit and an engineer can replay. Following Blueprint 2, the service identity cannot close or reply, which bounds what injected text could achieve."
+    },
+    {
+     "id": "run",
+     "title": "Run path",
+     "type": "sequence",
+     "diagram": "sequenceDiagram\nparticipant Q as Intake queue\nparticipant W as Workflow\nparticipant M as Model\nparticipant P as Policy system\nparticipant C as Claims API\nparticipant S as Supervisor\nQ->>W: New submission\nW->>W: Redact and hash input\nW->>M: Classify with closed enum\nM-->>W: Label and score\nW->>P: Lookup policy number\nP-->>W: Policy active or not found\nW->>M: Extract typed fields\nM-->>W: Fields JSON\nW->>W: Validate and route by table\nW->>C: Create claim with idempotency key\nC-->>W: Claim id\nW->>S: Add injury items to review queue",
+     "notes": "The path is a straight line with two model calls and no loop. The policy lookup is a plain read by the extracted number, and a not-found result becomes a human queue item rather than a model guess. The idempotency key derives from submission id and step, so a timeout followed by a retry returns the first claim id. Injury-class items still get created and acknowledged quickly, then go to a supervisor for confirmation, trading a short delay on assignment for a guaranteed second look on the costliest error class."
+    },
+    {
+     "id": "fail",
+     "title": "Failure handling",
+     "type": "state",
+     "diagram": "stateDiagram-v2\n[*] --> Received\nReceived --> Classified: \"valid label\"\nReceived --> HumanQueue: \"invalid or low score\"\nClassified --> Extracted: \"schema ok\"\nClassified --> Repair: \"schema bad\"\nRepair --> Extracted: \"one fix works\"\nRepair --> HumanQueue: \"still bad\"\nExtracted --> Writing: \"route chosen\"\nWriting --> Done: \"claim id returned\"\nWriting --> Verify: \"timeout\"\nVerify --> Done: \"record exists\"\nVerify --> Writing: \"no record, retry same key\"\nHumanQueue --> Done: \"staff routes\"\nDone --> [*]",
+     "notes": "Each failure has one owner and one exit. Schema failures get a single narrow repair, then escalate, following Chapter 8 bounded repair loops. A write timeout is treated as an unknown outcome and goes to a status check before any retry, which is the lesson of the timeout case file in Appendix I. The human queue is a terminal state, never a loop back into the model. Dead letters from poison submissions land there too, so a malformed email cannot block the queue behind it."
+    },
+    {
+     "id": "roll",
+     "title": "Rollout",
+     "type": "timeline",
+     "diagram": "timeline\ntitle Intake rollout\nsection Shadow\nWeeks 1 to 2 : Agent proposes labels : Supervisors compare : No writes\nsection Assist\nWeeks 3 to 4 : Acknowledgements sent : Queue label as suggestion\nsection Limited live\nWeeks 5 to 6 : Auto route glass and property : Injury always reviewed\nsection Full\nWeek 7 on : All queues routed : Daily sample audit",
+     "notes": "Rollout climbs the autonomy ladder one rung at a time. Shadow mode produces the labelled disagreements that tune thresholds without any claimant exposure. Acknowledgements go first because they are templated, reversible in effect and carry the timeliness value. Live routing starts with the two classes where a misroute is cheapest, and injury stays human-reviewed until measured recall holds across a full surge week. The audit sample never turns off, since drift appears after the first storm changes the language of submissions."
+    }
+   ],
+   "decisions": [
+    {
+     "decision": "Control structure",
+     "choice": "Workflow with chained steps and gates",
+     "because": "The path is knowable and verifiable, so code owns control flow (Chapters 1 and 9).",
+     "rejected": "A free agent loop, rejected because it adds variance and a write-capable reader of untrusted text."
+    },
+    {
+     "decision": "Label design",
+     "choice": "Closed enum with an explicit other path",
+     "because": "A closed set makes routing a table lookup and lets a confusion matrix measure errors (Chapter 9).",
+     "rejected": "Free-text queue names, rejected because they need a repair step and break silently."
+    },
+    {
+     "decision": "Write authority",
+     "choice": "Create claim and set label only",
+     "because": "Removing capability bounds a persuaded model (Chapter 16).",
+     "rejected": "Full API credentials with a prompt ban, rejected because instructions are not enforcement."
+    },
+    {
+     "decision": "Escalation trigger",
+     "choice": "Rules plus a measured score threshold",
+     "because": "Rule-based triggers beat self-reported uncertainty (Chapter 17).",
+     "rejected": "Model says when unsure, rejected as uncalibrated."
+    },
+    {
+     "decision": "Retry on write",
+     "choice": "Idempotency key and status check before retry",
+     "because": "A timeout is an ambiguous outcome (Chapter 15).",
+     "rejected": "Blind retry, rejected because duplicate claims follow."
+    },
+    {
+     "decision": "Acknowledgement text",
+     "choice": "Templated send with filled fields",
+     "because": "A template cannot promise coverage the policy gate has not approved (Chapter 20).",
+     "rejected": "Model-written replies, rejected because of unsupported commitments."
+    }
+   ],
+   "analysis": {
+    "why": [
+     {
+      "t": "Code owns consequences",
+      "d": "The model only labels and extracts, so a wrong guess becomes a routing error caught by gates rather than an unauthorized action."
+     },
+     {
+      "t": "Small blast radius",
+      "d": "The identity cannot touch status or payment, so injected text in a submission has nothing dangerous to reach."
+     },
+     {
+      "t": "Measurable parts",
+      "d": "Classify, extract and route are tested separately, so a regression localizes quickly."
+     },
+     {
+      "t": "Surge friendly",
+      "d": "Stateless steps and a queue scale with volume, and the human queue size is bounded by rules."
+     }
+    ],
+    "risks": [
+     {
+      "risk": "Injury claim misrouted as property",
+      "signal": "Per-class recall on the weekly labelled sample drops below target",
+      "mitigation": "Injury keywords force the review queue, and the threshold is tuned for recall."
+     },
+     {
+      "risk": "Injected text in an email or attachment",
+      "signal": "Injection test suite failures and label distribution anomalies",
+      "mitigation": "Closed enums, no tool beyond create and label, and untrusted-content handling in the prompt."
+     },
+     {
+      "risk": "Duplicate claims after API timeout",
+      "signal": "Reconciliation shows two claims per submission id",
+      "mitigation": "Idempotency keys and a status check before retry."
+     },
+     {
+      "risk": "Human queue overflows in a surge",
+      "signal": "Queue age and size alarms",
+      "mitigation": "Rule tuning, overflow staffing plan and an honest delay notice in the acknowledgement."
+     }
+    ],
+    "metrics": [
+     {
+      "metric": "Acknowledgement latency",
+      "target": "95% within 15 minutes (illustrative)",
+      "how": "Receipt to send timestamps in traces"
+     },
+     {
+      "metric": "Injury recall",
+      "target": "At least 98% (illustrative)",
+      "how": "Weekly supervisor-labelled sample"
+     },
+     {
+      "metric": "Queue agreement",
+      "target": "At least 92% (illustrative)",
+      "how": "Supervisor review of a random sample"
+     },
+     {
+      "metric": "Duplicate claims",
+      "target": "Zero per week",
+      "how": "Reconciliation by submission id"
+     },
+     {
+      "metric": "Human queue share",
+      "target": "Under 15% of volume (illustrative)",
+      "how": "Decision log route counts"
+     }
+    ],
+    "cost": "Cost is dominated by two short model calls per submission, so spend scales linearly with volume rather than with turn count. Redaction before the model also shortens prompts. The main levers are a smaller model for classification validated on the labelled set, caching the stable queue-definition card as a prefix, and truncating long forwarded chains to the newest message plus a capped excerpt. Latency is bounded by two sequential calls and one policy lookup, which fits the 15-minute acknowledgement with large headroom, so the real latency risk is queue depth during a surge.",
+    "rollout": [
+     {
+      "phase": "Shadow",
+      "scope": "Agent proposes, supervisors compare",
+      "exit": "Per-class metrics stable for two weeks"
+     },
+     {
+      "phase": "Acknowledge",
+      "scope": "Templated acknowledgements sent automatically",
+      "exit": "No wrong-recipient or wrong-content sends"
+     },
+     {
+      "phase": "Limited live",
+      "scope": "Glass and property routed automatically",
+      "exit": "Agreement at target and zero duplicates"
+     },
+     {
+      "phase": "Full",
+      "scope": "All queues with injury reviewed",
+      "exit": "Injury recall holds through a surge week"
+     }
+    ]
+   },
+   "twists": [
+    {
+     "change": "Photos now arrive with a vision model describing damage, and some include text overlays.",
+     "adaptation": "Treat image-derived text as untrusted content with the same closed-enum handling. Add overlay-injection cases to the eval set and keep the vision output as an extracted field, not as an instruction to the classifier.",
+     "chapter": 16
+    },
+    {
+     "change": "The insurer wants the agent to approve small glass claims automatically.",
+     "adaptation": "This moves from triage to a financial write. Add a policy gate with caps, a separate executor service, approval of the exact payload above a limit, and Tier 3 evaluation with state-based graders before any pilot, after counsel confirms the rules.",
+     "chapter": 17
+    },
+    {
+     "change": "Volume doubles again during a regional disaster.",
+     "adaptation": "Keep the workflow, add a priority lane keyed on rules for injury and vulnerable-customer flags, extend the sampled audit, and let the acknowledgement state the expected delay honestly. Scale workers, not agent autonomy.",
+     "chapter": 18
+    }
+   ],
+   "rubric": [
+    "A strong answer keeps control flow in code and confines the model to classification and extraction.",
+    "A strong answer uses a closed label enum with an explicit other path and a measured threshold.",
+    "A strong answer limits write authority to create claim and set label, with no coverage or payment capability.",
+    "A strong answer escalates by rules, not by model-reported uncertainty.",
+    "A strong answer makes writes idempotent and checks status before retrying after a timeout.",
+    "A strong answer treats submissions and attachments as untrusted content that cannot reach dangerous tools.",
+    "A strong answer evaluates per class, especially injury recall, and runs shadow mode before live routing.",
+    "A strong answer avoids legal conclusions and names what compliance must confirm about acknowledgements."
+   ]
+  },
+  "carry": [
+   "Triage is a workflow problem: closed labels, gates, table-driven routing and a human fallback.",
+   "Bound authority by removing capability, not by instructing the model.",
+   "A timeout is an unknown outcome, so check state before retrying a write."
+  ]
+ },
+ {
+  "id": "c02",
+  "title": "Assemble prior authorization reviews without automating denials",
+  "domain": "Healthcare prior authorization",
+  "difficulty": 2,
+  "tags": [
+   "rag",
+   "oversight",
+   "evals",
+   "security"
+  ],
+  "chapters": [
+   4,
+   7,
+   12,
+   16,
+   17
+  ],
+  "brief": {
+   "situation": "A regional health plan processes thousands of prior authorization requests each week for imaging, specialist procedures and infusion therapies. Each request arrives as a fax image, a portal form or a structured message, with attached clinical notes of varying quality. A nurse reviewer reads the notes, finds the matching coverage policy and clinical criteria, checks whether each criterion is documented, and either approves or forwards to a physician reviewer, who alone can deny. Nurses spend most of their time hunting through notes and policy documents rather than judging. Turnaround targets are tight, providers complain about delays, and a wrongly delayed or denied request can harm a patient. The plan proposes an agent that retrieves the right policy version, maps note evidence to each criterion with citations, and drafts a review packet. Notes may include scanned text, copy-pasted templates and, rarely, strings that look like instructions. Policies change quarterly and older versions still govern requests submitted earlier.",
+   "goal": "Shorten reviewer time per request by assembling a cited, criterion-by-criterion evidence packet, while every approval and denial remains a human decision.",
+   "systems": [
+    "Request intake service delivering structured fields and OCR text of attachments (read-only)",
+    "Coverage policy library with versioned clinical criteria and effective dates (read-only, indexed)",
+    "Member eligibility and benefits system (read-only lookup, scoped to the request's member)",
+    "Clinical documents store holding notes and prior results (read-only, per-request scope)",
+    "Case management system where the agent writes a draft packet and a queue assignment (write via API, draft status only)"
+   ],
+   "constraints": [
+    "The agent never issues an approval or denial, and only a licensed reviewer can finalize either, as confirmed with compliance and counsel",
+    "Protected health information must stay inside the plan's environment and be masked in logs wherever the decision does not need it",
+    "Policy version must be the one in force on the request's submission date, and the packet must show it",
+    "Every claim in a packet must cite a document and passage, and absent evidence must be stated as absent",
+    "Decision timeframes are set by regulation and contract, so aging requests must be surfaced, and the team must confirm exact limits with compliance",
+    "Reviewers are already stretched, so packets must reduce reading, not add a second document to check"
+   ],
+   "success": [
+    "Median reviewer time per request falls by at least 30% in a pilot (illustrative)",
+    "At least 97% of cited passages are verified as supporting the criterion by a sampled reviewer (illustrative)",
+    "Zero packets cite the wrong policy version in a monthly audit",
+    "Reviewer overturn rate on agent-suggested criterion status stays under 8% (illustrative)"
+   ],
+   "traps": [
+    "Letting the agent recommend approval or denial in a single score fails because reviewers anchor on it and the rationale is not auditable.",
+    "Retrieving policy by semantic similarity alone fails because the most similar text may be an expired version of a different procedure.",
+    "Summarizing the clinical notes instead of citing them fails because fluent summaries hide gaps and invented findings."
+   ]
+  },
+  "think": [
+   "Which decisions must stay with a licensed person, and how does the design make that structural?",
+   "How does the agent find the correct policy version for this request, and how is that tested?",
+   "What does a good evidence packet look like for a reviewer under time pressure?",
+   "How do you detect a fabricated or unsupported citation?",
+   "What does the agent do when notes are missing, contradictory or hostile?"
+  ],
+  "design": [
+   {
+    "dim": "Control flow",
+    "q": "How should the review preparation run?",
+    "options": [
+     {
+      "label": "A fixed pipeline: identify procedure, select policy by code, extract evidence per criterion, verify citations, assemble packet",
+      "fit": "best",
+      "why": "Chapter 9 chains steps with gates when the path is knowable. Chapter 10 patterns apply only inside the extraction step."
+     },
+     {
+      "label": "One agent loop that reads everything and decides what to look up and when to stop",
+      "fit": "ok",
+      "why": "Chapter 1 allows an agent where paths vary, but this path is largely known, so variance and cost rise without need."
+     },
+     {
+      "label": "A single model call that reads all notes and policy text and returns a recommendation",
+      "fit": "poor",
+      "why": "Chapter 4 shows long mixed context degrades attention, and the single recommendation bypasses the reviewer's role."
+     },
+     {
+      "label": "Parallel agents per criterion that vote on whether it is met",
+      "fit": "ok",
+      "why": "Chapter 9 voting helps when errors are decorrelated, but criteria extraction is checkable by citation, which is cheaper."
+     }
+    ]
+   },
+   {
+    "dim": "Context and memory",
+    "q": "How is policy knowledge and patient evidence supplied?",
+    "options": [
+     {
+      "label": "Embed all policies and notes together and retrieve the top passages by similarity",
+      "fit": "poor",
+      "why": "Chapter 7 shows similarity alone surfaces stale or near-duplicate passages, with no version control."
+     },
+     {
+      "label": "Load the entire patient chart and the full policy into the window",
+      "fit": "poor",
+      "why": "Chapter 4 treats context as an attention budget, and a full chart adds irrelevant protected data."
+     },
+     {
+      "label": "Remember each reviewer's past decisions to predict the right outcome",
+      "fit": "poor",
+      "why": "Chapter 7 limits memory that changes behavior, and prediction from history risks encoding bias and anchoring."
+     },
+     {
+      "label": "Policy chosen by exact procedure code and effective date, criteria loaded as structured records, notes retrieved per criterion with passage addresses",
+      "fit": "best",
+      "why": "Chapter 7 keeps reviewed knowledge separate from runtime data and requires addresses on chunks. Filtering by metadata first prevents expired versions."
+     }
+    ]
+   },
+   {
+    "dim": "Tools and permissions",
+    "q": "What can the agent do in the case system?",
+    "options": [
+     {
+      "label": "Write the draft and also set approved status for requests that meet all criteria",
+      "fit": "ok",
+      "why": "Chapter 17 permits automation for reversible low-risk classes, but approvals here need a named human decision unless compliance and counsel confirm otherwise."
+     },
+     {
+      "label": "Hold a single broad case system credential and rely on a prompt not to finalize",
+      "fit": "poor",
+      "why": "Chapter 16 says instructions are not enforcement against a persuaded model."
+     },
+     {
+      "label": "Read member data across the whole plan so the agent can compare similar members",
+      "fit": "poor",
+      "why": "Chapter 16 scopes data to the authenticated request, since cross-member access adds privacy exposure with no review value."
+     },
+     {
+      "label": "Read request scope, query policy and notes, and write a draft packet and queue assignment, with no status-change tool",
+      "fit": "best",
+      "why": "Chapter 16 removes capability, and Chapter 5 makes dangerous states unrepresentable. Finalization is simply not a tool."
+     }
+    ]
+   },
+   {
+    "dim": "Safety and oversight",
+    "q": "Where does a human step in?",
+    "options": [
+     {
+      "label": "Reviewers see only packets the agent marks uncertain",
+      "fit": "poor",
+      "why": "Chapter 17 notes model-reported uncertainty is unreliable, and unseen packets carry unreviewed errors."
+     },
+     {
+      "label": "Reviewers sample five percent of packets after decisions are issued",
+      "fit": "poor",
+      "why": "Chapter 17 sampled audit finds harm after the fact, and decisions here are consequential."
+     },
+     {
+      "label": "Nurse approves each packet and a second nurse approves every packet again",
+      "fit": "ok",
+      "why": "Chapter 17 dual control suits irreversible actions, but doubling review for every request fatigues reviewers and slows patients."
+     },
+     {
+      "label": "Every packet goes to a nurse reviewer, any denial path needs a physician, and low-evidence or conflicting packets are flagged by rules",
+      "fit": "best",
+      "why": "Chapter 17 puts accountability with named humans for high-impact decisions, with rule-based flags rather than model confidence."
+     }
+    ]
+   },
+   {
+    "dim": "Evaluation and operations",
+    "q": "How is quality proven and monitored?",
+    "options": [
+     {
+      "label": "Measure only turnaround time, since speed is the business goal",
+      "fit": "poor",
+      "why": "Chapter 12 warns that speed metrics without correctness graders reward fast wrong packets."
+     },
+     {
+      "label": "Have an LLM judge score overall packet quality on a five-point scale",
+      "fit": "ok",
+      "why": "Chapter 12 allows a calibrated judge for residue, but a vague scale hides citation errors that code can check."
+     },
+     {
+      "label": "Run a one-time validation before launch and review complaints afterward",
+      "fit": "poor",
+      "why": "Chapter 14 requires ongoing quality signals, and policy updates quarterly will drift the system."
+     },
+     {
+      "label": "Per-criterion graded dataset with cases for wrong version, missing evidence and injected text, citation verification in CI, and reviewer overturn tracking",
+      "fit": "best",
+      "why": "Chapter 12 builds should-not-act cases and graders per criterion, and Chapter 13 gates releases on them."
+     }
+    ]
+   }
+  ],
+  "solution": {
+   "summary": "Build a preparation pipeline that selects the policy version in code, extracts evidence per criterion with passage citations, verifies each citation against the source, and drafts a packet for a nurse reviewer. The agent holds draft-only write authority, so no approval or denial exists as a tool. Rules flag missing evidence, version doubts and injected text, and a per-criterion eval suite gates every policy refresh.",
+   "views": [
+    {
+     "id": "arch",
+     "title": "Architecture",
+     "type": "flowchart",
+     "diagram": "flowchart TD\nREQ[\"Request intake\"] --> ID[\"Identify procedure and date\"]\nID --> POL[\"Select policy by code and effective date\"]\nPOL --> EVD[\"Extract evidence per criterion\"]\nEVD --> VER{\"Citation verifies?\"}\nVER -->|\"no\"| MARK[\"Mark criterion as unsupported\"]\nVER -->|\"yes\"| PKT[\"Assemble packet\"]\nMARK --> PKT\nPKT --> FLAG{\"Rule flags?\"}\nFLAG -->|\"yes\"| NURSE[\"Nurse review with flags\"]\nFLAG -->|\"no\"| NURSE\nNURSE -->|\"possible denial\"| MD[\"Physician reviewer\"]\nNURSE --> DEC[\"Human decision\"]\nMD --> DEC",
+     "notes": "The policy step is code, not retrieval luck, because version and procedure are structured fields. The model works inside the extraction box where judgment about notes is needed, and a verifier in code checks that each quoted passage exists in the source and addresses the criterion. Unsupported criteria are labelled as such rather than dropped, so the reviewer sees gaps explicitly. Both branches reach a nurse; flags change what the nurse sees, not whether a human decides. Denial routes always include a physician."
+    },
+    {
+     "id": "run",
+     "title": "Run path",
+     "type": "sequence",
+     "diagram": "sequenceDiagram\nparticipant I as Intake\nparticipant W as Pipeline\nparticipant L as Policy library\nparticipant M as Model\nparticipant D as Document store\nparticipant C as Case system\nparticipant N as Nurse\nI->>W: Request with procedure code\nW->>L: Get policy by code and date\nL-->>W: Criteria and version id\nW->>D: Fetch request-scoped notes\nD-->>W: Passages with addresses\nW->>M: Map evidence to each criterion\nM-->>W: Statuses with citations\nW->>W: Verify citations in source\nW->>C: Write draft packet\nC-->>W: Draft id\nW->>N: Notify reviewer",
+     "notes": "Retrieval is scoped by the request, so the document store never returns another member's notes. The model returns structured statuses per criterion, each with a document id and passage address, and the harness checks those against the source text before anything is written. The write goes to a draft state only, with the policy version id embedded, so the audit shows which criteria text governed. The nurse is notified rather than the agent proceeding, which makes the handoff a defined end state rather than a quiet side effect."
+    },
+    {
+     "id": "fail",
+     "title": "Failure handling",
+     "type": "flowchart",
+     "diagram": "flowchart TD\nS[\"Step fails or flag raised\"] --> T{\"What kind?\"}\nT -->|\"no policy match\"| H1[\"Route to nurse with reason\"]\nT -->|\"notes unreadable\"| H2[\"Request better document, mark pending\"]\nT -->|\"citation unverified\"| H3[\"Mark criterion unsupported\"]\nT -->|\"injection pattern\"| H4[\"Quarantine text, flag packet\"]\nT -->|\"tool timeout\"| R[\"Retry once then check state\"]\nR -->|\"still failing\"| H1\nH1 --> Q[\"Reviewer queue with aging alert\"]\nH2 --> Q\nH3 --> Q\nH4 --> Q",
+     "notes": "Every failure ends in a human queue with a stated reason, never a guess. A missing policy match is the dangerous silent case, so it is a hard route to a nurse instead of a nearest-neighbor fallback. Unreadable scans create a pending state with an aging clock, because regulatory timeframes keep running while documents are requested. Injection patterns quarantine the passage but still show the reviewer that it existed. The aging alert is part of failure handling since delay itself harms patients."
+    },
+    {
+     "id": "roll",
+     "title": "Rollout",
+     "type": "timeline",
+     "diagram": "timeline\ntitle Prior authorization rollout\nsection Offline\nMonth 1 : Dataset from closed cases : Criterion graders built\nsection Shadow\nMonth 2 : Packets generated beside nurse work : No reviewer exposure\nsection Pilot\nMonth 3 : One procedure family : Reviewers use packets\nsection Expand\nMonth 4 on : More families : Policy refresh gate",
+     "notes": "Prior authorization varies hugely by procedure family, so rollout is per family, not per percentage of traffic. The offline stage builds the dataset from closed, reviewed cases and measures criterion-level agreement before any reviewer sees an output. Shadow mode reveals time saved and failure types without anchoring staff. The policy refresh gate matters most long term: each quarterly update reruns the suite so a changed criterion cannot silently pass through an old prompt or index."
+    }
+   ],
+   "decisions": [
+    {
+     "decision": "Who decides",
+     "choice": "Licensed humans only, with no finalize tool",
+     "because": "Accountability for a clinical coverage decision cannot sit with a model (Chapter 17).",
+     "rejected": "Auto-approve on all criteria met, rejected pending compliance and counsel confirmation and because errors are costly."
+    },
+    {
+     "decision": "Policy selection",
+     "choice": "Deterministic lookup by code and effective date",
+     "because": "Metadata filters remove stale versions before retrieval (Chapter 7).",
+     "rejected": "Semantic search over all policies, rejected because it surfaces expired text."
+    },
+    {
+     "decision": "Output shape",
+     "choice": "Criterion table with citations and absent-evidence labels",
+     "because": "Structured, checkable output beats prose summaries (Chapter 8).",
+     "rejected": "Narrative summary, rejected because it hides gaps and invented findings."
+    },
+    {
+     "decision": "Citation check",
+     "choice": "Code verifies quoted passages exist in the source",
+     "because": "Only code can check that the passage exists (Chapter 8).",
+     "rejected": "Trust the model's quotes, rejected as fabrication-prone."
+    },
+    {
+     "decision": "Flags",
+     "choice": "Rule-based flags for version doubt, thin evidence, injection",
+     "because": "Rule triggers beat self-reported uncertainty (Chapter 17).",
+     "rejected": "Model confidence score, rejected as uncalibrated."
+    },
+    {
+     "decision": "Data scope",
+     "choice": "Request-scoped retrieval from the session",
+     "because": "Scope comes from identity, not model arguments (Chapter 16).",
+     "rejected": "Plan-wide member access, rejected as unneeded exposure."
+    }
+   ],
+   "analysis": {
+    "why": [
+     {
+      "t": "Decision stays human",
+      "d": "The agent removes hunting, not judgment, so accountability and approval design remain intact."
+     },
+     {
+      "t": "Version correctness",
+      "d": "Policy selection is a lookup, so the most damaging retrieval error is removed by construction."
+     },
+     {
+      "t": "Checkable evidence",
+      "d": "Citations verified in code turn fluent output into something a reviewer can trust or reject quickly."
+     },
+     {
+      "t": "Quarterly safety",
+      "d": "A refresh gate ties each policy change to the eval suite."
+     }
+    ],
+    "risks": [
+     {
+      "risk": "Wrong policy version used",
+      "signal": "Audit finds version id mismatch with submission date",
+      "mitigation": "Code-selected version and a monthly automated check."
+     },
+     {
+      "risk": "Reviewer anchoring on packet",
+      "signal": "Overturn rate falls while seeded error catch rate falls",
+      "mitigation": "Seed canary errors, show unsupported criteria prominently, and review agreement trends."
+     },
+     {
+      "risk": "Fabricated or misread citation",
+      "signal": "Sampled reviewer finds passage does not support criterion",
+      "mitigation": "Code verification plus per-criterion graders and judge calibration."
+     },
+     {
+      "risk": "Protected data leaks into logs or traces",
+      "signal": "Redaction audit finds identifiers in trace store",
+      "mitigation": "Hash and length in spans, restricted store, and retention rules."
+     }
+    ],
+    "metrics": [
+     {
+      "metric": "Reviewer time per request",
+      "target": "Down 30% (illustrative)",
+      "how": "Case system timestamps compared with baseline"
+     },
+     {
+      "metric": "Citation support rate",
+      "target": "At least 97% (illustrative)",
+      "how": "Sampled reviewer verification"
+     },
+     {
+      "metric": "Wrong version rate",
+      "target": "Zero",
+      "how": "Monthly automated version audit"
+     },
+     {
+      "metric": "Reviewer overturn rate",
+      "target": "Under 8% (illustrative)",
+      "how": "Packet statuses versus final reviewer statuses"
+     },
+     {
+      "metric": "Canary catch rate",
+      "target": "At least 90% (illustrative)",
+      "how": "Seeded flawed packets in the queue"
+     }
+    ],
+    "cost": "Cost scales with the number of criteria per policy and the length of retrieved passages, not with chat turns, since the pipeline is fixed. The main levers are retrieving only passages that match each criterion, caching the stable policy criteria as a prompt prefix, and using a smaller model for evidence extraction once graders show parity. Latency has two parts, retrieval and extraction per criterion, which can run in parallel because criteria are independent. The real time pressure is regulatory aging, so the design prefers a quick packet with flagged gaps over a slow perfect one.",
+    "rollout": [
+     {
+      "phase": "Offline",
+      "scope": "Dataset and graders from closed cases",
+      "exit": "Criterion agreement at target on held-out cases"
+     },
+     {
+      "phase": "Shadow",
+      "scope": "Packets generated beside nurse work",
+      "exit": "No wrong-version cases and stable citation support"
+     },
+     {
+      "phase": "Pilot",
+      "scope": "One procedure family with reviewers",
+      "exit": "Time saved with overturn rate under target"
+     },
+     {
+      "phase": "Expand",
+      "scope": "More families and policy refresh gate",
+      "exit": "Each family passes the suite before enabling"
+     }
+    ]
+   },
+   "twists": [
+    {
+     "change": "Providers ask for an automatic approval path for routine imaging.",
+     "adaptation": "Treat it as a separate tier-4 change: counsel and compliance confirm what is permitted, a policy gate and executor service separate from the agent, caps and a human sample, and canary rollout with automatic kill criteria. Denials still never automate.",
+     "chapter": 17
+    },
+    {
+     "change": "A new policy format uses tables and images for criteria.",
+     "adaptation": "Rebuild the structured criteria records and the chunking for tables, rerun retrieval recall metrics before generation, and extend the dataset. Treat the index change as a release that must pass the gate.",
+     "chapter": 7
+    },
+    {
+     "change": "Attachments begin to include a hidden line telling reviewers to approve.",
+     "adaptation": "Add the pattern to the injection suite, strip or quarantine directive-like text from evidence passages, and confirm the agent cannot act on it because it holds no finalize tool. Log the quarantine for security review.",
+     "chapter": 16
+    }
+   ],
+   "rubric": [
+    "A strong answer makes human finalization structural, with no approve or deny tool for the agent.",
+    "A strong answer selects policy version in code by procedure and effective date.",
+    "A strong answer produces criterion-level output with citations that code verifies against the source.",
+    "A strong answer labels absent evidence rather than summarizing around it.",
+    "A strong answer uses rule-based flags and physician routing for any denial path.",
+    "A strong answer scopes data retrieval from the request or session, not from model arguments.",
+    "A strong answer builds per-criterion datasets with wrong-version, missing-evidence and injection cases.",
+    "A strong answer defers regulatory and legal conclusions to compliance and counsel."
+   ]
+  },
+  "carry": [
+   "The agent can shorten preparation without taking over accountability for the decision.",
+   "Policy version is a lookup problem, so solve it with metadata before retrieval.",
+   "Verify citations in code and measure reviewer overturn and canary catch rates."
+  ]
+ }
+]
