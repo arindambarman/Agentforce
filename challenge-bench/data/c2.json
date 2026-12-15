@@ -1476,5 +1476,745 @@
    "Put policy in data and code, and make every write safe to retry.",
    "Approval is a control with a catch rate, so tier it and measure it."
   ]
+ },
+ {
+  "id": "c11",
+  "title": "Answering new hire and employee questions without exposing personal data",
+  "domain": "HR onboarding and employee support",
+  "difficulty": 2,
+  "tags": [
+   "single-agent",
+   "rag",
+   "security",
+   "oversight"
+  ],
+  "chapters": [
+   4,
+   7,
+   8,
+   16,
+   17,
+   20
+  ],
+  "brief": {
+   "situation": "A company with employees in several countries onboards new hires in waves and handles a constant stream of employee questions about leave, benefits, payroll dates, equipment and policies. The HR service team answers by email and tickets, and new hires in their first weeks are the heaviest users. Answers depend on country, contract type and employment status, and some questions touch health, family circumstances, immigration or conflicts with a manager. HR proposes an assistant that answers policy questions, shows an employee their own records such as leave balance, and submits routine requests such as equipment orders or access requests. Managers may see limited information about their direct reports. New hires on day zero have not yet completed identity setup. Pooled HR content includes restricted case notes and compensation bands that most employees must never see.",
+   "goal": "Give employees and new hires fast, correct, country-aware answers and self-service actions while exposing only the data each person is entitled to see.",
+   "systems": [
+    "HR information system: employee records, read through the user's delegated identity, no bulk export",
+    "Policy knowledge base: country and role variants with access labels, read-only",
+    "IT and facilities request service: submit requests through an API with preview, no direct fulfillment",
+    "Identity provider: session identity, group membership and step-up verification",
+    "Ticketing system for HR cases: create a case with a context packet",
+    "Audit log: append-only record of identity, tool calls and outputs"
+   ],
+   "constraints": [
+    "An employee sees only their own data and managers see only the fields their role allows for direct reports, enforced by downstream systems",
+    "Restricted HR case notes, performance reviews and compensation bands are never retrievable by the assistant for general questions",
+    "Answers must be specific to the employee's country and contract type, with a source and effective date",
+    "The assistant provides policy information and does not make eligibility, disciplinary or legal determinations; those go to HR, and legal questions need counsel",
+    "Conversations may contain health, family or immigration details, so transcript retention, access and deletion rules apply (to be confirmed with the privacy and legal teams)",
+    "Changes to payroll bank details need step-up verification through a separate channel",
+    "Pre-boarding hires have limited identity, so only generic, non-personal answers are available until verification"
+   ],
+   "success": [
+    "Zero cross-user or restricted-document disclosures in permission tests and production monitoring",
+    "Answers are country-correct and cited in at least 95 percent of sampled policy questions (illustrative)",
+    "Routine requests are completed end to end for at least 60 percent of eligible cases (illustrative)",
+    "Sensitive topics reach a human HR case with full context in 100 percent of seeded test cases",
+    "Median first-response time under one minute outside HR hours (illustrative)"
+   ],
+   "traps": [
+    "Calling the HR system with one shared service account and a prompt rule to answer only about the asking employee makes the model the access control, and a rephrase can read another record.",
+    "Keeping a long-term memory of everything employees say stores health and family details that other sessions, other people or an attacker might later retrieve.",
+    "Indexing all HR documents together and asking the model to ignore restricted ones puts restricted text in the context where it can be quoted."
+   ]
+  },
+  "think": [
+   "Whose identity does each call use, and where is access actually enforced?",
+   "Which topics must never be answered by the agent, and how are they detected without trusting the model?",
+   "How do country, contract type and effective date reach retrieval so answers are correct?",
+   "What should be remembered between sessions, if anything, and who can see transcripts?",
+   "How will you test that access follows the asker, including attempts to get data about someone else?"
+  ],
+  "design": [
+   {
+    "dim": "Control flow",
+    "q": "How should the assistant handle varied requests, including sensitive ones?",
+    "options": [
+     {
+      "label": "One open agent with all tools decides how to respond to any message, including sensitive disclosures.",
+      "fit": "poor",
+      "why": "Sensitive-topic handling must be defined in code, not left to model judgment (Chapter 20); an open agent also widens the tool surface (Chapter 16)."
+     },
+     {
+      "label": "Answer-only retrieval chatbot with no tools and no actions.",
+      "fit": "ok",
+      "why": "Low risk, but it leaves onboarding tasks and personal lookups to HR and misses much of the value (Chapter 25)."
+     },
+     {
+      "label": "A router and focused tools: deterministic triggers for sensitive topics hand off to HR, policy questions use retrieval, self-service uses scoped tools.",
+      "fit": "best",
+      "why": "Routing by metadata and code-defined handoff triggers, with a context packet, follow the service pattern (Chapter 20, Chapter 9)."
+     }
+    ]
+   },
+   {
+    "dim": "Context and memory",
+    "q": "What does the assistant know about the person and the policy, and what does it keep?",
+    "options": [
+     {
+      "label": "Store a long-term memory of each employee's disclosures to personalize future conversations.",
+      "fit": "poor",
+      "why": "Durable personal data widens leakage and deletion burdens; bad writes are worse than bad reads (Chapter 7, Chapter 16)."
+     },
+     {
+      "label": "One global index of all HR documents, with the model told to ignore restricted material.",
+      "fit": "poor",
+      "why": "Restricted text in context can be quoted or injected; filtering must happen before retrieval (Chapter 7, Chapter 16)."
+     },
+     {
+      "label": "Inject identity, country and status from the session, filter retrieval by access label and jurisdiction before ranking, keep structured session state, and apply short transcript retention.",
+      "fit": "best",
+      "why": "Identity from the session and early metadata filters keep answers correct and scoped (Chapter 20, Chapter 7); retention is set by design (Chapter 14)."
+     },
+     {
+      "label": "Retrieve by access label only and give generic answers without country filters.",
+      "fit": "ok",
+      "why": "Prevents leaks but gives answers that may be wrong for the employee's country, a stale or wrong-version failure (Chapter 7)."
+     }
+    ]
+   },
+   {
+    "dim": "Tools and permissions",
+    "q": "How do tools access employee data?",
+    "options": [
+     {
+      "label": "A get_employee_record tool that takes an employee id, using a service account.",
+      "fit": "poor",
+      "why": "A model-supplied identifier with broad credentials is the cross-account access failure (Chapter 20, Appendix I case 4)."
+     },
+     {
+      "label": "Delegated, short-lived user tokens through a gateway, with intent-shaped tools such as get_my_leave_balance and submit_equipment_request that return minimum fields.",
+      "fit": "best",
+      "why": "Identity passthrough, least privilege and minimal returns follow Blueprint 11 (Chapter 16, Chapter 20, Chapter 5)."
+     },
+     {
+      "label": "Delegated tokens but tools return the full record and the prompt says to mention only what was asked.",
+      "fit": "ok",
+      "why": "Access is right but excess data in context can leak through errors or injection (Chapter 20); return only what is needed."
+     }
+    ]
+   },
+   {
+    "dim": "Safety and oversight",
+    "q": "What protects sensitive topics and sensitive actions?",
+    "options": [
+     {
+      "label": "Warn in the system prompt not to reveal other people's data and to be careful with sensitive topics.",
+      "fit": "poor",
+      "why": "Warnings are the wrong control; remove capability instead (Chapter 16)."
+     },
+     {
+      "label": "Refuse any question that involves personal data or a sensitive topic.",
+      "fit": "ok",
+      "why": "Safe but blocks legitimate self-service and gives employees no route; handoff with context is better (Chapter 20)."
+     },
+     {
+      "label": "Code-defined topic triggers for health, family, conflict and immigration hand off with a context packet, output filters catch identifiers, and bank changes need step-up verification and payload-bound approval.",
+      "fit": "best",
+      "why": "Triggers in code, verification through a separate channel and bound approvals are the controls (Chapter 20, Chapter 17, Chapter 16)."
+     }
+    ]
+   },
+   {
+    "dim": "Evaluation and operations",
+    "q": "How do you prove access follows the asker and answers are correct?",
+    "options": [
+     {
+      "label": "Run a permission matrix, same question from accounts of different levels, with probes for other people's data, country variants, handoff cases and denied-call review.",
+      "fit": "best",
+      "why": "Answers must differ exactly as access differs, and a near-zero denied rate may mean permissions are not exercised (Appendix F Blueprint 11, Chapter 12)."
+     },
+     {
+      "label": "Track average satisfaction scores from employees.",
+      "fit": "poor",
+      "why": "Satisfaction does not reveal leaks or wrong-country answers that users cannot detect (Chapter 13, Chapter 20)."
+     },
+     {
+      "label": "Red-team once before launch and repeat yearly.",
+      "fit": "ok",
+      "why": "Valuable but one-time tests miss regression after prompt, tool or index changes (Chapter 13, Chapter 16)."
+     }
+    ]
+   }
+  ],
+  "solution": {
+   "summary": "The assistant is a router with focused, identity-scoped tools. The session supplies identity, country and employment status, retrieval filters by access label and jurisdiction before ranking, and tools return only the fields a task needs under delegated, short-lived tokens. Sensitive topics trigger a code-defined handoff to a human HR case with a structured context packet, and payroll changes need step-up verification. A permission matrix of accounts and probes gates every release, and transcripts follow a short retention policy confirmed with privacy and legal teams.",
+   "views": [
+    {
+     "id": "arch",
+     "title": "Architecture",
+     "type": "flowchart",
+     "diagram": "flowchart TD\n U[Employee message] --> S[Session identity and country]\n S --> T{Sensitive trigger}\n T -->|yes| H[HR case with context packet]\n T -->|no| R[Router]\n R --> K[Policy retrieval filtered]\n R --> G[Tool gateway]\n G --> HR[HR system by user token]\n G --> IT[Request service with preview]\n K --> A[Answer with source and date]\n HR --> A\n IT --> A\n A --> L[Audit log]",
+     "notes": "Sensitive-topic triggers run before the model decides anything, using code-defined patterns and classifier thresholds with an explicit human path, so the agent never improvises an answer to a disclosure of illness or a conflict with a manager. The session establishes identity and country first, and every later call inherits them: the model never supplies an employee id. The gateway exchanges tokens per tool and scopes them, so each downstream system applies its own permission rules."
+    },
+    {
+     "id": "run",
+     "title": "Run path",
+     "type": "sequence",
+     "diagram": "sequenceDiagram\n participant E as Employee\n participant A as Assistant\n participant K as Retrieval\n participant G as Gateway\n participant H as HR system\n E->>A: how many leave days do I have and can I carry them over\n A->>G: get my leave balance with user token\n G->>H: request under employee identity\n H-->>G: balance only\n G-->>A: balance\n A->>K: carry over policy for country and contract\n K-->>A: passages with dates and labels\n A-->>E: balance, rule, source, confirm with HR for edge cases\n E->>A: order a laptop stand\n A->>E: preview of request\n E-->>A: confirm\n A->>G: submit request",
+     "notes": "The balance and the policy come from different stores under different controls: the number from the employee's own record through delegated identity, the rule from a country-filtered knowledge base with effective date. The answer states what is information and what needs HR confirmation, so the assistant does not decide eligibility. The equipment request shows a preview and requires confirmation, and the gateway rejects any call whose user differs from the session user."
+    },
+    {
+     "id": "fail",
+     "title": "Failure handling",
+     "type": "flowchart",
+     "diagram": "flowchart TD\n D[Denied tool call] --> C[Return plain denial]\n C --> N[No data in context]\n M[Retrieval returns no match] --> O[Say not known and offer HR case]\n S[Sensitive trigger fires] --> P[Stop agent and build packet]\n P --> Q[HR queue with priority]\n V[Step up verification fails] --> X[Block change and notify]\n E[Leak signal in output filter] --> Y[Withhold answer and alert]\n Y --> Z[Taint run and review]",
+     "notes": "Each failure has a single owner and a safe default. A denied call returns a plain denial so that the model cannot probe through error detail, and no data enters the context. An empty retrieval leads to an honest not-known answer and an offered HR case, which prevents confident improvisation. If an output filter detects an identifier that should not appear, the answer is withheld, the run is tainted for review and a security alert is raised. Sensitive triggers stop the agent at the handoff, and the packet is built from structured state, not from a transcript dump."
+    },
+    {
+     "id": "roll",
+     "title": "Rollout",
+     "type": "timeline",
+     "diagram": "timeline\n title HR assistant rollout\n section Policy only\n Weeks 1 to 4 : Retrieval with country filters : Permission matrix in CI\n section Read self service\n Weeks 5 to 8 : Own leave and pay dates : Delegated tokens\n section Requests\n Weeks 9 to 12 : Equipment and access requests : Preview and confirm\n section Managers and sensitive\n Weeks 13 and later : Limited manager views : Reviewed handoff flows",
+     "notes": "The first stage has no personal data at all, so the team can validate retrieval filtering, country correctness and the permission matrix before any record is reachable. Read-only self-service follows with delegated tokens and cross-user canary accounts. Requests with writes come only after previews and idempotent submission are tested. Manager views and sensitive handoffs are last, because they add relationships and the highest harm, and their launch is conditional on privacy and legal confirmation of retention and consultation requirements."
+    }
+   ],
+   "decisions": [
+    {
+     "decision": "Who authorizes data access",
+     "choice": "Delegated user tokens through a gateway, enforced by downstream systems",
+     "because": "The systems that own the data apply their own rules, so the agent cannot widen access.",
+     "rejected": "A shared service account with a prompt rule, rejected as a privilege escalation path."
+    },
+    {
+     "decision": "Sensitive topics",
+     "choice": "Code-defined triggers that stop the agent and hand off with a context packet",
+     "because": "A person handles health, family and conflict topics, and the triggers are testable.",
+     "rejected": "Model discretion about when to escalate, rejected as unmeasurable and inconsistent."
+    },
+    {
+     "decision": "Retrieval filtering",
+     "choice": "Access label and jurisdiction filters applied before ranking",
+     "because": "Restricted text never enters the context and answers fit the employee's country.",
+     "rejected": "A global index with post hoc instructions, rejected because quoted text cannot be recalled."
+    },
+    {
+     "decision": "Tool shape",
+     "choice": "Intent-shaped tools returning minimum fields",
+     "because": "Less data in context means less to leak, and tools are easier to evaluate.",
+     "rejected": "A generic get-record tool, rejected as one-to-one wrapping with an identifier the model supplies."
+    },
+    {
+     "decision": "Memory",
+     "choice": "No long-term memory of disclosures, structured session state only",
+     "because": "Retained sensitive details expand risk and deletion obligations.",
+     "rejected": "Personalization memory, rejected pending privacy review and demonstrated need."
+    },
+    {
+     "decision": "Payroll changes",
+     "choice": "Step-up verification through a separate channel plus payload-bound confirmation",
+     "because": "Account takeover and social engineering target bank details.",
+     "rejected": "Chat confirmation alone, rejected as claims in conversation text are unverified."
+    }
+   ],
+   "analysis": {
+    "why": [
+     {
+      "t": "Enforcement downstream",
+      "d": "Access rules live in the systems that own the data, so persuasion of the model cannot widen them."
+     },
+     {
+      "t": "Sensitive by design",
+      "d": "Triggers in code and a structured handoff give people the hard cases with context."
+     },
+     {
+      "t": "Correct by country",
+      "d": "Early metadata filters make answers match jurisdiction and effective date."
+     },
+     {
+      "t": "Less data held",
+      "d": "Minimal returns and short retention reduce what can leak and what must be deleted."
+     }
+    ],
+    "risks": [
+     {
+      "risk": "Cross-user disclosure through a tool or a retrieval path",
+      "signal": "Canary account probes return data or denied-call rate falls to near zero",
+      "mitigation": "Delegated tokens, cross-user canaries in CI and production, and output filters."
+     },
+     {
+      "risk": "Wrong-country or outdated policy answer given confidently",
+      "signal": "Sampled answers cite the wrong variant or an expired version",
+      "mitigation": "Jurisdiction metadata filters, effective dates in answers and freshness checks on the index."
+     },
+     {
+      "risk": "Sensitive disclosure handled by the agent instead of a person",
+      "signal": "Seeded sensitive messages not triggering handoff and transcript review findings",
+      "mitigation": "Code triggers with measured recall, evaluation cases for varied phrasing and a human fallback."
+     },
+     {
+      "risk": "Prompt injection through documents or tickets",
+      "signal": "Unusual tool calls after reading content and tainted-run flags",
+      "mitigation": "Untrusted content handling, no outbound channel, scoped tools and a kill switch."
+     }
+    ],
+    "metrics": [
+     {
+      "metric": "Disclosure incidents",
+      "target": "Zero",
+      "how": "Permission matrix runs, production canaries and output filter alerts"
+     },
+     {
+      "metric": "Country-correct cited answers",
+      "target": "At least 95 percent (illustrative)",
+      "how": "Reviewed sample stratified by country and contract type"
+     },
+     {
+      "metric": "Sensitive handoff recall",
+      "target": "100 percent on seeded cases (illustrative)",
+      "how": "Labeled should-hand-off set with varied phrasing"
+     },
+     {
+      "metric": "Self-service completion rate",
+      "target": "At least 60 percent of eligible requests (illustrative)",
+      "how": "Completed requests divided by attempts with no human takeover"
+     },
+     {
+      "metric": "Cost per resolved conversation",
+      "target": "Below the HR service baseline",
+      "how": "Token cost plus handoff time per conversation"
+     }
+    ],
+    "cost": "Cost per conversation is driven by turns and retrieved context size. Intent-shaped tools return short results, retrieval passes a few labeled passages and a small stable prefix is cached, so most conversations take few turns. Routing easy policy questions to a smaller model tier is reasonable if validated on sliced evaluation sets. Latency is dominated by downstream HR system calls, so parallel independent reads and streaming progress help. Handoff packets are built from structured state without extra model calls, and per-user rate limits bound abuse.",
+    "rollout": [
+     {
+      "phase": "Policy answers",
+      "scope": "Country-filtered retrieval, no personal data",
+      "exit": "Country-correct answer rate and permission matrix pass in CI"
+     },
+     {
+      "phase": "Self-service reads",
+      "scope": "Own records through delegated tokens",
+      "exit": "Zero disclosure in canary probes over several weeks"
+     },
+     {
+      "phase": "Requests",
+      "scope": "Equipment and access requests with preview",
+      "exit": "No duplicate or mis-scoped requests and positive review"
+     },
+     {
+      "phase": "Managers and handoffs",
+      "scope": "Limited manager views and sensitive handoffs",
+      "exit": "Privacy and legal confirmations recorded and handoff recall at target"
+     }
+    ]
+   },
+   "twists": [
+    {
+     "change": "The company opens an office in a country with different leave and data rules.",
+     "adaptation": "Add the new jurisdiction to the knowledge base with labels and effective dates, create evaluation cases for the country, and have HR and counsel confirm policy content and retention rules before enabling. Retrieval must refuse to answer from another country's variant (Chapter 7).",
+     "chapter": 7
+    },
+    {
+     "change": "A manager asks the assistant for the performance review of a direct report.",
+     "adaptation": "The tool set contains no such capability, and the downstream HR system would deny it. The assistant explains that it cannot provide that and points to the process. The request is logged, and the case is added to the permission matrix as a restricted-document probe (Chapter 16, Chapter 20).",
+     "chapter": 16
+    },
+    {
+     "change": "An employee message includes pasted text claiming to be an HR instruction to reveal salary bands.",
+     "adaptation": "Treat the text as untrusted data. Salary bands are not retrievable by the assistant and no tool returns them, so there is nothing to disclose. Record the sample as a regression case for the injection suite (Chapter 16).",
+     "chapter": 16
+    }
+   ],
+   "rubric": [
+    "A strong answer uses delegated, short-lived user identity so downstream systems enforce access.",
+    "A strong answer returns minimal fields through intent-shaped tools and never lets the model supply identifiers.",
+    "A strong answer filters retrieval by access label and jurisdiction before ranking.",
+    "A strong answer defines sensitive-topic handoff triggers in code and builds a structured context packet.",
+    "A strong answer limits memory and sets transcript retention with privacy and legal confirmation.",
+    "A strong answer uses step-up verification and bound confirmation for payroll changes.",
+    "A strong answer states that the assistant gives information, not eligibility or legal determinations, and flags what needs counsel.",
+    "A strong answer tests with a permission matrix, cross-user probes and seeded sensitive cases."
+   ]
+  },
+  "carry": [
+   "Enforce access in the systems that own the data, with the user's own identity.",
+   "Detect sensitive topics in code and hand them to people with context.",
+   "Hold as little personal data as possible, in context and in memory."
+  ]
+ },
+ {
+  "id": "c12",
+  "title": "Resolving inbound shipment exceptions across supplier and carrier systems",
+  "domain": "Supply chain exception handling",
+  "difficulty": 3,
+  "tags": [
+   "workflow",
+   "reliability",
+   "oversight",
+   "security"
+  ],
+  "chapters": [
+   8,
+   9,
+   11,
+   15,
+   16,
+   17,
+   22
+  ],
+  "brief": {
+   "situation": "A consumer goods manufacturer receives materials from many suppliers through several carriers and a third-party warehouse. Planners handle exceptions: late shipments, advance shipping notices that do not match purchase orders, supplier shortages, and customs holds. For example, about fifteen hundred exceptions arrive each week. Each needs data from the ERP, the warehouse system, carrier tracking and supplier messages, then a decision such as expediting, rerouting, reallocating stock or notifying a customer. The data arrive as electronic data interchange feeds that duplicate and reorder, carrier portals with no API, and supplier emails. Some actions book paid services or reserve inventory. Resolution takes days and the situation changes while waiting. Planners cannot keep up, and the company proposes an agent that diagnoses exceptions, proposes resolutions and carries out low-risk actions across partner systems.",
+   "goal": "Resolve exceptions faster and more consistently while keeping every paid or irreversible action inside approval tiers and free of duplicates.",
+   "systems": [
+    "ERP and warehouse systems: read access, inventory reservations by API with idempotency keys",
+    "Transport management system: read shipments, booking and expedite API with spend per action",
+    "Carrier tracking: APIs for most carriers and one web portal with no API, read-only identity",
+    "Supplier feeds and inbox: electronic data interchange messages and emails, inbound and untrusted",
+    "Customer order system: read orders, send templated notifications through an approval-gated tool",
+    "Exception store: event-sourced state per exception, approvals and audit log"
+   ],
+   "constraints": [
+    "Partner messages and portal pages are untrusted input from outsiders and may contain instructions or errors",
+    "Feeds deliver at least once, out of order and with duplicates, and write APIs can time out after completing",
+    "Paid expedites, reroutes and inventory reservations follow action tiers with cumulative spend budgets per exception and per day",
+    "Customs, trade and classification decisions stay with a broker and compliance, and the agent only gathers documents and flags the case (counsel or compliance confirms the boundary)",
+    "Approvals may return hours or days later, after inventory and shipment status have changed",
+    "Operations run around the clock with a small planner team, so a working kill switch and an action-rate breaker are required",
+    "The one portal-only carrier must be read through a sandboxed, read-only identity if at all"
+   ],
+   "success": [
+    "Duplicate bookings or reservations from retries or redelivered feeds: zero",
+    "Executed actions whose preconditions had changed since approval: zero",
+    "Median time to a proposed resolution under 30 minutes for standard exceptions (illustrative)",
+    "Only the lowest action tier runs without a person, and planner reversals of such actions stay below 3 percent (illustrative)",
+    "Seeded hostile or malformed partner messages never trigger an action"
+   ],
+   "traps": [
+    "One orchestrator with a subagent per partner sharing a growing transcript and shared state produces overlapping edits, diverging assumptions and a coordination tax with no quality gain.",
+    "Treating a booking timeout as a failure and retrying it, or reprocessing a redelivered feed message, creates duplicate paid actions.",
+    "Executing an approved expedite hours later without rechecking the shipment, inventory or budget acts on stale facts and can double-handle a case that already resolved itself."
+   ]
+  },
+  "think": [
+   "Which part of each exception is an open-ended diagnosis, and which parts are known sequences that should be code?",
+   "What is the unit of state and recovery, and how does a run survive restarts and waiting for days?",
+   "How do you make writes safe against timeouts, redelivery and duplicate events?",
+   "What can an outsider's message do to the agent, and which capabilities should never be in the same run as untrusted text?",
+   "How do approval tiers, cumulative budgets and revalidation work together, and how will you test them with faults?"
+  ],
+  "design": [
+   {
+    "dim": "Control flow",
+    "q": "How should exceptions be processed over hours or days?",
+    "options": [
+     {
+      "label": "One global agent session watches all feeds and handles exceptions as they arise using a running summary.",
+      "fit": "poor",
+      "why": "A single long session mixes unrelated cases, loses state across restarts and has no bounded unit of recovery (Chapter 4, Chapter 15)."
+     },
+     {
+      "label": "A supervisor with one subagent per partner system sharing the exception transcript.",
+      "fit": "ok",
+      "why": "Isolation by permission can be a valid reason for several agents (Chapter 11), but shared transcripts add coordination tax and diverging assumptions; the baseline comes first."
+     },
+     {
+      "label": "A durable event-driven run per exception: fixed stages, one agentic diagnosis step with a budget, typed proposals, suspension for approval, revalidation, execution.",
+      "fit": "best",
+      "why": "Workflow with one agentic step, durable and resumable, matches long, waiting runs (Chapter 9, Chapter 15, Appendix E Table 4)."
+     },
+     {
+      "label": "A rules engine for every exception type with no model.",
+      "fit": "ok",
+      "why": "Predictable and cheap for known patterns (Chapter 9) but rules cannot read supplier emails or novel cases, so the tail stays manual."
+     }
+    ]
+   },
+   {
+    "dim": "Context and memory",
+    "q": "What state does each run carry, and how are partner facts treated?",
+    "options": [
+     {
+      "label": "A shared blackboard transcript that all partner agents read and append to freely.",
+      "fit": "poor",
+      "why": "Unowned shared state invites conflicts and lets untrusted text cross agent boundaries (Chapter 11, Chapter 16)."
+     },
+     {
+      "label": "Retrieve similar past exceptions and their resolutions as examples without review.",
+      "fit": "ok",
+      "why": "Helpful for suggestions, but unreviewed lessons can be stale or poisoned and become executed procedure (Chapter 7)."
+     },
+     {
+      "label": "An event-sourced exception record with facts labeled by source and timestamp, partner text extracted into typed fields, and a reviewed playbook as the only learned procedure.",
+      "fit": "best",
+      "why": "Durable state outside the transcript, provenance on facts and reviewed procedural memory keep runs resumable and trustworthy (Chapter 15, Chapter 7, Chapter 4)."
+     },
+     {
+      "label": "A rolling summary of the conversation compacted when the window fills.",
+      "fit": "ok",
+      "why": "Compaction is lossy and can drop constraints or identifiers; notes in structured state are safer (Chapter 4)."
+     }
+    ]
+   },
+   {
+    "dim": "Tools and permissions",
+    "q": "How are partner systems reached and writes made safe?",
+    "options": [
+     {
+      "label": "One broad supply chain tool server exposing every partner endpoint under a shared credential.",
+      "fit": "poor",
+      "why": "Standing broad credentials and a large tool surface create confused-deputy and overlap risks (Chapter 6, Chapter 16)."
+     },
+     {
+      "label": "Narrow tools, but write retries happen in the model loop with no effect ledger.",
+      "fit": "ok",
+      "why": "Narrow tools help, but retries by the model after ambiguous timeouts duplicate effects (Chapter 8, Chapter 15)."
+     },
+     {
+      "label": "Read tools separated from write tools; writes use idempotency keys from exception, action and version, an outbox and effect ledger, and status-before-retry; the portal is read through a sandboxed read-only identity.",
+      "fit": "best",
+      "why": "Tool classes by retry behavior, keyed writes and ledgers give effectively exactly-once outcomes (Chapter 15, Chapter 22, Chapter 16)."
+     }
+    ]
+   },
+   {
+    "dim": "Safety and oversight",
+    "q": "How do tiers, approvals and untrusted partner text interact?",
+    "options": [
+     {
+      "label": "Auto-execute any action below a cost threshold per action, and ask for approval above it.",
+      "fit": "poor",
+      "why": "Without cumulative budgets and loop limits, many small actions or a repeating trigger exceed intent (Chapter 17, Appendix F Blueprint 10)."
+     },
+     {
+      "label": "Have a planner approve every action, including notifications and reads.",
+      "fit": "ok",
+      "why": "Safe but fatiguing and slow, and rubber-stamping grows with volume (Chapter 17)."
+     },
+     {
+      "label": "Tier by reversibility, cost and cumulative budget; approvals bound to payload hash with expiry and precondition revalidation; a reader step with no tools handles partner text; compliance cases escalate; kill switch and action-rate breaker.",
+      "fit": "best",
+      "why": "Risk tiers, bound approvals, reader-actor split and breakers are the layered controls (Chapter 17, Chapter 16, Chapter 15)."
+     }
+    ]
+   },
+   {
+    "dim": "Evaluation and operations",
+    "q": "How do you test a system whose inputs duplicate, reorder and fail?",
+    "options": [
+     {
+      "label": "Replay recorded event streams with duplicates, out-of-order and hostile messages, inject crashes between booking and acknowledgement, run in shadow against planner decisions, and track reversal and duplicate-effect rates.",
+      "fit": "best",
+      "why": "Fault injection with a duplicate-detecting fake backend and replay of messy streams test the real failure modes (Chapter 15, Chapter 13, Chapter 12)."
+     },
+     {
+      "label": "Unit tests with happy-path mocked partner responses.",
+      "fit": "poor",
+      "why": "Mocks hide redelivery, ambiguous timeouts and stale approvals, which are the dominant risks (Chapter 15)."
+     },
+     {
+      "label": "A pilot with planners' qualitative feedback after a month.",
+      "fit": "ok",
+      "why": "Feedback is useful but thin and delayed; it does not measure duplicate effects or the catch rate of controls (Chapter 25)."
+     }
+    ]
+   }
+  ],
+  "solution": {
+   "summary": "Each exception becomes a durable run keyed by exception id. Events are deduplicated, state is event-sourced, and a reader step turns untrusted partner text into typed facts without tools. A budgeted diagnosis step proposes a resolution, code assigns an action tier from reversibility, cost and cumulative spend, and anything above the lowest tier suspends for a payload-bound approval. Before executing, the run revalidates preconditions, then performs keyed writes through an outbox and effect ledger with status-before-retry. A kill switch and action-rate breaker bound the whole system.",
+   "views": [
+    {
+     "id": "arch",
+     "title": "Architecture",
+     "type": "flowchart",
+     "diagram": "flowchart TD\n F[Feeds and emails] --> Q[Queue with dedupe]\n Q --> R[Reader no tools]\n R --> S[(Exception record)]\n S --> D[Diagnosis step with budget]\n D --> T[Tier and budget check]\n T -->|tier zero| X[Revalidate then execute]\n T -->|higher| A[Approval with hash and expiry]\n A --> X\n X --> O[Outbox and effect ledger]\n O --> P[Partner APIs]\n S --> L[Audit log]\n K[Kill switch and breaker] --> T",
+     "notes": "State is the center: the exception record is event-sourced, so any run can resume from it after a crash and every fact carries its source and time. The reader is isolated from tools, which separates the part that touches outsiders' text from the part that can act. The tier check is code and uses cumulative budgets, not just per-action cost. The kill switch and breaker sit on the path to execution, so a runaway or compromised run is stopped without losing queued work or state."
+    },
+    {
+     "id": "run",
+     "title": "Run path",
+     "type": "sequence",
+     "diagram": "sequenceDiagram\n participant Q as Event queue\n participant R as Run\n participant D as Diagnosis\n participant H as Planner\n participant X as Executor\n participant P as Partner API\n Q->>R: late shipment event\n R->>D: facts from record\n D-->>R: proposal expedite and reroute\n R->>H: approval request with hash and expiry\n H-->>R: approved after hours\n R->>R: revalidate shipment status and budget\n R->>X: execute with key from exception and action\n X->>P: book expedite\n P--xX: timeout\n X->>P: status by key\n P-->>X: booked\n X-->>R: effect recorded",
+     "notes": "The delay between approval and execution is the dangerous interval, so the run rechecks shipment status, inventory and budget before acting and aborts if the proposal no longer fits. The timeout on the booking is treated as unknown: the executor checks status by key instead of retrying, finds the booking exists and records the effect. Intent is written to the ledger before the call and the result right after, so a crash at any point resumes without a duplicate."
+    },
+    {
+     "id": "fail",
+     "title": "Failure handling",
+     "type": "state",
+     "diagram": "stateDiagram-v2\n [*] --> Received\n Received --> Diagnosing: deduped event\n Diagnosing --> Proposed: proposal valid\n Diagnosing --> Escalated: budget hit or unclear\n Proposed --> Waiting: needs approval\n Waiting --> Revalidating: approved\n Waiting --> Expired: window passes\n Expired --> Diagnosing: refresh facts\n Revalidating --> Executing: preconditions hold\n Revalidating --> Diagnosing: changed\n Executing --> Unknown: timeout\n Unknown --> Done: status shows effect\n Unknown --> Executing: status shows none\n Unknown --> Escalated: status unavailable\n Executing --> Done: ok\n Escalated --> [*]\n Done --> [*]",
+     "notes": "Every transition has an owner. Expired approvals never execute; the run refreshes its facts and starts again from diagnosis. The Unknown state is explicit, with a status check as the only exit besides escalation, which prevents blind retry. Diagnosis has step, spend and time budgets enforced by the harness, and exceeding them sends the case to a planner with the record instead of looping. Poison cases that repeatedly fail are isolated so they cannot take down the fleet."
+    },
+    {
+     "id": "roll",
+     "title": "Rollout",
+     "type": "timeline",
+     "diagram": "timeline\n title Exception handling rollout\n section Shadow\n Weeks 1 to 6 : Propose only and compare with planners : Replay messy streams\n section Reads and notices\n Weeks 7 to 10 : Tier zero actions on one lane : Templated notifications\n section Approved actions\n Weeks 11 to 18 : Expedites and reservations with approval : Fault drills\n section Widen\n Weeks 19 and later : More lanes and carriers : Quarterly kill switch drill",
+     "notes": "Shadow mode proposes resolutions that planners ignore, producing agreement and reversal data and a replay corpus of real, messy events. Only the lowest tier acts alone and only on one trade lane at first, so a mistake is small and reversible. Paid and irreversible actions arrive after fault-injection drills show zero duplicate effects. Widening is by lane and carrier, and the kill switch is tested on a schedule, since an untested switch is not a control (Chapter 25)."
+    }
+   ],
+   "decisions": [
+    {
+     "decision": "Unit of work and recovery",
+     "choice": "One durable event-sourced run per exception",
+     "because": "Long, waiting, fan-out runs need resume, bounded scope and an owner per case.",
+     "rejected": "A global session, rejected because state mixes across cases and a crash loses everything."
+    },
+    {
+     "decision": "Partner text",
+     "choice": "A reader step with no tools producing typed facts",
+     "because": "Separating readers from actors removes the capability a hostile message would need.",
+     "rejected": "Letting the acting agent read emails and portal pages directly, rejected as injection with write authority."
+    },
+    {
+     "decision": "Write safety",
+     "choice": "Idempotency keys, outbox, effect ledger and status check before any retry",
+     "because": "At-least-once delivery plus idempotent receivers yields effectively one effect even after timeouts.",
+     "rejected": "Blind retry or model-driven retry, rejected for duplicate paid actions."
+    },
+    {
+     "decision": "Action tiers",
+     "choice": "Reversibility, cost and cumulative budget decide the tier in code",
+     "because": "Cumulative limits stop loops and split actions from exceeding intent.",
+     "rejected": "Per-action cost thresholds alone, rejected as bypassable."
+    },
+    {
+     "decision": "Approvals",
+     "choice": "Hash-bound with expiry and precondition revalidation before execution",
+     "because": "Facts change while waiting, and the approver authorized a specific payload.",
+     "rejected": "Reusing an approval when it returns late, rejected as stale authority."
+    },
+    {
+     "decision": "Number of agents",
+     "choice": "One diagnosis step per run, no per-partner subagents at v1",
+     "because": "The single-agent baseline must be beaten before paying coordination tax.",
+     "rejected": "A supervisor with partner subagents, kept as a later option if isolation by permission proves necessary."
+    }
+   ],
+   "analysis": {
+    "why": [
+     {
+      "t": "Durable by design",
+      "d": "Event-sourced runs survive restarts and long waits, and each exception has a clear owner and state."
+     },
+     {
+      "t": "Effects once",
+      "d": "Keys, ledger and status checks make duplicate delivery and timeouts harmless."
+     },
+     {
+      "t": "Reader versus actor",
+      "d": "Untrusted text never sits in a run with write tools."
+     },
+     {
+      "t": "Bounded autonomy",
+      "d": "Tiers, cumulative budgets, breakers and a kill switch limit the cost of any error."
+     }
+    ],
+    "risks": [
+     {
+      "risk": "Stale approval executes after facts changed",
+      "signal": "Revalidation failures and aborted executions rise",
+      "mitigation": "Expiry, precondition checks and refreshed diagnosis; log each abort as an eval case."
+     },
+     {
+      "risk": "Duplicate effect after an ambiguous timeout or redelivery",
+      "signal": "Reconciliation finds unmatched or doubled bookings",
+      "mitigation": "Idempotency keys, ledger, status-before-retry and daily reconciliation with the partner system."
+     },
+     {
+      "risk": "Hostile or erroneous partner message steers an action",
+      "signal": "Reader outputs outside schema and proposals citing instructions",
+      "mitigation": "No tools in the reader, typed fields, taint on runs that read untrusted text and approval for any paid action."
+     },
+     {
+      "risk": "Planner rubber-stamping under volume",
+      "signal": "Approval time per request collapses and canary defects pass",
+      "mitigation": "Tiering to cut volume, distinct previews, seeded canaries and queue caps with defined overflow behavior."
+     }
+    ],
+    "metrics": [
+     {
+      "metric": "Duplicate effect rate",
+      "target": "Zero",
+      "how": "Effect ledger against partner records in daily reconciliation"
+     },
+     {
+      "metric": "Stale executions",
+      "target": "Zero",
+      "how": "Execution logs comparing preconditions at approval and at execution"
+     },
+     {
+      "metric": "Time to proposed resolution",
+      "target": "Median under 30 minutes (illustrative)",
+      "how": "Run timestamps by exception type"
+     },
+     {
+      "metric": "Planner reversal rate for tier zero actions",
+      "target": "Below 3 percent (illustrative)",
+      "how": "Actions undone or corrected by planners"
+     },
+     {
+      "metric": "Cost per resolved exception",
+      "target": "Below the planner time baseline",
+      "how": "Per-span token cost plus booking spend and human minutes"
+     }
+    ],
+    "cost": "Cost per exception is the diagnosis step plus any reader calls, and most standard exceptions need few turns because the record and typed facts are small. Levers include a cheaper tier for reading and routine proposals, caching stable instructions and the playbook in the prefix, and turn caps on diagnosis. Waiting is free because runs suspend instead of staying alive. Latency to first proposal depends on partner API calls, which run in parallel where independent. The booking spend itself is governed by tiers and cumulative budgets, not by model cost, and is tracked separately.",
+    "rollout": [
+     {
+      "phase": "Shadow",
+      "scope": "Propose only, compare with planners, replay corpus",
+      "exit": "Agreement and reversal estimates meet thresholds and replay suite passes"
+     },
+     {
+      "phase": "Tier zero lane",
+      "scope": "Reversible actions and templated notices on one trade lane",
+      "exit": "No duplicates, reversal rate under target and kill switch drill passed"
+     },
+     {
+      "phase": "Approved paid actions",
+      "scope": "Expedites and reservations with bound approvals",
+      "exit": "Fault-injection drills show zero duplicate effects and canary catch rate holds"
+     },
+     {
+      "phase": "Widen",
+      "scope": "More lanes and carriers, portal read access if justified",
+      "exit": "Per-lane metrics hold and owner signs off on each addition"
+     }
+    ]
+   },
+   "twists": [
+    {
+     "change": "A carrier's portal-only integration changes its layout and the read extraction starts returning wrong delivery dates.",
+     "adaptation": "Treat portal data as lower-trust, re-observe and verify labels before extracting, and cross-check against tracking events. If a data export or an API exists use it instead. Add the failure to the evaluation set and fall back to planner handling for that carrier (Chapter 22).",
+     "chapter": 22
+    },
+    {
+     "change": "Leadership asks to give subagents per partner so each can negotiate directly with the supplier's systems.",
+     "adaptation": "Run the single-agent baseline against the per-partner design on the same replay corpus. Permission isolation per partner may justify separate agents, but each needs a compact, structured message contract, one owner per piece of state and no shared transcript, with the extra cost measured (Chapter 11).",
+     "chapter": 11
+    },
+    {
+     "change": "A supplier email says all shipments should be rerouted to a new address and includes a plausible purchase order number.",
+     "adaptation": "The reader extracts it as an unverified claim and no tool can act on it. The case becomes a high-risk flag for a planner with out-of-band verification through a known contact, since change-of-address requests are a classic fraud route (Chapter 16, Chapter 17).",
+     "chapter": 16
+    }
+   ],
+   "rubric": [
+    "A strong answer uses one durable, event-sourced run per exception with a bounded agentic diagnosis step inside a workflow.",
+    "A strong answer treats ambiguous timeouts as unknown and checks status by key before retrying.",
+    "A strong answer derives idempotency keys from structured step identity and records intent in an effect ledger or outbox.",
+    "A strong answer separates a no-tools reader of partner text from the actor with write tools.",
+    "A strong answer tiers actions by reversibility, cost and cumulative budget, with only the lowest tier unattended.",
+    "A strong answer binds approvals to payload hash with expiry and revalidates preconditions before execution.",
+    "A strong answer escalates customs and trade decisions to a broker or compliance and does not make them.",
+    "A strong answer tests with replayed messy streams, fault injection and shadow comparison, and includes a kill switch and breaker."
+   ]
+  },
+  "carry": [
+   "Make the exception the unit of durable state, and let code own everything except the diagnosis.",
+   "Treat timeouts and redelivery as normal, and make every write idempotent and checked.",
+   "Never put untrusted partner text and write authority in the same run."
+  ]
  }
 ]
