@@ -1,0 +1,430 @@
+{
+ "id": "j2",
+ "title": "Life of a request",
+ "tagline": "Follow one request through tools, MCP, memory, structured outputs and recovery, and see who guards each hop.",
+ "audience": "Engineers and reviewers who know the loop and now need to design what surrounds it, hop by hop.",
+ "color": 2,
+ "duration": "16 min",
+ "intro": "Once the loop is clear, the next question is what happens to a single request as it crosses boundaries: into tools, across a protocol to servers other people wrote, through retrieval and memory, and out as structured data that code will act on. This journey walks that path and, at each hop, asks what can go wrong, which component should notice and what the model should be told.",
+ "scenes": [
+  {
+   "id": "s1",
+   "title": "One refund request, every hop",
+   "type": "flowchart",
+   "caption": "Follow the request from the user to the final answer and count the hops that are decided by code rather than the model.",
+   "diagram": "flowchart TD\n    A[\"User asks for a refund\"] --> B[\"Context builder assembles prompt\"]\n    B --> C[\"Model requests a tool call\"]\n    C --> D{\"Schema and domain checks\"}\n    D -->|\"invalid\"| E[\"Teaching error to model\"]\n    E --> C\n    D -->|\"valid\"| F{\"Policy gate\"}\n    F -->|\"denied\"| G[\"Stop or escalate\"]\n    F -->|\"allowed\"| H[\"Tool runs with scoped credential\"]\n    H --> I[\"Bounded result with count\"]\n    I --> C\n    C -->|\"end of turn\"| J[\"Validated final answer\"]",
+   "analysis": {
+    "headline": "A request survives only because a different component guards each hop between model text and real-world effect.",
+    "points": [
+     {
+      "t": "Every arrow is a boundary",
+      "d": "Model text becomes machine input at tool arguments, final answers and handoffs, and outside text becomes model input at every tool result and memory read. Each crossing needs a contract: a schema going out, a size cap and provenance label coming in."
+     },
+     {
+      "t": "Two loops, two meanings",
+      "d": "The loop back from invalid input means the model can fix this, so the error is written to teach. The exit at the policy gate means retrying is pointless or evasive. Telling these apart is the subject of the last scenes."
+     },
+     {
+      "t": "Results are re-read",
+      "d": "What the tool returns is appended and re-read on every later turn, so response design is a recurring cost decision. The result box is where context growth is most controllable and most often ignored."
+     },
+     {
+      "t": "Cheap checks first",
+      "d": "Schema and domain checks are deterministic code and cost nothing compared with a model call. Catching a bad refund amount here, with a specific message, is far cheaper than letting it reach the payment tool."
+     },
+     {
+      "t": "Most arrows are code",
+      "d": "Of the ten boxes, the model decides exactly one thing at a time: the next request or the end of the turn. Everything else is built, enforced or recorded by the harness, which is why the harness is where reliability is won."
+     }
+    ],
+    "sowhat": "Trace one real request through this map and label each arrow with the component that owns it and the test that exercises it. Unlabeled arrows are where incidents will come from.",
+    "misread": "That the model is the only decision point in the chain. It proposes; validation, permissions, limits and result handling are code, and a diagram with only the model in it hides most of the risk.",
+    "chapters": [
+     3,
+     5,
+     8
+    ]
+   }
+  },
+  {
+   "id": "s2",
+   "title": "The tool is the interface",
+   "type": "table",
+   "caption": "Read down the Failure column: each row is something a model cannot ask a colleague about, so it has to be written into the definition.",
+   "table": {
+    "cols": [
+     "Part of the tool",
+     "What the model uses it for",
+     "What teams neglect",
+     "Failure it causes",
+     "Cheapest fix"
+    ],
+    "rows": [
+     [
+      "Tool boundary",
+      "The unit of action it can choose",
+      "One tool per backend endpoint",
+      "The model carries identifiers across 11 to 15 calls, for example",
+      "Merge chains whose middle result is never inspected, split by risk"
+     ],
+     [
+      "Name",
+      "First signal for selection",
+      "Near twins such as get_customer and get_customer_details",
+      "Intermittent wrong tool",
+      "State the difference in both descriptions, share a prefix per system"
+     ],
+     [
+      "Description",
+      "What, when, when not, what returns",
+      "The when-not sentence",
+      "Picks the nearest neighbor",
+      "One line naming the other tool"
+     ],
+     [
+      "Schema",
+      "Shape and meaning of arguments",
+      "Types generated from code",
+      "Open, open and OPEN, or invented values",
+      "Enums, formats, examples, nullable fields"
+     ],
+     [
+      "Default",
+      "What happens if it leaves optionals alone",
+      "Commit by default",
+      "Duplicates and unintended writes",
+      "Dry run by default, confirmation token, idempotency key"
+     ],
+     [
+      "Output",
+      "Evidence for every later turn",
+      "The raw backend payload",
+      "Token bloat, silent partial lists",
+      "Filter, paginate, return total count and a truncation marker"
+     ],
+     [
+      "Error",
+      "What to try next",
+      "A bare invalid input",
+      "Identical retries",
+      "Say what happened, what is valid, what to try"
+     ]
+    ]
+   },
+   "analysis": {
+    "headline": "The model only ever sees a name, a description, a schema and an output, so the last two are both the most influential and the least designed.",
+    "points": [
+     {
+      "t": "Tools live at the boundary",
+      "d": "Scene one showed how many hops the harness controls; the surface you expose decides how many the model controls. Endpoint-shaped tools make it orchestrate your services, and each hop is a wrong turn, a round trip and a payload every later turn re-reads."
+     },
+     {
+      "t": "Consolidation hides decisions",
+      "d": "A merge moves a decision from the trajectory, where it is visible and adjustable by a description, into code, where it is rigid. In the chapter's billing redesign the concise summary hid dispute status and one task regressed until a field was added. Choose the version a reviewer can predict from the description alone."
+     },
+     {
+      "t": "Defaults are decisions",
+      "d": "Models usually leave optional parameters alone, so whatever you default is what happens most of the time. A default that commits is a latent incident; a default dry run with a short-lived confirmation token binds the action to the plan that was shown."
+     },
+     {
+      "t": "Poka-yoke beats warnings",
+      "d": "Requiring absolute paths, one named currency unit or an existing owned identifier removes a class of errors for every agent that uses the tool. A prompt warning costs attention on every turn and fails quietly."
+     },
+     {
+      "t": "Descriptions are bounded",
+      "d": "A description should say what the tool does and when to use it and nothing more. That restraint is also a security property, because a description is model-visible text."
+     }
+    ],
+    "sowhat": "Audit each tool against these seven rows. Fix a recurring failure at the tool, starting with its description and its nearest neighbor's, change one variable at a time and rerun the same task set several times per task.",
+    "misread": "That tool problems need a better system prompt. Per-tool guidance in the prompt competes for attention, drifts out of sync and is invisible to anyone reusing the tool; guidance attached to the tool travels with it.",
+    "chapters": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "s3",
+   "title": "When the tool belongs to someone else",
+   "type": "mindmap",
+   "caption": "Start from the Who decides branch, then see how many of the other branches are text the model reads on your behalf.",
+   "diagram": "mindmap\n  root((MCP server))\n    Who decides\n      Tool is model controlled\n      Resource is host controlled\n      Prompt is user controlled\n    Text the model reads\n      Descriptions\n      Schemas\n      Results\n    Authority\n      Scoped user token\n      Annotations are hints\n    Combinations\n      Private data\n      Untrusted content\n      External channel",
+   "analysis": {
+    "headline": "MCP makes integration reusable, and in the same stroke lets other people's text enter the model's context with the host's authority.",
+    "points": [
+     {
+      "t": "Tool design crosses a boundary",
+      "d": "A server author inherits every obligation of the last scene for models they have never seen. The protocol standardizes discovery and invocation; it does not make a tool well described, idempotent, least-privileged or honest."
+     },
+     {
+      "t": "The host holds the authority",
+      "d": "The host, not the model, decides which servers connect, which tools are shown and which calls are allowed. Splitting primitives by who decides keeps the tool list small: reference data as resources the host attaches, workflows as prompts a user starts, tools only for model-chosen actions."
+     },
+     {
+      "t": "The description is the exploit",
+      "d": "Tool poisoning needs no malicious code: an instruction hidden in a description, shown to the user only as a short summary at approval, can steer the model. A rug pull changes the text after approval, and shadowing lets one server's text bend how another's tools are used."
+     },
+     {
+      "t": "Hints are not guarantees",
+      "d": "Annotations such as read-only come from the server, which may be wrong or hostile. Policy must key on the tool's identity and the server's trust level, and the server must authorize every call against the caller's own permissions to avoid being a confused deputy."
+     },
+     {
+      "t": "Risk lives in combinations",
+      "d": "Private data, untrusted content and an outbound channel are each manageable and together enable theft. Adding one server often supplies the missing leg, which is why reviewing a server in isolation misses the problem."
+     }
+    ],
+    "sowhat": "Scale review to the capability the session would hold: pin and hash reviewed definitions, hold changed ones until re-approved, and assign named bundles of servers to roles. Ask which trifecta leg a new server would add before connecting it.",
+    "misread": "That a standard protocol means standard trust. Nothing in the handshake distinguishes a careless or hostile server from a good one, and for one host talking to one internal service a direct function is simpler and easier to debug.",
+    "chapters": [
+     6,
+     5
+    ]
+   }
+  },
+  {
+   "id": "s4",
+   "title": "Right answer, wrong answer, which layer",
+   "type": "quadrant",
+   "caption": "Find the symptom nearest your own, then read which quadrant it falls in (positions are illustrative).",
+   "diagram": "quadrantChart\n    title Diagnosing a wrong answer\n    x-axis Low retrieval recall --> High retrieval recall\n    y-axis Answers wrong --> Answers right\n    quadrant-1 \"Stable and tracked\"\n    quadrant-2 \"Right by luck\"\n    quadrant-3 \"Fix retrieval first\"\n    quadrant-4 \"Fix assembly and prompt\"\n    Vocabulary mismatch: [0.15, 0.2]\n    Chunk cut a table: [0.3, 0.12]\n    Conflicting passages: [0.8, 0.25]\n    Buried mid prompt: [0.68, 0.38]\n    Model prior knowledge: [0.2, 0.82]\n    Healthy case: [0.85, 0.88]",
+   "analysis": {
+    "headline": "The same wrong answer has opposite fixes depending on whether the right passage was ever retrieved, so measure retrieval before generation.",
+    "points": [
+     {
+      "t": "Reading is a lossy pipeline",
+      "d": "What the tool returns in scene two now includes search results. Chunking, hybrid search, reranking and context assembly each remove information the model can never recover, so each needs its own failure analysis."
+     },
+     {
+      "t": "Recall first, no model",
+      "d": "Recall at k and mean reciprocal rank run in seconds against questions labeled with the passages that must be found. Teams without them rewrite prompts for weeks to repair what is really a recall problem."
+     },
+     {
+      "t": "The lucky quadrant is the trap",
+      "d": "Right answers with low recall mean the model is answering from prior knowledge. For a corpus meant to be authoritative that is dangerous, so add cases where the model's prior would give the wrong answer."
+     },
+     {
+      "t": "Four classes, four remedies",
+      "d": "Recall misses call for query rewriting or hybrid search; precision problems for reranking, deduplication and metadata filters; staleness for incremental indexing and effective dates; position and conflict effects for fewer, labeled, strongest-first passages with an ordering rule."
+     },
+     {
+      "t": "Pipeline or loop",
+      "d": "Fixed retrieval suits fuzzy questions over stable prose; agentic search suits identifier-rich, fast-changing corpora at the price of variable cost and wandering. Offering both as tools with budgets is the strongest pattern, though head-to-head evidence is local."
+     }
+    ],
+    "sowhat": "Label a modest question set with required passages from real questions, grow it from production failures, and report recall separately from answer quality. Label each passage with its store, source and updated date.",
+    "misread": "That better embeddings fix wrong answers. If the correct passage is already in the top results, the fault is ordering, conflict or the prompt, and an embedding change would only be a new pinned dependency with new ranking behavior.",
+    "chapters": [
+     7,
+     4
+    ]
+   }
+  },
+  {
+   "id": "s5",
+   "title": "The write side of memory",
+   "type": "state",
+   "caption": "Follow one proposed memory and notice that the default exits are quarantine and expiry, not activation.",
+   "diagram": "stateDiagram-v2\n    [*] --> Proposed\n    Proposed --> Quarantined: untrusted or directive\n    Proposed --> Active: trusted and clean\n    Quarantined --> Active: reviewer promotes\n    Quarantined --> Deleted: reviewer rejects\n    Active --> Stale: ttl reached\n    Stale --> Active: revalidated\n    Stale --> Deleted: expired\n    Active --> Deleted: user or operator removes\n    Deleted --> [*]",
+   "analysis": {
+    "headline": "A bad write is worse than a bad read, so admission to memory is a security boundary enforced in code.",
+    "points": [
+     {
+      "t": "Reading was half the story",
+      "d": "Retrieval decided what gets in front of the model; memory decides what will be there tomorrow. A bad read affects one run, a bad write persists, spreads across users in a shared store and is read back in the agent's own voice, which launders a hostile instruction into apparent policy."
+     },
+     {
+      "t": "Provenance comes from the harness",
+      "d": "Asking the model where a note came from invites a wrong or manipulated answer. The harness knows which messages were tool results and tags tiers: operator, user confirmed, tool, document, model. Only the first two are trusted."
+     },
+     {
+      "t": "Filters are the weak layer",
+      "d": "A keyword screen for directive language catches the obvious phrasings. In the chapter's illustrative test it caught under half of thirty disguised payloads, while tiers plus a rule against autonomous behavior-changing writes blocked all, so invest in structure over pattern lists."
+     },
+     {
+      "t": "Procedures execute",
+      "d": "A wrong fact misleads a reasoning step; a wrong procedure runs a command. Procedural memory is quarantined by default, replayed in a sandbox before promotion and on a schedule after, with a revalidation date instead of simple expiry."
+     },
+     {
+      "t": "Deletion needs lineage",
+      "d": "One user statement can exist as a note, an embedding, a summary, a cached prefix, a trace and a backup. Recording which artifacts derive from which makes deletion and incident response a query, especially when traces log memory identifiers."
+     }
+    ],
+    "sowhat": "Allow autonomous writes only for low-impact, descriptive, expiring episodic notes. Require confirmation or review for anything touching permissions, thresholds or commands, scope memory by session identity, and run an adversarial write suite after every change.",
+    "misread": "That memory is a retrieval feature to be tuned with embeddings. The dangerous failure is on the write path, and memory that shows no measured benefit in a memory-on versus memory-off test is risk with no return and should be removed.",
+    "chapters": [
+     7,
+     6
+    ]
+   }
+  },
+  {
+   "id": "s6",
+   "title": "From model text to machine input",
+   "type": "flowchart",
+   "caption": "Trace an output down the left side to acceptance, then see where the repair loop must end.",
+   "diagram": "flowchart TD\n    A[\"Model output\"] --> B{\"Parses and fits schema\"}\n    B -->|\"no\"| C[\"Normalize then bounded repair\"]\n    B -->|\"yes\"| D{\"Passes domain rules\"}\n    D -->|\"no\"| C\n    D -->|\"yes\"| E[\"Accept and act\"]\n    C --> F{\"Valid within two repairs\"}\n    F -->|\"yes\"| E\n    F -->|\"no\"| G[\"Labeled partial or handoff\"]",
+   "analysis": {
+    "headline": "Shape is a guarantee a provider can offer; correctness is one only your own code can give.",
+    "points": [
+     {
+      "t": "Memory writes need this too",
+      "d": "The boundary guarded in the last scene is one of several where model text becomes machine input. Tool arguments act, final answers propagate and handoffs lose information when malformed, so strictness should follow consequence."
+     },
+     {
+      "t": "Three layers, three promises",
+      "d": "Constrained generation guarantees shape for a supported subset and not truncation or refusals. A tool schema steers statistically unless strict mode is on. Your own validation is the only layer that knows the domain and does not change when a provider does."
+     },
+     {
+      "t": "Schemas are prompts",
+      "d": "A required field with no source data pressures the model to invent, so make it nullable. A closed set without an unknown option forces a clean-looking wrong choice. Evidence before verdict can help, with mixed evidence by model."
+     },
+     {
+      "t": "Repair must end somewhere",
+      "d": "Normalize mechanically first, then allow one or two narrow repairs with field-level messages. A third attempt rarely helps, and silently accepting invalid output after the last repair is the worst outcome."
+     },
+     {
+      "t": "Repair rate leads",
+      "d": "The share of runs needing repair moves before task success does. A field repaired often usually has a poor description, so fix the schema, not the limit."
+     }
+    ],
+    "sowhat": "Keep a living list of cross-field invariants, each a past incident turned into a guard, and gate releases on repair rate by schema and field. Version schemas and record the version in traces.",
+    "misread": "That constrained decoding makes outputs correct. A booking whose end date precedes its start date parses and fits every type, and only a domain check rejects it.",
+    "chapters": [
+     8,
+     5
+    ]
+   }
+  },
+  {
+   "id": "s7",
+   "title": "One failure, five handlers",
+   "type": "table",
+   "caption": "Read across a row to see who reacts and whether the model is even told.",
+   "table": {
+    "cols": [
+     "Error class",
+     "Example",
+     "Who reacts",
+     "Handler",
+     "Model sees it"
+    ],
+    "rows": [
+     [
+      "Transient",
+      "Timeout, rate limit, brief outage",
+      "Harness",
+      "Retry with backoff and jitter in one layer",
+      "No, unless it persists"
+     ],
+     [
+      "Input",
+      "Bad date, unknown identifier",
+      "Model",
+      "Teaching error, one or two bounded repairs",
+      "Yes, with field and example"
+     ],
+     [
+      "Logic",
+      "Precondition false, plan cannot work",
+      "Model or planner",
+      "Change strategy and replan",
+      "Yes, with the reason"
+     ],
+     [
+      "Policy",
+      "Permission denied, approval required",
+      "Human or stop",
+      "Stop or escalate, never retry",
+      "Yes, as a stop condition"
+     ],
+     [
+      "Ambiguous write",
+      "Timeout on a payment",
+      "Harness first",
+      "Verify state, then decide",
+      "Yes, after verification"
+     ]
+    ]
+   },
+   "analysis": {
+    "headline": "Recovery starts with classification, because one generic handler, usually try again, is wrong for most failures.",
+    "points": [
+     {
+      "t": "The repair loop is one row",
+      "d": "Input errors are what the last scene repaired. The other four rows have different owners, and the discipline is to let the class, not the model's guess, choose who reacts."
+     },
+     {
+      "t": "Hide what only the harness can fix",
+      "d": "Showing failed transient attempts invites the model to distrust a healthy tool and costs tokens. It should see the success, or a concise conclusion and consequence when it persists; full attempt logs belong in traces."
+     },
+     {
+      "t": "Retries stack",
+      "d": "If a tool retries three times and the loop retries it three more, the service sees nine calls, and layers multiply further. Decide which single layer owns retry and document it, including any retries inside provider SDKs."
+     },
+     {
+      "t": "Policy is not retryable",
+      "d": "Retrying a permission error is at best pointless and at worst an attempt to evade a control. Nonzero retries on policy errors is a defect worth a metric."
+     },
+     {
+      "t": "Classify from structure",
+      "d": "Assign the class in the tool layer from status codes and exception types, kept in one mapping, never by parsing English that changes with the service's wording. Each row needs a test."
+     }
+    ],
+    "sowhat": "Publish this table in the repository with one handler and one fault-injection test per row. Track errors by class and retries per class, and treat any mismatch as a bug.",
+    "misread": "That more retrying makes a system more robust. Repeating an unfixable error wastes turns and sometimes trips lockouts, and repeating a write whose first attempt succeeded duplicates its effect.",
+    "chapters": [
+     8,
+     5,
+     3
+    ]
+   }
+  },
+  {
+   "id": "s8",
+   "title": "The write that may or may not have happened",
+   "type": "sequence",
+   "caption": "Follow the credit call that times out and see why neither a retry nor giving up is safe before the lookup.",
+   "diagram": "sequenceDiagram\n    participant H as Harness\n    participant F as Finance API\n    participant L as Side effect ledger\n    participant R as Human reviewer\n    H->>L: record intent with idempotency key\n    H->>F: create credit with key\n    F--xH: timeout, outcome unknown\n    H->>F: look up credits for dispute\n    alt effect found\n        F-->>H: credit exists\n        H->>L: mark done, do not repeat\n    else lookup fails\n        H->>R: handoff with goal, attempts, unverified effect\n    end",
+   "analysis": {
+    "headline": "A timeout on a write does not prove failure, so the safe response is to check the world before acting again.",
+    "points": [
+     {
+      "t": "The row with its own handler",
+      "d": "This is the fifth row of the table made concrete. The request may have succeeded and the response been lost, so retry risks a duplicate and abandonment risks a dropped action."
+     },
+     {
+      "t": "Keys turn retry into a repeat",
+      "d": "An idempotency key generated once per logical operation and reused across retries lets the backend collapse duplicates. Where the backend lacks keys, a state check before retrying plays the same role, and the tool definition should declare which applies."
+     },
+     {
+      "t": "Intent is logged first",
+      "d": "Writing the ledger entry before the call means a crash mid-flight leaves evidence, and resume can consult the ledger instead of the model's memory of the transcript. After failure, supply verified state: what completed, what did not, what remains."
+     },
+     {
+      "t": "Escalation is a designed end",
+      "d": "A handoff schema carries the goal, steps tried and why they failed, the current side effects, any cleanup needed and the decision required. Validated and sampled, it is where recovery quality becomes visible; irreversible steps belong last, behind confirmation."
+     },
+     {
+      "t": "Prove it by breaking it",
+      "d": "A fault-injection test that performs the credit and then loses the response failed on its first run in the chapter's example because the lookup used the wrong key field. A shared circuit breaker and labeled partial results then handle the sustained outage case."
+     }
+    ],
+    "sowhat": "Audit every mutating tool for a key or a state check, and where neither exists plan a handoff. Measure write timeouts in your own traces before deciding how much engineering the ambiguous case deserves.",
+    "misread": "That escalating to a human is automation failing. The cost of reviewing a stopped run is bounded, while a wrong autonomous payment may not be, and competent work includes knowing when to ask.",
+    "chapters": [
+     8,
+     3,
+     6
+    ]
+   }
+  }
+ ],
+ "outro": {
+  "summary": [
+   "A request is safe because each hop has an owner in code: schemas outbound, caps and labels inbound, gates before effects.",
+   "Tool definitions and outputs are the real interface, and servers loaded over a protocol add other people's text with your authority.",
+   "Measure retrieval before generation, and treat memory writes as a security boundary with provenance, quarantine and lineage.",
+   "Classify failures before reacting, retry only what is transient, and verify state before repeating any write."
+  ],
+  "next": "j3"
+ }
+}

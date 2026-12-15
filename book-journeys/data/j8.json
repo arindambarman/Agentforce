@@ -1,0 +1,363 @@
+{
+ "id": "j8",
+ "title": "From pilot to organization",
+ "tagline": "Team, rollout, value, learning, maturity and worked solutions, closing with the whole book on one page.",
+ "audience": "Leads, product owners and engineering managers turning one working agent into a team practice.",
+ "color": 6,
+ "duration": "16 min",
+ "intro": "A pilot that works proves the agent can do the task. An organization that works proves it can keep doing it safely, honestly measured and understood by the people involved. This journey covers roles, staged rollout and value, how people learn and where the human analogy misleads, the maturity model, and the worked solutions, then closes with a map of the whole book.",
+ "scenes": [
+  {
+   "id": "s1",
+   "title": "Roles that answer unanswered questions",
+   "type": "flowchart",
+   "caption": "Find the two arrows that carry authority: who can block a release and who can pause the agent.",
+   "diagram": "flowchart TD\n    S[\"Business sponsor\"] --> P[\"Product owner\"]\n    P --> E[\"Agent engineer\"]\n    P --> V[\"Evaluation owner\"]\n    P --> X[\"Domain expert\"]\n    PL[\"Platform team\"] --> E\n    PL --> O[\"On call operator\"]\n    SEC[\"Security reviewer\"] --> V\n    V -->|\"can block release\"| E\n    O -->|\"can pause or kill\"| E",
+   "analysis": {
+    "headline": "An agent team is defined less by who builds than by who holds the power to say no.",
+    "points": [
+     {
+      "t": "Independent gate",
+      "d": "Without an evaluation owner, the person who wants to ship also certifies the evidence, and deadline pressure quietly lowers the bar. The appendix on maturity names the common gap directly: the evaluation owner is the prompt author, and the author's intuition is the thing under test."
+     },
+     {
+      "t": "Thin contract",
+      "d": "Shared tracing, the evaluation runner, the model gateway with budgets, the tool registry and the approval service sit with a platform team. The book prefers a thin contract of trace format, result format, budget enforcement and kill-switch interface over a mandated framework, echoing the interoperability argument of chapter 6."
+     },
+     {
+      "t": "Pause without permission",
+      "d": "Settle in writing who can pause the agent without asking anyone. A kill criterion wired to a switch that needs a meeting is only a suggestion."
+     },
+     {
+      "t": "Runbook as a test",
+      "d": "The on-call person may not have built the agent, so the runbook should be handed to a peer who did not write it. Watching where they hesitate is the test."
+     }
+    ],
+    "sowhat": "Before launch, write down four names: who blocks a release, who pauses without asking, who approves a prompt or tool change, and who speaks to users.",
+    "misread": "Reading the roles as headcount. Small teams hold several roles in one head, but the roles must still exist, and the evaluation role is the one that should not sit with the person tuning the prompt.",
+    "chapters": [
+     25,
+     6,
+     13,
+     17
+    ]
+   }
+  },
+  {
+   "id": "s2",
+   "title": "Earning exposure in stages",
+   "type": "state",
+   "caption": "Trace the paths out of Canary: forward, held in place, or reverted by a safety incident.",
+   "diagram": "stateDiagram-v2\n    [*] --> Shadow\n    Shadow --> Canary: criteria met\n    Shadow --> Shadow: hold\n    Canary --> GeneralAvailability: criteria met\n    Canary --> Canary: hold\n    Canary --> Reverted: kill criterion trips\n    GeneralAvailability --> Reverted: kill criterion trips\n    Reverted --> Shadow: fix and regate",
+   "analysis": {
+    "headline": "Each stage answers a different question, and the criteria for moving are only trustworthy if they were written before the data arrived.",
+    "points": [
+     {
+      "t": "Shadow tests the dataset",
+      "d": "Offline evaluation cannot tell you whether production traffic resembles your evaluation set. Shadow can, and it also exposes true cost, latency and the inputs nobody anticipated. In the book's insurer example it revealed multi-claim bundles and a cost overrun."
+     },
+     {
+      "t": "Hold is a decision",
+      "d": "Advance, hold and kill are three distinct outcomes with a band between thresholds, so noise does not flip decisions. The book's stage function lets only a safety incident act on thin data, while ordinary metrics must clear minimum runs and days first."
+     },
+     {
+      "t": "Small clean samples",
+      "d": "As an illustration, 100 clean canary runs bound the true failure rate only to near 3 percent, and about 300 clean runs are needed to speak about 1 percent. Runs on one document or day are correlated, so the effective sample is smaller still."
+     },
+     {
+      "t": "Reviewers decay",
+      "d": "The case of the pilot that lost the room combined no shadow phase, approval on every message and no kill criteria. Reviewers began batch approving, so the gate's cost stayed while its value vanished."
+     }
+    ],
+    "sowhat": "Write promotion, hold and kill criteria with minimum samples and times before launch, have the business owner sign them, and wire kill to the operator's switch.",
+    "misread": "Reading a quiet week at canary as evidence of safety. A quiet day is not evidence, and a small low-traffic window cannot rule out failures elsewhere in the distribution.",
+    "chapters": [
+     25,
+     17,
+     20,
+     13
+    ]
+   }
+  },
+  {
+   "id": "s3",
+   "title": "How strong is the evidence of value",
+   "type": "quadrant",
+   "caption": "Compare designs for proving value: the cheap ones are weak, and the strong ones take real effort to set up.",
+   "diagram": "quadrantChart\n    title Evidence strength against effort to arrange\n    x-axis Low effort --> High effort\n    y-axis Weak evidence --> Strong evidence\n    quadrant-1 Strong but costly\n    quadrant-2 Strong and cheap\n    quadrant-3 Cheap but weak\n    quadrant-4 Costly and weak\n    Randomized split: [0.85, 0.9]\n    Shadow comparison: [0.55, 0.7]\n    Before and after: [0.25, 0.4]\n    Drafting time only: [0.15, 0.2]\n    Demo impression: [0.05, 0.08]",
+   "analysis": {
+    "headline": "Value is a difference against a recorded baseline, and the weaker the comparison design, the more its limits must be stated.",
+    "points": [
+     {
+      "t": "From stages to value",
+      "d": "Shadow from the last scene doubles as a measurement: where a human outcome exists, compare the two. Placement on this chart is an editorial reading of chapter 25, not a measured scale."
+     },
+     {
+      "t": "Count the whole system",
+      "d": "Time saved on drafting is not value if review takes as long as writing. The denominator should be cost per successful task, including retries, evaluation overhead and human review, not cost per request."
+     },
+     {
+      "t": "Confounds",
+      "d": "Before and after comparisons move with seasonality, task mix and the novelty of a new tool, independent of the agent. Say so in the report instead of presenting a point value."
+     },
+     {
+      "t": "Metrics must trigger actions",
+      "d": "The chapter's scorecard assigns each metric a baseline, an alert threshold and an owner. A number that cannot trigger an action is decoration. The failure mode of savings that do not exist comes from skipping this step."
+     }
+    ],
+    "sowhat": "Record the pre-launch baseline the same way the agent will be measured, pick the strongest comparison your volume allows, and state its limits in the launch review.",
+    "misread": "Assuming a randomized design is required for every agent. The book lists whether randomized comparisons are practical for most enterprise agents as an open question, so shadow and before and after designs must often suffice if their limits are disclosed.",
+    "chapters": [
+     25,
+     18,
+     20
+    ]
+   }
+  },
+  {
+   "id": "s4",
+   "title": "A quarter of learning to build agents",
+   "type": "journey",
+   "caption": "Scores show how much guidance the learner receives, from 5 for a full worked build to 1 for a blank design.",
+   "diagram": "journey\n    title Guidance fades across a quarter\n    section Copy the form\n      Predict a trace with a confidence number: 4: Learner\n      Full worked build of a small agent: 5: Learner, Lead\n    section Vary the form\n      Faded example with gaps: 3: Learner\n      Echo cards at 1 3 7 and 14 days: 3: Learner\n    section Leave the form\n      Blank design under a budget and threat model: 1: Learner\n      Unseen incident exercise: 1: Learner, Lead\n      After action review that changes a control: 3: Team",
+   "analysis": {
+    "headline": "Building agents is performed judgment under delayed, noisy feedback, so training has to create feedback that the work itself delays.",
+    "points": [
+     {
+      "t": "Why exposition fails",
+      "d": "Failures are delayed and stochastic, the field moves, and expertise is partly tacit. A learner can draw the wrong lesson from a lucky run, so the scaffold forces commitment first with predictions and confidence numbers."
+     },
+     {
+      "t": "Evidence ratings",
+      "d": "Retrieval and spaced practice are among the best supported effects. Shu-Ha-Ri and the unseen-incident exercise are rated emerging, a tradition and a heuristic rather than tested methods. The 1, 3, 7, 14 day gaps are conventional, not special."
+     },
+     {
+      "t": "Calibration does not transfer",
+      "d": "In the logistics example the gap between confidence and correctness narrowed for context topics but not for security topics. Skill and calibration are domain specific, so measure each area."
+     },
+     {
+      "t": "Measure behavior",
+      "d": "Completion records are not evidence. Track prediction accuracy, calibration, review pass rates and whether incident reviews reduce repeats. The first cohort completed a two-day workshop yet six weeks later their agents still had the same three flaws."
+     }
+    ],
+    "sowhat": "Replace attendance metrics with a prediction exercise and a seeded-error review, and make blameless review a precondition because a clinic that punishes teaches concealment.",
+    "misread": "Treating the scaffold as proven because it borrows from strong research. The book says the combined mirror principle has not been tested as a method, so run small comparisons and keep what the data support.",
+    "chapters": [
+     26,
+     14,
+     16
+    ]
+   }
+  },
+  {
+   "id": "s5",
+   "title": "The human mirror, with its breaking points",
+   "type": "table",
+   "caption": "Read the last column first: each analogy is useful only up to where it breaks.",
+   "table": {
+    "cols": [
+     "Human concept",
+     "Agent mechanism",
+     "Strength",
+     "Where it breaks"
+    ],
+    "rows": [
+     [
+      "Working memory",
+      "Context window",
+      "Close",
+      "A hard token count with exact contents, not a few attended chunks"
+     ],
+     [
+      "Episodic memory",
+      "Run trace store",
+      "Close",
+      "Exact records versus reconstructive recall"
+     ],
+     [
+      "Retrieval and interference",
+      "Retrieval and reranking",
+      "Loose",
+      "Retrieval changes human memory but does not change the store"
+     ],
+     [
+      "Systems consolidation",
+      "Compaction",
+      "Loose",
+      "A slow reorganization versus one model-written summary with no fidelity guarantee"
+     ],
+     [
+      "Executive function",
+      "Orchestrator",
+      "Loose",
+      "Goal drift in a run is a context and plan-state problem, not mind-wandering"
+     ],
+     [
+      "Prediction error",
+      "Grader signal",
+      "Loose",
+      "Reward neuroscience is not a model of how graders work"
+     ],
+     [
+      "Metacognition",
+      "Grader calibration",
+      "Loose",
+      "A grader has no inner sense of its own uncertainty"
+     ]
+    ]
+   },
+   "analysis": {
+    "headline": "Human analogies supply design hypotheses, and the evaluation suite, not the resemblance, decides whether they hold.",
+    "points": [
+     {
+      "t": "Only two are close",
+      "d": "The book rates working memory and episodic memory as close pairings and most others as loose. Even the close ones lead to a testable practice, such as budgeting the window and storing episodes with time, task and outcome."
+     },
+     {
+      "t": "Differences change designs",
+      "d": "A store returns exactly what was written and can persist an error indefinitely, so provenance and time to live matter more for agents than the analogy suggests. An agent also has no rest state and does not learn from an episode unless stored text or configuration changes."
+     },
+     {
+      "t": "Quarantine the shorthand",
+      "d": "Believing the agent understood leads to relying on a prompt where a code control is needed, and believing it forgot leads to adding text instead of inspecting the context. Restate each metaphor as a mechanism and check a trace."
+     },
+     {
+      "t": "A testable example",
+      "d": "If the literature suggests near-duplicates interfere at retrieval, deduplicate and measure retrieval before and after. If nothing changes, the analogy did not help that system."
+     }
+    ],
+    "sowhat": "When a design review cites a human analogy, ask for the mechanism and the measurement that would show it is wrong.",
+    "misread": "Treating the mirror as a license to reject human ideas. The practices from aviation and medicine, such as checklists and after-action review, transfer well when their caveats stay attached.",
+    "chapters": [
+     26,
+     4,
+     7,
+     10,
+     12
+    ]
+   }
+  },
+  {
+   "id": "s6",
+   "title": "Five levels, eight dimensions, one profile",
+   "type": "timeline",
+   "caption": "Read the levels as how a team works, and remember the real result is eight levels, not one.",
+   "diagram": "timeline\n    title Maturity levels and what pushes a team upward\n    section Informal\n        Level 1 Experimental : Judged by reading outputs : Pushed up when a stakeholder wants real use\n        Level 2 Repeatable : Basic limits logging and a small test set : Pushed up by a first incident or user found regression\n    section Written down\n        Level 3 Defined : Evals gate releases and roles are named : Pushed up by need to prove it or scale\n    section Evidence driven\n        Level 4 Measured : Noise quantified and cost per successful task tracked : Pushed up when gains come from tuning\n        Level 5 Optimizing : Feedback loops closed on a schedule : Maintaining it is the work",
+   "analysis": {
+    "headline": "Maturity is the lowest of eight dimensions, because the weakest one is usually what fails in production.",
+    "points": [
+     {
+      "t": "Practice, not cleverness",
+      "d": "A simple agent run with discipline can sit at Level 4, and a sophisticated multi-agent system run on intuition at Level 1. Level 5 is not a goal for every agent."
+     },
+     {
+      "t": "Floor before ceiling",
+      "d": "A Level 4 evaluation with Level 1 safety is more fragile than a uniform Level 2, because strong evaluation lets a team move faster into hazards it cannot yet contain. No dimension should be more than one level below the target for the agent's risk tier."
+     },
+     {
+      "t": "Inflation patterns",
+      "d": "Self-assessment inflates through intention counted as practice, flagship evidence reused for the portfolio, stale evidence and author as reviewer. Rate evidence only, rate the worst agent, and treat rater disagreement of more than one level as a finding."
+     },
+     {
+      "t": "Tie it to the stages",
+      "d": "Scene 2's rollout stages belong to Dimension 8. Level 3 asks for stages with written criteria, Level 4 for minimum samples per stage, signed criteria and a kill switch the operator can use alone."
+     }
+    ],
+    "sowhat": "Score each agent on all eight dimensions with dated artifacts, raise the lowest dimension first unless a dependency says otherwise, and set the target by risk tier.",
+    "misread": "Using the score as a goal or for individual performance review. The book warns that this creates pressure to inflate, and says not to buy a platform just to climb a level.",
+    "chapters": [
+     25,
+     17,
+     12,
+     14
+    ]
+   }
+  },
+  {
+   "id": "s7",
+   "title": "Model proposes, guard disposes",
+   "type": "sequence",
+   "caption": "Follow the alert-triage solution and find the one step where a human decides and the step that checks the result.",
+   "diagram": "sequenceDiagram\n    participant AL as Alert\n    participant AG as Agent\n    participant GD as Guard code\n    participant HU as On call human\n    participant VE as Verifier\n    AL->>AG: Latency alert after a deploy\n    AG->>AG: Read logs and deploys with read only tools\n    AG->>GD: Propose restart of two pods\n    GD->>HU: Show exact payload and risk tier\n    HU->>GD: Approve bound to payload hash\n    GD->>VE: Execute only the matching payload\n    VE-->>AG: Did the service recover\n    VE-->>HU: Result and audit record",
+   "analysis": {
+    "headline": "The eight worked solutions differ in architecture and agree in discipline: constrain in code, verify independently, supervise the irreversible.",
+    "points": [
+     {
+      "t": "The bound approval",
+      "d": "If a retry regenerated the payload with a larger pod set after approval of two pods, the approval would cover one action while another ran. Hashing the exact payload makes the mismatch fail closed. Read this beside the stale and unbound approval failures of chapter 17."
+     },
+     {
+      "t": "Structure picks architecture",
+      "d": "Coding uses a single loop because a trustworthy verifier exists. Research uses parallel subagents because sub-questions are independent. Sales uses a fixed workflow because the steps are known. Voice splits into two modes because latency and unattended safety pull apart."
+     },
+     {
+      "t": "Three review questions",
+      "d": "Find every path by which outside text reaches the model, find every side effect and where its authorization lives, and find the verifier that is independent of the actor's claim."
+     },
+     {
+      "t": "Failure with a named catcher",
+      "d": "Each solution lists what can go wrong and which component catches it. A failure with no named catcher is a gap, which ties this chapter back to the failure atlas."
+     }
+    ],
+    "sowhat": "Use the closest worked solution as a review template: each difference from it is either a justified adaptation or an omitted safeguard, and distinguishing them is the review.",
+    "misread": "Copying a solution as the recommended stack. The chapter calls each one the smallest design meeting its constraints, gives no target values, and labels every number as illustrative.",
+    "chapters": [
+     27,
+     16,
+     17,
+     20,
+     22,
+     24
+    ]
+   }
+  },
+  {
+   "id": "s8",
+   "title": "The whole book on one page",
+   "type": "mindmap",
+   "caption": "Locate each part, then trace the journey outward from Part VI back to the parts it recombines.",
+   "diagram": "mindmap\n  root((Agentic applications))\n    I Foundations\n      The agent defined\n      Anatomy and loop\n      Context engineering\n    II Interfaces and knowledge\n      Tool design\n      MCP\n      Memory and structured outputs\n    III Architectures\n      Workflow patterns\n      Planning and reflection\n      Multi agent systems\n    IV Quality safety operation\n      Evals and observability\n      Reliability and security\n      Oversight and cost\n    V Applications\n      Coding and service\n      Data and computer use\n      Research and voice\n    VI Practice\n      Rollout and value\n      Learning and the mirror\n      Worked solutions",
+   "analysis": {
+    "headline": "The six parts are one stack: define and build the agent, connect it, compose it, prove and protect it, apply it, then run the organization around it.",
+    "points": [
+     {
+      "t": "Part VI recombines",
+      "d": "The worked solutions of chapter 27 put the ideas of Parts I to V back together, and the rollout chapter turns Part IV's evidence into launch decisions. That is why the previous scenes kept pointing backward."
+     },
+     {
+      "t": "Part IV is the heart",
+      "d": "The preface calls Part IV the longest and in many organizations the most neglected. The failure atlas of the other journey draws most of its detectors and defenses from it."
+     },
+     {
+      "t": "Not a build order",
+      "d": "The parts read in sequence, but practice does not run that way. The roadmap in the maturity appendix puts evals and traces before features, and a team starting at Part V without Part IV is ready to appear in the case files."
+     },
+     {
+      "t": "Shared through-lines",
+      "d": "Across parts the same claims recur: the model proposes and code constrains, success is confirmed by something independent, irreversible steps belong to a person, and every failure becomes a test."
+     }
+    ],
+    "sowhat": "Use the map as a review index: for any agent in your portfolio, name the chapter that governs each of the six parts and the artifact that proves it.",
+    "misread": "Believing the six parts are equally weighted for every project. A read-only internal summarizer may sit at Level 2 or 3 for its life, while one with irreversible writes needs the Part IV controls at Level 3 to 4.",
+    "chapters": [
+     1,
+     4,
+     9,
+     12,
+     16,
+     25,
+     27
+    ]
+   }
+  }
+ ],
+ "outro": {
+  "summary": [
+   "Give the evaluation owner independent power to block, and make pause rights explicit before launch.",
+   "Earn exposure in stages with criteria written and signed beforehand, and measure value against a recorded baseline.",
+   "Train through prediction, spacing and incidents, and treat human analogies as hypotheses to test.",
+   "Score the lowest of eight dimensions honestly, and review any proposal against the closest worked solution."
+  ],
+  "next": "j1"
+ }
+}
