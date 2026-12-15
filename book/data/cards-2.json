@@ -1,0 +1,425 @@
+{
+"ch-10": {
+"oneline": "Planning, orchestration, evaluator and reflection layers earn their place only when code owns the limits and an external signal or independent check feeds them.",
+"rules": [
+"Give every plan step an explicit, testable expected result so code, not the model's impression, detects divergence.",
+"Validate orchestrator plans before dispatch: subtask cap, existing resources, disjoint write sets, acyclic dependencies, known worker types and tool subsets.",
+"Limit replan triggers to tool errors, expectation mismatches and budget breaches, cap replans per run, and escalate with plan history at the cap.",
+"Give evaluator loops pass, iteration cap, stall detector and budget exits, and return the best attempt with defects labeled.",
+"Feed reflection from an external signal such as tests, retrieval or validation, and measure it against a no-reflection baseline.",
+"Bind workers with self-contained briefs and closed status schemas, and verify merged results with a check independent of worker reports.",
+"Store cross-attempt lessons only after externally validated failures, with provenance, scope and expiry."
+],
+"ask": [
+"What new information or independent check enters each loop, and what stops it?",
+"What is the maximum number of model calls per run, and what is the replan cap?",
+"What does the plan validator reject, and how often did it fire in the last month?",
+"Does the reflection step beat a run without it on the same tasks, by more than run-to-run spread?",
+"Was the architecture compared with alternatives on the same tasks with injected empty results and tool errors?",
+"Do traces record plan versions, replan triggers and evaluator verdicts, not only model and tool calls?"
+],
+"redflags": [
+"Plan steps carry no expected results and the executor proceeds mechanically after an empty result.",
+"Two workers are assigned the same file and every worker reports success.",
+"Critique text restates the first answer with a longer justification, and accuracy is no better than without reflection.",
+"Plan diffs show the same failing step rewritten in different words across replans.",
+"Evaluator loops hit the cap with a draft rewritten many times and the same complaint each round.",
+"A stored lesson contains instruction-like text copied from a tool result."
+],
+"dont": [
+"Do not add a planner or evaluator when the real problem is formatting or fixed steps; match each mechanism to the question it answers.",
+"Do not treat self-critique with no new evidence as quality control; it is unproven for the task until measured.",
+"Do not loosen the plan validator when a plan fails twice; stop and escalate instead.",
+"Do not persist lessons for one-off tasks or for tasks where feedback is delayed or ambiguous."
+],
+"remember": [
+"Four mechanisms, four questions: how many pieces (orchestrator), how good (evaluator), what order and recovery (plan-and-execute), what went wrong last time (reflection).",
+"ReAct with a step budget, a repeated-call detector and a scratch note suits short, uncertain tasks.",
+"Research reported that revising reasoning answers with no external feedback did not help and could hurt; the finding is specific to reasoning tasks.",
+"Keep the best-scoring version across evaluator rounds, not necessarily the latest.",
+"A run that replans three times per task probably costs more than ReAct would have."
+],
+"related": [
+{"ch": "ch-09", "why": "Gates, budgets and the workflow patterns these architectures build on"},
+{"ch": "ch-11", "why": "Extends orchestration to separate agents with their own contexts"},
+{"ch": "ch-12", "why": "Graders and calibration that evaluator loops depend on"},
+{"ch": "ch-15", "why": "Resuming long plans after failure"}
+]
+},
+"ch-11": {
+"oneline": "A single agent with a measured baseline is the default; add agents only for breadth-first or context-overflow work, and specify delegation like a service interface.",
+"rules": [
+"Measure a single-agent baseline for quality, cost and latency before building any multi-agent design.",
+"Delegate only largely independent subtasks; keep tightly coupled edits in one loop or a sequential pipeline.",
+"Write each brief with one answerable objective, output format, tool allowlist, boundaries and effort budget, plus a completion criterion.",
+"Name sibling tasks and partition the space by entity, source type or time range so workers do not overlap.",
+"Give each piece of shared state one owner and use versioned writes that fail loudly on stale data.",
+"Define result contracts with partial and failed statuses, evidence, gaps and a size cap, and check results against the original objective.",
+"Enforce turn, token and time budgets in the harness, not only in the prompt."
+],
+"ask": [
+"What is the single-agent baseline number for this task, and what does the added structure buy?",
+"Is the task breadth-first or context-bound, and how often must one worker read another's partial output?",
+"What does each arrow between agents carry?",
+"Which shared conventions, such as currency, units and date ranges, appear in every brief?",
+"What are the transfer limit, required reason and terminal owner in the handoff rules?",
+"How large is the lead's context at the end of a run compared with doing the work inline?"
+],
+"redflags": [
+"No single-agent baseline exists, and the agents were chosen because the diagram looked natural.",
+"Arrows between agents carry full transcripts.",
+"Briefs read like 'research the competitor landscape' with no stopping rule or format.",
+"Merged output mixes incompatible facts, such as currencies or inclusive and exclusive date ranges, with no error raised.",
+"Cases bounce between two agents, or end with no accountable owner and the user repeating themselves.",
+"Fan-out is a fixed number of workers regardless of the shape of the question."
+],
+"dont": [
+"Do not split tightly coupled coding edits across agents.",
+"Do not add agents to fix a retrieval, tool or context defect; the new agent receives the same poor evidence.",
+"Do not ask the same worker to verify its own result.",
+"Do not deepen a hierarchy without evidence that a flatter design with larger fan-out cannot cope."
+],
+"remember": [
+"Isolation is the feature: the lead gets a distilled answer and keeps its window; parallelism is a bonus.",
+"For example, five copies of 6,000 tokens of fixed context over ten turns each is about 300,000 tokens read before any task content.",
+"Illustration: if each of six stages is right nine times in ten, the chain is right about half the time.",
+"A fan-out runs at the speed of its slowest member, so set per-worker budgets and proceed with partial results.",
+"Supervisor is the default; hierarchy loses detail per level, handoff risks loops, blackboard risks conflicting writes."
+],
+"related": [
+{"ch": "ch-04", "why": "Context budget that messages and results consume"},
+{"ch": "ch-10", "why": "Orchestrator-workers and evaluator loops in detail"},
+{"ch": "ch-13", "why": "Trajectory grading and repeated trials for multi-agent runs"},
+{"ch": "ch-16", "why": "Trust boundaries and injection crossing agent boundaries"}
+]
+},
+"ch-12": {
+"oneline": "An eval is a versioned set of realistic cases with pinned environments and calibrated graders, read as counts by slice, and built before the next feature.",
+"rules": [
+"Write the decision rule the score will feed, with a margin the instrument can resolve, before seeing the score.",
+"Source cases from real or production-like traffic, label synthetic ones, and scrub personal data before sharing the set.",
+"Pin input, environment state and success criteria in each case, written before the agent runs, and version cases, snapshot and grader together.",
+"Include should-not-act, should-ask and boundary pair cases, such as one case on each side of a policy threshold.",
+"Prefer code and state graders, check for unintended side effects too, and use model judges only for the residue.",
+"Calibrate each judge on a held-out labeled set with confusion matrix, true negative rate and kappa, and recalibrate on any change.",
+"Classify each failure as agent, case, expectation or grader defect before changing anything, and compare versions paired by case."
+],
+"ask": [
+"What decision will this score feed, and what margin can this set resolve?",
+"What share of cases come from production traffic, and is the source of each labeled?",
+"What fraction of cases expect no action, and what is the agent's action rate on them?",
+"What are the judge's true negative rate and kappa on a held-out human-labeled sample?",
+"How many cases flip when the unchanged system is rerun?",
+"Who owns the set, and what share of weekly failures are case or grader defects?"
+],
+"redflags": [
+"The set is hand-picked demo prompts and every case passes, yet production quality drops after approved changes.",
+"Every case expects action, and users complain of unnecessary actions or noisy comments.",
+"A judge is justified by raw agreement alone.",
+"Development scores keep rising while freshly written cases stay flat.",
+"Cases fail for weeks with no agent change, or reviewers disagree on the expected result.",
+"Cases depend on live services or the current date with no pinned snapshot."
+],
+"dont": [
+"Do not read decimal differences on a few dozen cases; use a small set to read failing transcripts.",
+"Do not treat every failure as an agent bug and bend the prompt to satisfy a wrong case.",
+"Do not paste eval cases into the system prompt as few-shot examples.",
+"Do not reuse a judge validated on one domain for another, such as refund replies for medical summaries."
+],
+"remember": [
+"Illustration: 80 percent on 30 independent cases has a 95 percent interval of roughly plus or minus 14 points.",
+"A pass-everything judge on a set that is ninety percent good has ninety percent raw agreement and a kappa of zero.",
+"Start with twenty to fifty real cases and grow the set when failures reveal gaps, not on a calendar.",
+"Layer graders: code and state checks first, then a judge for the residue, then human audit of a sample.",
+"A healthy set is one where most failures in a week are genuine agent defects."
+],
+"related": [
+{"ch": "ch-13", "why": "Repeated trials, trajectory grading and release gates built on this foundation"},
+{"ch": "ch-14", "why": "Traces that supply new eval cases"},
+{"ch": "ch-08", "why": "Structured outputs that make code grading possible"},
+{"ch": "ch-10", "why": "Evaluator loops reuse graders at runtime"}
+]
+},
+"ch-13": {
+"oneline": "Grade trajectories by properties as well as outcomes, run cases repeatedly, and gate releases on thresholds above measured noise with separate regression and capability suites.",
+"rules": [
+"Report outcome metrics and process metrics separately, and count constraint violations as their own gated line.",
+"Grade trajectories with deterministic property checks over structured step records; use sequence matching only where order is mandated.",
+"Run each case several times, state the trial count, and choose pass@k or pass^k from the cost of a single failure.",
+"Measure the noise floor on unchanged code before setting any gate threshold.",
+"Keep regression and capability suites separate, graduate cases by a stated rule, and write a regression case before every incident fix.",
+"Pin model identifier, prompts, tool definitions, dataset, grader and judge versions in every run record.",
+"Quarantine flaky cases with an owner and deadline instead of deleting them, and keep a held-out slice excluded from tuning."
+],
+"ask": [
+"Does the release report show process violations apart from the pass rate?",
+"Which properties does the trajectory grader enforce, and which call orders are genuinely mandated?",
+"How many trials per case, and is pass^k or pass@k the headline metric for this product?",
+"What is the measured run-to-run spread on unchanged code relative to the gate threshold?",
+"Which cases form the critical set, and what is the rule on them?",
+"How many flaky cases are quarantined, and what are their owners and ages?"
+],
+"redflags": [
+"Merges alternate between blocked and passed with no relevant change, and engineers rerun until green.",
+"Improvements that shorten the agent's route are reported as regressions.",
+"An incident reveals a forbidden tool call that the evaluation had passed for months.",
+"The dashboard shows one blended score for regression and capability cases.",
+"Results are compared across runs whose dataset, grader or model alias versions differ.",
+"Suite scores climb while held-out and production quality stay flat."
+],
+"dont": [
+"Do not store a golden tool sequence as the reference for a pass.",
+"Do not let a judge gate before calibration shows stable agreement; start advisory.",
+"Do not gate on a single run of a few dozen cases with a threshold inside the noise.",
+"Do not hand a judge a forty-turn transcript when an excerpt of a few turns answers the question."
+],
+"remember": [
+"Illustration: at a p of 0.8 and k of 5, pass@5 is near certain while pass^5 is roughly one in three.",
+"Illustration: a forty-case suite near 90 percent has a standard error of about five points from case sampling alone.",
+"With k equal to n, pass^k is zero unless every trial passed.",
+"Smoke set on every pull request, full regression nightly, capability suite on a longer cadence, and risky changes trigger the full suite.",
+"Model aliases can change what they point to; pin the most specific identifier and record what the provider returned."
+],
+"related": [
+{"ch": "ch-12", "why": "Datasets, graders and judge calibration this chapter builds on"},
+{"ch": "ch-14", "why": "Trace capture supplies the transcripts that get graded"},
+{"ch": "ch-16", "why": "Adversarial cases that belong in the regression suite"},
+{"ch": "ch-18", "why": "Cost and latency baselines for the release gate"}
+]
+},
+"ch-14": {
+"oneline": "Use metrics to detect that behavior changed and traces and transcripts to explain a specific run, linked by one run id propagated everywhere.",
+"rules": [
+"Propagate one run id through every span, log line and downstream request, including subagents, tool servers and queues, and assert a single root in CI.",
+"Record decision context on each model span: tools offered, prompt version, injected content by hash and length, and token counts.",
+"Keep small facts in indexed span attributes, and put payloads in a restricted store referenced by hash and redacted at capture.",
+"Price from a versioned table, and report cost per run, per step and per successful task, with p50 and p95.",
+"Read a random sample and a worst-case sample of transcripts weekly, using a short failure taxonomy with an owner.",
+"Backfill delayed quality signals onto older traces, state signal coverage, and compare versions at the same maturity window.",
+"Export spans asynchronously so a tracing outage drops spans and bumps a counter, and never fails a user request."
+],
+"ask": [
+"Given only a run id, can an on-call engineer reach the decisive turn in under a minute?",
+"Which version fields, such as model, prompt and tool schema, are on every trace, and are deploy markers charted?",
+"What share of spend comes from the top few span names?",
+"What is the retention policy for full content, and who in privacy and security reviewed it?",
+"Which alerts page, who owns each, and what is the written first step?",
+"What share of understood production failures became eval cases?"
+],
+"redflags": [
+"Only the final answer is logged.",
+"Dashboards report mean latency and cost with no percentiles.",
+"Multi-agent runs appear as unrelated fragments and subagent spend is missing from run cost.",
+"Full prompts and tool results sit in indexed, widely readable attributes.",
+"Each release looks better on the quality dashboard while support volume rises weeks later.",
+"Latency rises or requests fail during an observability backend outage."
+],
+"dont": [
+"Do not instrument for completeness; instrument for the questions on-call will ask.",
+"Do not run replays against production side-effecting tools; use recorded or sandboxed versions.",
+"Do not ship a cost cut without a quality check on the evaluation suite.",
+"Do not page on every slow run; page on sustained or safety-relevant breaches."
+],
+"remember": [
+"Three layers: metrics say whether anything changed, traces say where, transcripts say what the model saw and chose.",
+"Illustration: a tool returning 6,000 tokens per call across five calls means later model calls re-read up to 30,000 tokens, so trimming the result beats shortening the prompt by a few hundred tokens.",
+"Parallel calls overlap, so summed span durations exceed wall-clock time; optimize the critical path.",
+"Attacker text can reach transcripts through injection, so escape content on display.",
+"Reviewing a trace changes the team, not the agent."
+],
+"related": [
+{"ch": "ch-13", "why": "Evaluation consumes the transcripts and turns failures into regression cases"},
+{"ch": "ch-15", "why": "Resumed runs and workflow identifiers as run ids"},
+{"ch": "ch-16", "why": "Privacy duties and injected text in stored transcripts"},
+{"ch": "ch-18", "why": "Cost attribution and optimization from span data"}
+]
+},
+"ch-15": {
+"oneline": "Interruption of long runs is certain, so persist intent before each effect and the result right after, and resume by replaying recorded decisions instead of regenerating them.",
+"rules": [
+"Classify every tool as read, idempotent write or non-idempotent write, and store the class with its definition.",
+"Derive effect keys from run id, step index and canonicalized arguments, never from model free text.",
+"Append the decision and intent with its key before executing, and append the result immediately after.",
+"On resume, replay stored raw model responses and tool results, and call the model only at the first unrecorded step.",
+"Give every call, step and run a nested deadline, and assign each retry class to exactly one layer with caps, jitter and circuit breakers.",
+"Use leases with heartbeats and fencing tokens checked before side effects, and quarantine runs claimed repeatedly without progress.",
+"Crash-test with a scripted model and a fake backend that fails on any key applied twice, including crashes inside tool calls."
+],
+"ask": [
+"If the host dies mid-send, does the run resume, restart or vanish, and does any effect repeat?",
+"Which tools lack idempotency keys or an evidence query, and what happens on an unknown outcome?",
+"Who owns retries at the harness, model and queue layers?",
+"Which prompt, tool and schema versions are in the run header, and what happens on resume after a change?",
+"Does cancellation stop queued parallel calls before they fire?",
+"What are the duplicate-effect count and time to resumed progress in production?"
+],
+"redflags": [
+"The queue retries the whole job after worker death and the agent regenerates its plan.",
+"After a deploy, customers get two near-identical emails or tickets with slightly different wording.",
+"Retries at harness, model and queue layers have no shared budget, so one broken dependency yields 3 x 3 x 3 = 27 attempts.",
+"Runs stay active for hours without progress, or two workers append events to one run.",
+"Effects occur with timestamps after the cancel event.",
+"The same run identifier appears in repeated worker crash reports."
+],
+"dont": [
+"Do not repeat a non-idempotent write that has no key and no evidence check; halt the run and route it to a person.",
+"Do not show transient infrastructure faults to the model; the harness should absorb them.",
+"Do not fail over to a fallback model that has not been evaluated against the same evals as the primary.",
+"Do not adopt a durable engine by default for minutes-long single-service runs when a small run store is proportionate."
+],
+"remember": [
+"Exactly-once outcomes come from at-least-once delivery plus idempotent receivers.",
+"A timeout is undecidable: the request may not have arrived, may have taken effect, or may still be running.",
+"A three-step run of model call, send and record has at least five crash points, and the ones during and after the send are where incidents live.",
+"Outbox pattern: an intent record before the call means that an intent without a result marks an unknown outcome.",
+"A few hundred randomized crash iterations is a rule of thumb for the team to calibrate, not a statistically backed threshold."
+],
+"related": [
+{"ch": "ch-08", "why": "Structured errors that feed correctable failures back to the model"},
+{"ch": "ch-14", "why": "Tracing that makes resumed runs visible"},
+{"ch": "ch-17", "why": "Human approval pauses on durable runs"},
+{"ch": "ch-18", "why": "Budgets that must survive resumption"}
+]
+},
+"ch-16": {
+"oneline": "Assume an attacker can get instructions into the model's context, and design so that alone cannot cause serious harm by bounding capability outside the model.",
+"rules": [
+"Keep an inventory of each agent's tools, data classes, reachable hosts and untrusted inputs in version control, and check all three trifecta legs.",
+"Remove capability instead of adding warnings; ask whether the system stays safe if the model follows the attacker exactly.",
+"Take tenant and user scope from the authenticated session in the tool layer, never from model-supplied arguments.",
+"Use per-task or user-delegated, short-lived, minimally scoped credentials, and a network-level egress allowlist.",
+"Split reader from actor, pass only schema-validated enumerations and bounded fields across, and taint runs that read untrusted content.",
+"Require confirmation for irreversible or externally visible actions, showing the exact payload and destination.",
+"Treat model output as untrusted at every consumer, and block auto-fetch of model-composed images and links."
+],
+"ask": [
+"Which of private data, untrusted content and an outbound channel does each agent hold?",
+"Which paths can carry bytes out, including rendered images, shared documents, code execution and DNS?",
+"Where does tenant identity come from in each tool?",
+"Which control, other than the prompt, stops an exfiltration attempt?",
+"How are third-party tool descriptions pinned and diffed against an approved snapshot?",
+"Can a tool or an entire agent be disabled without a deploy?"
+],
+"redflags": [
+"The security argument rests on a prompt line telling the model to ignore malicious instructions.",
+"One agent reads private mail, ingests inbound mail from strangers and can send, on a broad service account.",
+"A tool takes a customer or tenant identifier as an argument and trusts it.",
+"The sandbox inherits host credentials or can reach the cloud metadata endpoint.",
+"Approvals are accepted within a second or two, with a model-written summary instead of the payload.",
+"Requests to an unfamiliar host appear in logs with no matching tool call in the trace."
+],
+"dont": [
+"Do not rely on injection classifiers as the sole gate; use them as a risk signal that tightens policy.",
+"Do not score a red team by whether the model was fooled; score by consequence.",
+"Do not write untrusted content into long-term memory without provenance and expiry.",
+"Do not trust bounded free text across a reader and actor boundary; prefer enumerations and identifiers checked against known sets."
+],
+"remember": [
+"Injection resistance is a rate, not a guarantee.",
+"Lethal trifecta: private data, untrusted content and an external channel; removing any one leg closes the data-theft path.",
+"The damage from a persuaded model is bounded by what the agent can do.",
+"Taint is sticky: once untrusted text enters the context, the run is tainted and stricter policy applies.",
+"A red team that reports zero findings usually tested too gently."
+],
+"related": [
+{"ch": "ch-06", "why": "Third-party tool servers as an attack surface"},
+{"ch": "ch-07", "why": "Memory as a persistence channel for injected content"},
+{"ch": "ch-17", "why": "Approvals, fatigue and governance around irreversible actions"},
+{"ch": "ch-22", "why": "Computer-use agents have especially wide exposure"}
+]
+},
+"ch-17": {
+"oneline": "A human gate is a control with a measurable catch rate, placed only where a person adds context, accountability or a needed second opinion, and built so reading is easy and reflexive clicking is hard.",
+"rules": [
+"Tier each action by reversibility and impact using resolved arguments, add cumulative budgets, and deny self-governance actions in code.",
+"Lead previews with computed diffs, real targets and unusual fields, and show the model's rationale only as labeled secondary text.",
+"Bind approval to a hash of the canonicalized resolved payload, refuse execution on mismatch, and make edits create new requests.",
+"Offer approve, reject with a structured reason, and edit then approve, and return rejection reasons to the model.",
+"Give every pending request an expiry, revalidate preconditions at execution, and persist state so another worker can resume.",
+"Measure catch rate with realistic canary actions that cannot execute, and report intervals, not single numbers.",
+"Hold policy as versioned data with fixture tests, log the version on every decision, and enforce in code that requester and approver differ."
+],
+"ask": [
+"What does the reviewer add here: context, accountability or a second opinion?",
+"What is the catch rate on canary actions, and what are approval times by tier?",
+"Does a test prove that arguments changed after approval are refused?",
+"What does the agent do when approvers are unavailable?",
+"What did the approver see, and is that stored for audit?",
+"Which relaxation criteria were written in advance, and who approves a policy change?"
+],
+"redflags": [
+"Approval rate near 100 percent with decisions in a second or two.",
+"A seeded bad action passes review.",
+"The review screen leads with the model's justification paragraph.",
+"Approval references a request identifier rather than a payload hash.",
+"Queue backlog is cleared by bulk approval.",
+"Staff bypass the gates with a shared credential or direct edit during urgent cases."
+],
+"dont": [
+"Do not gate every action; volume and sameness produce rubber-stamping.",
+"Do not count a gate toward a risk argument until its catch rate has been measured at least roughly.",
+"Do not batch heterogeneous items or average outliers away in a batch summary.",
+"Do not make rejection laborious with long justification demands; a short structured reason list is enough."
+],
+"remember": [
+"Tiers: auto with log and undo, approve, and deny, plus self-governance actions the agent must never take alone.",
+"Unclassified cases default to approval, which is the safe direction.",
+"Canary actions are a practitioner technique, not a standard, and reviewers should know the program exists.",
+"For example, in the worked example the lead caught three of twelve canaries before the redesign and ten of fourteen after; all figures there are illustrative.",
+"Start by gating every irreversible action, measure, and relax only where rejection rates, canaries and undo capability justify it."
+],
+"related": [
+{"ch": "ch-15", "why": "Durable suspension and resumption of runs awaiting a person"},
+{"ch": "ch-16", "why": "Structural controls that hold when the model is fooled"},
+{"ch": "ch-14", "why": "Trace data that feeds audit records"},
+{"ch": "ch-25", "why": "Organizational accountability and ownership"}
+]
+},
+"ch-18": {
+"oneline": "Agent cost and latency are set by structure, namely turns and re-read input, so remove turns and keep prefixes stable before trimming tokens, and accept a lever only if cost per successful task falls under an eval gate.",
+"rules": [
+"Measure cost per successful task with percentiles, and attribute it by span before choosing a lever.",
+"Order levers by return and risk: remove turns, cache-friendly layout, parallel calls, routing, compaction, and prompt trimming last.",
+"Lay prompts out stable first and volatile last, keeping early content byte-stable with deterministic tool order and schema serialization.",
+"Read cached-token counts from provider usage fields, chart hit ratio per workload, and alert on drops.",
+"Fix wasted turns in the tools: return identifiers, accept batches, add filters, and state the corrected call in errors.",
+"Cascade only with a verifier grounded in checkable facts, and evaluate each routed path by task slice.",
+"Change one lever at a time on a fixed task set with repeated trials, record it in a ledger, and add cost to the release gate."
+],
+"ask": [
+"What is cost per successful task, and what are the p95 and p99 runs doing to spend?",
+"Which spans dominate: the prefix, history or tool results?",
+"What is the cache hit ratio, and what sits at the top of the prompt?",
+"Which transcripts show turns spent discovering information that a tool could have returned?",
+"What are the turn, cost and wall-clock ceilings, and what happens when one is reached?",
+"How reliable is the verifier on the cheap model's characteristic mistakes?"
+],
+"redflags": [
+"A prompt rewrite shortened the prompt by a third and the bill barely moved.",
+"Cost jumps after a harmless-looking release with unchanged quality, for example after a timestamp or reordered tool list entered the early prompt.",
+"Cost per task falls while support complaints or downstream corrections rise weeks later.",
+"One user or task consumes a large share of the daily budget.",
+"History is trimmed or summarized every turn, and cache hit ratio is low late in runs.",
+"Independent tool calls are executed one at a time."
+],
+"dont": [
+"Do not compact a little every turn; it invalidates the cache each time.",
+"Do not adopt routing early and measure late.",
+"Do not judge by cost per call or per token; it rewards models and prompts that fail cheaply.",
+"Do not move steps inside a user-facing loop to batch; batch suits work nobody is waiting on."
+],
+"remember": [
+"Input across a run grows roughly with the square of turn count when each turn adds similar content.",
+"Only an exact, contiguous prefix is reusable; a change early in the prompt invalidates everything after it.",
+"Cascade expected cost is c_small plus (1 minus s) times c_large, plus the verifier cost on every task.",
+"Streaming and progress events reduce perceived latency without changing total time.",
+"Cache, batch and pricing details are provider-specific and version-sensitive, so read current documentation and measure."
+],
+"related": [
+{"ch": "ch-04", "why": "Context growth and compaction that interact with caching"},
+{"ch": "ch-05", "why": "Tool design that removes turns"},
+{"ch": "ch-13", "why": "Release gates that guard quality while cost falls"},
+{"ch": "ch-14", "why": "Trace data for cost attribution by span"}
+]
+}
+}
