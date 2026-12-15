@@ -5,16 +5,16 @@
  "audience": "Engineers, reviewers and risk owners who want to read incidents and design reviews against the whole book's catalog of failure.",
  "color": 4,
  "duration": "16 min",
- "intro": "Chapters 4 to 24 each end with a Failure modes section, and appendix I turns fourteen composite incidents into case files. Read together they say something none of them says alone: the same few guarantees keep breaking, usually in chains, usually silently. This journey builds the atlas, then asks where detection and defense should live.",
+ "intro": "Chapters 1 to 26 each end with a Failure modes section, and appendix I turns fourteen composite incidents into case files. Read together they say something none of them says alone: the same few guarantees keep breaking, usually in chains, usually silently. This journey builds the atlas, then asks where detection and defense should live.",
  "scenes": [
   {
    "id": "s1",
    "title": "Eight families, one atlas",
    "type": "mindmap",
-   "caption": "Find the family each failure belongs to, then notice that every family is a broken guarantee rather than a broken component.",
+   "caption": "Find the family each failure belongs to, then notice that every family is a broken guarantee rather than a broken component. The grouping is a synthesis across chapters.",
    "diagram": "mindmap\n  root((Failure atlas))\n    Unbounded\n      Runaway loops\n      Retry storms\n    Lost state\n      Lossy compaction\n      Stale index\n    Bad interfaces\n      Overlapping tools\n      Schema valid but wrong\n    Borrowed authority\n      Injected instructions\n      Model supplied tenant id\n    Duplicated effects\n      Replayed writes\n      Zombie runs\n    Broken measurement\n      Demo only dataset\n      Single run gates\n    Hollow oversight\n      Rubber stamp\n      Stale approval\n    Organizational\n      Demo driven launch\n      No owner",
    "analysis": {
-    "headline": "Each chapter's Failure modes section looks new, but the same eight broken guarantees keep reappearing in different clothes.",
+    "headline": "Each chapter's Failure modes section looks new, but across them the same few guarantees keep breaking; the eight families here are this journey's reading, not a taxonomy the book states.",
     "points": [
      {
       "t": "Names repeat",
@@ -38,11 +38,16 @@
     "chapters": [
      1,
      2,
+     4,
+     5,
      6,
+     9,
      16,
      17,
      19,
+     20,
      22,
+     23,
      24
     ]
    }
@@ -66,7 +71,7 @@
      },
      {
       "t": "Loud failures are a trap",
-      "d": "Stdout corruption and orphaned results break the connection or the API call, so they get fixed fast. Teams then generalize that errors announce themselves, and under-invest in the semantic checks the left side needs."
+      "d": "Stdout corruption and orphaned results break the connection or the API call, so they get fixed fast. The risk is generalizing from these that errors announce themselves, which would under-invest in the semantic checks the left side needs; this is an inference, not a finding in the book."
      },
      {
       "t": "Detectors differ by side",
@@ -78,11 +83,12 @@
     "chapters": [
      3,
      4,
+     6,
+     13,
      14,
      17,
      21,
-     22,
-     13
+     22
     ]
    }
   },
@@ -139,7 +145,7 @@
      },
      {
       "t": "The same bug in every domain",
-      "d": "Replayed writes appear in chapters 8 and 15, double refunds in 20, duplicate form submission in 22, and non-idempotent event handlers in 24. Case 9 shows the root: at-least-once delivery meeting a non-idempotent effect."
+      "d": "Replayed writes appear in chapters 8 and 15, double refunds in 20, duplicate form submission in 22, and non-idempotent event handlers in 24. Case 9 shows the root: an ambiguous timeout meeting a write with no idempotency key."
      },
      {
       "t": "No metric, no detection",
@@ -346,7 +352,7 @@
     "points": [
      {
       "t": "Revert, then diagnose",
-      "d": "Chapter 25 says to revert first where a kill criterion has tripped. Preserve the full trajectory of the affected runs before cleanup, because the explanation usually sits in an intermediate step, which is why logging only the final answer is itself a failure."
+      "d": "Chapter 25 says to revert first and diagnose second where a kill criterion has tripped. Preserve the full trajectory of the affected runs before cleanup, because the explanation usually sits in an intermediate step, which is why logging only the final answer is itself a failure."
      },
      {
       "t": "Two artifacts per fix",

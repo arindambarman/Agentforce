@@ -102,15 +102,14 @@
      },
      {
       "t": "Metrics must trigger actions",
-      "d": "The chapter's scorecard assigns each metric a baseline, an alert threshold and an owner. A number that cannot trigger an action is decoration. The failure mode of savings that do not exist comes from skipping this step."
+      "d": "The chapter's scorecard assigns each metric a baseline, an alert threshold and an owner. A number that cannot trigger an action is decoration. The book separately names the failure mode of savings that do not exist, where drafting time is counted but review, correction and escalation work is not."
      }
     ],
     "sowhat": "Record the pre-launch baseline the same way the agent will be measured, pick the strongest comparison your volume allows, and state its limits in the launch review.",
     "misread": "Assuming a randomized design is required for every agent. The book lists whether randomized comparisons are practical for most enterprise agents as an open question, so shadow and before and after designs must often suffice if their limits are disclosed.",
     "chapters": [
      25,
-     18,
-     20
+     18
     ]
    }
   },
@@ -118,7 +117,7 @@
    "id": "s4",
    "title": "A quarter of learning to build agents",
    "type": "journey",
-   "caption": "Scores show how much guidance the learner receives, from 5 for a full worked build to 1 for a blank design.",
+   "caption": "Scores show how much guidance the learner receives, from 5 for a full worked build to 1 for a blank design. (illustrative scale)",
    "diagram": "journey\n    title Guidance fades across a quarter\n    section Copy the form\n      Predict a trace with a confidence number: 4: Learner\n      Full worked build of a small agent: 5: Learner, Lead\n    section Vary the form\n      Faded example with gaps: 3: Learner\n      Echo cards at 1 3 7 and 14 days: 3: Learner\n    section Leave the form\n      Blank design under a budget and threat model: 1: Learner\n      Unseen incident exercise: 1: Learner, Lead\n      After action review that changes a control: 3: Team",
    "analysis": {
     "headline": "Building agents is performed judgment under delayed, noisy feedback, so training has to create feedback that the work itself delays.",
@@ -137,7 +136,7 @@
      },
      {
       "t": "Measure behavior",
-      "d": "Completion records are not evidence. Track prediction accuracy, calibration, review pass rates and whether incident reviews reduce repeats. The first cohort completed a two-day workshop yet six weeks later their agents still had the same three flaws."
+      "d": "Completion records are not evidence. Track prediction accuracy, calibration, review pass rates and whether incident reviews reduce repeats. In the logistics example the first cohort completed a two-day workshop, yet an audit six weeks later still found three recurring problems in their agents."
      }
     ],
     "sowhat": "Replace attendance metrics with a prediction exercise and a seeded-error review, and make blameless review a precondition because a clinic that punishes teaches concealment.",
@@ -244,7 +243,7 @@
    "caption": "Read the levels as how a team works, and remember the real result is eight levels, not one.",
    "diagram": "timeline\n    title Maturity levels and what pushes a team upward\n    section Informal\n        Level 1 Experimental : Judged by reading outputs : Pushed up when a stakeholder wants real use\n        Level 2 Repeatable : Basic limits logging and a small test set : Pushed up by a first incident or user found regression\n    section Written down\n        Level 3 Defined : Evals gate releases and roles are named : Pushed up by need to prove it or scale\n    section Evidence driven\n        Level 4 Measured : Noise quantified and cost per successful task tracked : Pushed up when gains come from tuning\n        Level 5 Optimizing : Feedback loops closed on a schedule : Maintaining it is the work",
    "analysis": {
-    "headline": "Maturity is the lowest of eight dimensions, because the weakest one is usually what fails in production.",
+    "headline": "Maturity is a profile of eight levels, not one score, because the weakest dimension is usually what fails in production.",
     "points": [
      {
       "t": "Practice, not cleverness",
@@ -278,7 +277,7 @@
    "title": "Model proposes, guard disposes",
    "type": "sequence",
    "caption": "Follow the alert-triage solution and find the one step where a human decides and the step that checks the result.",
-   "diagram": "sequenceDiagram\n    participant AL as Alert\n    participant AG as Agent\n    participant GD as Guard code\n    participant HU as On call human\n    participant VE as Verifier\n    AL->>AG: Latency alert after a deploy\n    AG->>AG: Read logs and deploys with read only tools\n    AG->>GD: Propose restart of two pods\n    GD->>HU: Show exact payload and risk tier\n    HU->>GD: Approve bound to payload hash\n    GD->>VE: Execute only the matching payload\n    VE-->>AG: Did the service recover\n    VE-->>HU: Result and audit record",
+   "diagram": "sequenceDiagram\n    participant AL as Alert\n    participant AG as Agent\n    participant GD as Guard code\n    participant HU as On call human\n    participant VE as Gated tool and verifier\n    AL->>AG: Latency alert after a deploy\n    AG->>AG: Read logs and deploys with read only tools\n    AG->>GD: Propose restart of two pods\n    GD->>HU: Show exact payload and risk tier\n    HU->>GD: Approve bound to payload hash\n    GD->>VE: Execute only the matching payload\n    VE-->>AG: Did the service recover\n    VE-->>HU: Result and audit record",
    "analysis": {
     "headline": "The eight worked solutions differ in architecture and agree in discipline: constrain in code, verify independently, supervise the irreversible.",
     "points": [
@@ -316,7 +315,7 @@
    "title": "The whole book on one page",
    "type": "mindmap",
    "caption": "Locate each part, then trace the journey outward from Part VI back to the parts it recombines.",
-   "diagram": "mindmap\n  root((Agentic applications))\n    I Foundations\n      The agent defined\n      Anatomy and loop\n      Context engineering\n    II Interfaces and knowledge\n      Tool design\n      MCP\n      Memory and structured outputs\n    III Architectures\n      Workflow patterns\n      Planning and reflection\n      Multi agent systems\n    IV Quality safety operation\n      Evals and observability\n      Reliability and security\n      Oversight and cost\n    V Applications\n      Coding and service\n      Data and computer use\n      Research and voice\n    VI Practice\n      Rollout and value\n      Learning and the mirror\n      Worked solutions",
+   "diagram": "mindmap\n  root((Agentic applications))\n    I Foundations\n      What an agent is\n      Anatomy and the loop\n      Context engineering\n    II Interfaces and knowledge\n      Tool design\n      MCP and interoperability\n      Memory and structured outputs\n    III Architectures\n      Workflow patterns\n      Planning and reflection\n      Multi agent systems\n    IV Quality safety and operation\n      Evals and observability\n      Reliability and security\n      Oversight and cost\n    V Applications\n      Coding and service\n      Data and computer use\n      Research voice and ambient\n    VI Practice\n      Organization and rollout\n      How people learn and the mirror\n      Worked solutions",
    "analysis": {
     "headline": "The six parts are one stack: define and build the agent, connect it, compose it, prove and protect it, apply it, then run the organization around it.",
     "points": [
@@ -330,7 +329,7 @@
      },
      {
       "t": "Not a build order",
-      "d": "The parts read in sequence, but practice does not run that way. The roadmap in the maturity appendix puts evals and traces before features, and a team starting at Part V without Part IV is ready to appear in the case files."
+      "d": "The parts read in sequence, but practice does not run that way. The roadmap in the maturity appendix has teams build limits, traces and evals in while the agent is still read-only or propose-only, and a team starting at Part V without Part IV is ready to appear in the case files."
      },
      {
       "t": "Shared through-lines",

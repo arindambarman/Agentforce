@@ -103,7 +103,8 @@
     "sowhat": "Put tier rules in a versioned policy file with a table of example actions and expected tiers, so widening an auto threshold shows up as a failing test.",
     "misread": "Gating every action is not the safe choice. Identical prompts train reflexive clicking, and a gate that never rejects anything is a cost to retire with the same discipline used to add it.",
     "chapters": [
-     17
+     17,
+     16
     ]
    }
   },
@@ -339,7 +340,7 @@
       "d": "The ninety fifth and ninety ninth percentile runs often hold a disproportionate share of spend. Review the most expensive runs of the week as routinely as outages, and set per tenant and per feature accounting so a feature whose cost exceeds its revenue is seen as a product problem."
      }
     ],
-    "sowhat": "Set a concrete target such as halving cost per successful task within a stated eval drop, and stop when gains no longer justify the risk.",
+    "sowhat": "Set a concrete target for example halving cost per successful task within a stated eval drop, and stop when gains no longer justify the risk.",
     "misread": "A cost win is not a win if it only held on the smoke set. Quality, safety checks and approvals must survive the change, so every lever carries an eval gate.",
     "chapters": [
      18,

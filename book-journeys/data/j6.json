@@ -179,7 +179,9 @@
     "sowhat": "Locate your project on this chart, then ask which arrow, a better verifier or a smaller blast radius, is cheaper to move.",
     "misread": "Bottom left does not mean low stakes. A research brief has no write tools and can still drive an expensive decision.",
     "chapters": [
+     17,
      19,
+     20,
      21,
      22,
      23,
@@ -330,7 +332,7 @@
       "d": "Digest plus threshold alerts plus a liveness signal, because the dangerous failure is a system that quietly stops processing. Alerting on everything gets the agent muted."
      }
     ],
-    "sowhat": "Start at draft only, keep send and delete out of scope by tool design, and log what the model saw so the question of why it acted at 3 a.m. is answerable.",
+    "sowhat": "Start at draft only, keep delete out of scope by tool design and sends behind approval, and log what the model saw so the question of why it acted at 3 a.m. is answerable.",
     "misread": "Idempotency is not exactly once delivery. Queues cannot promise that; you achieve effectively once processing by making duplicates harmless.",
     "chapters": [
      24,
