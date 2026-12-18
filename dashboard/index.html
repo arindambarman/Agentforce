@@ -135,6 +135,12 @@ textarea{min-height:64px;resize:vertical}
 .empty{color:var(--muted);font-size:14px;padding:8px 0}
 .banner{background:var(--warn-soft);color:var(--warn);border-radius:8px;padding:8px 12px;font-size:14px}
 .err{color:var(--bad);font-size:13px;min-height:1em}
+.err.info{color:var(--muted)}
+.health{font-size:13px;font-weight:600;color:var(--warn)}
+.health.wait{color:var(--muted)}
+.hbanner{border-radius:8px;padding:8px 12px;font-size:14px;background:var(--warn-soft);color:var(--warn)}
+.hbanner.wait{background:var(--accent-soft);color:var(--ink)}
+.result{background:var(--ok-soft);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:4px;font-size:14px}
 
 @media (max-width:900px){.cols{grid-template-columns:minmax(0,1fr)} .stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
@@ -144,7 +150,7 @@ textarea{min-height:64px;resize:vertical}
   <header>
     <div>
       <h1>Agent mission control</h1>
-      <div class="hint">Add a task. Atlas and its specialist agents plan it, work it, and report progress here.</div>
+      <div class="hint">Add a task, then send Atlas its run prompt. Atlas and its specialist agents work it and report progress here.</div>
     </div>
     <div id="live" class="live"><span class="dot"></span><span id="live-text">Connecting…</span></div>
   </header>
@@ -254,6 +260,15 @@ textarea{min-height:64px;resize:vertical}
     return st.find(s=>s.status==='doing') || st.find(s=>s.status==='blocked') || st.find(s=>s.status==='todo');
   }
   function agentName(id){ const a=agents.get(id); return a ? a.name : id; }
+  function workers(id){ return [...agents.values()].filter(a=>a.status==='working' && a.taskId===id); }
+  /* Says plainly when a task is not actually being worked on. */
+  function health(id,t){
+    if (t.status==='done') return null;
+    if (t.status==='queued' || t.status==='planned') return {kind:'wait', text:'Not started. Nothing runs until you send Atlas the run prompt below.'};
+    if (!workers(id).length) return {kind:'warn', text:'Marked '+t.status+', but no agent is working on it.'};
+    if (t.status==='running' && now()-(t.updatedAt||0) > 20*60*1000) return {kind:'warn', text:'No update for '+rel(t.updatedAt).replace(' ago','')+'. The agent may have stopped.'};
+    return null;
+  }
   function snapshotState(){ return {sel:state.sel, filter:state.filter, draft:{title:$('#f-title').value, detail:$('#f-detail').value, pri:$('#f-pri').value, plan:$('#f-plan').checked}}; }
 
   /* ---------- render ---------- */
@@ -286,7 +301,8 @@ textarea{min-height:64px;resize:vertical}
         h('div',{class:'meta'},
           steps.length ? h('span',{}, steps.filter(s=>s.status==='done').length+' of '+steps.length+' steps') : h('span',{}, t.status==='queued' ? 'Waiting for a plan' : 'No steps'),
           cs && t.status!=='done' ? h('span',{}, 'Now: ', h('span',{class:'agent-tag'},agentName(cs.agent)), ' ', cs.title) : null,
-          h('span',{},'Updated '+rel(t.updatedAt)))
+          h('span',{},'Updated '+rel(t.updatedAt)),
+          (hl=>hl?h('span',{class:'health '+hl.kind},hl.kind==='wait'?'Not started':hl.text):null)(health(t.id,t)))
       ));
     }
   }
@@ -314,17 +330,22 @@ textarea{min-height:64px;resize:vertical}
       catch(e){ copyBtn.textContent='Select the text and copy'; }
       setTimeout(()=>{copyBtn.textContent='Copy run prompt';},2000);
     }},'Copy run prompt');
+    const hl=health(id,t), waiting=hl&&hl.kind==='wait';
+    const runBox=h('div',{class:'runbox'}, h('span',{class:'hint'},'To have Atlas work this task, send it this in Claude Code:'), h('code',{},runPrompt), h('div',{class:'actions'},copyBtn));
     box.append(h('div',{style:'display:flex;flex-direction:column;gap:12px'},
       h('div',{class:'task-top'}, h('h3',{},t.title), h('span',{class:'pill '+t.status},STATUS_LABEL[t.status]||t.status)),
       t.detail ? h('div',{class:'hint'},t.detail) : null,
+      hl ? h('div',{class:'hbanner '+hl.kind,role:'status'},hl.text) : null,
       h('div',{class:'bar-row'}, h('div',{class:'bar '+(t.status==='done'?'done':t.status==='blocked'?'blocked':'')}, h('i',{style:'width:'+p+'%'})), h('span',{class:'pct'},p+'%')),
+      waiting ? runBox : null,
       steps.length ? h('ul',{class:'steps'}, steps.map((s,i)=>h('li',{class:'step '+s.status},
-          h('button',{class:'mark '+s.status,type:'button','aria-label':'Step '+(i+1)+' is '+s.status+'. Click to change.',onclick:()=>cycleStep(id,i)},MARK[s.status]||''),
+          h('button',{class:'mark '+s.status,type:'button','aria-label':'Step '+(i+1)+' is '+s.status+'. Click to change.',title:'Your own marker. Agents update steps themselves when they work.',onclick:()=>cycleStep(id,i)},MARK[s.status]||''),
           h('span',{class:'st'},s.title),
           h('span',{class:'agent-tag'},agentName(s.agent)),
           s.note ? h('span',{class:'note'},s.note) : null)))
         : h('div',{class:'empty'},'No steps yet. Atlas adds them when it picks the task up.'),
-      h('div',{class:'runbox'}, h('span',{class:'hint'},'To have Atlas work this task, send it this in Claude Code:'), h('code',{},runPrompt), h('div',{class:'actions'},copyBtn)),
+      waiting ? null : runBox,
+      t.result ? h('div',{class:'result'}, h('h2',{},'Result'), h('div',{},t.result.summary), t.result.file ? h('div',{class:'mono hint'},'Full report: '+t.result.file) : null) : null,
       log.length ? h('div',{}, h('h2',{style:'margin-bottom:6px'},'Task log'), h('ul',{class:'log'}, log.map(l=>h('li',{}, h('time',{},clock(l.t)), h('span',{class:'msg'}, h('span',{class:'who'},agentName(l.who)+': '), l.msg))))) : null,
       h('div',{class:'actions'},
         t.status!=='done' ? h('button',{class:'btn ghost sm',type:'button',onclick:()=>setStatus(id,'done')},'Mark done') : h('button',{class:'btn ghost sm',type:'button',onclick:()=>setStatus(id,'queued')},'Reopen'),
@@ -352,7 +373,7 @@ textarea{min-height:64px;resize:vertical}
     let status=t.status;
     if (steps.every(x=>x.status==='done')) status='done';
     else if (steps.some(x=>x.status==='blocked')) status='blocked';
-    else if (steps.some(x=>x.status==='doing'||x.status==='done')) status='running';
+    else if (t.status==='done'||t.status==='blocked') status = workers(id).length ? 'running' : 'planned';
     try{ await db.doc('tasks/'+id).update({steps, status, log:addLog(t,'you','set "'+s.title+'" to '+s.status), updatedAt:now()}); }catch(e){ flash('Could not save that change. Try again.'); }
   }
   async function setStatus(id,status){
@@ -363,7 +384,7 @@ textarea{min-height:64px;resize:vertical}
     if(!db) return;
     try{ await db.doc('tasks/'+id).delete(); confirmDel=null; if(state.sel===id) state.sel=null; }catch(e){ flash('Could not delete the task.'); }
   }
-  function flash(msg){ $('#f-err').textContent=msg; setTimeout(()=>{ if($('#f-err').textContent===msg) $('#f-err').textContent=''; },5000); }
+  function flash(msg){ $('#f-err').className='err'; $('#f-err').textContent=msg; setTimeout(()=>{ if($('#f-err').textContent===msg) $('#f-err').textContent=''; },5000); }
 
   async function planWithClaude(id, title, detail){
     const roster=[...agents.entries()].map(([k,a])=>k+' = '+a.name+' ('+(a.role||'')+')').join('\n');
@@ -395,8 +416,9 @@ textarea{min-height:64px;resize:vertical}
       const doc={title, detail:$('#f-detail').value.trim(), priority:$('#f-pri').value, status:'queued', steps:[], log:[{t:now(),who:'you',msg:'created the task'}], createdAt:now(), updatedAt:now()};
       try{
         await db.doc('tasks/'+id).set(doc);
-        $('#f-title').value=''; $('#f-detail').value=''; state.sel=id; $('#f-err').textContent=''; keep();
-        if(wantPlan){ $('#f-err').textContent='Planning steps…'; await planWithClaude(id,title,doc.detail); $('#f-err').textContent=''; }
+        $('#f-title').value=''; $('#f-detail').value=''; state.sel=id; keep();
+        if(wantPlan){ $('#f-err').className='err info'; $('#f-err').textContent='Planning steps…'; await planWithClaude(id,title,doc.detail); }
+        $('#f-err').className='err info'; $('#f-err').textContent='Task added. It will not start by itself: copy the run prompt in the Selected task panel and send it to Atlas.';
       }catch(e){ flash('Could not save the task. Check your connection and try again.'); }
       btn.disabled=false;
     });
@@ -408,7 +430,7 @@ textarea{min-height:64px;resize:vertical}
     state.draft = (saved&&saved.draft)||{};
     bindForm(); renderAll();
     window.claude?.hot?.snapshot?.(snapshotState);
-    setInterval(()=>{renderTasks();renderAgents();renderFeed();},30000);
+    setInterval(()=>{renderTasks();renderAgents();renderDetail();renderFeed();},30000);
 
     let timer=setTimeout(()=>{ setLive('off','Not connected'); },10000);
     try{ db = await window.claude.use('db'); }catch(e){ db=null; }
