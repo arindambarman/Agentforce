@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent mission control</title>
+<meta name="claude:search" content="A live task and agent tracking dashboard. You add a task, it gets broken into steps assigned to named assistant agents, and you watch status, progress bars, an agent roster and an activity feed update as the agents work. Looks like a project board or ops control room. Also called a task tracker, agent monitor or kanban status page.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a two-column control room. Left = add a task + task board. Right = agent roster, selected task detail, activity feed. */
+:root{
+  --bg:#f3f5f7; --panel:#ffffff; --ink:#15212b; --muted:#5d6b78; --line:#dde3e8;
+  --accent:#0b6e8f; --accent-soft:#dff0f6;
+  --ok:#23805a; --ok-soft:#dcf1e7; --warn:#b45f06; --warn-soft:#fbead3; --bad:#b3362c; --bad-soft:#f8dedb;
+  --font-body:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f161c; --panel:#17212a; --ink:#e6edf2; --muted:#93a3b1; --line:#2a3743;
+  --accent:#4cb8d9; --accent-soft:#16384a;
+  --ok:#52c796; --ok-soft:#173a2d; --warn:#f0a850; --warn-soft:#41300f; --bad:#f08379; --bad-soft:#431e1a; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#0f161c; --panel:#17212a; --ink:#e6edf2; --muted:#93a3b1; --line:#2a3743;
+  --accent:#4cb8d9; --accent-soft:#16384a;
+  --ok:#52c796; --ok-soft:#173a2d; --warn:#f0a850; --warn-soft:#41300f; --bad:#f08379; --bad-soft:#431e1a; color-scheme:dark;}
+
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--font-body)}
+body{padding:20px 16px 48px}
+.wrap{max-width:1240px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+h1,h2,h3{margin:0;text-wrap:balance}
+h1{font-size:22px;font-weight:600;letter-spacing:-.01em}
+h2{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+h3{font-size:15px;font-weight:600}
+.mono{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px}
+.live{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:none}
+.live.on .dot{background:var(--ok);box-shadow:0 0 0 3px var(--ok-soft)}
+.live.off .dot{background:var(--bad)}
+
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:2px;border-left:4px solid var(--line)}
+.stat b{font:500 28px/1.1 var(--font-mono)}
+.stat span{font-size:13px;color:var(--muted)}
+.stat.s-run{border-left-color:var(--accent)} .stat.s-block{border-left-color:var(--warn)} .stat.s-done{border-left-color:var(--ok)}
+
+.cols{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;align-items:start}
+.col{display:flex;flex-direction:column;gap:16px;min-width:0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.panel-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+
+form.compose{display:flex;flex-direction:column;gap:10px}
+.field{display:flex;flex-direction:column;gap:4px}
+.field label{font-size:13px;color:var(--muted)}
+input[type=text],textarea,select{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%}
+textarea{min-height:64px;resize:vertical}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+.row .field{flex:1 1 140px}
+.check{display:flex;align-items:center;gap:8px;font-size:14px}
+.check input{width:16px;height:16px;accent-color:var(--accent)}
+.btn{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:9px 16px;font-weight:600;cursor:pointer}
+:root[data-theme="dark"] .btn{color:#06222c}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btn{color:#06222c}}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:500}
+:root[data-theme="dark"] .btn.ghost{color:var(--ink)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btn.ghost{color:var(--ink)}}
+.btn.danger{color:var(--bad);border-color:var(--bad)}
+.btn.sm{padding:5px 10px;font-size:13px}
+.hint{font-size:13px;color:var(--muted)}
+
+.filters{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:transparent;border-radius:999px;padding:3px 12px;font-size:13px;cursor:pointer;color:var(--muted)}
+.chip[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent);color:var(--ink)}
+
+.tasks{display:flex;flex-direction:column;gap:10px}
+.task{display:flex;flex-direction:column;gap:8px;text-align:left;width:100%;background:var(--bg);border:1px solid var(--line);border-left:4px solid var(--line);border-radius:10px;padding:12px 14px;cursor:pointer}
+.task:hover{border-color:var(--accent)}
+.task[aria-current=true]{outline:2px solid var(--accent);outline-offset:-2px}
+.task.p-high{border-left-color:var(--bad)} .task.p-normal{border-left-color:var(--accent)} .task.p-low{border-left-color:var(--line)}
+.task-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.task-title{font-weight:600;overflow-wrap:anywhere}
+.meta{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--muted)}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600;white-space:nowrap;background:var(--line);color:var(--ink)}
+.pill::before{content:"";width:7px;height:7px;background:currentColor;border-radius:50%}
+.pill.queued{background:var(--line);color:var(--muted)} .pill.queued::before{border-radius:1px;background:transparent;border:1.5px solid currentColor;width:7px;height:7px}
+.pill.planned{background:var(--accent-soft);color:var(--accent)} .pill.planned::before{border-radius:1px}
+.pill.running{background:var(--accent-soft);color:var(--accent)} .pill.running::before{animation:pulse 1.4s ease-in-out infinite}
+.pill.blocked{background:var(--warn-soft);color:var(--warn)} .pill.blocked::before{border-radius:0;clip-path:polygon(50% 0,100% 100%,0 100%)}
+.pill.done{background:var(--ok-soft);color:var(--ok)}
+@keyframes pulse{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.pill.running::before{animation:none}}
+.bar{height:8px;background:var(--line);border-radius:999px;overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--accent);border-radius:999px;transition:width .4s}
+.bar.done>i{background:var(--ok)} .bar.blocked>i{background:var(--warn)}
+.bar-row{display:flex;align-items:center;gap:10px}
+.bar-row .bar{flex:1}
+.pct{font:500 13px var(--font-mono);min-width:40px;text-align:right}
+.agent-tag{font:500 12px var(--font-mono);background:var(--accent-soft);color:var(--accent);border-radius:4px;padding:1px 6px}
+
+.agents{display:flex;flex-direction:column;gap:8px}
+.agent{display:grid;grid-template-columns:auto 1fr auto;gap:2px 10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.agent:first-child{border-top:0;padding-top:0}
+.agent .dot.working{background:var(--accent);animation:pulse 1.4s ease-in-out infinite}
+.agent .dot.blocked{background:var(--warn);border-radius:0;clip-path:polygon(50% 0,100% 100%,0 100%)}
+.agent .dot.idle{background:transparent;border:1.5px solid var(--muted)}
+.agent .nm{font-weight:600}
+.agent .what{grid-column:2/4;font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.agent .role{font-size:12px;color:var(--muted);text-align:right}
+
+.steps{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.step{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:start;padding:6px 8px;border-radius:8px;background:var(--bg)}
+.mark{width:22px;height:22px;border-radius:6px;border:1.5px solid var(--muted);background:transparent;cursor:pointer;padding:0;display:grid;place-items:center;font:600 13px/1 var(--font-mono);color:#fff}
+.mark.doing{border-color:var(--accent);color:var(--accent)} .mark.done{background:var(--ok);border-color:var(--ok)} .mark.blocked{border-color:var(--warn);color:var(--warn)}
+.step.done .st{color:var(--muted);text-decoration:line-through}
+.st{overflow-wrap:anywhere}
+.step .note{grid-column:2/4;font-size:13px;color:var(--muted)}
+
+.log{display:flex;flex-direction:column;gap:0;margin:0;padding:0;list-style:none}
+.log li{display:grid;grid-template-columns:62px 1fr;gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:13px}
+.log li:first-child{border-top:0}
+.log time{font:12px var(--font-mono);color:var(--muted);padding-top:1px}
+.log .who{font-weight:600}
+.log .msg{overflow-wrap:anywhere}
+.runbox{display:flex;flex-direction:column;gap:6px;font-size:13px}
+.runbox code{display:block;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:12px/1.5 var(--font-mono);overflow-wrap:anywhere;user-select:all}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.empty{color:var(--muted);font-size:14px;padding:8px 0}
+.banner{background:var(--warn-soft);color:var(--warn);border-radius:8px;padding:8px 12px;font-size:14px}
+.err{color:var(--bad);font-size:13px;min-height:1em}
+
+@media (max-width:900px){.cols{grid-template-columns:minmax(0,1fr)} .stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Agent mission control</h1>
+      <div class="hint">Add a task. Atlas and its specialist agents plan it, work it, and report progress here.</div>
+    </div>
+    <div id="live" class="live"><span class="dot"></span><span id="live-text">Connecting…</span></div>
+  </header>
+
+  <div id="banner" class="banner" hidden></div>
+
+  <section class="stats" aria-label="Summary">
+    <div class="stat"><b id="n-open">0</b><span>Open tasks</span></div>
+    <div class="stat s-run"><b id="n-run">0</b><span>Running now</span></div>
+    <div class="stat s-block"><b id="n-block">0</b><span>Blocked</span></div>
+    <div class="stat s-done"><b id="n-done">0</b><span>Completed</span></div>
+  </section>
+
+  <div class="cols">
+    <div class="col">
+      <section class="panel" aria-labelledby="h-new">
+        <h2 id="h-new">New task</h2>
+        <form class="compose" id="compose" autocomplete="off">
+          <div class="field"><label for="f-title">What needs to get done?</label>
+            <input type="text" id="f-title" maxlength="140" placeholder="e.g. Prepare a 10-minute talk on agent evaluation for wealth advisors" required></div>
+          <div class="field"><label for="f-detail">Context, deadline, what done looks like (optional)</label>
+            <textarea id="f-detail" maxlength="1200"></textarea></div>
+          <div class="row">
+            <div class="field"><label for="f-pri">Priority</label>
+              <select id="f-pri"><option value="high">High</option><option value="normal" selected>Normal</option><option value="low">Low</option></select></div>
+            <label class="check" for="f-plan"><input type="checkbox" id="f-plan" checked> Plan steps with Claude</label>
+            <button class="btn" id="f-go" type="submit">Add task</button>
+          </div>
+          <div class="err" id="f-err" role="status"></div>
+        </form>
+      </section>
+
+      <section class="panel" aria-labelledby="h-tasks">
+        <div class="panel-head">
+          <h2 id="h-tasks">Tasks</h2>
+          <div class="filters" id="filters" role="group" aria-label="Filter tasks"></div>
+        </div>
+        <div class="tasks" id="tasks"></div>
+      </section>
+    </div>
+
+    <div class="col">
+      <section class="panel" aria-labelledby="h-agents">
+        <h2 id="h-agents">Agents</h2>
+        <div class="agents" id="agents"></div>
+      </section>
+      <section class="panel" aria-labelledby="h-detail" id="detail-panel">
+        <h2 id="h-detail">Selected task</h2>
+        <div id="detail"></div>
+      </section>
+      <section class="panel" aria-labelledby="h-feed">
+        <h2 id="h-feed">Activity</h2>
+        <ul class="log" id="feed"></ul>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script>
+/* Data model (Firestore-style db)
+   tasks/{id}  : {title, detail, priority: high|normal|low, status: queued|planned|running|blocked|done,
+                  steps: [{title, agent, status: todo|doing|done|blocked, note}], log: [{t, who, msg}] (last 40),
+                  createdAt, updatedAt}
+   agents/{id} : {name, role, status: idle|working|blocked, taskId, doing, updatedAt}
+   Times are epoch milliseconds. Atlas writes progress here with db_write while it works. */
+(function(){
+  const $ = s => document.querySelector(s);
+  function h(tag, props, ...kids){
+    const e = document.createElement(tag);
+    for (const [k,v] of Object.entries(props||{})){
+      if (k==='class') e.className=v;
+      else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+      else if (v===true) e.setAttribute(k,'');
+      else if (v!==false && v!=null) e.setAttribute(k,v);
+    }
+    for (const c of kids.flat()){ if (c==null||c===false) continue; e.append(c.nodeType ? c : document.createTextNode(String(c))); }
+    return e;
+  }
+  const STATUS_LABEL = {queued:'Queued', planned:'Planned', running:'Running', blocked:'Blocked', done:'Done'};
+  const MARK = {todo:'', doing:'…', done:'✓', blocked:'!'};
+  const NEXT = {todo:'doing', doing:'done', done:'blocked', blocked:'todo'};
+
+  let db=null, sample=null;
+  let tasks=new Map(), agents=new Map();
+  const state = {sel:null, filter:'open', draft:{}};
+  let confirmDel=null;
+
+  const now = () => Date.now();
+  const clean = s => String(s||'').replace(/\s+/g,' ').trim();
+  function rel(ms){
+    if (!ms) return '';
+    const s=Math.max(0,Math.round((now()-ms)/1000));
+    if (s<45) return 'just now';
+    if (s<3600) return Math.round(s/60)+' min ago';
+    if (s<86400) return Math.round(s/3600)+' h ago';
+    return Math.round(s/86400)+' d ago';
+  }
+  function clock(ms){ const d=new Date(ms); return d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}); }
+  function progress(t){
+    if (t.status==='done') return 100;
+    const st=t.steps||[];
+    if (st.length) return Math.round(100*st.filter(s=>s.status==='done').length/st.length);
+    return typeof t.progress==='number' ? Math.max(0,Math.min(100,t.progress)) : 0;
+  }
+  function currentStep(t){
+    const st=t.steps||[];
+    return st.find(s=>s.status==='doing') || st.find(s=>s.status==='blocked') || st.find(s=>s.status==='todo');
+  }
+  function agentName(id){ const a=agents.get(id); return a ? a.name : id; }
+  function snapshotState(){ return {sel:state.sel, filter:state.filter, draft:{title:$('#f-title').value, detail:$('#f-detail').value, pri:$('#f-pri').value, plan:$('#f-plan').checked}}; }
+
+  /* ---------- render ---------- */
+  function renderStats(){
+    const all=[...tasks.values()];
+    $('#n-open').textContent = all.filter(t=>t.status!=='done').length;
+    $('#n-run').textContent = all.filter(t=>t.status==='running').length;
+    $('#n-block').textContent = all.filter(t=>t.status==='blocked').length;
+    $('#n-done').textContent = all.filter(t=>t.status==='done').length;
+  }
+  function renderFilters(){
+    const box=$('#filters'); box.replaceChildren();
+    [['open','Open'],['running','Running'],['blocked','Blocked'],['done','Done'],['all','All']].forEach(([k,l])=>{
+      box.append(h('button',{class:'chip',type:'button','aria-pressed':String(state.filter===k),onclick:()=>{state.filter=k;renderFilters();renderTasks();}},l));
+    });
+  }
+  function renderTasks(){
+    const box=$('#tasks'); box.replaceChildren();
+    let list=[...tasks.entries()].map(([id,t])=>({id,...t}));
+    const f=state.filter;
+    list=list.filter(t=> f==='all' ? true : f==='open' ? t.status!=='done' : t.status===f);
+    const pr={high:0,normal:1,low:2};
+    list.sort((a,b)=> (a.status==='done')-(b.status==='done') || pr[a.priority||'normal']-pr[b.priority||'normal'] || (b.updatedAt||0)-(a.updatedAt||0));
+    if (!list.length){ box.append(h('div',{class:'empty'}, tasks.size ? 'No tasks match this filter.' : 'No tasks yet. Add one above and it will appear here with its plan and progress.')); return; }
+    for (const t of list){
+      const p=progress(t), cs=currentStep(t), steps=t.steps||[];
+      box.append(h('button',{class:'task p-'+(t.priority||'normal'),type:'button','aria-current':String(state.sel===t.id),onclick:()=>{state.sel=t.id;confirmDel=null;renderTasks();renderDetail();$('#detail-panel').scrollIntoView({block:'nearest',behavior:'smooth'});}},
+        h('div',{class:'task-top'}, h('span',{class:'task-title'},t.title), h('span',{class:'pill '+t.status},STATUS_LABEL[t.status]||t.status)),
+        h('div',{class:'bar-row'}, h('div',{class:'bar '+(t.status==='done'?'done':t.status==='blocked'?'blocked':'')}, h('i',{style:'width:'+p+'%'})), h('span',{class:'pct'},p+'%')),
+        h('div',{class:'meta'},
+          steps.length ? h('span',{}, steps.filter(s=>s.status==='done').length+' of '+steps.length+' steps') : h('span',{}, t.status==='queued' ? 'Waiting for a plan' : 'No steps'),
+          cs && t.status!=='done' ? h('span',{}, 'Now: ', h('span',{class:'agent-tag'},agentName(cs.agent)), ' ', cs.title) : null,
+          h('span',{},'Updated '+rel(t.updatedAt)))
+      ));
+    }
+  }
+  function renderAgents(){
+    const box=$('#agents'); box.replaceChildren();
+    if (!agents.size){ box.append(h('div',{class:'empty'},'No agents registered yet.')); return; }
+    const order={working:0,blocked:1,idle:2};
+    [...agents.entries()].sort((a,b)=>(order[a[1].status]??3)-(order[b[1].status]??3) || (a[1].name||'').localeCompare(b[1].name||'')).forEach(([id,a])=>{
+      const st=a.status||'idle', tk=a.taskId && tasks.get(a.taskId);
+      box.append(h('div',{class:'agent'},
+        h('span',{class:'dot '+st,title:st}),
+        h('span',{class:'nm'},a.name||id),
+        h('span',{class:'role'},st==='idle'?'Idle':st==='working'?'Working':'Blocked'),
+        h('span',{class:'what'}, st==='idle' ? (a.role||'') : [a.doing||'', tk ? ' · '+tk.title : '', a.updatedAt ? ' · '+rel(a.updatedAt) : ''].join(''))));
+    });
+  }
+  function renderDetail(){
+    const box=$('#detail'); box.replaceChildren();
+    const t=state.sel && tasks.get(state.sel);
+    if (!t){ box.append(h('div',{class:'empty'},'Select a task to see its steps, log and how to hand it to Atlas.')); return; }
+    const id=state.sel, p=progress(t), steps=t.steps||[], log=(t.log||[]).slice().reverse();
+    const runPrompt='Atlas, run task "'+t.title+'" (tracker id '+id+') from Agent mission control. Set it to running, update each step and add a log line as you work, and mark it done when finished.';
+    const copyBtn=h('button',{class:'btn sm',type:'button',onclick:async()=>{
+      try{ await navigator.clipboard.writeText(runPrompt); copyBtn.textContent='Copied'; }
+      catch(e){ copyBtn.textContent='Select the text and copy'; }
+      setTimeout(()=>{copyBtn.textContent='Copy run prompt';},2000);
+    }},'Copy run prompt');
+    box.append(h('div',{style:'display:flex;flex-direction:column;gap:12px'},
+      h('div',{class:'task-top'}, h('h3',{},t.title), h('span',{class:'pill '+t.status},STATUS_LABEL[t.status]||t.status)),
+      t.detail ? h('div',{class:'hint'},t.detail) : null,
+      h('div',{class:'bar-row'}, h('div',{class:'bar '+(t.status==='done'?'done':t.status==='blocked'?'blocked':'')}, h('i',{style:'width:'+p+'%'})), h('span',{class:'pct'},p+'%')),
+      steps.length ? h('ul',{class:'steps'}, steps.map((s,i)=>h('li',{class:'step '+s.status},
+          h('button',{class:'mark '+s.status,type:'button','aria-label':'Step '+(i+1)+' is '+s.status+'. Click to change.',onclick:()=>cycleStep(id,i)},MARK[s.status]||''),
+          h('span',{class:'st'},s.title),
+          h('span',{class:'agent-tag'},agentName(s.agent)),
+          s.note ? h('span',{class:'note'},s.note) : null)))
+        : h('div',{class:'empty'},'No steps yet. Atlas adds them when it picks the task up.'),
+      h('div',{class:'runbox'}, h('span',{class:'hint'},'To have Atlas work this task, send it this in Claude Code:'), h('code',{},runPrompt), h('div',{class:'actions'},copyBtn)),
+      log.length ? h('div',{}, h('h2',{style:'margin-bottom:6px'},'Task log'), h('ul',{class:'log'}, log.map(l=>h('li',{}, h('time',{},clock(l.t)), h('span',{class:'msg'}, h('span',{class:'who'},agentName(l.who)+': '), l.msg))))) : null,
+      h('div',{class:'actions'},
+        t.status!=='done' ? h('button',{class:'btn ghost sm',type:'button',onclick:()=>setStatus(id,'done')},'Mark done') : h('button',{class:'btn ghost sm',type:'button',onclick:()=>setStatus(id,'queued')},'Reopen'),
+        confirmDel===id
+          ? [h('button',{class:'btn danger sm',type:'button',onclick:()=>deleteTask(id)},'Confirm delete'), h('button',{class:'btn ghost sm',type:'button',onclick:()=>{confirmDel=null;renderDetail();}},'Cancel')]
+          : h('button',{class:'btn ghost danger sm',type:'button',onclick:()=>{confirmDel=id;renderDetail();}},'Delete'))
+    ));
+  }
+  function renderFeed(){
+    const box=$('#feed'); box.replaceChildren();
+    const items=[];
+    tasks.forEach((t,id)=>(t.log||[]).forEach(l=>items.push({...l,title:t.title})));
+    items.sort((a,b)=>b.t-a.t);
+    if (!items.length){ box.append(h('li',{class:'empty',style:'display:block;border:0'},'Agent activity shows up here as it happens.')); return; }
+    items.slice(0,12).forEach(l=>box.append(h('li',{}, h('time',{},rel(l.t)), h('span',{class:'msg'}, h('span',{class:'who'},agentName(l.who)+' '), l.msg, h('span',{class:'hint'},' · '+l.title)))));
+  }
+  function renderAll(){ renderStats(); renderFilters(); renderTasks(); renderAgents(); renderDetail(); renderFeed(); }
+
+  /* ---------- writes ---------- */
+  function addLog(t, who, msg){ return [...(t.log||[]), {t:now(), who, msg}].slice(-40); }
+  async function cycleStep(id,i){
+    const t=tasks.get(id); if(!t||!db) return;
+    const steps=(t.steps||[]).map(s=>({...s})); const s=steps[i]; if(!s) return;
+    s.status=NEXT[s.status]||'todo';
+    let status=t.status;
+    if (steps.every(x=>x.status==='done')) status='done';
+    else if (steps.some(x=>x.status==='blocked')) status='blocked';
+    else if (steps.some(x=>x.status==='doing'||x.status==='done')) status='running';
+    try{ await db.doc('tasks/'+id).update({steps, status, log:addLog(t,'you','set "'+s.title+'" to '+s.status), updatedAt:now()}); }catch(e){ flash('Could not save that change. Try again.'); }
+  }
+  async function setStatus(id,status){
+    const t=tasks.get(id); if(!t||!db) return;
+    try{ await db.doc('tasks/'+id).update({status, log:addLog(t,'you', status==='done'?'marked the task done':'reopened the task'), updatedAt:now()}); }catch(e){ flash('Could not save that change. Try again.'); }
+  }
+  async function deleteTask(id){
+    if(!db) return;
+    try{ await db.doc('tasks/'+id).delete(); confirmDel=null; if(state.sel===id) state.sel=null; }catch(e){ flash('Could not delete the task.'); }
+  }
+  function flash(msg){ $('#f-err').textContent=msg; setTimeout(()=>{ if($('#f-err').textContent===msg) $('#f-err').textContent=''; },5000); }
+
+  async function planWithClaude(id, title, detail){
+    const roster=[...agents.entries()].map(([k,a])=>k+' = '+a.name+' ('+(a.role||'')+')').join('\n');
+    const prompt='You break a personal task into 3 to 6 concrete steps and assign each to the best agent from this roster.\n\nRoster (id = name, role):\n'+roster+'\n\nTask: '+title+'\nContext: '+(detail||'none')+'\n\nReturn JSON only: {"steps":[{"title":"short imperative step, under 90 characters","agent":"agent id from the roster"}]}. Order the steps as they should happen. The last step should produce or deliver the result.';
+    try{
+      const out=await sample.json(prompt,{modelTier:'quick'});
+      let steps=(out&&out.steps||[]).slice(0,6).map(s=>({title:clean(s.title).slice(0,120), agent:agents.has(s.agent)?s.agent:'atlas', status:'todo', note:''})).filter(s=>s.title);
+      if(!steps.length) throw new Error('empty');
+      const t=tasks.get(id)||{};
+      await db.doc('tasks/'+id).update({steps, status:'planned', log:addLog(t,'atlas','drafted a '+steps.length+'-step plan'), updatedAt:now()});
+    }catch(e){
+      const t=tasks.get(id)||{};
+      try{ await db.doc('tasks/'+id).update({log:addLog(t,'atlas','could not draft a plan automatically; Atlas will plan it when it picks the task up'), updatedAt:now()}); }catch(_){}
+    }
+  }
+
+  function bindForm(){
+    const d=state.draft||{};
+    if(d.title) $('#f-title').value=d.title; if(d.detail) $('#f-detail').value=d.detail;
+    if(d.pri) $('#f-pri').value=d.pri; if(d.plan===false) $('#f-plan').checked=false;
+    const keep=()=>window.claude?.hot?.snapshot?.(snapshotState);
+    ['#f-title','#f-detail','#f-pri','#f-plan'].forEach(s=>$(s).addEventListener('input',keep));
+    $('#compose').addEventListener('submit', async ev=>{
+      ev.preventDefault();
+      const title=clean($('#f-title').value); if(!title||!db) return;
+      const btn=$('#f-go'); btn.disabled=true;
+      const id='t'+now().toString(36)+Math.random().toString(36).slice(2,5);
+      const wantPlan=$('#f-plan').checked && sample && agents.size;
+      const doc={title, detail:$('#f-detail').value.trim(), priority:$('#f-pri').value, status:'queued', steps:[], log:[{t:now(),who:'you',msg:'created the task'}], createdAt:now(), updatedAt:now()};
+      try{
+        await db.doc('tasks/'+id).set(doc);
+        $('#f-title').value=''; $('#f-detail').value=''; state.sel=id; $('#f-err').textContent=''; keep();
+        if(wantPlan){ $('#f-err').textContent='Planning steps…'; await planWithClaude(id,title,doc.detail); $('#f-err').textContent=''; }
+      }catch(e){ flash('Could not save the task. Check your connection and try again.'); }
+      btn.disabled=false;
+    });
+  }
+
+  /* ---------- boot ---------- */
+  async function start(saved){
+    Object.assign(state, saved||{});
+    state.draft = (saved&&saved.draft)||{};
+    bindForm(); renderAll();
+    window.claude?.hot?.snapshot?.(snapshotState);
+    setInterval(()=>{renderTasks();renderAgents();renderFeed();},30000);
+
+    let timer=setTimeout(()=>{ setLive('off','Not connected'); },10000);
+    try{ db = await window.claude.use('db'); }catch(e){ db=null; }
+    clearTimeout(timer);
+    if(!db){ setLive('off','Offline'); $('#banner').hidden=false; $('#banner').textContent='Saved tasks are unavailable here. Open this page while signed in to claude.ai to add and track tasks.'; $('#f-go').disabled=true; return; }
+    setLive('on','Live');
+    window.claude.use('sample').then(s=>{ sample=s; if(!s){ $('#f-plan').checked=false; $('#f-plan').disabled=true; } }).catch(()=>{ $('#f-plan').disabled=true; });
+    db.collection('tasks').onSnapshot(snap=>{
+      tasks=new Map(snap.docs.map(d=>[d.id,d.data()]));
+      if(state.sel && !tasks.has(state.sel)) state.sel=null;
+      if(!state.sel){ const first=[...tasks.entries()].filter(([,t])=>t.status!=='done').sort((a,b)=>(b[1].updatedAt||0)-(a[1].updatedAt||0))[0]; if(first) state.sel=first[0]; }
+      renderAll(); window.claude?.hot?.snapshot?.(snapshotState);
+    },()=>setLive('off','Connection lost'));
+    db.collection('agents').onSnapshot(snap=>{
+      agents=new Map(snap.docs.map(d=>[d.id,d.data()]));
+      renderAgents(); renderTasks(); renderDetail();
+    },()=>{});
+  }
+  function setLive(k,txt){ const e=$('#live'); e.className='live '+k; $('#live-text').textContent=txt; }
+  window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+})();
+</script>
+</body>
+</html>
