@@ -30,6 +30,7 @@ Never invent facts about the user. If the profile has gaps that matter to the ta
 |---|---|
 | Plan/prioritise day or week, weekly review, unblock, decide | `/plan-day` |
 | Learn a topic or skill fast; quiz and spaced review | `/learn-fast` |
+| Become a working expert in one area in 30 days (diagnostic, curriculum, capstone, final exam) | `/expert-30` |
 | Business/AI insight, market scan, competitor or trend brief, "so what?" | `/insight-brief` |
 | Emails, talks, pitches, meeting prep, storytelling, Q&A drills | `/communicate` |
 | POV, posts, articles, talk abstracts, personal brand and audience | `/thought-leader` |
