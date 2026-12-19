@@ -59,11 +59,26 @@ input.srch{width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--
 .mq{display:flex;gap:8px;flex-wrap:wrap}.mq button{border-radius:99px;font-size:14px}
 #mc{display:grid;gap:10px;margin-bottom:12px;max-height:55vh;overflow:auto}.msg{white-space:pre-wrap;padding:10px 14px;border-radius:12px;font-size:15px;line-height:1.5}
 .msg.u{background:var(--panel2);justify-self:end;max-width:85%}.msg.a{border:1px solid var(--line);max-width:95%}.msg.e{color:#d6455d}
+.rm{margin-top:6px}.rmw{display:flex;border:1px solid var(--line);border-radius:10px;background:var(--panel2);overflow:hidden}
+.rms{overflow-x:auto;flex:1}.rm svg{display:block}.rm text{font-family:inherit}
+.rm .dot{fill:var(--panel);stroke:var(--c);stroke-width:2}.rm .path .dot,.rm .cur .dot{fill:var(--c)}
+.rm .nxt .dot{stroke-dasharray:4 3;stroke-width:3;fill:color-mix(in srgb,var(--c) 20%,var(--panel))}
+.rm .vis .dot{fill:color-mix(in srgb,var(--c) 24%,var(--panel))}.rm .past{opacity:.3}.rm .fut{opacity:.6}
+.rm .ring{fill:none;stroke:var(--c);stroke-width:2;opacity:0}.rm .cur .ring{animation:pl 1.7s ease-out infinite}
+@keyframes pl{0%{r:14;opacity:.9}100%{r:27;opacity:0}}
+.rm .lt{font-size:11px;font-weight:700;text-anchor:middle;dominant-baseline:central;pointer-events:none;fill:var(--c)}.rm .path .lt,.rm .cur .lt{fill:#fff}
+.rm .mk{font-size:13px;font-weight:700;text-anchor:middle}.rm .mk.ok{fill:#2e9e4f}.rm .mk.bad{fill:#d6455d}
+.rm .ep{fill:none;stroke-width:3.5}.rm .en{fill:none;stroke-width:2.2;stroke-dasharray:5 4}.rm .ef{fill:none;stroke:var(--line);stroke-width:1;opacity:.75}
+.rm .rn{cursor:pointer}.rm .sel .dot{stroke-width:4.5}.rm .sh{font-size:10px;fill:var(--mute)}.rm .shc{fill:var(--ink);font-weight:700}
+.rm .band{fill:var(--c);opacity:.07}.rm .gl{stroke:var(--line);stroke-dasharray:2 5}
+.rml text{font-size:11px;font-weight:600}.rmd{margin-top:10px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);font-size:14px}
+.rmd p{margin:4px 0}.rmd .q{color:var(--mute)}.rmleg{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin:6px 0}
+.rmleg b{color:var(--ink)}.rmx .ok{color:#2e9e4f}.rmx .bad{color:#d6455d}
 .bp{margin-top:8px}.bp li{margin:4px 0}.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
 .lens{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin-top:12px}.lens i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}
 </style></head><body>
 <header><h1>Idea Expander<small>25 steps through Agentic AI</small></h1><div class="bar"><i id="bar"></i></div><span class="step" id="step"></span>
-<button id="bGl">Glossary</button><button id="bRv">Review</button><button id="bPr">Progress</button><button id="back">← Back</button><button id="restart">Restart</button></header>
+<button id="bGl">Glossary</button><button id="bRv">Review</button><button id="bMp">Roadmap</button><button id="bPr">Progress</button><button id="back">← Back</button><button id="restart">Restart</button></header>
 <main><section id="view"></section><aside><div class="card"><h3>Your path</h3><ol class="trail" id="trail"></ol>
 <div class="lens"><span><i style="background:var(--l0)"></i>Technical</span><span><i style="background:var(--l1)"></i>Business</span><span><i style="background:var(--l2)"></i>Society</span><span><i style="background:var(--l3)"></i>Frontier</span></div></div></aside></main>
 <div id="ov" hidden><div id="ovc"><header><h2 id="ovt"></h2><button id="ovx">Close ✕</button></header><div id="ovb"></div></div></div>
@@ -76,6 +91,8 @@ const idOf=(s,l)=>s===1?"s1_root":`s${s}_${l}`;
 const colorOf=l=>l==="root"?"var(--lroot)":`var(--l${l})`;
 const nextOf=n=>{if(n.stage>=TOTAL)return[];if(n.stage===1)return[0,1,2,3].map(l=>N[idOf(2,l)]);
  return[0,1,2].map(d=>N[idOf(n.stage+1,(n.lane+d)%4)]).filter(Boolean)};
+const EDGES=[];DATA.forEach(n=>nextOf(n).forEach(o=>EDGES.push([n,o])));
+const STG=["Agentic AI","Autonomy","Reasoning","Tools & protocols","Memory","Multi-agent","Evaluation","Reliability","Safety","Security","Grounding","Compute & cost","Open vs closed","Enterprise","Work","Industries","Governance","Accountability","Human UX","Agent economy","Science","Robotics","Long-term risk","Strategy","Blueprint"];
 let path=["s1_root"];
 try{const p=JSON.parse(localStorage.getItem("ie_path")||"[]");if(p.length&&p.every(i=>N[i]))path=p}catch(e){}
 let notes={},open=new Set();try{notes=JSON.parse(localStorage.getItem("ie_notes")||"{}")}catch(e){}
@@ -93,7 +110,7 @@ function learnHtml(n){const L=LEARN[n.id];if(!L)return"";const q=L.quiz,a=qa[n.i
  let h=`<div class="card lc"><h3>Knowledge check</h3><p><b>${esc(q.q)}</b></p><div class="qo">`+q.options.map((o,i)=>{const cl=a===undefined?"":i===q.answer?"ok":i===a?"bad":"";
   return`<button class="qb ${cl}" data-q="${i}" ${a!==undefined?"disabled":""}>${"ABCD"[i]}. ${esc(o)}</button>`}).join("")+`</div>`;
  if(a!==undefined)h+=`<p class="fb ${a===q.answer?"okt":"badt"}"><b>${a===q.answer?"Correct.":"Not quite."}</b> ${esc(q.explain)}</p>`;
- return h+`</div><div class="card lc"><h3>Key terms</h3><dl>${L.terms.map(x=>`<dt>${esc(x.term)}</dt><dd>${esc(x.def)}</dd>`).join("")}</dl></div><div class="card lc"><h3>Try it</h3><p style="margin:0">${esc(L.exercise)}</p></div>`}
+ return h+`</div>`+(a!==undefined?`<div class="card lc"><h3>Your roadmap</h3><p style="margin:0 0 8px;font-size:14px;color:var(--mute)">Where you came from, where you are, and where you can go next. Tap any topic for its learning.</p>${RMLEG}${rmBox()}</div>`:"")+`<div class="card lc"><h3>Key terms</h3><dl>${L.terms.map(x=>`<dt>${esc(x.term)}</dt><dd>${esc(x.def)}</dd>`).join("")}</dl></div><div class="card lc"><h3>Try it</h3><p style="margin:0">${esc(L.exercise)}</p></div>`}
 function report(ids){let ans=0,ok=0,wrong=[],un=0;const lc=[0,0,0,0];
  ids.forEach(id=>{const n=N[id],L=LEARN[id];if(typeof n.lane==="number")lc[n.lane]++;if(!L)return;
   if(qa[id]===undefined)un++;else{ans++;if(qa[id]===L.quiz.answer)ok++;else wrong.push(id)}});return{ans,ok,wrong,un,lc}}
@@ -102,6 +119,32 @@ function reportHtml(ids){const r=report(ids);const low=r.lc.indexOf(Math.min(...
  return`<div class="stat"><div><b>${r.ok}/${r.ans}</b>quiz correct</div><div><b>${r.un}</b>unanswered</div><div><b>${ids.length}</b>steps</div></div>${bars(r.lc)}
  <p style="font-size:14px;color:var(--mute)">Least explored lens on this path: <b style="color:${colorOf(low)}">${LENS[low]}</b>. Restart and favour it to see the topic from a new angle.</p>`+
  (r.wrong.length?`<h3>Worth revisiting</h3>`+r.wrong.map(id=>`<p style="font-size:14px"><b>${esc(N[id].title)}</b><br>${esc(LEARN[id].quiz.explain)}</p>`).join(""):(r.ans?`<p style="color:#2e9e4f"><b>No missed questions on this path.</b></p>`:""))}
+const rx=s=>50+(s-1)*74,ry=n=>n.lane==="root"?177:78+n.lane*66,RW=1876,RH=326;
+const RMLEG='<div class="rmleg"><span><b>●</b> on your path</span><span><b>✓ / ✗</b> question right / missed</span><span><b>◎</b> you are here</span><span><b>◌ dashed</b> next options</span><span>faint = ahead / not taken</span></div>';
+function rmDetail(id){const m=N[id],L=LEARN[id],cid=path[path.length-1],i=path.indexOf(id),isN=nextOf(N[cid]).some(o=>o.id===id),sn=seen.has(id)||i>=0;
+ const st=id===cid?"You are here":i>=0?"On your path · step "+(i+1):isN?"Next option":sn?"Visited earlier":m.stage>N[cid].stage?"Ahead":"Not taken";
+ let h=`<p><span class="badge" style="color:${colorOf(m.lane)}">${lensName(m.lane)}</span> <span class="theme">Step ${m.stage} · ${esc(st)}</span></p><p><b>${esc(m.title)}</b></p>`;
+ if(sn){h+=`<p><b>Learning:</b> ${esc(m.insight)}</p>`;if(L){const a=qa[id],q=L.quiz;h+=`<p class="q"><b>Question:</b> ${esc(q.q)}</p>`+(a===undefined?`<p class="q"><i>Not answered yet.</i></p>`:a===q.answer?`<p class="ok"><b>✓ Correct:</b> ${esc(q.options[a])}</p>`:`<p class="bad"><b>✗ You chose:</b> ${esc(q.options[a])}</p><p class="ok"><b>Correct:</b> ${esc(q.options[q.answer])}</p>`)}}
+ else h+=`<p>${esc(m.entryLabel)}</p><p class="q">${esc(m.teaser)}</p>`;
+ if(isN)h+=`<p><button class="rmgo" data-id="${id}">Take this path →</button></p>`;else if(i>=0&&id!==cid)h+=`<p><button class="rmrw" data-i="${i}">Rewind to this step</button></p>`;return h}
+function rmInner(sel){const cur=N[path[path.length-1]],pi=new Map(path.map((id,i)=>[id,i])),nx=new Set(nextOf(cur).map(o=>o.id));sel=sel||cur.id;
+ let ef="",en="",ep="";
+ EDGES.forEach(([a,b])=>{const x1=rx(a.stage),y1=ry(a),x2=rx(b.stage),y2=ry(b),d=`M${x1} ${y1}C${x1+38} ${y1} ${x2-38} ${y2} ${x2} ${y2}`;
+  if(pi.has(a.id)&&pi.get(b.id)===pi.get(a.id)+1)ep+=`<path class="ep" style="stroke:${colorOf(b.lane)}" d="${d}"/>`;
+  else if(a.id===cur.id)en+=`<path class="en" style="stroke:${colorOf(b.lane)}" d="${d}"/>`;else ef+=`<path class="ef" d="${d}"/>`});
+ let g="",hd="",ln="";for(let l=0;l<4;l++)ln+=`<line class="gl" x1="20" x2="${RW-20}" y1="${78+l*66}" y2="${78+l*66}"/>`;
+ for(let s=1;s<=TOTAL;s++){const c=s===cur.stage;hd+=`<text class="sh${c?" shc":""}" x="${rx(s)}" y="22" text-anchor="middle">${s}</text><text class="sh${c?" shc":""}" transform="translate(${rx(s)-3} 62) rotate(-32)">${esc(STG[s-1])}</text>`}
+ DATA.forEach(n=>{const x=rx(n.stage),y=ry(n),on=pi.has(n.id),isC=n.id===cur.id,sn=seen.has(n.id),L=LEARN[n.id];
+  const cl=isC?"cur":on?"path":nx.has(n.id)?"nxt":sn?"vis":n.stage<cur.stage?"past":"fut";
+  let mk="";if(L&&(on||sn)&&qa[n.id]!==undefined){const ok=qa[n.id]===L.quiz.answer;mk=`<text class="mk ${ok?"ok":"bad"}" x="${x}" y="${y+28}">${ok?"✓":"✗"}</text>`}
+  g+=`<g class="rn ${cl}${sel===n.id?" sel":""}" data-rn="${n.id}" style="--c:${colorOf(n.lane)}"><title>${esc(n.title)}</title><circle class="ring" cx="${x}" cy="${y}" r="14"/><circle class="dot" cx="${x}" cy="${y}" r="13"/><text class="lt" x="${x}" y="${y}">${n.lane==="root"?"★":"TBSF"[n.lane]}</text>${mk}</g>`});
+ const lab=[0,1,2,3].map(l=>`<text x="6" y="${78+l*66}" dominant-baseline="central" style="fill:${colorOf(l)}">${LENS[l].split(" ")[0]}</text>`).join("");
+ return`<div class="rmw"><svg class="rml" width="74" height="${RH}" aria-hidden="true">${lab}</svg><div class="rms" data-cx="${rx(cur.stage)}"><svg width="${RW}" height="${RH}" role="img" aria-label="Roadmap of all 25 steps across four lenses"><rect class="band" style="--c:${colorOf(cur.lane)}" x="${rx(cur.stage)-37}" y="0" width="74" height="${RH}"/>${ln}${hd}${ef}${en}${ep}${g}</svg></div></div><div class="rmd rmx" data-sel="${sel}">${rmDetail(sel)}</div>`}
+const rmBox=sel=>`<div class="rm">${rmInner(sel)}</div>`;
+function rmFix(){document.querySelectorAll(".rms:not([data-ok])").forEach(s=>{s.dataset.ok=1;s.scrollLeft=Math.max(0,+s.dataset.cx-260)})}
+document.addEventListener("click",e=>{const go=e.target.closest(".rmgo"),rw=e.target.closest(".rmrw"),g=e.target.closest("[data-rn]");
+ if(go){closeOv();go_(go.dataset.id);return}if(rw){closeOv();path=path.slice(0,+rw.dataset.i+1);render();return}
+ if(g){const rm=g.closest(".rm");if(!rm)return;const sc=rm.querySelector(".rms").scrollLeft;rm.innerHTML=rmInner(g.dataset.rn);const s=rm.querySelector(".rms");s.dataset.ok=1;s.scrollLeft=sc}});
 function md(){return`# My Agentic AI idea journey\n\n`+(()=>{const r=report(path);return`Quiz: ${r.ok}/${r.ans} correct · Lens balance: ${LENS.map((l,i)=>l+" "+r.lc[i]).join(", ")}\n\n`})()+path.map((id,i)=>{const n=N[id];return`${i+1}. **${n.title}** (${lensName(n.lane)})\n   - Learning: ${n.insight}\n   - Question: ${n.ponder}${notes[id]?`\n   - My note: ${notes[id].replace(/\n/g," ")}`:""}`}).join("\n")+
  (()=>{const b=N[path[path.length-1]].blueprint;return b?`\n\n## Final blueprint\n${b.idea}\n\n`+b.bullets.map(x=>`- ${x}`).join("\n"):""})()}
 function render(keep){
@@ -114,10 +157,10 @@ function render(keep){
  if(opts.length){h+=`<h3>Where next? Choose a path (press ${opts.map((_,i)=>i+1).join(", ")})</h3><div class="opts">`+
   opts.map((o,i)=>`<button class="opt" data-id="${o.id}" style="--c:${colorOf(o.lane)}"><kbd>${i+1}</kbd><b>${esc(o.entryLabel)}</b><span>${lensName(o.lane)} · ${esc(o.teaser)}</span></button>`).join("")+`</div>`;}
  else{const b=n.blueprint;h+=`<h3>Your final blueprint</h3><div class="card" style="--accent:${c}"><p><b>${esc(b.idea)}</b></p><ul class="bp">${b.bullets.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>
- <h3>Mastery report</h3><div class="card">${reportHtml(path)}</div><h3>Your learning journey</h3><div class="card"><div class="jr">${path.map((id,i)=>{const m=N[id];return`<div class="it" style="--c:${colorOf(m.lane)}"><h4>${i+1}. ${esc(m.title)} <span class="badge" style="color:${colorOf(m.lane)};font-size:10px">${lensName(m.lane)}</span></h4><p>${esc(m.discussion[0])}</p><p><b>Learning:</b> ${esc(m.insight)}</p><p class="q">${esc(m.ponder)}</p><textarea class="note" data-id="${id}" placeholder="My takeaway for this step…">${esc(notes[id]||"")}</textarea></div>`}).join("")}</div></div>
+ <h3>Your roadmap</h3><div class="card">${RMLEG}${rmBox()}</div><h3>Mastery report</h3><div class="card">${reportHtml(path)}</div><h3>Your learning journey</h3><div class="card"><div class="jr">${path.map((id,i)=>{const m=N[id];return`<div class="it" style="--c:${colorOf(m.lane)}"><h4>${i+1}. ${esc(m.title)} <span class="badge" style="color:${colorOf(m.lane)};font-size:10px">${lensName(m.lane)}</span></h4><p>${esc(m.discussion[0])}</p><p><b>Learning:</b> ${esc(m.insight)}</p><p class="q">${esc(m.ponder)}</p><textarea class="note" data-id="${id}" placeholder="My takeaway for this step…">${esc(notes[id]||"")}</textarea></div>`}).join("")}</div></div>
  ${sample?`<div class="card lc"><h3>AI Mentor</h3><p style="margin:0 0 10px">Get a personalised study plan built from your path, missed questions and notes.</p><button id="plan">Build my study plan</button></div>`:""}
  <div class="row"><button id="copy">Copy journey as Markdown</button><button id="again">Start a new journey</button></div>`;}
- $("view").innerHTML=h;
+ $("view").innerHTML=h;rmFix();
  $("trail").innerHTML=path.map((id,i)=>{const m=N[id];const o=open.has(id);return`<li data-i="${i}" class="${i===path.length-1?"cur":""}" style="--c:${colorOf(m.lane)}"><em>${i+1}</em><span>${esc(m.title)}</span><button class="tg" data-t="${id}" title="Show learning">${o?"▾":"▸"}</button>${o?`<div class="det"><b>${lensName(m.lane)}.</b> ${esc(m.teaser)}<br><b>Learning:</b> ${esc(m.insight)}<br><i>${esc(m.ponder)}</i></div>`:""}</li>`}).join("");
  if(!keep)$("trail").lastElementChild.scrollIntoView({block:"nearest"});
  document.querySelectorAll("textarea.note").forEach(a=>a.oninput=()=>{notes[a.dataset.id]=a.value;saveNotes()});
@@ -130,6 +173,7 @@ document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>mentor(b.dataset.
 $("again").onclick=reset}
  save();if(!keep)window.scrollTo({top:0})}
 function go(id){path.push(id);render()}
+const go_=go;
 function reset(){path=["s1_root"];render()}
 $("back").onclick=()=>{if(path.length>1){path.pop();render()}};$("restart").onclick=reset;
 $("trail").onclick=e=>{const tg=e.target.closest(".tg");if(tg){const k=tg.dataset.t;open.has(k)?open.delete(k):open.add(k);const y=$("trail").scrollTop;render(true);$("trail").scrollTop=y;return}if(e.target.closest(".det"))return;const li=e.target.closest("li");if(li){path=path.slice(0,+li.dataset.i+1);render()}};
@@ -148,7 +192,8 @@ function mentor(first,long){if(!sample)return;chat=[];openOv("AI Mentor",`<p sty
  if(first)ask(first,long);else $("mi").focus()}
 const ov=$("ov");const closeOv=()=>{ov.hidden=true};$("ovx").onclick=closeOv;ov.onclick=e=>{if(e.target===ov)closeOv()};
 addEventListener("keydown",e=>{if(e.key==="Escape")closeOv()});
-const openOv=(t,h)=>{$("ovt").textContent=t;$("ovb").innerHTML=h;ov.hidden=false;ov.scrollTop=0};
+const openOv=(t,h,wide)=>{$("ovt").textContent=t;$("ovb").innerHTML=h;$("ovc").style.width=wide?"min(1120px,100%)":"";ov.hidden=false;ov.scrollTop=0;rmFix()};
+$("bMp").onclick=()=>openOv("Your roadmap",`<p style="margin:0;color:var(--mute);font-size:14px">All 25 steps across four lenses. Tap a topic to see what you learned there, your quiz result, or to jump.</p>${RMLEG}${rmBox()}`,true);
 $("bGl").onclick=()=>{const m=new Map();[...seen].forEach(id=>{const L=LEARN[id];if(L)L.terms.forEach(x=>{const k=x.term.toLowerCase();if(!m.has(k))m.set(k,{...x,step:N[id].title})})});
  const items=[...m.values()].sort((a,b)=>a.term.localeCompare(b.term));
  openOv(`Glossary (${items.length} terms)`,`<input class="srch" placeholder="Search terms…" id="gs"><div id="gl"></div>`);
