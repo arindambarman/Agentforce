@@ -5,6 +5,8 @@ description: Produce sharp business and AI insight: market scans, trend and comp
 
 # Insight brief
 
+Use this for a fast, one-page market, trend or news brief. For a deep, source-by-source investigation use `/research`; for a recommendation or decision use `/business-advisor`. Follow `.claude/assistant/standards.md`, and log findings to `memory/knowledge-base.md`.
+
 ## Process
 1. **Sharpen the question**: what decision will this inform, for whom, by when? If unclear, state your assumed version in one line and proceed.
 2. **Research**: use web search (multiple queries, prefer primary sources: filings, vendor docs, papers, regulator publications, credible press). Record date and source for every claim. Note disagreement between sources. For broad questions, run parallel research subagents.

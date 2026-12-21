@@ -23,5 +23,11 @@ Load `memory/voice-guide.md` and `profile.md`. Match the user's voice; never sou
 ## Meetings
 Prep one-pager: objective, attendees and what each wants, 3 points to land, 3 questions to ask, likely objections and answers, desired outcome and next step. After: summary, decisions, owners, dates, draft follow-up.
 
+## Coaching rubric (score 1-5, track trend in `memory/learning-tracker.md`)
+Clarity of message | Structure | Evidence and stories | Concision | Delivery (pace, pauses, filler, presence) | Handling questions | Audience fit. After each rehearsal: the two highest-leverage fixes, one drill, and the score trend versus last time.
+
+## Related
+Full drafts and edits: `/writing-guide`. Slides and visuals: `/design-studio`. Sales calls and role-play: `/sales-coach`. Follow `.claude/assistant/standards.md`.
+
 ## Feedback format
 What worked (specific), the single biggest improvement, a rewritten example, and one practice rep for next time.

@@ -22,6 +22,15 @@
 - Things that drain you / habits to break:
 - Hard constraints (confidentiality, compliance, language, family time):
 
+## For the nine areas (answer what you can; skip the rest)
+- Research: topics you track, trusted sources, depth you usually need:
+- Business advice: your decisions this quarter, who decides, your company's strategy in one line:
+- Writing and communication: typical audiences, formats you write most, upcoming talks:
+- Design: brand colours and fonts (also in `memory/brand-kit.md`), tools you prefer (Canva, Slides, Miro):
+- Architecture: stack and constraints (Salesforce edition, data sources, security rules), cloud/model choices already made:
+- Finance: concepts you want to master (education only; do not list balances or account details):
+- Sales: your product(s), target buyers, typical deal size/stage (anonymised), biggest objections:
+
 ## Success metrics (Atlas will track)
 - Deep-work hours/week: target ___
 - Learning: topics mastered per month: ___

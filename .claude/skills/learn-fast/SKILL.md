@@ -19,3 +19,6 @@ Load `profile.md` and `memory/learning-tracker.md`.
 
 ## Output shape
 Plan (days/hours), today's 45-minute session, then the first questions. Keep sessions short and interactive; do not dump a textbook.
+
+## Handoffs
+For a full 30-day path to working expertise use `/expert-30`. Source gathering can use `/research`; practice projects can use `/architect`, `/writing-guide`, `/finance-guide` or `/sales-coach`. Follow `.claude/assistant/standards.md`.
