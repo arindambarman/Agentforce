@@ -142,7 +142,49 @@ textarea{min-height:64px;resize:vertical}
 .hbanner.wait{background:var(--accent-soft);color:var(--ink)}
 .result{background:var(--ok-soft);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:4px;font-size:14px}
 
+/* live view */
+.livegrid{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);gap:16px 24px;align-items:center}
+.ring{--p:0;width:96px;height:96px;border-radius:50%;background:conic-gradient(var(--accent) calc(var(--p)*1%),var(--line) 0);display:grid;place-items:center;flex:none}
+.ring.done{background:conic-gradient(var(--ok) 100%,var(--ok) 0)}
+.ring.blocked{background:conic-gradient(var(--warn) calc(var(--p)*1%),var(--line) 0)}
+.ring>span{width:74px;height:74px;border-radius:50%;background:var(--panel);display:grid;place-items:center;font:500 22px var(--font-mono)}
+.kv{display:flex;flex-direction:column;gap:2px;min-width:0}
+.kv .k{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.kv .v{font-weight:600;overflow-wrap:anywhere}
+.kv .v.big{font:500 20px var(--font-mono)}
+.kv .sub{font-size:13px;color:var(--muted)}
+.sig{display:inline-flex;align-items:center;gap:8px}
+.sig i{width:10px;height:10px;border-radius:50%;background:var(--muted);flex:none}
+.sig.ok i{background:var(--ok);box-shadow:0 0 0 3px var(--ok-soft);animation:pulse 1.6s ease-in-out infinite}
+.sig.slow i{background:var(--warn);border-radius:0;clip-path:polygon(50% 0,100% 100%,0 100%)}
+.sig.stalled i{background:var(--bad);border-radius:2px}
+.sig.slow,.sig.stalled{font-weight:600}.sig.slow{color:var(--warn)}.sig.stalled{color:var(--bad)}
+@media (prefers-reduced-motion:reduce){.sig.ok i{animation:none}}
+.gantt{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+.grow{display:grid;grid-template-columns:minmax(150px,1.1fr) minmax(0,2.4fr);gap:10px;align-items:center}
+.glabel{display:flex;flex-direction:column;gap:2px;min-width:0}
+.glabel .t{font-size:14px;overflow-wrap:anywhere}
+.glabel .m{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.track{position:relative;height:22px;background:var(--bg);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.gbar{position:absolute;top:2px;bottom:2px;border-radius:4px;min-width:6px}
+.gbar.actual{background:var(--ok)}
+.gbar.now{background:var(--accent);background-image:repeating-linear-gradient(90deg,transparent 0 8px,rgba(255,255,255,.28) 8px 12px)}
+.gbar.blocked{background:var(--warn)}
+.gbar.proj{background:transparent;border:1.5px dashed var(--muted)}
+.gbar.untimed{background:var(--ok);opacity:.45}
+.nowline{position:absolute;top:0;bottom:0;width:2px;background:var(--ink);opacity:.7}
+.gaxis{display:grid;grid-template-columns:minmax(150px,1.1fr) minmax(0,2.4fr);gap:10px;font:12px var(--font-mono);color:var(--muted)}
+.gaxis .ax{display:flex;justify-content:space-between}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.legend span::before{content:"";display:inline-block;width:14px;height:8px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.legend .l-a::before{background:var(--ok)}.legend .l-n::before{background:var(--accent)}.legend .l-p::before{border:1.5px dashed var(--muted)}.legend .l-b::before{background:var(--warn)}
+.agentlane{display:flex;gap:8px;flex-wrap:wrap}
+.lane{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:13px}
+.lane .dot{width:8px;height:8px}.lane .dot.working{background:var(--accent);animation:pulse 1.4s ease-in-out infinite}.lane .dot.idle{background:transparent;border:1.5px solid var(--muted)}.lane .dot.blocked{background:var(--warn)}
+.caption{font-size:12px;color:var(--muted)}
+@media (max-width:900px){.livegrid{grid-template-columns:minmax(0,1fr)} .grow,.gaxis{grid-template-columns:minmax(0,1fr)} .gaxis>span:first-child{display:none}}
 @media (max-width:900px){.cols{grid-template-columns:minmax(0,1fr)} .stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:600px){.step{grid-template-columns:auto minmax(0,1fr)} .step .agent-tag{grid-column:2;justify-self:start} .step .note{grid-column:2} .gaxis .ax{font-size:11px}}
 </style>
 </head>
 <body>
@@ -150,7 +192,7 @@ textarea{min-height:64px;resize:vertical}
   <header>
     <div>
       <h1>Agent mission control</h1>
-      <div class="hint">Add a task, then send Atlas its run prompt. Atlas and its specialist agents work it and report progress here.</div>
+      <div class="hint">See what is being worked on, which agent has each step, its status and when it should finish. Agents report here as they work.</div>
     </div>
     <div id="live" class="live"><span class="dot"></span><span id="live-text">Connecting…</span></div>
   </header>
@@ -162,6 +204,11 @@ textarea{min-height:64px;resize:vertical}
     <div class="stat s-run"><b id="n-run">0</b><span>Running now</span></div>
     <div class="stat s-block"><b id="n-block">0</b><span>Blocked</span></div>
     <div class="stat s-done"><b id="n-done">0</b><span>Completed</span></div>
+  </section>
+
+  <section class="panel" aria-labelledby="h-live" id="live-panel">
+    <div class="panel-head"><h2 id="h-live">Live view</h2><span class="caption" id="live-note"></span></div>
+    <div id="livebody"></div>
   </section>
 
   <div class="cols">
@@ -212,8 +259,8 @@ textarea{min-height:64px;resize:vertical}
 <script>
 /* Data model (Firestore-style db)
    tasks/{id}  : {title, detail, priority: high|normal|low, status: queued|planned|running|blocked|done,
-                  steps: [{title, agent, status: todo|doing|done|blocked, note}], log: [{t, who, msg}] (last 40),
-                  createdAt, updatedAt}
+                  steps: [{title, agent, status: todo|doing|done|blocked, note, est (minutes), startedAt, doneAt}], log: [{t, who, msg}] (last 40),
+                  startedAt (when work began), doneAt, createdAt, updatedAt}
    agents/{id} : {name, role, status: idle|working|blocked, taskId, doing, updatedAt}
    Times are epoch milliseconds. Atlas writes progress here with db_write while it works. */
 (function(){
@@ -265,9 +312,70 @@ textarea{min-height:64px;resize:vertical}
   function health(id,t){
     if (t.status==='done') return null;
     if (t.status==='queued' || t.status==='planned') return {kind:'wait', text:'Not started. Nothing runs until you send Atlas the run prompt below.'};
+    if (t.status==='blocked'){ const b=(t.steps||[]).find(x=>x.status==='blocked'); return {kind:'warn', text:'Blocked'+(b?' on "'+b.title+'"'+(b.note?': '+b.note:''):'')+'. It will not move until this is resolved.'}; }
     if (!workers(id).length) return {kind:'warn', text:'Marked '+t.status+', but no agent is working on it.'};
-    if (t.status==='running' && now()-(t.updatedAt||0) > 20*60*1000) return {kind:'warn', text:'No update for '+rel(t.updatedAt).replace(' ago','')+'. The agent may have stopped.'};
+    const quiet=now()-lastSignal(id,t);
+    if (quiet > 10*60*1000) return {kind:'warn', text:'No update for '+span(quiet)+'. The agent may have stopped.'};
     return null;
+  }
+  /* ---------- timing ---------- */
+  const MIN=60000, DEFAULT_STEP=5*MIN;
+  const clampN=(v,a,b)=>Math.max(a,Math.min(b,v));
+  function span(ms){ const m=Math.round(ms/MIN); if(m<1) return 'under 1 min'; if(m<60) return m+' min'; const hh=Math.floor(m/60), mm=m%60; return hh+' h'+(mm?' '+String(mm).padStart(2,'0')+' min':''); }
+  function age(ms){ const s=Math.max(0,Math.round((now()-ms)/1000)); if(s<60) return s+' s ago'; if(s<3600) return Math.floor(s/60)+' min '+String(s%60).padStart(2,'0')+' s ago'; return span(now()-ms)+' ago'; }
+  /* Builds the per-step timeline and the finish estimate. Assumes steps run one after another. */
+  function timeline(t){
+    const steps=t.steps||[], n=now();
+    const timed=steps.filter(s=>s.status==='done'&&s.startedAt&&s.doneAt&&s.doneAt>=s.startedAt);
+    const withEst=timed.filter(s=>s.est>0);
+    let pace=1, basis='assumed';
+    if (withEst.length){ pace=clampN(withEst.reduce((a,s)=>a+(s.doneAt-s.startedAt),0)/withEst.reduce((a,s)=>a+s.est*MIN,0),0.5,3); basis='pace'; }
+    const avg = timed.length ? timed.reduce((a,s)=>a+(s.doneAt-s.startedAt),0)/timed.length : null;
+    let guessed=0;
+    const dur=s=>{ if(s.est>0) return s.est*MIN*pace; if(avg!=null) return avg; guessed++; return DEFAULT_STEP; };
+    const started = t.startedAt || (timed[0]&&timed[0].startedAt) || (steps.find(s=>s.startedAt)||{}).startedAt || null;
+    let cursor = started || n, blocked=false;
+    const rows=steps.map((s,i)=>{
+      let r={s,i,kind:'proj',start:cursor,end:cursor};
+      if (s.status==='done'){
+        if (s.startedAt&&s.doneAt){ r={s,i,kind:'actual',start:s.startedAt,end:s.doneAt}; cursor=Math.max(cursor,s.doneAt); }
+        else r={s,i,kind:'untimed',start:cursor,end:cursor};
+      } else if (s.status==='doing'){
+        const st=s.startedAt||cursor, d=dur(s); let end=st+d; if(end<n) end=n+Math.max(MIN,d*0.25);
+        r={s,i,kind:'now',start:st,end,overrun:st+d<n}; cursor=end;
+      } else if (s.status==='blocked'){
+        const st=s.startedAt||cursor; r={s,i,kind:'blocked',start:st,end:Math.max(n,st+MIN)}; cursor=r.end; blocked=true;
+      } else { r={s,i,kind:'proj',start:cursor,end:cursor+dur(s)}; cursor=r.end; }
+      return r;
+    });
+    const allDone = steps.length && steps.every(s=>s.status==='done');
+    const remaining = rows.filter(r=>r.kind==='now'||r.kind==='proj').length;
+    return {rows, t0:started||n, started, etaAt: allDone||blocked||!steps.length ? null : cursor, blocked, allDone, basis, pace, guessed, nTimed:timed.length, totalEst:steps.reduce((a,s)=>a+(s.est>0?s.est:0),0), remaining};
+  }
+  function lastSignal(id,t){
+    let ts=t.updatedAt||0;
+    (t.log||[]).forEach(l=>{ if(l.t>ts) ts=l.t; });
+    workers(id).forEach(a=>{ if((a.updatedAt||0)>ts) ts=a.updatedAt; });
+    return ts;
+  }
+  function sigClass(t,ts){
+    if (t.status==='done') return 'done';
+    if (t.status==='queued'||t.status==='planned') return 'wait';
+    const a=now()-ts;
+    if (t.status==='blocked') return 'slow';
+    return a<3*MIN ? 'ok' : a<10*MIN ? 'slow' : 'stalled';
+  }
+  function tickEls(){
+    document.querySelectorAll('[data-since]').forEach(e=>{ const ts=+e.dataset.since; if(ts) e.textContent=age(ts); });
+    document.querySelectorAll('[data-sigts]').forEach(e=>{
+      const t=tasks.get(e.dataset.sigid); if(!t) return;
+      const c=sigClass(t,+e.dataset.sigts); if(!e.classList.contains(c)){ e.className='sig '+c; setSigText(e,t,c); }
+    });
+    document.querySelectorAll('[data-elapsed]').forEach(e=>{ e.textContent=span(now()-(+e.dataset.elapsed)); });
+  }
+  function setSigText(e,t,c){
+    const lbl={ok:'Agent active',slow:t.status==='blocked'?'Blocked, waiting on you or a fix':'Quiet, no recent update',stalled:'Possibly stalled',wait:'Not started',done:'Finished'}[c];
+    const b=e.querySelector('b'); if(b) b.textContent=lbl;
   }
   function snapshotState(){ return {sel:state.sel, filter:state.filter, draft:{title:$('#f-title').value, detail:$('#f-detail').value, pri:$('#f-pri').value, plan:$('#f-plan').checked}}; }
 
@@ -295,7 +403,7 @@ textarea{min-height:64px;resize:vertical}
     if (!list.length){ box.append(h('div',{class:'empty'}, tasks.size ? 'No tasks match this filter.' : 'No tasks yet. Add one above and it will appear here with its plan and progress.')); return; }
     for (const t of list){
       const p=progress(t), cs=currentStep(t), steps=t.steps||[];
-      box.append(h('button',{class:'task p-'+(t.priority||'normal'),type:'button','aria-current':String(state.sel===t.id),onclick:()=>{state.sel=t.id;confirmDel=null;renderTasks();renderDetail();$('#detail-panel').scrollIntoView({block:'nearest',behavior:'smooth'});}},
+      box.append(h('button',{class:'task p-'+(t.priority||'normal'),type:'button','aria-current':String(state.sel===t.id),onclick:()=>{state.sel=t.id;confirmDel=null;renderTasks();renderDetail();renderLive();$('#detail-panel').scrollIntoView({block:'nearest',behavior:'smooth'});}},
         h('div',{class:'task-top'}, h('span',{class:'task-title'},t.title), h('span',{class:'pill '+t.status},STATUS_LABEL[t.status]||t.status)),
         h('div',{class:'bar-row'}, h('div',{class:'bar '+(t.status==='done'?'done':t.status==='blocked'?'blocked':'')}, h('i',{style:'width:'+p+'%'})), h('span',{class:'pct'},p+'%')),
         h('div',{class:'meta'},
@@ -316,7 +424,7 @@ textarea{min-height:64px;resize:vertical}
         h('span',{class:'dot '+st,title:st}),
         h('span',{class:'nm'},a.name||id),
         h('span',{class:'role'},st==='idle'?'Idle':st==='working'?'Working':'Blocked'),
-        h('span',{class:'what'}, st==='idle' ? (a.role||'') : [a.doing||'', tk ? ' · '+tk.title : '', a.updatedAt ? ' · '+rel(a.updatedAt) : ''].join(''))));
+        h('span',{class:'what'}, st==='idle' ? (a.role||'') : [a.doing||'', tk ? ' · '+tk.title : '', a.updatedAt ? ' · last signal '+rel(a.updatedAt) : ''].join(''))));
     });
   }
   function renderDetail(){
@@ -362,7 +470,68 @@ textarea{min-height:64px;resize:vertical}
     if (!items.length){ box.append(h('li',{class:'empty',style:'display:block;border:0'},'Agent activity shows up here as it happens.')); return; }
     items.slice(0,12).forEach(l=>box.append(h('li',{}, h('time',{},rel(l.t)), h('span',{class:'msg'}, h('span',{class:'who'},agentName(l.who)+' '), l.msg, h('span',{class:'hint'},' · '+l.title)))));
   }
-  function renderAll(){ renderStats(); renderFilters(); renderTasks(); renderAgents(); renderDetail(); renderFeed(); }
+  function renderLive(){
+    const box=$('#livebody'); box.replaceChildren();
+    const id=state.sel, t=id&&tasks.get(id);
+    $('#live-note').textContent='Updates the moment an agent writes progress';
+    if(!t){ box.append(h('div',{class:'empty'},'Add or select a task to see its live breakdown, who is on each step, and when it should finish.')); return; }
+    const tl=timeline(t), p=progress(t), steps=t.steps||[], ws=workers(id), ts=lastSignal(id,t), sc=sigClass(t,ts);
+    const cs=currentStep(t), n=now();
+    const doneN=steps.filter(s=>s.status==='done').length;
+    const ringCls=t.status==='done'?'done':t.status==='blocked'?'blocked':'';
+    const sigWrap=h('span',{class:'sig '+sc,'data-sigts':ts,'data-sigid':id},h('i'),h('b'));
+    setSigText(sigWrap,t,sc);
+    const workingNow = ws.length ? ws.map(a=>a.name||'agent').join(', ') : null;
+    let etaMain, etaSub;
+    if (t.status==='done'){ etaMain='Complete'; etaSub=(t.doneAt||t.updatedAt)?'Finished at '+clock(t.doneAt||t.updatedAt)+(tl.started&&t.doneAt?' (took '+span(t.doneAt-tl.started)+')':''):''; }
+    else if (tl.blocked){ etaMain='Paused'; etaSub='A step is blocked. The finish time resumes once it is unblocked.'; }
+    else if (!tl.started){ etaMain='Not started'; etaSub=steps.length?('Estimated work: about '+span(tl.rows.reduce((a,r)=>a+(r.end-r.start),0))+' once started'):'No plan yet'; }
+    else if (tl.etaAt){ etaMain='about '+clock(tl.etaAt); etaSub='in '+span(Math.max(0,tl.etaAt-n))+' · estimate '+(tl.basis==='pace'?'scaled from '+tl.nTimed+' finished step'+(tl.nTimed>1?'s':'')+' ('+tl.pace.toFixed(1)+'× the plan)':(tl.nTimed?'from the average finished step':'from step estimates; low confidence'))+(tl.guessed?', '+tl.guessed+' step'+(tl.guessed>1?'s':'')+' assumed at 5 min':''); }
+    else { etaMain='Unknown'; etaSub='Needs a plan with steps'; }
+    box.append(h('div',{style:'display:flex;flex-direction:column;gap:14px'},
+      h('div',{class:'task-top'},h('h3',{},t.title),h('span',{class:'pill '+t.status},STATUS_LABEL[t.status]||t.status)),
+      h('div',{class:'livegrid'},
+        h('div',{class:'ring '+ringCls,style:'--p:'+p},h('span',{},p+'%')),
+        h('div',{style:'display:flex;flex-direction:column;gap:10px;min-width:0'},
+          h('div',{class:'kv'},h('span',{class:'k'},'Working now'),
+            h('span',{class:'v'}, t.status==='done'?'Nothing, all steps done':(workingNow? workingNow+(cs?' on: '+cs.title:'') : (cs?'No agent on: '+cs.title:'Nobody')))),
+          h('div',{class:'kv'},h('span',{class:'k'},'Last signal from an agent'),
+            h('span',{class:'v'},sigWrap,' ',ts?h('span',{class:'mono','data-since':ts,style:'font-weight:400;color:var(--muted)'},age(ts)):'never'))),
+        h('div',{style:'display:flex;flex-direction:column;gap:10px;min-width:0'},
+          h('div',{class:'kv'},h('span',{class:'k'},'Expected finish'),h('span',{class:'v big'},etaMain),h('span',{class:'sub'},etaSub)),
+          h('div',{class:'kv'},h('span',{class:'k'},'Steps and time'),
+            h('span',{class:'v'},doneN+' of '+steps.length+' done',tl.started&&t.status!=='done'?[' · elapsed ',h('span',{class:'mono','data-elapsed':tl.started},span(n-tl.started))]:null)))
+      ),
+      (hl=>hl?h('div',{class:'hbanner '+hl.kind,role:'status'},hl.text):null)(health(id,t)),
+      steps.length ? renderGantt(tl,t) : h('div',{class:'empty'},'No steps yet. The breakdown appears here as soon as a plan exists.')
+    ));
+  }
+  function renderGantt(tl,t){
+    const n=now(), tStart=Math.min(tl.t0,...tl.rows.map(r=>r.start)), tEnd=Math.max(n,...tl.rows.map(r=>r.end))+ (tl.rows.length?0:MIN);
+    const total=Math.max(tEnd-tStart,MIN), pc=v=>clampN((v-tStart)/total*100,0,100);
+    const byAgent=new Map();
+    tl.rows.forEach(r=>{ const a=r.s.agent||'atlas'; const o=byAgent.get(a)||{done:0,all:0}; o.all++; if(r.s.status==='done') o.done++; byAgent.set(a,o); });
+    const lanes=[...byAgent.entries()].map(([a,o])=>{ const ag=agents.get(a)||{}; const on=ag.status==='working'&&ag.taskId===state.sel; return h('span',{class:'lane'},h('span',{class:'dot '+(on?'working':ag.status==='blocked'?'blocked':'idle')}),agentName(a)+' '+o.done+'/'+o.all); });
+    const names={actual:'Done',now:'In progress',blocked:'Blocked',proj:'Planned',untimed:'Done (no timing recorded)'};
+    return h('div',{class:'gantt'},
+      h('h2',{style:'margin-bottom:2px'},'Breakdown by step'),
+      h('div',{class:'agentlane'},lanes),
+      tl.rows.map(r=>{
+        const l=pc(r.start), w=r.kind==='untimed'?1.5:Math.max(1.2,pc(r.end)-l);
+        const tip=names[r.kind]+(r.kind==='proj'||r.kind==='now'?' · est. '+span(r.end-r.start):r.kind==='actual'?' · took '+span(r.end-r.start):'');
+        return h('div',{class:'grow'},
+          h('div',{class:'glabel'},
+            h('span',{class:'t'},(r.i+1)+'. '+r.s.title),
+            h('span',{class:'m'},h('span',{class:'agent-tag'},agentName(r.s.agent)),names[r.kind],r.s.note?' · '+r.s.note:null)),
+          h('div',{class:'track',title:tip,role:'img','aria-label':'Step '+(r.i+1)+': '+tip},
+            h('div',{class:'gbar '+r.kind,style:'left:'+l+'%;width:'+Math.min(w,100-l)+'%'}),
+            h('div',{class:'nowline',style:'left:'+pc(n)+'%',title:'Now'})));
+      }),
+      h('div',{class:'gaxis'},h('span'),h('div',{class:'ax'},h('span',{},tl.started?'Started '+clock(tl.started):(t.status==='done'?'No timing recorded':'If started now '+clock(n))),h('span',{},'Now '+clock(n)),h('span',{},tl.etaAt?'Est. finish '+clock(tl.etaAt):''))),
+      h('div',{class:'legend'},h('span',{class:'l-a'},'Done'),h('span',{class:'l-n'},'In progress'),h('span',{class:'l-p'},'Planned (estimate)'),h('span',{class:'l-b'},'Blocked')),
+      h('div',{class:'caption'},'Finish time is an estimate that assumes steps run one after another. It sharpens as steps complete. The signal is the last time an agent wrote progress here; an agent that stops writing will show as quiet, then stalled.'));
+  }
+  function renderAll(){ renderLive(); renderStats(); renderFilters(); renderTasks(); renderAgents(); renderDetail(); renderFeed(); }
 
   /* ---------- writes ---------- */
   function addLog(t, who, msg){ return [...(t.log||[]), {t:now(), who, msg}].slice(-40); }
@@ -370,15 +539,19 @@ textarea{min-height:64px;resize:vertical}
     const t=tasks.get(id); if(!t||!db) return;
     const steps=(t.steps||[]).map(s=>({...s})); const s=steps[i]; if(!s) return;
     s.status=NEXT[s.status]||'todo';
+    if(s.status==='doing'&&!s.startedAt) s.startedAt=now();
+    if(s.status==='done'){ if(!s.startedAt) s.startedAt=now(); s.doneAt=now(); }
+    if(s.status==='todo'){ delete s.doneAt; delete s.startedAt; }
     let status=t.status;
-    if (steps.every(x=>x.status==='done')) status='done';
+    let doneAt=t.doneAt;
+    if (steps.every(x=>x.status==='done')){ status='done'; doneAt=now(); }
     else if (steps.some(x=>x.status==='blocked')) status='blocked';
     else if (t.status==='done'||t.status==='blocked') status = workers(id).length ? 'running' : 'planned';
-    try{ await db.doc('tasks/'+id).update({steps, status, log:addLog(t,'you','set "'+s.title+'" to '+s.status), updatedAt:now()}); }catch(e){ flash('Could not save that change. Try again.'); }
+    try{ await db.doc('tasks/'+id).update(Object.assign({steps, status, log:addLog(t,'you','set "'+s.title+'" to '+s.status), updatedAt:now()}, doneAt?{doneAt}:{})); }catch(e){ flash('Could not save that change. Try again.'); }
   }
   async function setStatus(id,status){
     const t=tasks.get(id); if(!t||!db) return;
-    try{ await db.doc('tasks/'+id).update({status, log:addLog(t,'you', status==='done'?'marked the task done':'reopened the task'), updatedAt:now()}); }catch(e){ flash('Could not save that change. Try again.'); }
+    try{ await db.doc('tasks/'+id).update(Object.assign({status, log:addLog(t,'you', status==='done'?'marked the task done':'reopened the task'), updatedAt:now()}, status==='done'?{doneAt:now()}:{})); }catch(e){ flash('Could not save that change. Try again.'); }
   }
   async function deleteTask(id){
     if(!db) return;
@@ -388,10 +561,10 @@ textarea{min-height:64px;resize:vertical}
 
   async function planWithClaude(id, title, detail){
     const roster=[...agents.entries()].map(([k,a])=>k+' = '+a.name+' ('+(a.role||'')+')').join('\n');
-    const prompt='You break a personal task into 3 to 6 concrete steps and assign each to the best agent from this roster.\n\nRoster (id = name, role):\n'+roster+'\n\nTask: '+title+'\nContext: '+(detail||'none')+'\n\nReturn JSON only: {"steps":[{"title":"short imperative step, under 90 characters","agent":"agent id from the roster"}]}. Order the steps as they should happen. The last step should produce or deliver the result.';
+    const prompt='You break a personal task into 3 to 6 concrete steps and assign each to the best agent from this roster.\n\nRoster (id = name, role):\n'+roster+'\n\nTask: '+title+'\nContext: '+(detail||'none')+'\n\nReturn JSON only: {"steps":[{"title":"short imperative step, under 90 characters","agent":"agent id from the roster","est":estimated minutes as a whole number from 1 to 90}]}. Order the steps as they should happen. The last step should produce or deliver the result.';
     try{
       const out=await sample.json(prompt,{modelTier:'quick'});
-      let steps=(out&&out.steps||[]).slice(0,6).map(s=>({title:clean(s.title).slice(0,120), agent:agents.has(s.agent)?s.agent:'atlas', status:'todo', note:''})).filter(s=>s.title);
+      let steps=(out&&out.steps||[]).slice(0,6).map(s=>({title:clean(s.title).slice(0,120), agent:agents.has(s.agent)?s.agent:'atlas', est:clampN(Math.round(+s.est)||5,1,90), status:'todo', note:''})).filter(s=>s.title);
       if(!steps.length) throw new Error('empty');
       const t=tasks.get(id)||{};
       await db.doc('tasks/'+id).update({steps, status:'planned', log:addLog(t,'atlas','drafted a '+steps.length+'-step plan'), updatedAt:now()});
@@ -430,7 +603,8 @@ textarea{min-height:64px;resize:vertical}
     state.draft = (saved&&saved.draft)||{};
     bindForm(); renderAll();
     window.claude?.hot?.snapshot?.(snapshotState);
-    setInterval(()=>{renderTasks();renderAgents();renderDetail();renderFeed();},30000);
+    setInterval(()=>{renderLive();renderTasks();renderAgents();renderDetail();renderFeed();},30000);
+    setInterval(tickEls,1000);
 
     let timer=setTimeout(()=>{ setLive('off','Not connected'); },10000);
     try{ db = await window.claude.use('db'); }catch(e){ db=null; }
@@ -446,7 +620,7 @@ textarea{min-height:64px;resize:vertical}
     },()=>setLive('off','Connection lost'));
     db.collection('agents').onSnapshot(snap=>{
       agents=new Map(snap.docs.map(d=>[d.id,d.data()]));
-      renderAgents(); renderTasks(); renderDetail();
+      renderAgents(); renderTasks(); renderDetail(); renderLive();
     },()=>{});
   }
   function setLive(k,txt){ const e=$('#live'); e.className='live '+k; $('#live-text').textContent=txt; }
